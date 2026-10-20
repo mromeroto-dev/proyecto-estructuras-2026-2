@@ -14,7 +14,7 @@ Asientos y sobreventa  →  Control de migración  →  Abordaje
 |---|---|---|---|---|
 | Asientos y sobreventa | `Matriz` (sobre `Arreglo`) | `simulacion/ModuloAsientos` | `gui/paneles/PanelAsientos` | por definir |
 | Control de migración | `Cola` + `Pila` | `simulacion/ModuloMigracion` | `gui/paneles/PanelMigracion` | mromeroto |
-| Abordaje | `ColaPrioridad` | `simulacion/ModuloAbordaje` | `gui/paneles/PanelAbordaje` | por definir |
+| Abordaje | `ColaPrioridad` | `simulacion/ModuloAbordaje` | `gui/paneles/PanelAbordaje` | erick18-sr-k |
 
 - **Asientos:** el avión es una matriz de asientos (filas x columnas). Los tiquetes
   vendidos van en un arreglo que puede crecer más allá de la capacidad: eso es la sobreventa.
