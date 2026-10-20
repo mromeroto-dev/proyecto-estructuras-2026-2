@@ -72,4 +72,5 @@ docs/DISENO.md             diseño del proyecto y reglas
 
 ## Integrantes
 
-- mromeroto
+- mromeroto: control de migración
+- erick18-sr-k: abordaje
