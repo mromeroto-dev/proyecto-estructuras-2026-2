@@ -1,6 +1,7 @@
 package estructuras;
 
 import estructuras.gui.VentanaPrincipal;
+import estructuras.simulacion.Simulador;
 import javax.swing.SwingUtilities;
 
 /**
@@ -9,7 +10,8 @@ import javax.swing.SwingUtilities;
 public class Main {
 
     public static void main(String[] args) {
+        Simulador simulador = new Simulador();
         // Swing exige que la interfaz se construya en el hilo de eventos (EDT)
-        SwingUtilities.invokeLater(() -> new VentanaPrincipal().setVisible(true));
+        SwingUtilities.invokeLater(() -> new VentanaPrincipal(simulador).setVisible(true));
     }
 }

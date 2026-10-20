@@ -28,6 +28,7 @@ public class BotonRedondeado extends JButton {
         setBorderPainted(false);
         setFocusPainted(false);
         setOpaque(false);
+        setRolloverEnabled(true);
     }
 
     @Override

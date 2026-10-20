@@ -1,7 +1,11 @@
-# Proyecto Estructuras de Datos 2026-2
+# Simulador de Aerolínea
 
-Proyecto de la asignatura Estructuras de Datos, Universidad Nacional de Colombia.
-Aplicación en Java con interfaz gráfica en Swing.
+Proyecto de la asignatura Estructuras de Datos (2026-2), Universidad Nacional de Colombia.
+Aplicación en Java con interfaz gráfica en Swing que simula el recorrido de un pasajero:
+asientos y sobreventa, control de migración y abordaje.
+
+El diseño, los módulos, el responsable de cada uno y las reglas del proyecto están en
+**[docs/DISENO.md](docs/DISENO.md)**. Léelo antes de empezar.
 
 ## Requisitos
 
@@ -24,6 +28,17 @@ sh run.sh
 
 El script compila todo `src/` en la carpeta `out/` y abre la ventana.
 
+## Editor recomendado: VS Code
+
+Instalen la extensión **Extension Pack for Java** (de Microsoft). Al abrir la carpeta,
+detecta `src/` sola y aparece un botón **Run** encima del `main` en `Main.java`.
+
+**¿Por qué no NetBeans?** Sí funciona (*New Project → Java with Existing Sources*, carpeta
+`src`, clase principal `estructuras.Main`). Pero su diseñador visual no puede abrir nuestras
+ventanas, porque están escritas a mano, y lo que él genera (archivos `.form` y bloques de
+código automático) produce muchos conflictos al trabajar en grupo. Por eso la interfaz se
+escribe en código.
+
 ## Cómo trabajamos (leer antes de programar)
 
 `main` es siempre la versión que funciona: **nadie sube cambios directo a `main`**.
@@ -43,14 +58,16 @@ Consejos: repartirse el trabajo por archivos o paquetes, mantener las ramas cort
 
 ```
 src/estructuras/
-├── Main.java                 punto de entrada
-├── datos/                    implementaciones propias de las estructuras
+├── Main.java              punto de entrada
+├── datos/                 estructuras de datos propias (Arreglo, Lista, Pila, Cola...)
+├── modelo/                Pasajero, Asiento, Clase, Vuelo
+├── simulacion/            lógica: Simulador y un módulo por etapa
 └── gui/
-    ├── VentanaPrincipal.java ventana principal
-    ├── Tema.java             colores y fuentes
-    └── componentes/          componentes dibujados a mano
-        ├── BotonRedondeado.java
-        └── PanelLienzo.java  área donde se dibujan las estructuras
+    ├── VentanaPrincipal   menú lateral + secciones
+    ├── Tema               colores y fuentes
+    ├── componentes/       componentes dibujados a mano (botones, lienzo, encabezado)
+    └── paneles/           una pantalla por módulo
+docs/DISENO.md             diseño del proyecto y reglas
 ```
 
 ## Integrantes

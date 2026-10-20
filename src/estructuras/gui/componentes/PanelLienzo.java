@@ -1,26 +1,36 @@
 package estructuras.gui.componentes;
 
 import estructuras.gui.Tema;
+import java.awt.BasicStroke;
+import java.awt.Color;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.Stroke;
 import javax.swing.JPanel;
 
 /**
- * Área de dibujo donde se representarán gráficamente las estructuras
- * de datos. Por ahora solo pinta una cuadrícula y un mensaje.
+ * Área de dibujo donde se representan gráficamente las estructuras.
+ *
+ * Para dibujar algo propio: crear una subclase y sobrescribir dibujar(g2).
+ * La cuadrícula de fondo ya viene pintada. Los métodos dibujarNodo,
+ * dibujarCaja y dibujarFlecha están para reutilizarse en todos los módulos.
  */
 public class PanelLienzo extends JPanel {
 
     private static final int TAM_CELDA = 24;
 
-    public PanelLienzo() {
+    private final String mensajeVacio;
+
+    /** mensajeVacio: texto que se muestra mientras la subclase no dibuje nada. */
+    public PanelLienzo(String mensajeVacio) {
+        this.mensajeVacio = mensajeVacio;
         setBackground(Tema.PANEL);
     }
 
     @Override
-    protected void paintComponent(Graphics g) {
+    protected final void paintComponent(Graphics g) {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -34,25 +44,61 @@ public class PanelLienzo extends JPanel {
             g2.drawLine(0, y, getWidth(), y);
         }
 
-        String mensaje = "Aquí se dibujarán las estructuras";
-        g2.setFont(Tema.NORMAL);
-        g2.setColor(Tema.TEXTO_SUAVE);
-        FontMetrics fm = g2.getFontMetrics();
-        g2.drawString(mensaje, (getWidth() - fm.stringWidth(mensaje)) / 2, getHeight() / 2);
-
+        dibujar(g2);
         g2.dispose();
     }
 
-    /**
-     * Dibuja un nodo circular con su valor centrado. Pensado para
-     * reutilizarse al pintar listas, árboles, grafos, etc.
-     */
+    /** Lo que dibuja cada módulo. Por defecto muestra el mensaje de "vacío". */
+    protected void dibujar(Graphics2D g2) {
+        g2.setFont(Tema.NORMAL);
+        g2.setColor(Tema.TEXTO_SUAVE);
+        dibujarTextoCentrado(g2, mensajeVacio, getWidth() / 2, getHeight() / 2);
+    }
+
+    /** Nodo circular con su valor centrado (listas, árboles, grafos...). */
     protected void dibujarNodo(Graphics2D g2, int centroX, int centroY, int radio, String valor) {
         g2.setColor(Tema.PRIMARIO);
         g2.fillOval(centroX - radio, centroY - radio, radio * 2, radio * 2);
-        g2.setColor(java.awt.Color.WHITE);
+        g2.setColor(Color.WHITE);
         g2.setFont(Tema.NEGRITA);
+        dibujarTextoCentrado(g2, valor, centroX, centroY);
+    }
+
+    /** Caja redondeada con texto centrado (elementos de pilas, colas, asientos...). */
+    protected void dibujarCaja(Graphics2D g2, int x, int y, int ancho, int alto, String texto, Color fondo) {
+        g2.setColor(fondo);
+        g2.fillRoundRect(x, y, ancho, alto, 10, 10);
+        g2.setColor(Color.WHITE);
+        g2.setFont(Tema.NEGRITA);
+        dibujarTextoCentrado(g2, texto, x + ancho / 2, y + alto / 2);
+    }
+
+    /** Flecha de (x1, y1) a (x2, y2), con la punta en el destino. */
+    protected void dibujarFlecha(Graphics2D g2, int x1, int y1, int x2, int y2) {
+        Stroke anterior = g2.getStroke();
+        g2.setColor(Tema.TEXTO_SUAVE);
+        g2.setStroke(new BasicStroke(2f));
+        g2.drawLine(x1, y1, x2, y2);
+        g2.setStroke(anterior);
+
+        double angulo = Math.atan2(y2 - y1, x2 - x1);
+        int punta = 10;
+        int[] xs = {
+            x2,
+            (int) (x2 - punta * Math.cos(angulo - Math.PI / 6)),
+            (int) (x2 - punta * Math.cos(angulo + Math.PI / 6))
+        };
+        int[] ys = {
+            y2,
+            (int) (y2 - punta * Math.sin(angulo - Math.PI / 6)),
+            (int) (y2 - punta * Math.sin(angulo + Math.PI / 6))
+        };
+        g2.fillPolygon(xs, ys, 3);
+    }
+
+    /** Escribe el texto centrado en (centroX, centroY) con la fuente y el color actuales. */
+    protected void dibujarTextoCentrado(Graphics2D g2, String texto, int centroX, int centroY) {
         FontMetrics fm = g2.getFontMetrics();
-        g2.drawString(valor, centroX - fm.stringWidth(valor) / 2, centroY - fm.getHeight() / 2 + fm.getAscent());
+        g2.drawString(texto, centroX - fm.stringWidth(texto) / 2, centroY - fm.getHeight() / 2 + fm.getAscent());
     }
 }

@@ -1,110 +1,88 @@
 package estructuras.gui;
 
-import estructuras.gui.componentes.BotonRedondeado;
-import estructuras.gui.componentes.PanelLienzo;
+import estructuras.gui.componentes.BotonMenu;
+import estructuras.gui.paneles.PanelAbordaje;
+import estructuras.gui.paneles.PanelAsientos;
+import estructuras.gui.paneles.PanelInicio;
+import estructuras.gui.paneles.PanelMigracion;
+import estructuras.simulacion.Simulador;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.JButton;
+import javax.swing.ButtonGroup;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTextField;
 
 /**
- * Ventana principal: encabezado arriba, panel de controles a la izquierda,
- * lienzo de dibujo en el centro y barra de estado abajo.
+ * Ventana principal: menú lateral a la izquierda y, a la derecha, el panel
+ * de la sección elegida. Para agregar una sección nueva basta con una
+ * línea más de agregarSeccion(...).
  */
 public class VentanaPrincipal extends JFrame {
 
-    private final JTextField campoValor = new JTextField();
-    private final JLabel barraEstado = new JLabel("Listo");
-    private final PanelLienzo lienzo = new PanelLienzo();
+    private final CardLayout tarjetas = new CardLayout();
+    private final JPanel contenido = new JPanel(tarjetas);
+    private final JPanel menu = new JPanel();
+    private final ButtonGroup grupoMenu = new ButtonGroup();
 
-    public VentanaPrincipal() {
-        super("Proyecto Estructuras de Datos 2026-2");
+    public VentanaPrincipal(Simulador simulador) {
+        super("Simulador de Aerolínea");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(900, 600));
+        setMinimumSize(new Dimension(1100, 680));
         setLocationRelativeTo(null);
 
-        JPanel raiz = new JPanel(new BorderLayout(12, 12));
-        raiz.setBackground(Tema.FONDO);
-        raiz.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
-        raiz.add(crearEncabezado(), BorderLayout.NORTH);
-        raiz.add(crearPanelControles(), BorderLayout.WEST);
-        raiz.add(envolverConBorde(lienzo), BorderLayout.CENTER);
-        raiz.add(crearBarraEstado(), BorderLayout.SOUTH);
+        construirMenu(simulador);
+        agregarSeccion("Inicio", new PanelInicio(simulador));
+        agregarSeccion("Asientos", new PanelAsientos(simulador));
+        agregarSeccion("Migración", new PanelMigracion(simulador));
+        agregarSeccion("Abordaje", new PanelAbordaje(simulador));
+
+        JPanel raiz = new JPanel(new BorderLayout());
+        raiz.add(menu, BorderLayout.WEST);
+        raiz.add(contenido, BorderLayout.CENTER);
         setContentPane(raiz);
     }
 
-    private JLabel crearEncabezado() {
-        JLabel titulo = new JLabel("Estructuras de Datos");
-        titulo.setFont(Tema.TITULO);
-        titulo.setForeground(Tema.TEXTO);
-        return titulo;
+    private void construirMenu(Simulador simulador) {
+        menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
+        menu.setBackground(Tema.MENU_FONDO);
+        menu.setBorder(BorderFactory.createEmptyBorder(20, 12, 20, 12));
+        menu.setPreferredSize(new Dimension(220, 0));
+
+        JLabel titulo = new JLabel("Simulador de Aerolínea");
+        titulo.setFont(Tema.SUBTITULO);
+        titulo.setForeground(java.awt.Color.WHITE);
+        titulo.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 0));
+        titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        menu.add(titulo);
+
+        JLabel vuelo = new JLabel("<html>Vuelo " + simulador.getVuelo().getCodigo() + "<br>"
+                + simulador.getVuelo().getOrigen() + " → " + simulador.getVuelo().getDestino() + "</html>");
+        vuelo.setFont(Tema.PEQUENA);
+        vuelo.setForeground(Tema.MENU_TEXTO_SUAVE);
+        vuelo.setBorder(BorderFactory.createEmptyBorder(4, 4, 0, 0));
+        vuelo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        menu.add(vuelo);
+        menu.add(Box.createVerticalStrut(24));
     }
 
-    private JPanel crearPanelControles() {
-        JPanel panel = new JPanel();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBackground(Tema.PANEL);
-        panel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Tema.BORDE),
-                BorderFactory.createEmptyBorder(16, 16, 16, 16)));
-        panel.setPreferredSize(new Dimension(200, 0));
+    private void agregarSeccion(String nombre, JPanel panel) {
+        contenido.add(panel, nombre);
 
-        JLabel etiqueta = new JLabel("Valor");
-        etiqueta.setFont(Tema.NEGRITA);
-        etiqueta.setForeground(Tema.TEXTO);
-        etiqueta.setAlignmentX(Component.LEFT_ALIGNMENT);
-        panel.add(etiqueta);
-        panel.add(Box.createVerticalStrut(6));
-
-        campoValor.setFont(Tema.NORMAL);
-        campoValor.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-        campoValor.setAlignmentX(Component.LEFT_ALIGNMENT);
-        panel.add(campoValor);
-        panel.add(Box.createVerticalStrut(16));
-
-        panel.add(crearBotonAccion("Insertar"));
-        panel.add(Box.createVerticalStrut(8));
-        panel.add(crearBotonAccion("Eliminar"));
-        panel.add(Box.createVerticalStrut(8));
-        panel.add(crearBotonAccion("Buscar"));
-
-        return panel;
-    }
-
-    // Por ahora las acciones solo informan en la barra de estado;
-    // aquí se conectarán con las estructuras de estructuras.datos
-    private JButton crearBotonAccion(String accion) {
-        BotonRedondeado boton = new BotonRedondeado(accion);
+        BotonMenu boton = new BotonMenu(nombre);
         boton.setAlignmentX(Component.LEFT_ALIGNMENT);
         boton.setMaximumSize(new Dimension(Integer.MAX_VALUE, boton.getPreferredSize().height));
-        boton.addActionListener(e -> {
-            String valor = campoValor.getText().trim();
-            if (valor.isEmpty()) {
-                barraEstado.setText("Escribe un valor primero");
-            } else {
-                barraEstado.setText(accion + " \"" + valor + "\": pendiente de implementar");
-            }
-        });
-        return boton;
-    }
-
-    private JLabel crearBarraEstado() {
-        barraEstado.setFont(Tema.NORMAL);
-        barraEstado.setForeground(Tema.TEXTO_SUAVE);
-        return barraEstado;
-    }
-
-    private JPanel envolverConBorde(Component componente) {
-        JPanel contenedor = new JPanel(new BorderLayout());
-        contenedor.setBorder(BorderFactory.createLineBorder(Tema.BORDE));
-        contenedor.add(componente, BorderLayout.CENTER);
-        return contenedor;
+        boton.addActionListener(e -> tarjetas.show(contenido, nombre));
+        grupoMenu.add(boton);
+        if (grupoMenu.getButtonCount() == 1) {
+            boton.setSelected(true);
+        }
+        menu.add(boton);
+        menu.add(Box.createVerticalStrut(4));
     }
 }
