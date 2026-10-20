@@ -1,0 +1,25 @@
+# Compila el proyecto en cada push y pull request.
+# Si no compila, GitHub marca el commit / PR con una X roja.
+name: Compilar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Compilar fuentes
+        run: |
+          mkdir -p out
+          find src -name "*.java" > out/fuentes.txt
+          javac --release 17 -encoding UTF-8 -d out @out/fuentes.txt
