@@ -64,9 +64,11 @@ src/estructuras/
 ├── simulacion/            lógica: Simulador y un módulo por etapa
 └── gui/
     ├── VentanaPrincipal   menú lateral + secciones
-    ├── Tema               colores y fuentes
+    ├── Tema               colores, fuentes y estilo (incluye el interruptor de pixel art)
+    ├── Recursos           carga de sprites y fuentes
     ├── componentes/       componentes dibujados a mano (botones, lienzo, encabezado)
     └── paneles/           una pantalla por módulo
+recursos/                  sprites PNG y fuente (ver recursos/LEEME.md)
 docs/DISENO.md             diseño del proyecto y reglas
 ```
 

@@ -8,6 +8,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Stroke;
+import java.awt.image.BufferedImage;
 import javax.swing.JPanel;
 
 /**
@@ -15,7 +16,8 @@ import javax.swing.JPanel;
  *
  * Para dibujar algo propio: crear una subclase y sobrescribir dibujar(g2).
  * La cuadrícula de fondo ya viene pintada. Los métodos dibujarNodo,
- * dibujarCaja y dibujarFlecha están para reutilizarse en todos los módulos.
+ * dibujarCaja, dibujarSprite y dibujarFlecha están para reutilizarse en
+ * todos los módulos.
  */
 public class PanelLienzo extends JPanel {
 
@@ -33,8 +35,7 @@ public class PanelLienzo extends JPanel {
     protected final void paintComponent(Graphics g) {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g.create();
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        Tema.configurar(g2);
 
         g2.setColor(Tema.CUADRICULA);
         for (int x = 0; x < getWidth(); x += TAM_CELDA) {
@@ -71,6 +72,28 @@ public class PanelLienzo extends JPanel {
         g2.setColor(Color.WHITE);
         g2.setFont(Tema.NEGRITA);
         dibujarTextoCentrado(g2, texto, x + ancho / 2, y + alto / 2);
+    }
+
+    /**
+     * Dibuja un sprite en un rectángulo de ancho x alto, sin suavizar, para que
+     * el pixel art se vea nítido. Para que no se deforme, ancho y alto deben ser
+     * múltiplos del tamaño del sprite (x2, x3, x4...).
+     *
+     * Si el sprite es null (todavía no existe el PNG) dibuja una caja con el
+     * texto de respaldo, así la pantalla funciona antes de tener el arte.
+     */
+    protected void dibujarSprite(Graphics2D g2, BufferedImage sprite, int x, int y, int ancho, int alto,
+            String textoRespaldo, Color colorRespaldo) {
+        if (sprite == null) {
+            dibujarCaja(g2, x, y, ancho, alto, textoRespaldo, colorRespaldo);
+            return;
+        }
+        Object anterior = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        g2.drawImage(sprite, x, y, ancho, alto, null);
+        if (anterior != null) {
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, anterior);
+        }
     }
 
     /** Flecha de (x1, y1) a (x2, y2), con la punta en el destino. */
