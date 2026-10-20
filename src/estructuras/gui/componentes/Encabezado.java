@@ -1,0 +1,30 @@
+package estructuras.gui.componentes;
+
+import estructuras.gui.Tema;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+
+/**
+ * Título y descripción corta que van arriba de cada sección.
+ */
+public class Encabezado extends JPanel {
+
+    public Encabezado(String titulo, String descripcion) {
+        setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+        setOpaque(false);
+        setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 0));
+
+        JLabel etiquetaTitulo = new JLabel(titulo);
+        etiquetaTitulo.setFont(Tema.TITULO);
+        etiquetaTitulo.setForeground(Tema.TEXTO);
+        add(etiquetaTitulo);
+
+        JLabel etiquetaDescripcion = new JLabel(descripcion);
+        etiquetaDescripcion.setFont(Tema.NORMAL);
+        etiquetaDescripcion.setForeground(Tema.TEXTO_SUAVE);
+        etiquetaDescripcion.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
+        add(etiquetaDescripcion);
+    }
+}
