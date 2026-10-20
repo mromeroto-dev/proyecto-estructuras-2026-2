@@ -47,7 +47,10 @@ sale abajo el mensaje "Pendiente de implementar: Clase.metodo", y así se sabe q
 3. **Cada quien en sus archivos:** su estructura, su módulo y su panel. Si hay que cambiar
    algo compartido (`modelo/`, `Simulador`, `Tema`, `componentes/`), se avisa al grupo.
 4. **Para dibujar,** se crea una subclase de `PanelLienzo` y se sobrescribe `dibujar(g2)`.
-   `PanelInicio` tiene un ejemplo. Los colores y las fuentes salen siempre de `Tema`.
+   `PanelInicio` tiene un ejemplo. Los colores y las fuentes salen siempre de `Tema`, y el
+   dibujo se hace con los métodos de `PanelLienzo` (`dibujarSprite`, `dibujarCaja`...).
+   Así, cuando pasemos a pixel art, el cambio se hace en un solo lugar
+   (ver [recursos/LEEME.md](../recursos/LEEME.md)).
 5. **Para agregar botones a un panel,** se usan `agregarTitulo` y `agregarBoton` de `PanelModulo`.
 
 ## Ideas para más adelante
