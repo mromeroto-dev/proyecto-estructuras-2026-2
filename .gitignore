@@ -1,0 +1,21 @@
+# Compilados
+out/
+bin/
+build/
+target/
+*.class
+*.jar
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+nbproject/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini

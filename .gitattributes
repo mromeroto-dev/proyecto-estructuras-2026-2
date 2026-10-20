@@ -1,0 +1,4 @@
+# Normaliza saltos de línea entre Windows, Linux y macOS
+* text=auto
+*.sh text eol=lf
+*.bat text eol=crlf
