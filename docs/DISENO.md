@@ -18,9 +18,9 @@ Asientos y sobreventa  →  Control de migración  →  Abordaje
 
 - **Asientos:** el avión es una matriz de asientos (filas x columnas). Los tiquetes
   vendidos van en un arreglo que puede crecer más allá de la capacidad: eso es la sobreventa.
-- **Migración:** los pasajeros hacen fila (cola, en orden de llegada). El oficial
-  aprueba, rechaza o manda a revisión de equipaje. Cada decisión se apila en un
-  historial (pila), así que "deshacer" revierte la última.
+- **Migración:** los pasajeros hacen fila (cola, en orden de llegada). El jugador, como
+  oficial, revisa el pasaporte y, si hay maleta, la desempaca objeto por objeto (pila).
+  Después aprueba o rechaza. Detalle en [MIGRACION.md](MIGRACION.md).
 - **Abordaje:** en la sala, los pasajeros abordan por grupos: 1 asistencia especial,
   2 primera, 3 ejecutiva y 4 económica. Dentro de cada grupo, en orden de llegada.
 
