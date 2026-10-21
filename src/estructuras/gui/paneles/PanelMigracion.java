@@ -14,7 +14,7 @@ public class PanelMigracion extends PanelModulo {
 
     public PanelMigracion(Simulador simulador) {
         super(simulador, "Control de migración",
-                "Revisa el pasaporte y la maleta de cada pasajero, y decide si pasa o no.",
+                "Revisa el pasaporte y la maleta de cada pasajero, y decide si pasa o no. Las probabilidades se ajustan en Configuración.",
                 new LienzoMigracion(simulador.getMigracion()));
 
         migracion = simulador.getMigracion();

@@ -57,9 +57,9 @@ oficial. Los objetos **no** vienen marcados: el jugador tiene que reconocerlos.
 ## Datos
 
 **Pasaporte** (nuevo): número, nombre, nacionalidad, fecha de vencimiento y si tiene visa.
-- Unos **3 de cada 4** vienen en regla. El resto trae **un** problema: vencido, nombre
-  distinto al del tiquete o sin visa cuando la necesita. "Sin visa" sale poco, porque solo
-  Ecuador la necesita; para que aparezca más, se agregan países a `ReglasMigracion.NECESITAN_VISA`.
+- Por defecto, unos **3 de cada 4** vienen en regla. El resto trae **un** problema: vencido
+  (9 %), nombre distinto al del tiquete (8 %) o sin visa (8 %). En el caso "sin visa", el
+  pasajero pasa a ser de un país que la necesita (`ReglasMigracion.NECESITAN_VISA`).
 
 **Expediente** (nuevo): junta lo que presenta el pasajero: el `Pasajero` (que hace de tiquete),
 su `Pasaporte` y su maleta (o `null`). Así migración no tiene que modificar `Pasajero`.
@@ -74,7 +74,10 @@ su `Pasaporte` y su maleta (o `null`). Así migración no tiene que modificar `P
 |---|---|---|
 | ropa, zapatos, cepillo de dientes, libro, cargador, portátil, sombrero vueltiao, gafas de sol | botella de agua grande, tijeras, encendedor, fruta fresca, queso | fuegos artificiales, navaja grande, gas pimienta, bengala |
 
-Todas las probabilidades quedan como constantes en el generador, para ajustarlas fácil.
+Todas las probabilidades se ajustan desde la sección **Configuración** del menú, mientras la
+simulación corre, y aplican a los pasajeros que lleguen después. Los valores por defecto están
+en `ConfiguracionMigracion`, que además impide combinaciones sin sentido: los tres problemas
+del pasaporte no pasan de 100 % y el mínimo de objetos no pasa del máximo.
 
 ## Estructuras que se usan
 
@@ -93,10 +96,13 @@ Todas las probabilidades quedan como constantes en el generador, para ajustarlas
 | `datos/Cola.java`, `datos/Pila.java` | las estructuras, sobre la `Lista` de clase |
 | `modelo/Pasaporte.java`, `modelo/ObjetoMaleta.java`, `modelo/Expediente.java` | los datos |
 | `simulacion/ReglasMigracion.java` | las reglas y el manual (listas de visas y objetos) |
-| `simulacion/GeneradorExpedientes.java` | expedientes aleatorios y sus probabilidades |
+| `simulacion/ConfiguracionMigracion.java` | las probabilidades (valores por defecto y límites) |
+| `simulacion/GeneradorExpedientes.java` | expedientes aleatorios según la configuración |
 | `simulacion/ModuloMigracion.java` | la lógica: fila, ventanilla, maleta, decisión y puntaje |
 | `gui/paneles/PanelMigracion.java` | los botones |
 | `gui/paneles/LienzoMigracion.java` | el dibujo de la pantalla |
+| `gui/paneles/PanelConfiguracion.java` | la pantalla de configuración (sección Migración) |
+| `gui/componentes/Deslizador.java` | deslizador dibujado a mano, reutilizable |
 
 ## Pantalla (boceto inicial; la versión real se ve en la aplicación)
 
@@ -118,9 +124,10 @@ Todas las probabilidades quedan como constantes en el generador, para ajustarlas
 
 ## Conexión con otros módulos (pendiente)
 
-Por ahora migración funciona sola. No modifica ningún archivo de los demás: solo agrega
-archivos nuevos y un método más en `PanelLienzo` (`dibujarCaja` con fuente), que no
-cambia nada de lo que ya existía. Para conectarlo más adelante:
+Por ahora migración funciona sola. No modifica la lógica de los demás: solo agrega archivos
+nuevos, un método más en `PanelLienzo` (`dibujarCaja` con fuente) y la entrada
+"Configuración" del menú en `VentanaPrincipal`, sin cambiar nada de lo que ya existía.
+Para conectarlo más adelante:
 
 - **Entrada:** en vez de generar pasajeros, recibirlos de otro módulo con
   `ModuloMigracion.llegarAFila(expediente)`, que ya existe.

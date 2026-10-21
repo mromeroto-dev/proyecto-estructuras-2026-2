@@ -3,6 +3,7 @@ package estructuras.gui;
 import estructuras.gui.componentes.BotonMenu;
 import estructuras.gui.paneles.PanelAbordaje;
 import estructuras.gui.paneles.PanelAsientos;
+import estructuras.gui.paneles.PanelConfiguracion;
 import estructuras.gui.paneles.PanelInicio;
 import estructuras.gui.paneles.PanelMigracion;
 import estructuras.simulacion.Simulador;
@@ -41,6 +42,8 @@ public class VentanaPrincipal extends JFrame {
         agregarSeccion("Asientos", new PanelAsientos(simulador));
         agregarSeccion("Migración", new PanelMigracion(simulador));
         agregarSeccion("Abordaje", new PanelAbordaje(simulador));
+        menu.add(Box.createVerticalGlue()); // Configuración queda abajo del todo
+        agregarSeccion("Configuración", new PanelConfiguracion(simulador));
 
         JPanel raiz = new JPanel(new BorderLayout());
         raiz.add(menu, BorderLayout.WEST);

@@ -52,6 +52,8 @@ sale abajo el mensaje "Pendiente de implementar: Clase.metodo", y así se sabe q
    Así, cuando pasemos a pixel art, el cambio se hace en un solo lugar
    (ver [recursos/LEEME.md](../recursos/LEEME.md)).
 5. **Para agregar botones a un panel,** se usan `agregarTitulo` y `agregarBoton` de `PanelModulo`.
+6. **Los ajustes de cada módulo** (probabilidades, cantidades...) van en la sección
+   **Configuración** (`PanelConfiguracion`), que ya tiene la de migración como ejemplo.
 
 ## Ideas para más adelante
 

@@ -11,17 +11,9 @@ import java.util.Random;
 /**
  * Crea expedientes aleatorios para migración: un pasajero (del
  * GeneradorPasajeros), su pasaporte (a veces con un problema) y, a veces,
- * una maleta con objetos.
+ * una maleta con objetos. Las probabilidades salen de ConfiguracionMigracion.
  */
 public class GeneradorExpedientes {
-
-    // Probabilidades en porcentaje: ajustarlas aquí
-    private static final int PROB_PROBLEMA_PASAPORTE = 25;
-    private static final int PROB_MALETA = 50;
-    private static final int PROB_OBJETO_LEVE = 20;  // por maleta
-    private static final int PROB_OBJETO_GRAVE = 7;  // por maleta
-    private static final int MIN_OBJETOS = 3;
-    private static final int MAX_OBJETOS = 7;
 
     private static final String[] OBJETOS_PERMITIDOS = {
         "ropa", "zapatos", "cepillo de dientes", "libro", "cargador", "portátil",
@@ -30,44 +22,60 @@ public class GeneradorExpedientes {
 
     private final Random azar;
     private final GeneradorPasajeros pasajeros;
+    private final ConfiguracionMigracion configuracion;
 
     public GeneradorExpedientes() {
-        this(new Random(), new GeneradorPasajeros());
+        this(new Random(), new GeneradorPasajeros(), new ConfiguracionMigracion());
     }
 
     /** Con una semilla fija salen siempre los mismos expedientes: útil para probar. */
     public GeneradorExpedientes(long semilla) {
-        this(new Random(semilla), new GeneradorPasajeros(semilla + 1));
+        this(semilla, new ConfiguracionMigracion());
     }
 
-    private GeneradorExpedientes(Random azar, GeneradorPasajeros pasajeros) {
+    public GeneradorExpedientes(long semilla, ConfiguracionMigracion configuracion) {
+        this(new Random(semilla), new GeneradorPasajeros(semilla + 1), configuracion);
+    }
+
+    private GeneradorExpedientes(Random azar, GeneradorPasajeros pasajeros, ConfiguracionMigracion configuracion) {
         this.azar = azar;
         this.pasajeros = pasajeros;
+        this.configuracion = configuracion;
+    }
+
+    public ConfiguracionMigracion getConfiguracion() {
+        return configuracion;
     }
 
     /** fecha: la fecha del simulador, para decidir qué pasaportes están vencidos. */
     public Expediente generar(LocalDate fecha) {
         Pasajero pasajero = pasajeros.generar();
-        Pila<ObjetoMaleta> maleta = azar.nextInt(100) < PROB_MALETA ? generarMaleta() : null;
-        return new Expediente(pasajero, generarPasaporte(pasajero, fecha), maleta);
-    }
-
-    private Pasaporte generarPasaporte(Pasajero pasajero, LocalDate fecha) {
         String nombre = pasajero.getNombre();
         LocalDate vencimiento = fecha.plusDays(30 + azar.nextInt(3650));
-        boolean necesitaVisa = ReglasMigracion.necesitaVisa(pasajero.getNacionalidad());
-        boolean tieneVisa = necesitaVisa;
+        boolean tieneVisa = ReglasMigracion.necesitaVisa(pasajero.getNacionalidad());
 
-        if (azar.nextInt(100) < PROB_PROBLEMA_PASAPORTE) {
-            // "Sin visa" solo es un problema para quien la necesita
-            int opciones = necesitaVisa ? 3 : 2;
-            switch (azar.nextInt(opciones)) {
-                case 0 -> vencimiento = fecha.minusDays(1 + azar.nextInt(1000));
-                case 1 -> nombre = cambiarApellido(nombre);
-                default -> tieneVisa = false;
-            }
+        // Como mucho un problema por pasaporte: se reparte un número de 0 a 99 entre los tres casos
+        int vencido = configuracion.getProbVencido();
+        int distinto = configuracion.getProbNombreDistinto();
+        int sinVisa = configuracion.getProbSinVisa();
+        int r = azar.nextInt(100);
+        if (r < vencido) {
+            vencimiento = fecha.minusDays(1 + azar.nextInt(1000));
+        } else if (r < vencido + distinto) {
+            nombre = cambiarApellido(nombre);
+        } else if (r < vencido + distinto + sinVisa && ReglasMigracion.NECESITAN_VISA.length > 0) {
+            // Para que el caso exista, el pasajero pasa a ser de un país que necesita visa
+            pasajero = conNacionalidad(pasajero, elegir(ReglasMigracion.NECESITAN_VISA));
+            tieneVisa = false;
         }
-        return new Pasaporte(pasajero.getPasaporte(), nombre, pasajero.getNacionalidad(), vencimiento, tieneVisa);
+
+        Pasaporte pasaporte = new Pasaporte(pasajero.getPasaporte(), nombre, pasajero.getNacionalidad(), vencimiento, tieneVisa);
+        Pila<ObjetoMaleta> maleta = azar.nextInt(100) < configuracion.getProbMaleta() ? generarMaleta() : null;
+        return new Expediente(pasajero, pasaporte, maleta);
+    }
+
+    private static Pasajero conNacionalidad(Pasajero p, String nacionalidad) {
+        return new Pasajero(p.getNombre(), p.getPasaporte(), nacionalidad, p.getClase(), p.isAsistenciaEspecial());
     }
 
     private String cambiarApellido(String nombre) {
@@ -80,10 +88,14 @@ public class GeneradorExpedientes {
     }
 
     private Pila<ObjetoMaleta> generarMaleta() {
-        int cantidad = MIN_OBJETOS + azar.nextInt(MAX_OBJETOS - MIN_OBJETOS + 1);
+        int min = configuracion.getMinObjetos();
+        int cantidad = min + azar.nextInt(configuracion.getMaxObjetos() - min + 1);
         // Posición al azar del objeto prohibido (si hay), para que no quede siempre arriba o abajo
-        int posLeve = azar.nextInt(100) < PROB_OBJETO_LEVE ? azar.nextInt(cantidad) : -1;
-        int posGrave = azar.nextInt(100) < PROB_OBJETO_GRAVE ? azar.nextInt(cantidad) : -1;
+        int posLeve = azar.nextInt(100) < configuracion.getProbObjetoLeve() ? azar.nextInt(cantidad) : -1;
+        int posGrave = azar.nextInt(100) < configuracion.getProbObjetoGrave() ? azar.nextInt(cantidad) : -1;
+        if (posLeve >= 0 && posLeve == posGrave && cantidad > 1) {
+            posLeve = (posLeve + 1) % cantidad; // que no se pisen
+        }
 
         Pila<ObjetoMaleta> maleta = new Pila<>();
         for (int i = 0; i < cantidad; i++) {
