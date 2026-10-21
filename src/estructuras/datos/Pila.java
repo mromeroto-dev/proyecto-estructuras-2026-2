@@ -3,37 +3,48 @@ package estructuras.datos;
 /**
  * Pila (LIFO): el último elemento en entrar es el primero en salir.
  *
- * PENDIENTE DE IMPLEMENTAR (módulo de migración).
- * Idea: apoyarse en Lista (insertarAlInicio + eliminarPrimero) o en
- * Arreglo (agregar + borrar al final). Ambas opciones son O(1).
+ * Usa por dentro una Lista: se mete y se saca siempre por el inicio
+ * (la cabeza de la lista es la cima de la pila), así ambas operaciones
+ * son O(1). La Lista es privada para que nadie pueda insertar o borrar
+ * en la mitad: desde afuera solo se ve la cima.
  */
 public class Pila<T> {
 
+    private final Lista<T> lista = new Lista<>();
+
     /** Pone d encima de la pila. */
     public void apilar(T d) {
-        throw new UnsupportedOperationException("Pila.apilar");
+        lista.insertarAlInicio(d);
     }
 
     /** Quita y devuelve el elemento de encima. Error si está vacía. */
     public T desapilar() {
-        throw new UnsupportedOperationException("Pila.desapilar");
+        verificarNoVacia();
+        return lista.eliminarPrimero();
     }
 
     /** Devuelve el elemento de encima sin quitarlo. Error si está vacía. */
     public T cima() {
-        throw new UnsupportedOperationException("Pila.cima");
+        verificarNoVacia();
+        return lista.obtener(0);
     }
 
     /** Devuelve el elemento k contando desde la cima (k = 0 es la cima). Sirve para dibujar. */
     public T obtener(int k) {
-        throw new UnsupportedOperationException("Pila.obtener");
+        return lista.obtener(k);
     }
 
     public boolean esVacia() {
-        throw new UnsupportedOperationException("Pila.esVacia");
+        return lista.esVacia();
     }
 
     public int longitud() {
-        throw new UnsupportedOperationException("Pila.longitud");
+        return lista.longitud();
+    }
+
+    private void verificarNoVacia() {
+        if (esVacia()) {
+            throw new IllegalStateException("La pila está vacía");
+        }
     }
 }
