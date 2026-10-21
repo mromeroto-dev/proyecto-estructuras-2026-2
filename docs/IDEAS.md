@@ -13,8 +13,9 @@ en el que eres oficial de migración.
   los errores del oficial.
 - **Contrabando absurdo:** al desempacar una maleta salen objetos aleatorios: una llama,
   40 kilos de queso, un loro que habla, un mapa del tesoro...
-- **La maleta al revés:** al reempacar, lo sacado se devuelve en orden inverso
-  (el efecto del `invertir` de clase). Detalle chistoso: "le devolvieron la maleta con todo al revés".
+- **La maleta al revés:** un oficial descuidado reempaca en el orden en que fue sacando las
+  cosas (como una cola, no como una pila), y la maleta queda al revés. Muestra la diferencia:
+  pila → pila → pila deja el orden original, mientras que pila → cola → pila lo invierte.
 - **El colado:** alguien se mete en mitad de la fila. Como una cola no permite insertar en
   medio, el sistema lo detecta y lo manda al final.
 - **Perro detector:** de vez en cuando olfatea a un pasajero al azar y lo saca directo a revisión.

@@ -25,8 +25,9 @@ llega → FILA (cola) → VENTANILLA: pasaporte ─┬─ sin maleta ───�
 4. **Maleta** (solo si lleva): se revisa obligatoriamente, objeto por objeto.
    - *Sacar objeto*: saca el objeto de encima de la maleta y lo pone sobre la mesa (otra pila).
    - *Decomisar*: quita el último objeto sacado (el de encima de la mesa) y lo guarda en decomisados.
-   - Al terminar la decisión, lo de la mesa se devuelve a la maleta. Como se saca de una pila
-     y se mete en otra, **la maleta queda al revés** 🙃.
+   - En la mesa los objetos quedan **al revés**: lo que estaba encima de la maleta queda abajo.
+   - Al decidir, lo de la mesa se devuelve a la maleta (reempacar). Como se vuelve a pasar de
+     una pila a otra, el orden se invierte otra vez y la maleta **queda como estaba**.
 5. **Decisión:**
    - **Aprobar** solo se habilita cuando la maleta ya se revisó completa (o si no lleva).
      El pasajero pasa a abordaje con `simulador.getAbordaje().llegarASala(p)`.
@@ -76,7 +77,7 @@ Todas las probabilidades quedan como constantes en el generador, para ajustarlas
 |---|---|---|
 | Fila de migración | `Cola<Pasajero>` | se atiende en orden de llegada |
 | Maleta de cada pasajero | `Pila<ObjetoMaleta>` | lo último empacado sale primero |
-| Mesa de revisión | `Pila<ObjetoMaleta>` | lo que se va sacando; al reempacar invierte el orden |
+| Mesa de revisión | `Pila<ObjetoMaleta>` | lo que se va sacando (queda en orden inverso); al reempacar se restaura el orden |
 | Decomisados | `Arreglo<ObjetoMaleta>` | registro de lo que se quitó |
 | Rechazados | `Arreglo<Pasajero>` | registro de los que no pasaron |
 
