@@ -70,6 +70,7 @@ src/estructuras/
     └── paneles/           una pantalla por módulo
 recursos/                  sprites PNG y fuente (ver recursos/LEEME.md)
 docs/DISENO.md             diseño del proyecto y reglas
+docs/IDEAS.md              banco de ideas para más adelante
 ```
 
 ## Integrantes

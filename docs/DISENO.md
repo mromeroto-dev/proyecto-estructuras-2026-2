@@ -55,8 +55,4 @@ sale abajo el mensaje "Pendiente de implementar: Clase.metodo", y así se sabe q
 
 ## Ideas para más adelante
 
-- **Cola circular:** la banda de rayos X, con un número fijo de bandejas, o el carrusel
-  de equipaje al llegar.
-- **Pila:** la bodega del avión. La última maleta que se carga es la primera que se saca.
-- **Lista:** una lista de espera (standby) para los que se quedan sin asiento por la sobreventa.
-- **Ordenamiento** (burbuja, fusión, cajitas): el manifiesto de pasajeros ordenado.
+Están en [IDEAS.md](IDEAS.md).
