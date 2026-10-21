@@ -31,8 +31,8 @@ Asientos y sobreventa  →  Control de migración  →  Abordaje
 | `Arreglo` | ✅ lista (traducción del código de clase) | — |
 | `Lista` | ✅ lista (traducción del código de clase) | — |
 | `Matriz` | ⬜ pendiente | módulo de asientos |
-| `Pila` | ⬜ pendiente | módulo de migración |
-| `Cola` | ⬜ pendiente | módulo de migración |
+| `Pila` | ✅ lista (sobre `Lista`) | módulo de migración |
+| `Cola` | ✅ lista (sobre `Lista`) | módulo de migración |
 | `ColaPrioridad` | ⬜ pendiente | módulo de abordaje |
 
 Los métodos pendientes lanzan `UnsupportedOperationException`. Al usarlos desde la GUI
