@@ -1,6 +1,5 @@
 package estructuras.gui.paneles;
 
-import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Expediente;
 import estructuras.simulacion.ModuloMigracion;
 import estructuras.simulacion.ModuloMigracion.ResultadoDecision;
@@ -16,7 +15,7 @@ public class PanelMigracion extends PanelModulo {
     public PanelMigracion(Simulador simulador) {
         super(simulador, "Control de migración",
                 "Revisa el pasaporte y la maleta de cada pasajero, y decide si pasa o no.",
-                new PanelLienzo("Aquí se dibujarán la fila, la ventanilla y la maleta"));
+                new LienzoMigracion(simulador.getMigracion()));
 
         migracion = simulador.getMigracion();
 

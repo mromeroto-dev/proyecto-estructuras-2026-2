@@ -3,6 +3,7 @@ package estructuras.gui.componentes;
 import estructuras.gui.Tema;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -67,10 +68,15 @@ public class PanelLienzo extends JPanel {
 
     /** Caja redondeada con texto centrado (elementos de pilas, colas, asientos...). */
     protected void dibujarCaja(Graphics2D g2, int x, int y, int ancho, int alto, String texto, Color fondo) {
+        dibujarCaja(g2, x, y, ancho, alto, texto, fondo, Tema.NEGRITA);
+    }
+
+    /** Igual que la anterior, pero eligiendo la fuente (por ejemplo Tema.PEQUENA para textos largos). */
+    protected void dibujarCaja(Graphics2D g2, int x, int y, int ancho, int alto, String texto, Color fondo, Font fuente) {
         g2.setColor(fondo);
         g2.fillRoundRect(x, y, ancho, alto, 10, 10);
         g2.setColor(Color.WHITE);
-        g2.setFont(Tema.NEGRITA);
+        g2.setFont(fuente);
         dibujarTextoCentrado(g2, texto, x + ancho / 2, y + alto / 2);
     }
 
