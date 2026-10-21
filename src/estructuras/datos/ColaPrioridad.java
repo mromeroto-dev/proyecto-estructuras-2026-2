@@ -11,31 +11,70 @@ package estructuras.datos;
  */
 public class ColaPrioridad<T> {
 
+    private static class Nodo<T> {
+        T dato;
+        int prioridad;
+        Nodo<T> siguiente;
+
+        Nodo(T dato, int prioridad) {
+            this.dato = dato;
+            this.prioridad = prioridad;
+        }
+    }
+
+    private Nodo<T> primero;
+    private int tamaño;
+
     /** Agrega d con la prioridad dada. */
     public void encolar(T d, int prioridad) {
-        throw new UnsupportedOperationException("ColaPrioridad.encolar");
+        Nodo<T> nuevo = new Nodo<>(d, prioridad);
+
+        if (primero==null || prioridad < primero.prioridad) { // primero es vacio  o el nuevo tiene mayor prioridad
+            nuevo.siguiente = primero;
+            primero = nuevo;
+        }else {
+            Nodo<T> actual = primero;
+            while (actual.siguiente != null && actual.siguiente.prioridad <= prioridad) { //avanza hasta el ultimo noto con prioridad <= al nuevo nodo
+                actual = actual.siguiente;
+            }
+            nuevo.siguiente = actual.siguiente;
+            actual.siguiente = nuevo;
+        }
+        tamaño++;
     }
 
     /** Quita y devuelve el de mayor prioridad. Error si está vacía. */
     public T desencolar() {
-        throw new UnsupportedOperationException("ColaPrioridad.desencolar");
+        if (esVacia()){throw new IllegalStateException("La cola está vacía");}
+        T dato = primero.dato;
+        primero = primero.siguiente;
+        tamaño--;
+        return dato;
     }
 
     /** Devuelve el de mayor prioridad sin quitarlo. Error si está vacía. */
     public T frente() {
-        throw new UnsupportedOperationException("ColaPrioridad.frente");
+        if (esVacia()){throw new IllegalStateException("La cola está vacía");}
+        return primero.dato;
     }
 
     /** Devuelve el elemento k en el orden en que van a salir (k = 0 es el frente). Sirve para dibujar. */
     public T obtener(int k) {
-        throw new UnsupportedOperationException("ColaPrioridad.obtener");
+        if (k < 0 || k >= tamaño) {
+            throw new IndexOutOfBoundsException("Índice " + k + " fuera de limite");}
+
+            Nodo<T> actual = primero;
+            for (int i = 0; i<k; i++){
+                actual = actual.siguiente;
+            }
+            return actual.dato;
     }
 
     public boolean esVacia() {
-        throw new UnsupportedOperationException("ColaPrioridad.esVacia");
+        return primero == null;
     }
 
     public int longitud() {
-        throw new UnsupportedOperationException("ColaPrioridad.longitud");
+        return tamaño;
     }
 }
