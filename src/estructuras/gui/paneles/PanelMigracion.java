@@ -1,14 +1,13 @@
 package estructuras.gui.paneles;
 
 import estructuras.gui.componentes.PanelLienzo;
-import estructuras.modelo.Pasajero;
+import estructuras.modelo.Expediente;
 import estructuras.simulacion.ModuloMigracion;
-import estructuras.simulacion.ModuloMigracion.Resultado;
+import estructuras.simulacion.ModuloMigracion.ResultadoDecision;
 import estructuras.simulacion.Simulador;
 
 /**
- * Panel del módulo de control de migración.
- * PENDIENTE: un lienzo propio que dibuje la fila (cola) y el historial (pila).
+ * Panel del módulo de control de migración (ver docs/MIGRACION.md).
  */
 public class PanelMigracion extends PanelModulo {
 
@@ -16,32 +15,41 @@ public class PanelMigracion extends PanelModulo {
 
     public PanelMigracion(Simulador simulador) {
         super(simulador, "Control de migración",
-                "Cola: la fila de pasajeros en orden de llegada. Pila: historial de decisiones para poder deshacer.",
-                new PanelLienzo("Aquí se dibujarán la fila y el historial de decisiones"));
+                "Revisa el pasaporte y la maleta de cada pasajero, y decide si pasa o no.",
+                new PanelLienzo("Aquí se dibujarán la fila, la ventanilla y la maleta"));
 
         migracion = simulador.getMigracion();
 
         agregarTitulo("Fila");
-        agregarBoton("Llega un pasajero", () -> {
-            Pasajero p = simulador.getGenerador().generar();
-            migracion.llegarAFila(p);
-            mostrarMensaje(p + " llegó a la fila");
+        agregarBoton("Llega un pasajero", () -> mostrarMensaje("Llegó " + migracion.llegaPasajero() + " a la fila"));
+        agregarBoton("Llegan 5 pasajeros", () -> {
+            for (int i = 0; i < 5; i++) {
+                migracion.llegaPasajero();
+            }
+            mostrarMensaje("Llegaron 5 pasajeros a la fila");
         });
-        agregarBoton("Llamar siguiente", () -> mostrarMensaje("En ventanilla: " + migracion.llamarSiguiente()));
+        agregarBoton("Llamar siguiente", () -> {
+            Expediente e = migracion.llamarSiguiente();
+            mostrarMensaje("En ventanilla: " + e + (e.tieneMaleta() ? " (lleva maleta)" : " (sin maleta)"));
+        });
 
-        agregarTitulo("Decisión del oficial");
-        agregarBoton("Aprobar", () -> decidir(Resultado.APROBADO));
-        agregarBoton("Rechazar", () -> decidir(Resultado.RECHAZADO));
-        agregarBoton("Revisión de equipaje", () -> decidir(Resultado.REVISION_EQUIPAJE));
-        agregarBoton("Deshacer última", () -> {
-            ModuloMigracion.Decision d = migracion.deshacer();
-            mostrarMensaje("Se deshizo: " + d.resultado() + " de " + d.pasajero());
-        });
+        agregarTitulo("Maleta");
+        agregarBoton("Sacar objeto", () -> mostrarMensaje("Sacaste: " + migracion.sacarObjeto()));
+        agregarBoton("Decomisar", () -> mostrarMensaje("Decomisaste: " + migracion.decomisar()));
+
+        agregarTitulo("Decisión");
+        agregarBoton("Aprobar", () -> decidir(true));
+        agregarBoton("Rechazar", () -> decidir(false));
     }
 
-    private void decidir(Resultado resultado) {
-        Pasajero p = migracion.getEnVentanilla();
-        migracion.decidir(resultado);
-        mostrarMensaje(p + ": " + resultado);
+    private void decidir(boolean aprobar) {
+        ResultadoDecision r = migracion.decidir(aprobar);
+        String texto = (r.acierto() ? "Acierto. " : "Error. ")
+                + (r.aprobado() ? "Aprobaste a " : "Rechazaste a ") + r.expediente() + ": " + r.explicacion() + ".";
+        if (r.acierto()) {
+            mostrarMensaje(texto);
+        } else {
+            mostrarError(texto);
+        }
     }
 }

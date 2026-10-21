@@ -1,67 +1,263 @@
 package estructuras.simulacion;
 
+import estructuras.datos.Arreglo;
 import estructuras.datos.Cola;
 import estructuras.datos.Pila;
-import estructuras.modelo.Pasajero;
+import estructuras.modelo.Expediente;
+import estructuras.modelo.ObjetoMaleta;
+import estructuras.simulacion.ReglasMigracion.Evaluacion;
+import java.time.LocalDate;
 
 /**
- * Módulo 2: control de migración. Estructuras: cola y pila.
+ * Módulo 2: control de migración (ver docs/MIGRACION.md).
  *
- * - Cola: la fila de pasajeros que esperan pasar por la ventanilla, en
- *   orden de llegada.
- * - Pila: el historial de decisiones del oficial. La última decisión queda
- *   encima, así que "deshacer" la saca y devuelve al pasajero a la ventanilla.
+ * - Cola: la fila de pasajeros, atendidos en orden de llegada.
+ * - Pila: la maleta del pasajero en ventanilla y la mesa de revisión.
+ *   Al sacar un objeto pasa de la maleta a la mesa; al decidir, lo que
+ *   quedó en la mesa vuelve a la maleta (reempacar).
  *
- * PENDIENTE DE IMPLEMENTAR.
+ * El jugador decide; el módulo sabe la respuesta correcta (ReglasMigracion)
+ * y lleva la cuenta de aciertos y errores.
+ *
+ * Por ahora funciona solo: los aprobados se guardan aquí en vez de pasar
+ * al módulo de abordaje.
  */
 public class ModuloMigracion {
 
-    public enum Resultado {
-        APROBADO("Aprobado"),
-        RECHAZADO("Rechazado"),
-        REVISION_EQUIPAJE("Revisión de equipaje");
+    /** Cómo le fue al jugador con un pasajero. */
+    public record ResultadoDecision(Expediente expediente, boolean aprobado, boolean acierto, String explicacion) {
+    }
 
-        private final String nombre;
+    private final GeneradorExpedientes generador;
+    private final LocalDate fecha;
 
-        Resultado(String nombre) {
-            this.nombre = nombre;
+    private final Cola<Expediente> fila = new Cola<>();
+    private final Pila<ObjetoMaleta> mesa = new Pila<>();
+    private final Arreglo<ObjetoMaleta> decomisados = new Arreglo<>();
+    private final Arreglo<Expediente> aprobados = new Arreglo<>();
+    private final Arreglo<Expediente> rechazados = new Arreglo<>();
+
+    private Expediente enVentanilla;      // null si la ventanilla está libre
+    private Evaluacion respuestaCorrecta; // se calcula al llamar al pasajero, con la maleta completa
+    private int levesEnMaleta;            // objetos leves que traía el pasajero actual
+    private int permitidosDecomisados;    // objetos permitidos que el jugador le quitó por error
+
+    private int aciertos;
+    private int errores;
+
+    public ModuloMigracion() {
+        this(new GeneradorExpedientes(), LocalDate.now());
+    }
+
+    /** fecha: la fecha del simulador (define qué pasaportes están vencidos). */
+    public ModuloMigracion(GeneradorExpedientes generador, LocalDate fecha) {
+        this.generador = generador;
+        this.fecha = fecha;
+    }
+
+    /** Llega un pasajero nuevo (aleatorio) y se forma al final de la fila. */
+    public Expediente llegaPasajero() {
+        Expediente e = generador.generar(fecha);
+        llegarAFila(e);
+        return e;
+    }
+
+    /** Forma a un expediente dado al final de la fila (para pruebas o para conectar otros módulos). */
+    public void llegarAFila(Expediente e) {
+        fila.encolar(e);
+    }
+
+    /** Pasa el primero de la fila a la ventanilla. */
+    public Expediente llamarSiguiente() {
+        if (enVentanilla != null) {
+            throw new IllegalStateException("La ventanilla está ocupada: primero decide sobre " + enVentanilla);
         }
-
-        @Override
-        public String toString() {
-            return nombre;
+        if (fila.esVacia()) {
+            throw new IllegalStateException("No hay nadie en la fila");
         }
-    }
-
-    /** Lo que decidió el oficial sobre un pasajero. */
-    public record Decision(Pasajero pasajero, Resultado resultado) {
-    }
-
-    private final Cola<Pasajero> fila = new Cola<>();
-    private final Pila<Decision> historial = new Pila<>();
-    private Pasajero enVentanilla; // null si la ventanilla está libre
-
-    /** Un pasajero llega y se forma al final de la fila. */
-    public void llegarAFila(Pasajero p) {
-        throw new UnsupportedOperationException("ModuloMigracion.llegarAFila");
-    }
-
-    /** Pasa el primero de la fila a la ventanilla. Error si la ventanilla está ocupada o la fila vacía. */
-    public Pasajero llamarSiguiente() {
-        throw new UnsupportedOperationException("ModuloMigracion.llamarSiguiente");
-    }
-
-    /** El oficial decide sobre el pasajero en ventanilla; la decisión se apila en el historial. */
-    public void decidir(Resultado resultado) {
-        throw new UnsupportedOperationException("ModuloMigracion.decidir");
-    }
-
-    /** Deshace la última decisión: el pasajero vuelve a la ventanilla. Error si no hay decisiones. */
-    public Decision deshacer() {
-        throw new UnsupportedOperationException("ModuloMigracion.deshacer");
-    }
-
-    public Pasajero getEnVentanilla() {
+        enVentanilla = fila.desencolar();
+        respuestaCorrecta = ReglasMigracion.evaluar(enVentanilla, fecha);
+        levesEnMaleta = contarLeves(enVentanilla);
+        permitidosDecomisados = 0;
         return enVentanilla;
+    }
+
+    /** Saca el objeto de encima de la maleta y lo pone sobre la mesa. */
+    public ObjetoMaleta sacarObjeto() {
+        verificarVentanillaOcupada();
+        if (!enVentanilla.tieneMaleta()) {
+            throw new IllegalStateException("Este pasajero no lleva maleta");
+        }
+        Pila<ObjetoMaleta> maleta = enVentanilla.getMaleta();
+        if (maleta.esVacia()) {
+            throw new IllegalStateException("La maleta ya está vacía");
+        }
+        ObjetoMaleta objeto = maleta.desapilar();
+        mesa.apilar(objeto);
+        return objeto;
+    }
+
+    /** Decomisa el objeto de encima de la mesa (el último que se sacó). */
+    public ObjetoMaleta decomisar() {
+        verificarVentanillaOcupada();
+        if (mesa.esVacia()) {
+            throw new IllegalStateException("No hay objetos en la mesa para decomisar");
+        }
+        ObjetoMaleta objeto = mesa.desapilar();
+        decomisados.agregar(objeto);
+        if (objeto.getTipo() == ObjetoMaleta.Tipo.PERMITIDO) {
+            permitidosDecomisados++;
+        }
+        return objeto;
+    }
+
+    /**
+     * El jugador aprueba o rechaza al pasajero en ventanilla. Aprobar exige
+     * haber revisado la maleta completa; rechazar se puede en cualquier momento.
+     */
+    public ResultadoDecision decidir(boolean aprobar) {
+        verificarVentanillaOcupada();
+        if (aprobar && !maletaRevisada()) {
+            throw new IllegalStateException("Termina de revisar la maleta antes de aprobar");
+        }
+
+        boolean acierto;
+        String explicacion;
+        if (aprobar != respuestaCorrecta.aprobar()) {
+            acierto = false;
+            if (aprobar) {
+                explicacion = "no debía pasar: " + respuestaCorrecta.motivo();
+            } else if (levesEnMaleta > 0) {
+                explicacion = "solo traía objetos leves; había que decomisarlos y dejarlo pasar";
+            } else {
+                explicacion = respuestaCorrecta.motivo();
+            }
+        } else if (aprobar) {
+            ObjetoMaleta leve = buscarLeveEnMesa();
+            if (leve != null) {
+                acierto = false;
+                explicacion = "faltó decomisar: " + leve;
+            } else if (permitidosDecomisados > 0) {
+                acierto = false;
+                explicacion = "decomisaste algo que estaba permitido";
+            } else {
+                acierto = true;
+                explicacion = levesEnMaleta > 0 ? "lo leve quedó decomisado" : respuestaCorrecta.motivo();
+            }
+        } else {
+            acierto = true;
+            explicacion = respuestaCorrecta.motivo();
+        }
+
+        reempacar();
+        if (aprobar) {
+            aprobados.agregar(enVentanilla);
+        } else {
+            rechazados.agregar(enVentanilla);
+        }
+        if (acierto) {
+            aciertos++;
+        } else {
+            errores++;
+        }
+
+        ResultadoDecision resultado = new ResultadoDecision(enVentanilla, aprobar, acierto, explicacion);
+        enVentanilla = null;
+        respuestaCorrecta = null;
+        return resultado;
+    }
+
+    /** true si no hay maleta o ya se sacaron todos sus objetos. */
+    public boolean maletaRevisada() {
+        verificarVentanillaOcupada();
+        return !enVentanilla.tieneMaleta() || enVentanilla.getMaleta().esVacia();
+    }
+
+    // --- Consultas para la GUI (solo lectura) ---
+
+    public LocalDate getFecha() {
+        return fecha;
+    }
+
+    public Expediente getEnVentanilla() {
+        return enVentanilla;
+    }
+
+    public int personasEnFila() {
+        return fila.longitud();
+    }
+
+    /** k = 0 es el primero de la fila. */
+    public Expediente enFila(int k) {
+        return fila.obtener(k);
+    }
+
+    public int objetosEnMaleta() {
+        return enVentanilla != null && enVentanilla.tieneMaleta() ? enVentanilla.getMaleta().longitud() : 0;
+    }
+
+    public int objetosEnMesa() {
+        return mesa.longitud();
+    }
+
+    /** k = 0 es el objeto de encima de la mesa. */
+    public ObjetoMaleta enMesa(int k) {
+        return mesa.obtener(k);
+    }
+
+    public int cantidadDecomisados() {
+        return decomisados.longitud();
+    }
+
+    public int cantidadAprobados() {
+        return aprobados.longitud();
+    }
+
+    public int cantidadRechazados() {
+        return rechazados.longitud();
+    }
+
+    public int getAciertos() {
+        return aciertos;
+    }
+
+    public int getErrores() {
+        return errores;
+    }
+
+    // --- Ayudantes ---
+
+    /** Devuelve a la maleta lo que quedó en la mesa. Pasar de pila a pila otra vez restaura el orden original. */
+    private void reempacar() {
+        while (!mesa.esVacia()) {
+            enVentanilla.getMaleta().apilar(mesa.desapilar());
+        }
+    }
+
+    private ObjetoMaleta buscarLeveEnMesa() {
+        for (int k = 0; k < mesa.longitud(); k++) {
+            if (mesa.obtener(k).getTipo() == ObjetoMaleta.Tipo.PROHIBIDO_LEVE) {
+                return mesa.obtener(k);
+            }
+        }
+        return null;
+    }
+
+    private static int contarLeves(Expediente e) {
+        int c = 0;
+        if (e.tieneMaleta()) {
+            for (int k = 0; k < e.getMaleta().longitud(); k++) {
+                if (e.getMaleta().obtener(k).getTipo() == ObjetoMaleta.Tipo.PROHIBIDO_LEVE) {
+                    c++;
+                }
+            }
+        }
+        return c;
+    }
+
+    private void verificarVentanillaOcupada() {
+        if (enVentanilla == null) {
+            throw new IllegalStateException("No hay nadie en la ventanilla: llama al siguiente");
+        }
     }
 }
