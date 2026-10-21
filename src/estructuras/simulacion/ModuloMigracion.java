@@ -173,6 +173,11 @@ public class ModuloMigracion {
         return !enVentanilla.tieneMaleta() || enVentanilla.getMaleta().esVacia();
     }
 
+    /** Las probabilidades del generador; se pueden cambiar desde la pantalla de configuración. */
+    public ConfiguracionMigracion getConfiguracion() {
+        return generador.getConfiguracion();
+    }
+
     // --- Consultas para la GUI (solo lectura) ---
 
     public LocalDate getFecha() {
