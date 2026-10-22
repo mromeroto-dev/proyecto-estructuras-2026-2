@@ -20,6 +20,10 @@ dist/
 # Material de clase (no se sube)
 *.ipynb
 
+# Entregas originales de los integrantes, ya integradas en src/ (no se suben)
+JavaApplication1/
+ParteHannaAerolinea.zip
+
 # Documentación generada (se regenera con generar-javadoc)
 docs/javadoc/
 

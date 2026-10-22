@@ -3,14 +3,19 @@ package estructuras.gui.componentes;
 import estructuras.gui.Tema;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Stroke;
 import java.awt.image.BufferedImage;
 import javax.swing.JPanel;
+import javax.swing.JViewport;
+import javax.swing.Scrollable;
+import javax.swing.SwingConstants;
 
 /**
  * Área de dibujo donde se representan gráficamente las estructuras.
@@ -19,8 +24,12 @@ import javax.swing.JPanel;
  * La cuadrícula de fondo ya viene pintada. Los métodos dibujarNodo,
  * dibujarCaja, dibujarSprite y dibujarFlecha están para reutilizarse en
  * todos los módulos.
+ *
+ * Si el dibujo no cabe (por ejemplo, un avión con muchas filas), la subclase
+ * sobrescribe getPreferredSize() con el tamaño que necesita y aparecen barras
+ * de desplazamiento. Si cabe, el lienzo ocupa todo el espacio disponible.
  */
-public class PanelLienzo extends JPanel {
+public class PanelLienzo extends JPanel implements Scrollable {
 
     private static final int TAM_CELDA = 24;
 
@@ -184,6 +193,64 @@ public class PanelLienzo extends JPanel {
             (int) (y2 - punta * Math.sin(angulo + Math.PI / 6))
         };
         g2.fillPolygon(xs, ys, 3);
+    }
+
+    // --- Desplazamiento (Scrollable): el lienzo llena el espacio si su dibujo cabe ---
+
+    /**
+     * Tamaño visible que prefiere el lienzo dentro de su barra de desplazamiento.
+     *
+     * @return el tamaño preferido
+     */
+    @Override
+    public Dimension getPreferredScrollableViewportSize() {
+        return getPreferredSize();
+    }
+
+    /**
+     * Cuánto se mueve el dibujo con cada clic en las flechas de la barra.
+     *
+     * @param visible     el área visible
+     * @param orientacion horizontal o vertical
+     * @param direccion   hacia dónde se mueve
+     * @return los píxeles que se desplaza
+     */
+    @Override
+    public int getScrollableUnitIncrement(Rectangle visible, int orientacion, int direccion) {
+        return 16;
+    }
+
+    /**
+     * Cuánto se mueve el dibujo con cada clic en la barra (fuera de la flecha).
+     *
+     * @param visible     el área visible
+     * @param orientacion horizontal o vertical
+     * @param direccion   hacia dónde se mueve
+     * @return los píxeles que se desplaza (casi una pantalla)
+     */
+    @Override
+    public int getScrollableBlockIncrement(Rectangle visible, int orientacion, int direccion) {
+        return (orientacion == SwingConstants.VERTICAL ? visible.height : visible.width) - 32;
+    }
+
+    /**
+     * Indica si el lienzo toma todo el ancho visible (cuando su dibujo cabe a lo ancho).
+     *
+     * @return true si el dibujo cabe a lo ancho
+     */
+    @Override
+    public boolean getScrollableTracksViewportWidth() {
+        return getParent() instanceof JViewport v && v.getWidth() >= getPreferredSize().width;
+    }
+
+    /**
+     * Indica si el lienzo toma todo el alto visible (cuando su dibujo cabe a lo alto).
+     *
+     * @return true si el dibujo cabe a lo alto
+     */
+    @Override
+    public boolean getScrollableTracksViewportHeight() {
+        return getParent() instanceof JViewport v && v.getHeight() >= getPreferredSize().height;
     }
 
     /**

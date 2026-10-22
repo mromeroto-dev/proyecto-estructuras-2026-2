@@ -13,6 +13,7 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 
 /**
  * Base común de los paneles de cada módulo, para que todos se vean igual:
@@ -55,9 +56,16 @@ public abstract class PanelModulo extends JPanel {
                 BorderFactory.createEmptyBorder(12, 16, 16, 16)));
         controles.setPreferredSize(new Dimension(230, 0));
 
+        // El lienzo va dentro de una barra de desplazamiento: solo aparece si el dibujo no cabe
+        JScrollPane desplazamiento = new JScrollPane(lienzo);
+        desplazamiento.setBorder(BorderFactory.createEmptyBorder());
+        desplazamiento.getViewport().setBackground(Tema.PANEL);
+        desplazamiento.getVerticalScrollBar().setUnitIncrement(16);
+        desplazamiento.getHorizontalScrollBar().setUnitIncrement(16);
+
         JPanel contenedorLienzo = new JPanel(new BorderLayout());
         contenedorLienzo.setBorder(BorderFactory.createLineBorder(Tema.BORDE));
-        contenedorLienzo.add(lienzo, BorderLayout.CENTER);
+        contenedorLienzo.add(desplazamiento, BorderLayout.CENTER);
 
         mensaje.setFont(Tema.NORMAL);
         mensaje.setForeground(Tema.TEXTO_SUAVE);
@@ -134,6 +142,7 @@ public abstract class PanelModulo extends JPanel {
         } catch (RuntimeException e) {
             mostrarError(e.getMessage() != null ? e.getMessage() : e.toString());
         }
+        lienzo.revalidate(); // por si el dibujo cambió de tamaño (por ejemplo, más filas)
         lienzo.repaint();
     }
 }

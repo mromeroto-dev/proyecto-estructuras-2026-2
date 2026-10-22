@@ -10,7 +10,7 @@ public class Simulador {
 
     private final Vuelo vuelo = new Vuelo("ED2026", "Bogotá (BOG)", "Madrid (MAD)");
     private final GeneradorPasajeros generador = new GeneradorPasajeros();
-    private final ModuloAsientos asientos = new ModuloAsientos(30, 6);
+    private final ModuloAsientos asientos = new ModuloAsientos();
     private final ModuloMigracion migracion = new ModuloMigracion();
     private final ModuloAbordaje abordaje = new ModuloAbordaje();
 

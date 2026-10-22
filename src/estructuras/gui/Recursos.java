@@ -8,15 +8,15 @@ import java.io.IOException;
 import javax.imageio.ImageIO;
 
 /**
- * Carga los archivos de la carpeta recursos/ (sprites y fuentes).
+ * Carga los archivos de la carpeta recursos/ (sprites, imágenes y fuentes).
  *
- * Si un archivo todavía no existe, no pasa nada: cargarSprite devuelve null
- * (y PanelLienzo.dibujarSprite dibuja una caja en su lugar) y cargarFuente
- * devuelve la fuente de respaldo. Así la aplicación funciona mientras se
- * hace el arte.
+ * Si un archivo todavía no existe, no pasa nada: cargarSprite y cargarImagen
+ * devuelven null (y PanelLienzo.dibujarSprite dibuja una caja en su lugar) y
+ * cargarFuente devuelve la fuente de respaldo. Así la aplicación funciona
+ * mientras se hace el arte.
  *
- * Cargar un archivo es lento: cada panel debe cargar sus sprites UNA vez
- * (en el constructor) y guardarlos en un campo, nunca dentro de dibujar().
+ * Cargar un archivo es lento: cada panel debe cargar sus imágenes UNA vez
+ * (en el constructor) y guardarlas en un campo, nunca dentro de dibujar().
  */
 public final class Recursos {
 
@@ -26,22 +26,23 @@ public final class Recursos {
     }
 
     /**
-     * Carga recursos/sprites/[nombre].png.
+     * Carga recursos/sprites/[nombre].png (pixel art).
      *
      * @param nombre el nombre del archivo, sin la extensión .png
      * @return la imagen, o null si el archivo no existe o no se puede leer
      */
     public static BufferedImage cargarSprite(String nombre) {
-        File archivo = new File(CARPETA + "/sprites/" + nombre + ".png");
-        if (!archivo.isFile()) {
-            return null;
-        }
-        try {
-            return ImageIO.read(archivo);
-        } catch (IOException e) {
-            System.err.println("No se pudo leer el sprite " + archivo + ": " + e.getMessage());
-            return null;
-        }
+        return leerImagen(new File(CARPETA + "/sprites/" + nombre + ".png"));
+    }
+
+    /**
+     * Carga recursos/imagenes/[archivo]: fotos e ilustraciones que no son pixel art.
+     *
+     * @param archivo el nombre del archivo con su extensión, por ejemplo "avion.png"
+     * @return la imagen, o null si el archivo no existe o no se puede leer
+     */
+    public static BufferedImage cargarImagen(String archivo) {
+        return leerImagen(new File(CARPETA + "/imagenes/" + archivo));
     }
 
     /**
@@ -61,6 +62,18 @@ public final class Recursos {
         } catch (IOException | FontFormatException e) {
             System.err.println("No se pudo leer la fuente " + ruta + ": " + e.getMessage());
             return respaldo;
+        }
+    }
+
+    private static BufferedImage leerImagen(File archivo) {
+        if (!archivo.isFile()) {
+            return null;
+        }
+        try {
+            return ImageIO.read(archivo);
+        } catch (IOException e) {
+            System.err.println("No se pudo leer la imagen " + archivo + ": " + e.getMessage());
+            return null;
         }
     }
 }
