@@ -13,8 +13,9 @@ import java.time.LocalDate;
  *
  * - Cola: la fila de pasajeros, atendidos en orden de llegada.
  * - Pila: la maleta del pasajero en ventanilla y la mesa de revisión.
- *   Al sacar un objeto pasa de la maleta a la mesa; al decidir, lo que
- *   quedó en la mesa vuelve a la maleta (reempacar).
+ *   Al sacar un objeto pasa de la cima de la maleta a la cima de la mesa;
+ *   al guardarlo hace el camino inverso. Al decidir, lo que quedó en la
+ *   mesa vuelve solo a la maleta (reempacar).
  *
  * El jugador decide; el módulo sabe la respuesta correcta (ReglasMigracion)
  * y lleva la cuenta de aciertos y errores.
@@ -41,6 +42,7 @@ public class ModuloMigracion {
     private Evaluacion respuestaCorrecta; // se calcula al llamar al pasajero, con la maleta completa
     private int levesEnMaleta;            // objetos leves que traía el pasajero actual
     private int permitidosDecomisados;    // objetos permitidos que el jugador le quitó por error
+    private boolean maletaVaciada;        // true si la maleta llegó a quedar vacía (se revisó entera)
 
     private int aciertos;
     private int errores;
@@ -79,6 +81,7 @@ public class ModuloMigracion {
         respuestaCorrecta = ReglasMigracion.evaluar(enVentanilla, fecha);
         levesEnMaleta = contarLeves(enVentanilla);
         permitidosDecomisados = 0;
+        maletaVaciada = !enVentanilla.tieneMaleta() || enVentanilla.getMaleta().esVacia();
         return enVentanilla;
     }
 
@@ -93,7 +96,29 @@ public class ModuloMigracion {
             throw new IllegalStateException("La maleta ya está vacía");
         }
         ObjetoMaleta objeto = maleta.desapilar();
+        objeto.marcarRevisado();
         mesa.apilar(objeto);
+        if (maleta.esVacia()) {
+            maletaVaciada = true;
+        }
+        return objeto;
+    }
+
+    /**
+     * Devuelve a la maleta el objeto de encima de la mesa. Como las dos son
+     * pilas, al guardar uno por uno los objetos vuelven en orden inverso al
+     * que tienen en la mesa.
+     */
+    public ObjetoMaleta guardarObjeto() {
+        verificarVentanillaOcupada();
+        if (!enVentanilla.tieneMaleta()) {
+            throw new IllegalStateException("Este pasajero no lleva maleta");
+        }
+        if (mesa.esVacia()) {
+            throw new IllegalStateException("No hay objetos en la mesa para guardar");
+        }
+        ObjetoMaleta objeto = mesa.desapilar();
+        enVentanilla.getMaleta().apilar(objeto);
         return objeto;
     }
 
@@ -133,7 +158,7 @@ public class ModuloMigracion {
                 explicacion = respuestaCorrecta.motivo();
             }
         } else if (aprobar) {
-            ObjetoMaleta leve = buscarLeveEnMesa();
+            ObjetoMaleta leve = buscarLeveSinDecomisar();
             if (leve != null) {
                 acierto = false;
                 explicacion = "faltó decomisar: " + leve;
@@ -167,10 +192,10 @@ public class ModuloMigracion {
         return resultado;
     }
 
-    /** true si no hay maleta o ya se sacaron todos sus objetos. */
+    /** true si no hay maleta o si ya se sacaron todos sus objetos (aunque después se hayan guardado). */
     public boolean maletaRevisada() {
         verificarVentanillaOcupada();
-        return !enVentanilla.tieneMaleta() || enVentanilla.getMaleta().esVacia();
+        return maletaVaciada;
     }
 
     /** Las probabilidades del generador; se pueden cambiar desde la pantalla de configuración. */
@@ -199,6 +224,12 @@ public class ModuloMigracion {
 
     public int objetosEnMaleta() {
         return enVentanilla != null && enVentanilla.tieneMaleta() ? enVentanilla.getMaleta().longitud() : 0;
+    }
+
+    /** k = 0 es el objeto de encima de la maleta. */
+    public ObjetoMaleta enMaleta(int k) {
+        verificarVentanillaOcupada();
+        return enVentanilla.getMaleta().obtener(k);
     }
 
     public int objetosEnMesa() {
@@ -239,10 +270,19 @@ public class ModuloMigracion {
         }
     }
 
-    private ObjetoMaleta buscarLeveEnMesa() {
-        for (int k = 0; k < mesa.longitud(); k++) {
-            if (mesa.obtener(k).getTipo() == ObjetoMaleta.Tipo.PROHIBIDO_LEVE) {
-                return mesa.obtener(k);
+    /** Busca un objeto leve que siga con el pasajero: en la mesa o guardado otra vez en la maleta. */
+    private ObjetoMaleta buscarLeveSinDecomisar() {
+        ObjetoMaleta leve = buscarLeve(mesa);
+        if (leve == null && enVentanilla.tieneMaleta()) {
+            leve = buscarLeve(enVentanilla.getMaleta());
+        }
+        return leve;
+    }
+
+    private static ObjetoMaleta buscarLeve(Pila<ObjetoMaleta> pila) {
+        for (int k = 0; k < pila.longitud(); k++) {
+            if (pila.obtener(k).getTipo() == ObjetoMaleta.Tipo.PROHIBIDO_LEVE) {
+                return pila.obtener(k);
             }
         }
         return null;

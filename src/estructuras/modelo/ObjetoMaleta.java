@@ -13,10 +13,19 @@ public class ObjetoMaleta {
 
     private final String nombre;
     private final Tipo tipo;
+    private boolean revisado; // true cuando el oficial ya lo sacó de la maleta al menos una vez
 
     public ObjetoMaleta(String nombre, Tipo tipo) {
         this.nombre = nombre;
         this.tipo = tipo;
+    }
+
+    public boolean isRevisado() {
+        return revisado;
+    }
+
+    public void marcarRevisado() {
+        revisado = true;
     }
 
     public String getNombre() {

@@ -3,6 +3,7 @@ package estructuras.gui.paneles;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Expediente;
+import estructuras.modelo.ObjetoMaleta;
 import estructuras.modelo.Pasaporte;
 import estructuras.simulacion.ModuloMigracion;
 import estructuras.simulacion.ReglasMigracion;
@@ -162,9 +163,22 @@ class LienzoMigracion extends PanelLienzo {
             dibujarTextoCentrado(g2, "Sin maleta", x + ancho / 2, yBase - 20);
             return;
         }
-        // Los objetos de la maleta no se ven hasta sacarlos: en una pila solo se alcanza la cima
+        if (migracion.maletaRevisada()) {
+            g2.setFont(Tema.PEQUENA);
+            g2.setColor(Tema.EXITO);
+            g2.drawString("revisada", x, Y_SECCIONES + 16);
+        }
+        // Lo que no se ha sacado no se ve (en una pila solo se alcanza la cima);
+        // lo que se revisó y se guardó de nuevo sí muestra su nombre
         for (int k = 0; k < n; k++) {
-            dibujarCaja(g2, x, yObjeto(yBase, n, k), ancho, ALTO_OBJETO, "?", Tema.TEXTO_SUAVE);
+            ObjetoMaleta objeto = migracion.enMaleta(k);
+            int y = yObjeto(yBase, n, k);
+            if (objeto.isRevisado()) {
+                Color color = k == 0 ? Tema.PRIMARIO_PRESIONADO : Tema.PRIMARIO;
+                dibujarCaja(g2, x, y, ancho, altoObjeto(yBase, n), objeto.getNombre(), color, Tema.PEQUENA);
+            } else {
+                dibujarCaja(g2, x, y, ancho, altoObjeto(yBase, n), "?", Tema.TEXTO_SUAVE);
+            }
         }
         dibujarCima(g2, x, ancho, yBase, n);
     }
@@ -175,14 +189,20 @@ class LienzoMigracion extends PanelLienzo {
         dibujarBase(g2, x, ancho, yBase);
         for (int k = 0; k < n; k++) {
             Color color = k == 0 ? Tema.PRIMARIO_PRESIONADO : Tema.PRIMARIO;
-            dibujarCaja(g2, x, yObjeto(yBase, n, k), ancho, ALTO_OBJETO, migracion.enMesa(k).getNombre(), color, Tema.PEQUENA);
+            dibujarCaja(g2, x, yObjeto(yBase, n, k), ancho, altoObjeto(yBase, n), migracion.enMesa(k).getNombre(), color, Tema.PEQUENA);
         }
         dibujarCima(g2, x, ancho, yBase, n);
     }
 
     /** y del objeto k (k = 0 es la cima) en una pila de n objetos que se apoya en yBase. */
     private int yObjeto(int yBase, int n, int k) {
-        return yBase - SEPARACION_OBJETO - (n - k) * (ALTO_OBJETO + SEPARACION_OBJETO);
+        return yBase - SEPARACION_OBJETO - (n - k) * (altoObjeto(yBase, n) + SEPARACION_OBJETO);
+    }
+
+    /** Alto de cada objeto: ALTO_OBJETO, o menos si son tantos que la pila no cabe. */
+    private int altoObjeto(int yBase, int n) {
+        int disponible = yBase - Y_SECCIONES - 30;
+        return Math.max(12, Math.min(ALTO_OBJETO, disponible / Math.max(1, n) - SEPARACION_OBJETO));
     }
 
     private void dibujarBase(Graphics2D g2, int x, int ancho, int yBase) {

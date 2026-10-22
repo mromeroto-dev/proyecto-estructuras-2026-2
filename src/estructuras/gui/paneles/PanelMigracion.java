@@ -34,6 +34,7 @@ public class PanelMigracion extends PanelModulo {
 
         agregarTitulo("Maleta");
         agregarBoton("Sacar objeto", () -> mostrarMensaje("Sacaste: " + migracion.sacarObjeto()));
+        agregarBoton("Guardar objeto", () -> mostrarMensaje("Guardaste en la maleta: " + migracion.guardarObjeto()));
         agregarBoton("Decomisar", () -> mostrarMensaje("Decomisaste: " + migracion.decomisar()));
 
         agregarTitulo("Decisión");

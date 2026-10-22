@@ -25,10 +25,16 @@ llega → FILA (cola) → VENTANILLA: pasaporte ─┬─ sin maleta ───�
 3. **Ventanilla:** se muestran el **pasaporte** y el **tiquete**, para comparar los datos.
 4. **Maleta** (solo si lleva): se revisa obligatoriamente, objeto por objeto.
    - *Sacar objeto*: saca el objeto de encima de la maleta y lo pone sobre la mesa (otra pila).
+   - *Guardar objeto*: devuelve el objeto de encima de la mesa a la maleta (también como pila).
+     Lo que ya se revisó y se guardó muestra su nombre; lo que no se ha sacado sigue como "?".
    - *Decomisar*: quita el último objeto sacado (el de encima de la mesa) y lo guarda en decomisados.
    - En la mesa los objetos quedan **al revés**: lo que estaba encima de la maleta queda abajo.
-   - Al decidir, lo de la mesa se devuelve a la maleta (reempacar). Como se vuelve a pasar de
-     una pila a otra, el orden se invierte otra vez y la maleta **queda como estaba**.
+     Al guardarlos uno por uno, vuelven a la maleta en orden inverso al de la mesa, así que la
+     maleta **queda como estaba**: dos inversiones se anulan.
+   - Al decidir, lo que quedó en la mesa vuelve solo a la maleta (reempacar automático).
+   - La maleta cuenta como **revisada** cuando llegó a quedar vacía al menos una vez, aunque
+     después se hayan guardado los objetos. Un objeto leve guardado de nuevo sin decomisar
+     sigue contando como error al aprobar.
 5. **Decisión:**
    - **Aprobar** solo se permite cuando la maleta ya se revisó completa (o si no lleva). Si
      no, sale el aviso "Termina de revisar la maleta antes de aprobar". El pasajero queda en aprobados.
