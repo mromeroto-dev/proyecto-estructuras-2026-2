@@ -137,6 +137,29 @@ public class CapturasManual {
                 // 1. Inicio
                 guardar(capturar(raiz), "inicio");
 
+                // 1b. Asientos: portada (sin modelo) y mapa del Airbus A350-900 con la venta calculada
+                buscar(raiz, "Asientos").doClick();
+                guardar(capturar(raiz), "asientos-portada");
+                buscar(raiz, "Airbus A350-900").doClick();
+                s.getAsientos().calcularVenta(250000); // sin el diálogo, para la captura
+                buscar(raiz, "Crear fila").doClick();
+                guardar(capturar(raiz), "asientos-mapa");
+
+                // 1c. Solo la parte de arriba del lienzo de asientos, con sus partes marcadas
+                JComponent lienzoAsientos = buscarClase(raiz, "LienzoAsientos");
+                BufferedImage mapa = capturar(lienzoAsientos);
+                int altoRecorte = 330;
+                mapa = mapa.getSubimage(0, 0, mapa.getWidth(), Math.min(mapa.getHeight(), altoRecorte * ESCALA));
+                int xMapa = Math.max(34, (lienzoAsientos.getWidth() - 490) / 2); // 9 columnas: mismo cálculo de LienzoAsientos
+                int anchoModelo = raiz.getFontMetrics(Tema.SUBTITULO).stringWidth("Airbus A350-900");
+                int anchoVenta = raiz.getFontMetrics(Tema.NEGRITA).stringWidth("Venta: 324 tiquetes × $250.000 = $81.000.000");
+                marca(mapa, 1, 16 + anchoModelo + 18, 23);
+                marca(mapa, 2, 16 + anchoVenta + 18, 67);
+                marca(mapa, 3, xMapa + 30 + 8 * 46 + 2 * 26 + 40 + 16, 116);  // letras de las columnas
+                marca(mapa, 4, xMapa - 8, 132 + 3 * 30 + 12);                  // números de fila
+                marca(mapa, 5, xMapa + 30 + 3 * 46 + 10, 132 + 5 * 30 + 12);     // pasillo (entre C y D)
+                guardar(mapa, "asientos-zonas");
+
                 // 2. Abrir la sección de migración
                 buscar(raiz, "Migración").doClick();
 

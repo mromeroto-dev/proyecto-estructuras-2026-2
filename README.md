@@ -92,3 +92,4 @@ docs/IDEAS.md              banco de ideas para más adelante
 
 - mromeroto: control de migración
 - erick18-sr-k: abordaje
+- HannaMesa: asientos

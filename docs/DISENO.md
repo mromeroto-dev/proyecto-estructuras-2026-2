@@ -4,20 +4,22 @@ El simulador sigue el recorrido de un pasajero por el aeropuerto. Cada etapa
 es un módulo, y cada módulo usa una estructura de datos distinta de las vistas en clase.
 
 ```
-Asientos y sobreventa  →  Control de migración  →  Abordaje
-  (arreglo dinámico)         (cola + pila)        (cola con prioridad)
+     Asientos       →  Control de migración  →  Abordaje
+(arreglo dinámico)        (cola + pila)        (cola con prioridad)
 ```
 
 ## Módulos
 
 | Módulo | Estructura | Lógica | Panel | Responsable |
 |---|---|---|---|---|
-| Asientos y sobreventa | `Matriz` (sobre `Arreglo`) | `simulacion/ModuloAsientos` | `gui/paneles/PanelAsientos` | por definir |
+| Asientos | `Matriz` (sobre `Arreglo`) | `simulacion/ModuloAsientos` | `gui/paneles/PanelAsientos` | HannaMesa |
 | Control de migración | `Cola` + `Pila` | `simulacion/ModuloMigracion` | `gui/paneles/PanelMigracion` | mromeroto |
 | Abordaje | `ColaPrioridad` | `simulacion/ModuloAbordaje` | `gui/paneles/PanelAbordaje` | erick18-sr-k |
 
-- **Asientos:** el avión es una matriz de asientos (filas x columnas). Los tiquetes
-  vendidos van en un arreglo que puede crecer más allá de la capacidad: eso es la sobreventa.
+- **Asientos:** se elige uno de cinco modelos de avión y con eso se arma su mapa de asientos,
+  una matriz dinámica (filas x columnas, con un pasillo cada tres asientos). Se le pueden
+  agregar o quitar filas, y se calcula el valor de vender todos los tiquetes a un precio dado.
+  La sobreventa quedó como idea para más adelante (ver [IDEAS.md](IDEAS.md)).
 - **Migración:** los pasajeros hacen fila (cola, en orden de llegada). El jugador, como
   oficial, revisa el pasaporte y, si hay maleta, la desempaca objeto por objeto (pila).
   Después aprueba o rechaza. Detalle en [MIGRACION.md](MIGRACION.md).
@@ -30,10 +32,10 @@ Asientos y sobreventa  →  Control de migración  →  Abordaje
 |---|---|---|
 | `Arreglo` | ✅ lista (traducción del código de clase) | — |
 | `Lista` | ✅ lista (traducción del código de clase) | — |
-| `Matriz` | ⬜ pendiente | módulo de asientos |
+| `Matriz` | ✅ lista (un `Arreglo` de `Arreglo`) | módulo de asientos |
 | `Pila` | ✅ lista (sobre `Lista`) | módulo de migración |
 | `Cola` | ✅ lista (sobre `Lista`) | módulo de migración |
-| `ColaPrioridad` | ⬜ pendiente | módulo de abordaje |
+| `ColaPrioridad` | ✅ lista (lista enlazada ordenada por prioridad) | módulo de abordaje |
 
 Los métodos pendientes lanzan `UnsupportedOperationException`. Al usarlos desde la GUI
 sale abajo el mensaje "Pendiente de implementar: Clase.metodo", y así se sabe qué falta.
