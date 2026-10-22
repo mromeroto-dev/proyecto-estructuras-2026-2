@@ -17,6 +17,11 @@ public class BotonRedondeado extends JButton {
 
     private static final int RADIO = 14;
 
+    /**
+     * Crea un botón redondeado.
+     *
+     * @param texto el texto del botón
+     */
     public BotonRedondeado(String texto) {
         super(texto);
         setFont(Tema.NEGRITA);

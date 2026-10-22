@@ -20,6 +20,23 @@ dist/
 # Material de clase (no se sube)
 *.ipynb
 
+# Entregas originales de los integrantes, ya integradas en src/ (no se suben)
+JavaApplication1/
+ParteHannaAerolinea.zip
+
+# Documentación generada (se regenera con generar-javadoc)
+docs/javadoc/
+
+# LaTeX: archivos temporales de compilación (los PDF sí se suben)
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.listing
+
 # Sistema operativo
 .DS_Store
 Thumbs.db

@@ -26,6 +26,15 @@ en el que eres oficial de migración.
 - **Fila única con varias ventanillas:** como en los aeropuertos reales, porque es más
   justo que una fila por ventanilla.
 
+## Asientos
+
+- **Sobreventa:** vender más tiquetes que asientos (los tiquetes vendidos en un arreglo que
+  puede crecer más allá de la capacidad). Los que se quedan sin silla pasan a lista de espera.
+  Era parte del plan inicial; la versión integrada de asientos todavía no la tiene.
+- **Asientos ocupados:** hacer clic en un asiento para venderlo o asignarlo a un pasajero,
+  con otro color para los ocupados.
+- **Clases en el mapa:** las primeras filas de primera clase y ejecutiva, con otro color.
+
 ## Por estructura (cuando veamos el tema)
 
 - **Cola circular:** la banda de rayos X con un número fijo de bandejas (las maletas

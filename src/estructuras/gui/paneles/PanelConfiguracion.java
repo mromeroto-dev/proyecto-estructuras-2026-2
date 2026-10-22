@@ -31,11 +31,20 @@ public class PanelConfiguracion extends JPanel {
     private static final int ANCHO_ETIQUETA = 250;
     private static final int ANCHO_VALOR = 70;
 
+    /** Tarjeta blanca donde van todos los ajustes. */
     private final JPanel tarjeta = new JPanel();
+    /** Línea que dice cuántos pasajeros deberían ser rechazados. */
     private final JLabel resumenMigracion = new JLabel();
-    private final Arreglo<Runnable> refrescos = new Arreglo<>(); // vuelven a leer cada valor tras "restaurar"
+    /** Acciones que vuelven a leer cada valor de la configuración (tras "restaurar"). */
+    private final Arreglo<Runnable> refrescos = new Arreglo<>();
+    /** La configuración de migración que se edita. */
     private final ConfiguracionMigracion migracion;
 
+    /**
+     * Crea la pantalla de configuración.
+     *
+     * @param simulador la simulación cuyas configuraciones se editan
+     */
     public PanelConfiguracion(Simulador simulador) {
         migracion = simulador.getMigracion().getConfiguracion();
 

@@ -9,6 +9,14 @@ import javax.swing.SwingUtilities;
  */
 public class Main {
 
+    private Main() {
+    }
+
+    /**
+     * Crea la simulación y abre la ventana principal.
+     *
+     * @param args no se usan
+     */
     public static void main(String[] args) {
         Simulador simulador = new Simulador();
         // Swing exige que la interfaz se construya en el hilo de eventos (EDT)

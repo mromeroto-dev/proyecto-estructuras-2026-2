@@ -26,11 +26,20 @@ import javax.swing.JPanel;
  */
 public class VentanaPrincipal extends JFrame {
 
+    /** Muestra una sola sección a la vez, como un mazo de tarjetas. */
     private final CardLayout tarjetas = new CardLayout();
+    /** Contenedor de las secciones (a la derecha). */
     private final JPanel contenido = new JPanel(tarjetas);
+    /** Menú lateral (a la izquierda). */
     private final JPanel menu = new JPanel();
+    /** Hace que solo un botón del menú esté seleccionado. */
     private final ButtonGroup grupoMenu = new ButtonGroup();
 
+    /**
+     * Crea la ventana con todas las secciones.
+     *
+     * @param simulador la simulación que comparten todas las secciones
+     */
     public VentanaPrincipal(Simulador simulador) {
         super("Simulador de Aerolínea");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -60,7 +69,7 @@ public class VentanaPrincipal extends JFrame {
         JLabel titulo = new JLabel("Simulador de Aerolínea");
         titulo.setFont(Tema.SUBTITULO);
         titulo.setForeground(java.awt.Color.WHITE);
-        titulo.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 0));
+        titulo.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 8)); // margen derecho: ver Encabezado
         titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
         menu.add(titulo);
 

@@ -4,17 +4,27 @@ package estructuras.datos;
  * Lista simplemente enlazada con referencia al primero (cabeza) y al último.
  *
  * Traducción a Java de la Lista vista en clase. Las posiciones k empiezan en 0.
+ *
+ * @param <T> el tipo de los elementos que guarda
  */
 public class Lista<T> {
 
+    /** Primer nodo de la lista; null si está vacía. */
     protected NodoLista<T> cabeza;
+    /** Último nodo de la lista; null si está vacía. */
     protected NodoLista<T> ultimo;
 
+    /** Crea una lista vacía. */
     public Lista() {
         cabeza = null;
         ultimo = null;
     }
 
+    /**
+     * Inserta un elemento al final de la lista. O(1) gracias a la referencia al último.
+     *
+     * @param d el elemento que se inserta
+     */
     public void insertarAlUltimo(T d) {
         if (esVacia()) {
             cabeza = new NodoLista<>(d);
@@ -26,6 +36,11 @@ public class Lista<T> {
         }
     }
 
+    /**
+     * Inserta un elemento al inicio de la lista. O(1).
+     *
+     * @param d el elemento que se inserta
+     */
     public void insertarAlInicio(T d) {
         if (esVacia()) {
             cabeza = new NodoLista<>(d);
@@ -37,7 +52,13 @@ public class Lista<T> {
         }
     }
 
-    /** Inserta d para que quede en la posición k. Devuelve false si k no existe. */
+    /**
+     * Inserta d para que quede en la posición k.
+     *
+     * @param d el elemento que se inserta
+     * @param k la posición que ocupará, desde 0
+     * @return true si se insertó; false si la posición k no existe
+     */
     public boolean insertar(T d, int k) {
         if (k == 0) {
             insertarAlInicio(d);
@@ -60,7 +81,12 @@ public class Lista<T> {
         return true;
     }
 
-    /** Borra el elemento en la posición k. Devuelve false si k no existe. */
+    /**
+     * Borra el elemento en la posición k.
+     *
+     * @param k la posición del elemento, desde 0
+     * @return true si se borró; false si la lista está vacía o la posición k no existe
+     */
     public boolean borrar(int k) {
         if (esVacia()) {
             return false;
@@ -85,6 +111,12 @@ public class Lista<T> {
         return true;
     }
 
+    /**
+     * Quita y devuelve el primer elemento. O(1).
+     *
+     * @return el elemento que estaba de primero
+     * @throws IllegalStateException si la lista está vacía
+     */
     public T eliminarPrimero() {
         if (esVacia()) {
             throw new IllegalStateException("La lista está vacía");
@@ -97,6 +129,7 @@ public class Lista<T> {
         return d;
     }
 
+    /** Invierte el orden de la lista cambiando los enlaces, sin crear nodos nuevos. */
     public void invertir() {
         if (!esVacia()) {
             NodoLista<T> a = null;
@@ -115,7 +148,14 @@ public class Lista<T> {
         }
     }
 
-    /** Devuelve el dato en la posición k. (No estaba en la versión de clase; sirve para dibujar.) */
+    /**
+     * Devuelve el dato en la posición k sin quitarlo. O(k). (No estaba en la
+     * versión de clase; sirve para recorrer la lista al dibujarla.)
+     *
+     * @param k la posición, desde 0
+     * @return el dato en esa posición
+     * @throws IndexOutOfBoundsException si la posición k no existe
+     */
     public T obtener(int k) {
         NodoLista<T> aux = cabeza;
         while (k > 0 && aux != null) {
@@ -128,10 +168,20 @@ public class Lista<T> {
         return aux.dato;
     }
 
+    /**
+     * Devuelve true si la lista no tiene elementos.
+     *
+     * @return true si la lista no tiene elementos
+     */
     public boolean esVacia() {
         return cabeza == null;
     }
 
+    /**
+     * Devuelve la cantidad de elementos, contándolos uno por uno (O(n)).
+     *
+     * @return la cantidad de elementos, contándolos uno por uno (O(n))
+     */
     public int longitud() {
         int c = 0;
         NodoLista<T> aux = cabeza;

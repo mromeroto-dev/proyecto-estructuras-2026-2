@@ -3,14 +3,19 @@ package estructuras.gui.componentes;
 import estructuras.gui.Tema;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Stroke;
 import java.awt.image.BufferedImage;
 import javax.swing.JPanel;
+import javax.swing.JViewport;
+import javax.swing.Scrollable;
+import javax.swing.SwingConstants;
 
 /**
  * Área de dibujo donde se representan gráficamente las estructuras.
@@ -19,19 +24,34 @@ import javax.swing.JPanel;
  * La cuadrícula de fondo ya viene pintada. Los métodos dibujarNodo,
  * dibujarCaja, dibujarSprite y dibujarFlecha están para reutilizarse en
  * todos los módulos.
+ *
+ * Si el dibujo no cabe (por ejemplo, un avión con muchas filas), la subclase
+ * sobrescribe getPreferredSize() con el tamaño que necesita y aparecen barras
+ * de desplazamiento. Si cabe, el lienzo ocupa todo el espacio disponible.
  */
-public class PanelLienzo extends JPanel {
+public class PanelLienzo extends JPanel implements Scrollable {
 
     private static final int TAM_CELDA = 24;
 
+    /** Texto que se muestra en el centro mientras la subclase no dibuje nada. */
     private final String mensajeVacio;
 
-    /** mensajeVacio: texto que se muestra mientras la subclase no dibuje nada. */
+    /**
+     * Crea un lienzo vacío.
+     *
+     * @param mensajeVacio texto que se muestra en el centro mientras la subclase no dibuje nada
+     */
     public PanelLienzo(String mensajeVacio) {
         this.mensajeVacio = mensajeVacio;
         setBackground(Tema.PANEL);
     }
 
+    /**
+     * Pinta la cuadrícula de fondo y luego llama a dibujar(g2). Es final:
+     * las subclases dibujan sobrescribiendo dibujar, no este método.
+     *
+     * @param g el contexto gráfico que entrega Swing
+     */
     @Override
     protected final void paintComponent(Graphics g) {
         super.paintComponent(g);
@@ -50,14 +70,26 @@ public class PanelLienzo extends JPanel {
         g2.dispose();
     }
 
-    /** Lo que dibuja cada módulo. Por defecto muestra el mensaje de "vacío". */
+    /**
+     * Lo que dibuja cada módulo. Por defecto muestra el mensaje de "vacío".
+     *
+     * @param g2 el lápiz para dibujar, ya configurado con el estilo de Tema
+     */
     protected void dibujar(Graphics2D g2) {
         g2.setFont(Tema.NORMAL);
         g2.setColor(Tema.TEXTO_SUAVE);
         dibujarTextoCentrado(g2, mensajeVacio, getWidth() / 2, getHeight() / 2);
     }
 
-    /** Nodo circular con su valor centrado (listas, árboles, grafos...). */
+    /**
+     * Nodo circular con su valor centrado (listas, árboles, grafos...).
+     *
+     * @param g2      el lápiz para dibujar
+     * @param centroX x del centro del círculo
+     * @param centroY y del centro del círculo
+     * @param radio   radio del círculo
+     * @param valor   el texto que va dentro
+     */
     protected void dibujarNodo(Graphics2D g2, int centroX, int centroY, int radio, String valor) {
         g2.setColor(Tema.PRIMARIO);
         g2.fillOval(centroX - radio, centroY - radio, radio * 2, radio * 2);
@@ -66,12 +98,33 @@ public class PanelLienzo extends JPanel {
         dibujarTextoCentrado(g2, valor, centroX, centroY);
     }
 
-    /** Caja redondeada con texto centrado (elementos de pilas, colas, asientos...). */
+    /**
+     * Caja redondeada con texto centrado en negrita (elementos de pilas, colas, asientos...).
+     *
+     * @param g2    el lápiz para dibujar
+     * @param x     x de la esquina superior izquierda
+     * @param y     y de la esquina superior izquierda
+     * @param ancho ancho de la caja
+     * @param alto  alto de la caja
+     * @param texto el texto que va dentro (en blanco)
+     * @param fondo el color de la caja (uno de Tema)
+     */
     protected void dibujarCaja(Graphics2D g2, int x, int y, int ancho, int alto, String texto, Color fondo) {
         dibujarCaja(g2, x, y, ancho, alto, texto, fondo, Tema.NEGRITA);
     }
 
-    /** Igual que la anterior, pero eligiendo la fuente (por ejemplo Tema.PEQUENA para textos largos). */
+    /**
+     * Igual que la anterior, pero eligiendo la fuente (por ejemplo Tema.PEQUENA para textos largos).
+     *
+     * @param g2     el lápiz para dibujar
+     * @param x      x de la esquina superior izquierda
+     * @param y      y de la esquina superior izquierda
+     * @param ancho  ancho de la caja
+     * @param alto   alto de la caja
+     * @param texto  el texto que va dentro (en blanco)
+     * @param fondo  el color de la caja (uno de Tema)
+     * @param fuente la fuente del texto (una de Tema)
+     */
     protected void dibujarCaja(Graphics2D g2, int x, int y, int ancho, int alto, String texto, Color fondo, Font fuente) {
         g2.setColor(fondo);
         g2.fillRoundRect(x, y, ancho, alto, 10, 10);
@@ -87,6 +140,15 @@ public class PanelLienzo extends JPanel {
      *
      * Si el sprite es null (todavía no existe el PNG) dibuja una caja con el
      * texto de respaldo, así la pantalla funciona antes de tener el arte.
+     *
+     * @param g2            el lápiz para dibujar
+     * @param sprite        la imagen (de Recursos.cargarSprite), o null si no existe
+     * @param x             x de la esquina superior izquierda
+     * @param y             y de la esquina superior izquierda
+     * @param ancho         ancho en pantalla
+     * @param alto          alto en pantalla
+     * @param textoRespaldo el texto de la caja que se dibuja si no hay sprite
+     * @param colorRespaldo el color de esa caja
      */
     protected void dibujarSprite(Graphics2D g2, BufferedImage sprite, int x, int y, int ancho, int alto,
             String textoRespaldo, Color colorRespaldo) {
@@ -102,7 +164,15 @@ public class PanelLienzo extends JPanel {
         }
     }
 
-    /** Flecha de (x1, y1) a (x2, y2), con la punta en el destino. */
+    /**
+     * Flecha de (x1, y1) a (x2, y2), con la punta en el destino.
+     *
+     * @param g2 el lápiz para dibujar
+     * @param x1 x del origen
+     * @param y1 y del origen
+     * @param x2 x del destino (donde va la punta)
+     * @param y2 y del destino
+     */
     protected void dibujarFlecha(Graphics2D g2, int x1, int y1, int x2, int y2) {
         Stroke anterior = g2.getStroke();
         g2.setColor(Tema.TEXTO_SUAVE);
@@ -125,7 +195,72 @@ public class PanelLienzo extends JPanel {
         g2.fillPolygon(xs, ys, 3);
     }
 
-    /** Escribe el texto centrado en (centroX, centroY) con la fuente y el color actuales. */
+    // --- Desplazamiento (Scrollable): el lienzo llena el espacio si su dibujo cabe ---
+
+    /**
+     * Tamaño visible que prefiere el lienzo dentro de su barra de desplazamiento.
+     *
+     * @return el tamaño preferido
+     */
+    @Override
+    public Dimension getPreferredScrollableViewportSize() {
+        return getPreferredSize();
+    }
+
+    /**
+     * Cuánto se mueve el dibujo con cada clic en las flechas de la barra.
+     *
+     * @param visible     el área visible
+     * @param orientacion horizontal o vertical
+     * @param direccion   hacia dónde se mueve
+     * @return los píxeles que se desplaza
+     */
+    @Override
+    public int getScrollableUnitIncrement(Rectangle visible, int orientacion, int direccion) {
+        return 16;
+    }
+
+    /**
+     * Cuánto se mueve el dibujo con cada clic en la barra (fuera de la flecha).
+     *
+     * @param visible     el área visible
+     * @param orientacion horizontal o vertical
+     * @param direccion   hacia dónde se mueve
+     * @return los píxeles que se desplaza (casi una pantalla)
+     */
+    @Override
+    public int getScrollableBlockIncrement(Rectangle visible, int orientacion, int direccion) {
+        return (orientacion == SwingConstants.VERTICAL ? visible.height : visible.width) - 32;
+    }
+
+    /**
+     * Indica si el lienzo toma todo el ancho visible (cuando su dibujo cabe a lo ancho).
+     *
+     * @return true si el dibujo cabe a lo ancho
+     */
+    @Override
+    public boolean getScrollableTracksViewportWidth() {
+        return getParent() instanceof JViewport v && v.getWidth() >= getPreferredSize().width;
+    }
+
+    /**
+     * Indica si el lienzo toma todo el alto visible (cuando su dibujo cabe a lo alto).
+     *
+     * @return true si el dibujo cabe a lo alto
+     */
+    @Override
+    public boolean getScrollableTracksViewportHeight() {
+        return getParent() instanceof JViewport v && v.getHeight() >= getPreferredSize().height;
+    }
+
+    /**
+     * Escribe el texto centrado en (centroX, centroY) con la fuente y el color actuales.
+     *
+     * @param g2      el lápiz para dibujar
+     * @param texto   el texto
+     * @param centroX x del centro
+     * @param centroY y del centro
+     */
     protected void dibujarTextoCentrado(Graphics2D g2, String texto, int centroX, int centroY) {
         FontMetrics fm = g2.getFontMetrics();
         g2.drawString(texto, centroX - fm.stringWidth(texto) / 2, centroY - fm.getHeight() / 2 + fm.getAscent());

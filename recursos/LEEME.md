@@ -5,9 +5,13 @@ si falta un sprite se dibuja una caja en su lugar, y si falta la fuente se usa S
 
 ```
 recursos/
-├── sprites/   imágenes PNG
+├── sprites/   pixel art en PNG
+├── imagenes/  fotos e ilustraciones que no son pixel art (por ejemplo avion.png, de Hanna)
 └── fuentes/   fuente principal (principal.ttf)
 ```
+
+Las imágenes de `imagenes/` se cargan con `Recursos.cargarImagen("avion.png")` y se dibujan
+suavizadas, a diferencia de los sprites.
 
 ## Sprites (`sprites/`)
 

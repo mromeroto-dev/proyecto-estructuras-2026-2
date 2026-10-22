@@ -24,15 +24,27 @@ public class GeneradorExpedientes {
     private final GeneradorPasajeros pasajeros;
     private final ConfiguracionMigracion configuracion;
 
+    /** Crea un generador aleatorio con la configuración por defecto. */
     public GeneradorExpedientes() {
         this(new Random(), new GeneradorPasajeros(), new ConfiguracionMigracion());
     }
 
-    /** Con una semilla fija salen siempre los mismos expedientes: útil para probar. */
+    /**
+     * Crea un generador reproducible: con una semilla fija salen siempre los
+     * mismos expedientes, lo que es útil para probar.
+     *
+     * @param semilla la semilla del generador de números aleatorios
+     */
     public GeneradorExpedientes(long semilla) {
         this(semilla, new ConfiguracionMigracion());
     }
 
+    /**
+     * Crea un generador reproducible con una configuración dada.
+     *
+     * @param semilla       la semilla del generador de números aleatorios
+     * @param configuracion las probabilidades que se usan
+     */
     public GeneradorExpedientes(long semilla, ConfiguracionMigracion configuracion) {
         this(new Random(semilla), new GeneradorPasajeros(semilla + 1), configuracion);
     }
@@ -43,11 +55,22 @@ public class GeneradorExpedientes {
         this.configuracion = configuracion;
     }
 
+    /**
+     * Devuelve las probabilidades que usa el generador (se pueden cambiar en cualquier momento).
+     *
+     * @return las probabilidades que usa el generador (se pueden cambiar en cualquier momento)
+     */
     public ConfiguracionMigracion getConfiguracion() {
         return configuracion;
     }
 
-    /** fecha: la fecha del simulador, para decidir qué pasaportes están vencidos. */
+    /**
+     * Crea un expediente al azar: pasajero, pasaporte (con como mucho un
+     * problema) y, a veces, una maleta.
+     *
+     * @param fecha la fecha del simulador, para decidir qué pasaportes están vencidos
+     * @return el expediente nuevo
+     */
     public Expediente generar(LocalDate fecha) {
         Pasajero pasajero = pasajeros.generar();
         String nombre = pasajero.getNombre();

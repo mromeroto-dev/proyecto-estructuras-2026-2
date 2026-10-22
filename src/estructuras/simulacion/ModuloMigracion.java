@@ -25,7 +25,14 @@ import java.time.LocalDate;
  */
 public class ModuloMigracion {
 
-    /** Cómo le fue al jugador con un pasajero. */
+    /**
+     * Cómo le fue al jugador con un pasajero.
+     *
+     * @param expediente  el pasajero sobre el que se decidió
+     * @param aprobado    true si el jugador lo aprobó, false si lo rechazó
+     * @param acierto     true si la decisión fue correcta
+     * @param explicacion el motivo, para mostrarlo en pantalla
+     */
     public record ResultadoDecision(Expediente expediente, boolean aprobado, boolean acierto, String explicacion) {
     }
 
@@ -47,29 +54,48 @@ public class ModuloMigracion {
     private int aciertos;
     private int errores;
 
+    /** Crea el módulo con pasajeros aleatorios y la fecha de hoy. */
     public ModuloMigracion() {
         this(new GeneradorExpedientes(), LocalDate.now());
     }
 
-    /** fecha: la fecha del simulador (define qué pasaportes están vencidos). */
+    /**
+     * Crea el módulo con un generador y una fecha dados (útil para pruebas).
+     *
+     * @param generador de dónde salen los pasajeros nuevos
+     * @param fecha     la fecha del simulador (define qué pasaportes están vencidos)
+     */
     public ModuloMigracion(GeneradorExpedientes generador, LocalDate fecha) {
         this.generador = generador;
         this.fecha = fecha;
     }
 
-    /** Llega un pasajero nuevo (aleatorio) y se forma al final de la fila. */
+    /**
+     * Llega un pasajero nuevo (aleatorio) y se forma al final de la fila.
+     *
+     * @return el expediente del pasajero que llegó
+     */
     public Expediente llegaPasajero() {
         Expediente e = generador.generar(fecha);
         llegarAFila(e);
         return e;
     }
 
-    /** Forma a un expediente dado al final de la fila (para pruebas o para conectar otros módulos). */
+    /**
+     * Forma a un expediente dado al final de la fila (para pruebas o para conectar otros módulos).
+     *
+     * @param e el expediente que llega
+     */
     public void llegarAFila(Expediente e) {
         fila.encolar(e);
     }
 
-    /** Pasa el primero de la fila a la ventanilla. */
+    /**
+     * Pasa el primero de la fila a la ventanilla y calcula la respuesta correcta para él.
+     *
+     * @return el expediente que pasó a la ventanilla
+     * @throws IllegalStateException si la ventanilla está ocupada o la fila está vacía
+     */
     public Expediente llamarSiguiente() {
         if (enVentanilla != null) {
             throw new IllegalStateException("La ventanilla está ocupada: primero decide sobre " + enVentanilla);
@@ -85,7 +111,12 @@ public class ModuloMigracion {
         return enVentanilla;
     }
 
-    /** Saca el objeto de encima de la maleta y lo pone sobre la mesa. */
+    /**
+     * Saca el objeto de encima de la maleta y lo pone sobre la mesa.
+     *
+     * @return el objeto sacado
+     * @throws IllegalStateException si no hay nadie en ventanilla, no lleva maleta o la maleta está vacía
+     */
     public ObjetoMaleta sacarObjeto() {
         verificarVentanillaOcupada();
         if (!enVentanilla.tieneMaleta()) {
@@ -108,6 +139,9 @@ public class ModuloMigracion {
      * Devuelve a la maleta el objeto de encima de la mesa. Como las dos son
      * pilas, al guardar uno por uno los objetos vuelven en orden inverso al
      * que tienen en la mesa.
+     *
+     * @return el objeto guardado
+     * @throws IllegalStateException si no hay nadie en ventanilla, no lleva maleta o la mesa está vacía
      */
     public ObjetoMaleta guardarObjeto() {
         verificarVentanillaOcupada();
@@ -122,7 +156,12 @@ public class ModuloMigracion {
         return objeto;
     }
 
-    /** Decomisa el objeto de encima de la mesa (el último que se sacó). */
+    /**
+     * Decomisa el objeto de encima de la mesa (el último que se sacó).
+     *
+     * @return el objeto decomisado
+     * @throws IllegalStateException si no hay nadie en ventanilla o la mesa está vacía
+     */
     public ObjetoMaleta decomisar() {
         verificarVentanillaOcupada();
         if (mesa.esVacia()) {
@@ -139,6 +178,12 @@ public class ModuloMigracion {
     /**
      * El jugador aprueba o rechaza al pasajero en ventanilla. Aprobar exige
      * haber revisado la maleta completa; rechazar se puede en cualquier momento.
+     * Después de decidir, lo que quedó en la mesa vuelve a la maleta y la
+     * ventanilla queda libre.
+     *
+     * @param aprobar true para aprobar, false para rechazar
+     * @return si fue acierto o error, y por qué
+     * @throws IllegalStateException si no hay nadie en ventanilla, o si se quiere aprobar sin revisar la maleta
      */
     public ResultadoDecision decidir(boolean aprobar) {
         verificarVentanillaOcupada();
@@ -192,71 +237,146 @@ public class ModuloMigracion {
         return resultado;
     }
 
-    /** true si no hay maleta o si ya se sacaron todos sus objetos (aunque después se hayan guardado). */
+    /**
+     * Indica si la maleta del pasajero en ventanilla ya se revisó entera.
+     *
+     * @return true si no hay maleta o si ya se sacaron todos sus objetos (aunque después se hayan guardado)
+     * @throws IllegalStateException si no hay nadie en ventanilla
+     */
     public boolean maletaRevisada() {
         verificarVentanillaOcupada();
         return maletaVaciada;
     }
 
-    /** Las probabilidades del generador; se pueden cambiar desde la pantalla de configuración. */
+    /**
+     * Devuelve las probabilidades del generador; se pueden cambiar desde la pantalla de configuración.
+     *
+     * @return las probabilidades del generador; se pueden cambiar desde la pantalla de configuración
+     */
     public ConfiguracionMigracion getConfiguracion() {
         return generador.getConfiguracion();
     }
 
     // --- Consultas para la GUI (solo lectura) ---
 
+    /**
+     * Devuelve la fecha del simulador.
+     *
+     * @return la fecha del simulador
+     */
     public LocalDate getFecha() {
         return fecha;
     }
 
+    /**
+     * Devuelve el expediente que está en ventanilla, o null si está libre.
+     *
+     * @return el expediente que está en ventanilla, o null si está libre
+     */
     public Expediente getEnVentanilla() {
         return enVentanilla;
     }
 
+    /**
+     * Devuelve cuántas personas hay en la fila.
+     *
+     * @return cuántas personas hay en la fila
+     */
     public int personasEnFila() {
         return fila.longitud();
     }
 
-    /** k = 0 es el primero de la fila. */
+    /**
+     * Devuelve un pasajero de la fila sin sacarlo.
+     *
+     * @param k la posición en la fila (k = 0 es el primero)
+     * @return el expediente en esa posición
+     */
     public Expediente enFila(int k) {
         return fila.obtener(k);
     }
 
+    /**
+     * Devuelve cuántos objetos quedan en la maleta del pasajero en ventanilla (0 si no hay nadie o no lleva).
+     *
+     * @return cuántos objetos quedan en la maleta del pasajero en ventanilla (0 si no hay nadie o no lleva)
+     */
     public int objetosEnMaleta() {
         return enVentanilla != null && enVentanilla.tieneMaleta() ? enVentanilla.getMaleta().longitud() : 0;
     }
 
-    /** k = 0 es el objeto de encima de la maleta. */
+    /**
+     * Devuelve un objeto de la maleta sin sacarlo.
+     *
+     * @param k la posición en la maleta (k = 0 es el objeto de encima)
+     * @return el objeto en esa posición
+     * @throws IllegalStateException si no hay nadie en ventanilla
+     */
     public ObjetoMaleta enMaleta(int k) {
         verificarVentanillaOcupada();
         return enVentanilla.getMaleta().obtener(k);
     }
 
+    /**
+     * Devuelve cuántos objetos hay sobre la mesa.
+     *
+     * @return cuántos objetos hay sobre la mesa
+     */
     public int objetosEnMesa() {
         return mesa.longitud();
     }
 
-    /** k = 0 es el objeto de encima de la mesa. */
+    /**
+     * Devuelve un objeto de la mesa sin sacarlo.
+     *
+     * @param k la posición en la mesa (k = 0 es el objeto de encima)
+     * @return el objeto en esa posición
+     */
     public ObjetoMaleta enMesa(int k) {
         return mesa.obtener(k);
     }
 
+    /**
+     * Devuelve cuántos objetos se han decomisado en total.
+     *
+     * @return cuántos objetos se han decomisado en total
+     */
     public int cantidadDecomisados() {
         return decomisados.longitud();
     }
 
+    /**
+     * Devuelve cuántos pasajeros se han aprobado.
+     *
+     * @return cuántos pasajeros se han aprobado
+     */
     public int cantidadAprobados() {
         return aprobados.longitud();
     }
 
+    /**
+     * Devuelve cuántos pasajeros se han rechazado.
+     *
+     * @return cuántos pasajeros se han rechazado
+     */
     public int cantidadRechazados() {
         return rechazados.longitud();
     }
 
+    /**
+     * Devuelve cuántas decisiones correctas lleva el jugador.
+     *
+     * @return cuántas decisiones correctas lleva el jugador
+     */
     public int getAciertos() {
         return aciertos;
     }
 
+    /**
+     * Devuelve cuántas decisiones incorrectas lleva el jugador.
+     *
+     * @return cuántas decisiones incorrectas lleva el jugador
+     */
     public int getErrores() {
         return errores;
     }

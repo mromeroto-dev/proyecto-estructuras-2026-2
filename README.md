@@ -28,6 +28,21 @@ sh run.sh
 
 El script compila todo `src/` en la carpeta `out/` y abre la ventana.
 
+## Documentación
+
+- **Manual de usuario:** [docs/latex/manual-usuario/manual-usuario.pdf](docs/latex/manual-usuario/manual-usuario.pdf)
+- **Documento explicativo:** [docs/latex/documento-explicativo/documento-explicativo.pdf](docs/latex/documento-explicativo/documento-explicativo.pdf)
+- **Documentación del código (Javadoc):** cada clase y método público tiene su comentario.
+  Para generar la versión en HTML, ejecuten `generar-javadoc.bat` (o `sh generar-javadoc.sh`)
+  y abran `docs/javadoc/index.html`.
+
+Los PDF se generan desde LaTeX con `docs/latex/compilar.bat` (o `sh docs/latex/compilar.sh`);
+hace falta MiKTeX o TeX Live. Los datos de la portada (nombres, sede, profesor) se cambian
+una sola vez en `docs/latex/preambulo.tex`.
+
+**Al escribir código nuevo, documéntenlo igual:** un comentario `/** ... */` en cada clase y
+en cada método público, con `@param`, `@return` y `@throws` cuando apliquen.
+
 ## Editor recomendado: VS Code
 
 Instalen la extensión **Extension Pack for Java** (de Microsoft). Al abrir la carpeta,
@@ -75,5 +90,8 @@ docs/IDEAS.md              banco de ideas para más adelante
 
 ## Integrantes
 
-- mromeroto: control de migración
-- erick18-sr-k: abordaje
+- Hanna Mikael Mesa Cuervo (HannaMesa): asientos
+- Marlon Camilo Romero Torres (mromeroto): control de migración
+- Erick Alejandro Jurado Angulo (erick18-sr-k): abordaje
+
+Profesor: Jonatan Gómez Perdomo · Universidad Nacional de Colombia, sede Bogotá.

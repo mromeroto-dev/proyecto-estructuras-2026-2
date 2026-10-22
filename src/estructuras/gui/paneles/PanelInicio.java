@@ -17,6 +17,11 @@ import javax.swing.JPanel;
  */
 public class PanelInicio extends JPanel {
 
+    /**
+     * Crea la pantalla de inicio.
+     *
+     * @param simulador la simulación (de ella sale el vuelo del título)
+     */
     public PanelInicio(Simulador simulador) {
         setLayout(new BorderLayout(12, 12));
         setBackground(Tema.FONDO);

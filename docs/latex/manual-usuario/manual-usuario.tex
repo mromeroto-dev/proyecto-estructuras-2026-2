@@ -1,0 +1,570 @@
+\documentclass[11pt]{article}
+\newcommand{\nombredocumento}{Manual de usuario}
+\input{../preambulo}
+\graphicspath{{img/}}
+
+\begin{document}
+
+\portada{Manual de usuario}{Versión 2: asientos y control de migración}
+
+\tableofcontents
+\newpage
+
+% =============================================================================
+\section{Introducción}
+% =============================================================================
+
+El \textbf{Simulador de Aerolínea} es una aplicación de escritorio que recrea el recorrido de
+un pasajero por el aeropuerto, desde la compra del tiquete hasta que sube al avión. Cada etapa
+del recorrido funciona como un pequeño juego y usa una estructura de datos distinta de las
+vistas en el curso de Estructuras de Datos.
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{>{\bfseries}l X l l}
+    \toprule
+    Etapa & Qué pasa & Estructura & Estado \\
+    \midrule
+    Asientos & Se elige un modelo de avión, se arma su mapa de asientos y se calcula la venta de los tiquetes.
+      & Arreglo dinámico & \textcolor{exito}{\textbf{Disponible}} \\
+    Control de migración & El oficial revisa el pasaporte y la maleta de cada pasajero y decide si pasa.
+      & Cola y pila & \textcolor{exito}{\textbf{Disponible}} \\
+    Abordaje & Los pasajeros suben al avión por grupos de prioridad.
+      & Cola con prioridad & \textcolor{suave}{En desarrollo} \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Etapas del simulador.}
+\end{table}
+
+Este manual explica cómo instalar y abrir la aplicación, cómo moverse por ella y cómo usar
+cada sección. Esta versión cubre por completo los \textbf{asientos}, el \textbf{control de
+migración} y la \textbf{configuración}; el abordaje se agregará al manual cuando esté listo.
+
+% =============================================================================
+\section{Instalación y ejecución}
+% =============================================================================
+
+\subsection{Requisitos}
+\label{sec:requisitos}
+
+\begin{itemize}
+  \item \textbf{Java (JDK) 17 o superior.} Es lo único que hay que instalar; no hace falta
+        conexión a internet ni otros programas.
+  \item Windows, Linux o macOS.
+  \item Una pantalla de al menos $1100 \times 680$ píxeles.
+\end{itemize}
+
+Para saber si Java ya está instalado, abre una terminal (en Windows: \emph{Símbolo del sistema}
+o \emph{PowerShell}) y escribe:
+
+\begin{consola}
+java -version
+\end{consola}
+
+Si aparece un número de versión 17 o mayor, todo está listo. Si dice que el comando no se
+reconoce, instala un JDK, por ejemplo \emph{Eclipse Temurin} desde
+\url{https://adoptium.net}.
+
+\subsection{Obtener el proyecto}
+
+El proyecto es una carpeta con el código fuente. Se obtiene descomprimiendo el archivo
+\texttt{.zip} entregado, o clonando el repositorio con Git:
+
+\begin{consola}
+git clone https://github.com/mromeroto-dev/proyecto-estructuras-2026-2.git
+\end{consola}
+
+\begin{nota}
+  El repositorio es privado: si no tienes acceso, pídeselo a uno de los integrantes del grupo.
+\end{nota}
+
+\subsection{Abrir la aplicación}
+
+Dentro de la carpeta del proyecto hay dos archivos que compilan el código y abren la ventana:
+
+\begin{itemize}
+  \item \textbf{Windows:} doble clic en \texttt{run.bat}, o desde una terminal en la carpeta del proyecto:
+\begin{consola}
+run.bat
+\end{consola}
+  \item \textbf{Linux o macOS:} desde una terminal en la carpeta del proyecto:
+\begin{consola}
+sh run.sh
+\end{consola}
+\end{itemize}
+
+La primera vez tarda unos segundos, porque primero compila. Si usas \emph{Visual Studio Code}
+con la extensión \emph{Extension Pack for Java}, también puedes abrir el archivo
+\texttt{src/estructuras/Main.java} y pulsar \textbf{Run} encima del método \texttt{main}.
+
+% =============================================================================
+\section{La ventana principal}
+% =============================================================================
+
+Todas las secciones comparten la misma organización (figura~\ref{fig:partes}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{ventana-partes}
+  \caption{Partes de la ventana principal (aquí, en la sección de migración).}
+  \label{fig:partes}
+\end{figure}
+
+\begin{description}[leftmargin=2.2em, labelwidth=1.6em, labelsep=0.6em]
+  \item[\marca{1}] \textbf{Menú lateral.} Las secciones \menu{Inicio}, \menu{Asientos},
+        \menu{Migración} y \menu{Abordaje}, y abajo del todo \menu{Configuración}. Haz clic en
+        una para abrirla; la sección abierta se marca con una barra azul a la izquierda.
+  \item[\marca{2}] \textbf{Encabezado.} El nombre de la sección y una línea que explica para qué sirve.
+  \item[\marca{3}] \textbf{Controles.} Los botones de la sección.
+  \item[\marca{4}] \textbf{Lienzo.} El dibujo de lo que está pasando: aquí se ven las estructuras de datos.
+  \item[\marca{5}] \textbf{Línea de mensajes.} Cuenta qué pasó con el último botón que pulsaste.
+        Cuando el mensaje está en \textcolor{peligro}{rojo}, es un aviso o un error.
+\end{description}
+
+La ventana se puede agrandar o maximizar; el lienzo se acomoda al tamaño disponible.
+
+% =============================================================================
+\section{Inicio}
+% =============================================================================
+
+Es la primera pantalla que aparece. Muestra el vuelo que se simula (\textbf{ED2026, de Bogotá
+a Madrid}) y el recorrido del pasajero por las tres etapas, con la estructura de datos que usa
+cada una. No tiene botones: sirve de presentación.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{inicio}
+  \caption{Pantalla de inicio.}
+\end{figure}
+
+% =============================================================================
+\section{Asientos}
+% =============================================================================
+
+En esta sección se elige el avión que hará el vuelo y se ve su \textbf{mapa de asientos}. El
+mapa es un \textbf{arreglo dinámico en forma de matriz}: cada fila del avión es un arreglo de
+asientos, y se le pueden agregar o quitar filas. También se puede calcular cuánto se recibiría
+vendiendo todos los tiquetes a un precio dado.
+
+Al entrar, mientras no hayas elegido un modelo, la sección muestra la foto de un avión
+(figura~\ref{fig:asientos-portada}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{asientos-portada}
+  \caption{La sección de asientos antes de elegir un modelo de avión.}
+  \label{fig:asientos-portada}
+\end{figure}
+
+\subsection{Modelos de avión}
+
+Hay cinco modelos, cada uno con su propia distribución. Al pulsar el botón de un modelo se arma
+su mapa \emph{desde cero}: si antes habías creado o borrado filas, o calculado una venta, eso se pierde.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{l c c c}
+    \toprule
+    Modelo & Filas & Asientos por fila & Total de asientos \\
+    \midrule
+    Boeing 737-800 & 27 & 6 & 162 \\
+    Airbus A320neo & 30 & 6 & 180 \\
+    Boeing 787-9 Dreamliner & 49 & 6 & 294 \\
+    Airbus A350-900 & 35 & 9 & 315 \\
+    Boeing 777-300ER & 38 & 9 & 342 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Modelos de avión disponibles.}
+\end{table}
+
+\subsection{Partes del mapa}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.7\linewidth]{asientos-zonas}
+  \caption{La parte de arriba del mapa de asientos de un Airbus A350-900.}
+\end{figure}
+
+\begin{description}[leftmargin=2.2em, labelwidth=1.6em, labelsep=0.6em]
+  \item[\marca{1}] \textbf{Modelo y capacidad.} El nombre del avión y cuántas filas y asientos tiene en este momento.
+  \item[\marca{2}] \textbf{Venta.} El resultado de la última venta calculada (aparece después de usar \boton{Calcular venta}).
+  \item[\marca{3}] \textbf{Columnas.} Cada asiento de una fila tiene una letra: A, B, C\ldots
+  \item[\marca{4}] \textbf{Filas.} Numeradas desde 1, en la parte delantera del avión (arriba). El código de
+        cada asiento junta la fila y la columna: por ejemplo, \textbf{12C}.
+  \item[\marca{5}] \textbf{Pasillos.} Hay un pasillo cada tres asientos: ABC\,|\,DEF en los aviones de seis
+        asientos por fila, y ABC\,|\,DEF\,|\,GHI en los de nueve.
+\end{description}
+
+\begin{nota}
+  Si el avión no cabe en la pantalla, aparece una barra de desplazamiento a la derecha del mapa:
+  usa la rueda del mouse o arrastra la barra para ver el resto de las filas.
+\end{nota}
+
+\subsection{Botones}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{l X}
+    \toprule
+    Botón & Qué hace \\
+    \midrule
+    \boton{Boeing 737-800} (y los demás modelos) & Elige ese modelo y arma su mapa de asientos. \\
+    \boton{Crear fila} & Agrega una fila de asientos al final del avión. \\
+    \boton{Borrar última fila} & Quita la última fila del avión. \\
+    \boton{Calcular venta} & Pide el precio de un tiquete y calcula cuánto se recibe vendiendo todos los asientos. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Botones de la sección de asientos.}
+\end{table}
+
+\subsection{Calcular la venta}
+
+\begin{enumerate}
+  \item Elige un modelo de avión.
+  \item Pulsa \boton{Calcular venta}. Aparece una ventana que pide el \textbf{precio por tiquete}.
+  \item Escribe el precio y pulsa \textbf{Aceptar}. Puedes escribirlo con o sin puntos de miles:
+        \texttt{250000}, \texttt{250.000} y \texttt{\$ 250.000} dan lo mismo. Los centavos van
+        con coma: \texttt{99,50}.
+  \item El resultado aparece en la línea de mensajes y arriba del mapa, en verde:
+        \emph{tiquetes $\times$ precio $=$ total}.
+\end{enumerate}
+
+Si después creas o borras filas, el total se actualiza solo. Si cambias de modelo, el precio se
+borra y hay que calcular la venta otra vez.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{asientos-mapa}
+  \caption{Un Airbus A350-900 con una fila de más (36 en total) y la venta calculada a \$250.000 por tiquete.}
+\end{figure}
+
+\subsection{Mensajes y avisos}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.45\linewidth} X}
+    \toprule
+    Mensaje & Qué significa y qué hacer \\
+    \midrule
+    \mensaje{Primero elige un modelo de avión} & Pulsa uno de los cinco modelos antes de crear filas o calcular la venta. \\
+    \mensaje{El avión ya no tiene filas para borrar} & Ya se borraron todas: usa \boton{Crear fila} o vuelve a elegir el modelo. \\
+    \mensaje{Valor inválido: el precio no puede ser negativo} & Escribe un precio de 0 o más. \\
+    \mensaje{Valor inválido: escribe solo el número, por ejemplo 250000} & El precio tenía letras u otros símbolos. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Mensajes de la sección de asientos.}
+\end{table}
+
+\begin{nota}[¿Por qué una matriz dinámica?]
+  Un avión es, naturalmente, una tabla: filas y, en cada fila, asientos. Por eso el mapa se guarda
+  como una matriz. Pero no es una matriz de tamaño fijo: es un arreglo de filas que crece al pulsar
+  \boton{Crear fila} y se encoge al pulsar \boton{Borrar última fila}, igual que el arreglo dinámico
+  visto en clase.
+\end{nota}
+
+% =============================================================================
+\section{Control de migración}
+% =============================================================================
+
+En esta sección eres el \textbf{oficial de migración}. Los pasajeros hacen fila y pasan uno por
+uno a tu ventanilla. Tu trabajo es revisar su pasaporte y, si llevan maleta, lo que traen dentro,
+y decidir si \textbf{aprobarlos} (pueden seguir hacia el avión) o \textbf{rechazarlos}.
+
+El simulador sabe cuál era la decisión correcta para cada pasajero: cada vez que decides, te dice
+si fue un \textcolor{exito}{\textbf{acierto}} o un \textcolor{peligro}{\textbf{error}}, y por qué.
+El objetivo es atender a la mayor cantidad de pasajeros sin equivocarte.
+
+\subsection{Partes de la pantalla}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.7\linewidth]{migracion-zonas}
+  \caption{El lienzo de migración y sus zonas.}
+  \label{fig:zonas}
+\end{figure}
+
+\begin{description}[leftmargin=2.2em, labelwidth=1.6em, labelsep=0.6em]
+  \item[\marca{1}] \textbf{Fila.} Los pasajeros que esperan, en orden de llegada. El primero
+        (en azul más oscuro, marcado como \emph{siguiente}) es el próximo en pasar. Si hay más
+        de los que caben, la última casilla dice cuántos faltan (por ejemplo \emph{+3}).
+  \item[\marca{2}] \textbf{Marcador.} Tus aciertos (en verde) y tus errores (en rojo).
+  \item[\marca{3}] \textbf{Ventanilla.} El \textbf{pasaporte} (en azul) y el \textbf{tiquete}
+        (en naranja) del pasajero que estás atendiendo. Arriba aparece la fecha de hoy, para
+        comparar con la fecha de vencimiento del pasaporte.
+  \item[\marca{4}] \textbf{Maleta.} Los objetos que trae, apilados. Lo que todavía no has
+        revisado aparece como \textbf{?}; lo que ya revisaste y devolviste a la maleta muestra su
+        nombre. La palabra \emph{cima} señala el objeto de encima, y cuando ya revisaste la maleta
+        entera aparece la marca \textcolor{exito}{\emph{revisada}}.
+  \item[\marca{5}] \textbf{Mesa.} Los objetos que vas sacando de la maleta. El de encima (más
+        oscuro) es el que afectan los botones \boton{Decomisar} y \boton{Guardar objeto}.
+  \item[\marca{6}] \textbf{Manual del oficial.} Las reglas para decidir y las listas de objetos
+        prohibidos, siempre a la vista. A la derecha, cuántos pasajeros llevas aprobados y rechazados
+        y cuántos objetos has decomisado.
+\end{description}
+
+\subsection{Botones}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{l X}
+    \toprule
+    Botón & Qué hace \\
+    \midrule
+    \boton{Llega un pasajero} & Un pasajero nuevo, con datos al azar, se forma al final de la fila. \\
+    \boton{Llegan 5 pasajeros} & Igual, pero llegan cinco de una vez. \\
+    \boton{Llamar siguiente} & El primero de la fila pasa a la ventanilla. Solo funciona si la ventanilla está libre. \\
+    \boton{Sacar objeto} & Saca el objeto de encima de la maleta y lo pone encima de la mesa. \\
+    \boton{Guardar objeto} & Devuelve el objeto de encima de la mesa a la maleta. \\
+    \boton{Decomisar} & Le quita al pasajero, para siempre, el objeto de encima de la mesa. \\
+    \boton{Aprobar} & Deja pasar al pasajero. Solo se puede después de revisar toda la maleta. \\
+    \boton{Rechazar} & No lo deja pasar. Se puede en cualquier momento. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Botones de la sección de migración.}
+\end{table}
+
+\subsection{Atender a un pasajero, paso a paso}
+
+\begin{enumerate}
+  \item Si la fila está vacía, pulsa \boton{Llegan 5 pasajeros}.
+  \item Pulsa \boton{Llamar siguiente}. El pasajero aparece en la ventanilla.
+  \item \textbf{Revisa el pasaporte.} Compáralo con el tiquete y con la fecha de hoy:
+    \begin{itemize}
+      \item ¿El nombre del pasaporte es \emph{exactamente} el mismo del tiquete?
+      \item ¿La fecha de vencimiento es igual o posterior a la de hoy?
+      \item Si su nacionalidad necesita visa (está en el manual), ¿dice \emph{Visa: Sí}?
+    \end{itemize}
+  \item \textbf{Revisa la maleta}, si lleva. Pulsa \boton{Sacar objeto} hasta vaciarla y, cada
+        vez que salga un objeto, búscalo en el manual del oficial:
+    \begin{itemize}
+      \item Si es un \textbf{objeto leve}, pulsa \boton{Decomisar} en ese momento: solo se puede
+            decomisar el objeto de encima de la mesa.
+      \item Si es un \textbf{objeto grave}, ese pasajero debe ser rechazado.
+    \end{itemize}
+  \item Si quieres, devuelve los objetos a la maleta con \boton{Guardar objeto}. No es
+        obligatorio: al decidir, lo que quede en la mesa vuelve solo a la maleta.
+  \item \textbf{Decide:} \boton{Aprobar} o \boton{Rechazar}. La línea de mensajes te dice si
+        acertaste y por qué, y la ventanilla queda libre para el siguiente.
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{migracion-revisando}
+  \caption{Revisión a medio camino: se sacaron tres objetos de la maleta y se guardó uno de
+    vuelta (las tijeras). Como las tijeras son un objeto leve, antes de aprobar hay que volver a
+    sacarlas y decomisarlas.}
+\end{figure}
+
+\subsection{Las reglas del oficial}
+
+Un pasajero se debe \textbf{rechazar} si se cumple cualquiera de estas condiciones:
+
+\begin{itemize}
+  \item Su pasaporte está \textbf{vencido}: la fecha de vencimiento es anterior a la de hoy.
+  \item El \textbf{nombre del pasaporte no coincide} con el del tiquete.
+  \item Su nacionalidad \textbf{necesita visa} y no la tiene. Por ahora solo la necesita \textbf{Ecuador}.
+  \item Su maleta trae un objeto \textbf{prohibido grave}.
+\end{itemize}
+
+En cualquier otro caso se debe \textbf{aprobar}. Los objetos \textbf{prohibidos leves} no son
+motivo de rechazo: se decomisan y el pasajero sigue.
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{X X}
+    \toprule
+    \textcolor{advertencia}{\textbf{Leves:}} se decomisan y el pasajero pasa
+      & \textcolor{peligro}{\textbf{Graves:}} el pasajero se rechaza \\
+    \midrule
+    botella de agua grande, tijeras, encendedor, fruta fresca, queso
+      & fuegos artificiales, navaja grande, gas pimienta, bengala \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Objetos prohibidos. Todo lo demás (ropa, zapatos, libros, cargadores\ldots) está permitido.}
+\end{table}
+
+\subsection{Aciertos y errores}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{X l X}
+    \toprule
+    Situación & Lo correcto & Cuenta como error \\
+    \midrule
+    Todo en regla & Aprobar & Rechazarlo \\
+    Pasaporte vencido, nombre distinto o sin visa & Rechazar & Aprobarlo \\
+    Objeto grave en la maleta & Rechazar & Aprobarlo, aunque hayas decomisado el objeto \\
+    Objeto leve en la maleta (y nada más) & Decomisar y aprobar
+      & Aprobarlo sin decomisar el objeto, o rechazarlo \\
+    Objeto permitido decomisado por error & --- & Aprobarlo después de quitarle algo permitido \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Cuándo una decisión es acierto o error.}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{migracion-acierto}
+  \caption{Un acierto: a Isabella Jiménez se le decomisaron las tijeras y se la aprobó.}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{migracion-error}
+  \caption{Un error: Mateo Rojas tenía el pasaporte vencido y se lo aprobó.}
+\end{figure}
+
+\subsection{Mensajes y avisos}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.45\linewidth} X}
+    \toprule
+    Mensaje & Qué significa y qué hacer \\
+    \midrule
+    \mensaje{No hay nadie en la fila} & Pulsa \boton{Llega un pasajero} o \boton{Llegan 5 pasajeros}. \\
+    \mensaje{La ventanilla está ocupada: primero decide sobre\ldots} & Aprueba o rechaza al pasajero actual antes de llamar al siguiente. \\
+    \mensaje{No hay nadie en la ventanilla: llama al siguiente} & Pulsa \boton{Llamar siguiente}. \\
+    \mensaje{Este pasajero no lleva maleta} & No hay nada que revisar: decide con el pasaporte. \\
+    \mensaje{La maleta ya está vacía} & Ya revisaste todo: puedes decidir. \\
+    \mensaje{No hay objetos en la mesa para decomisar} (o \emph{para guardar}) & Primero saca un objeto con \boton{Sacar objeto}. \\
+    \mensaje{Termina de revisar la maleta antes de aprobar} & Sigue sacando objetos hasta vaciar la maleta (figura~\ref{fig:aviso}). \\
+    \mensaje{Pendiente de implementar: \ldots} & Esa función todavía no existe (secciones en desarrollo). \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Mensajes de la sección de migración.}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{migracion-aviso}
+  \caption{Aviso al intentar aprobar sin revisar la maleta.}
+  \label{fig:aviso}
+\end{figure}
+
+\subsection{¿Por qué la fila es una cola y la maleta una pila?}
+
+\begin{nota}[Para los curiosos]
+  \textbf{La fila es una cola}: el primero que llega es el primero que se atiende (en inglés,
+  \emph{FIFO}: \emph{first in, first out}). Nadie se puede colar en la mitad.
+
+  \textbf{La maleta es una pila}: lo último que se empacó queda encima y es lo primero que sale
+  (\emph{LIFO}: \emph{last in, first out}). Por eso solo se puede sacar el objeto de encima, y lo
+  que está más abajo aparece como \textbf{?} hasta que lo alcanzas.
+
+  \textbf{La mesa también es una pila.} Al pasar los objetos de la maleta a la mesa, quedan en
+  orden inverso: lo que estaba encima de la maleta queda abajo en la mesa. Al guardarlos de vuelta
+  uno por uno, se invierten otra vez y la maleta queda \emph{exactamente como estaba}. Y como solo
+  se alcanza la cima de la mesa, un objeto leve se debe decomisar apenas sale: si sacas otro encima,
+  ya no podrás decomisarlo sin guardar primero el de arriba.
+\end{nota}
+
+% =============================================================================
+\section{Abordaje}
+% =============================================================================
+
+\begin{enconstruccion}
+  Esta sección todavía está en construcción: por ahora sus botones muestran el mensaje
+  \mensaje{Pendiente de implementar}. Aquí los pasajeros esperarán en la sala y subirán al avión
+  por grupos, usando una cola con prioridad: primero quienes necesitan asistencia especial, luego
+  primera clase, ejecutiva y, por último, económica. Dentro de cada grupo, en orden de llegada.
+  \par\smallskip
+  \pendiente{Completar este capítulo cuando el módulo esté listo.}
+\end{enconstruccion}
+
+% =============================================================================
+\section{Configuración}
+% =============================================================================
+
+La sección \menu{Configuración} permite cambiar qué tan seguido aparecen los casos especiales:
+pasaportes con problemas, maletas, objetos prohibidos. Sirve para practicar un caso en particular
+o para hacer el juego más fácil o más difícil.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{configuracion}
+  \caption{Pantalla de configuración con los valores por defecto.}
+\end{figure}
+
+Cada ajuste tiene un deslizador. Para cambiarlo, arrástralo o haz clic sobre él; después de hacer
+clic también puedes moverlo con las flechas del teclado. El valor elegido aparece a la derecha.
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{l c c X}
+    \toprule
+    Ajuste & Por defecto & Rango & Qué controla \\
+    \midrule
+    Pasaporte vencido & 9\,\% & 0--100\,\% & Pasajeros con el pasaporte vencido. \\
+    Nombre distinto al del tiquete & 8\,\% & 0--100\,\% & Pasajeros cuyo pasaporte tiene otro apellido. \\
+    Sin visa cuando la necesita & 8\,\% & 0--100\,\% & Pasajeros de un país que pide visa y no la traen. \\
+    Lleva maleta & 50\,\% & 0--100\,\% & Pasajeros que llegan con maleta. \\
+    Trae un objeto leve & 20\,\% & 0--100\,\% & Maletas con un objeto prohibido leve. \\
+    Trae un objeto grave & 7\,\% & 0--100\,\% & Maletas con un objeto prohibido grave. \\
+    Mínimo de objetos & 3 & 1--máximo & Cuántos objetos trae, como mínimo, cada maleta. \\
+    Máximo de objetos & 7 & mínimo--10 & Cuántos objetos trae, como máximo, cada maleta. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Ajustes de migración.}
+\end{table}
+
+Algunos ajustes se limitan entre sí para que la combinación tenga sentido:
+
+\begin{itemize}
+  \item Cada pasaporte trae como mucho un problema, así que \textbf{los tres problemas del
+        pasaporte no pueden sumar más de 100\,\%}. Si subes uno al tope, el deslizador se detiene solo.
+  \item El \textbf{mínimo} de objetos no puede pasar del \textbf{máximo}, ni al revés.
+\end{itemize}
+
+Debajo de los deslizadores, un resumen dice cuántos pasajeros de cada 100, más o menos, deberían
+ser rechazados con la configuración elegida. El botón \boton{Restaurar valores por defecto} vuelve
+todo a los valores de la tabla.
+
+\begin{importante}
+  \begin{itemize}[leftmargin=1.2em]
+    \item Los cambios aplican a los pasajeros que \textbf{lleguen después}. Los que ya están en la
+          fila no cambian.
+    \item La configuración \textbf{no se guarda} al cerrar la aplicación: cada vez que la abres,
+          vuelve a los valores por defecto.
+  \end{itemize}
+\end{importante}
+
+% =============================================================================
+\section{Solución de problemas}
+% =============================================================================
+
+\begin{description}[style=nextline, leftmargin=1.2em]
+  \item[Al abrir \texttt{run.bat} dice que \texttt{java} o \texttt{javac} no se reconoce.]
+    Java no está instalado o no está en el \emph{PATH}. Instala un JDK 17 o superior (sección~\ref{sec:requisitos})
+    y abre una terminal nueva.
+  \item[Aparece un error de compilación.]
+    Comprueba con \texttt{java -version} que la versión sea 17 o mayor, y que estás ejecutando
+    \texttt{run.bat} desde la carpeta del proyecto, sin haber cambiado archivos.
+  \item[Las tildes se ven raras (por ejemplo, \texttt{MigraciÃ³n}).]
+    El código está en UTF-8. \texttt{run.bat} y \texttt{run.sh} ya lo tienen en cuenta; si compilas
+    desde otro editor, configura la codificación del proyecto como UTF-8.
+  \item[Algún texto se ve cortado.]
+    Agranda o maximiza la ventana. Si tu pantalla usa un escalado alto (por ejemplo 150\,\%), prueba
+    con uno menor en la configuración de pantalla del sistema.
+  \item[Un botón dice \mensaje{Pendiente de implementar}.]
+    Es normal: pertenece a una sección que todavía está en desarrollo.
+  \item[Quiero empezar de cero.]
+    Cierra y vuelve a abrir la aplicación: el avión elegido, la fila de migración, el marcador y la
+    configuración se reinician.
+\end{description}
+
+% =============================================================================
+\section{Glosario}
+% =============================================================================
+
+\begin{description}[leftmargin=1.2em]
+  \item[Cola] Estructura en la que el primero en entrar es el primero en salir (FIFO). Es la fila de migración.
+  \item[Pila] Estructura en la que el último en entrar es el primero en salir (LIFO). Son la maleta y la mesa.
+  \item[Cima] El elemento de encima de una pila: el único que se puede sacar.
+  \item[Cola con prioridad] Cola en la que sale primero el de mayor prioridad y, entre iguales, el que llegó antes.
+  \item[Arreglo dinámico] Arreglo que crece o se encoge según la cantidad de elementos que guarda.
+  \item[Decomisar] Quitarle al pasajero un objeto prohibido leve para que pueda seguir.
+  \item[Matriz] Tabla de filas y columnas. En el simulador, un arreglo de filas donde cada fila es un arreglo de asientos.
+\end{description}
+
+\end{document}

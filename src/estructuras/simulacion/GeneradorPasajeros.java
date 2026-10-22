@@ -24,11 +24,17 @@ public class GeneradorPasajeros {
 
     private final Random azar;
 
+    /** Crea un generador con pasajeros distintos en cada ejecución. */
     public GeneradorPasajeros() {
         this(new Random());
     }
 
-    /** Con una semilla fija salen siempre los mismos pasajeros: útil para probar. */
+    /**
+     * Crea un generador reproducible: con una semilla fija salen siempre los
+     * mismos pasajeros, lo que es útil para probar.
+     *
+     * @param semilla la semilla del generador de números aleatorios
+     */
     public GeneradorPasajeros(long semilla) {
         this(new Random(semilla));
     }
@@ -37,6 +43,12 @@ public class GeneradorPasajeros {
         this.azar = azar;
     }
 
+    /**
+     * Crea un pasajero con nombre, pasaporte, nacionalidad y clase al azar
+     * (10 % primera, 20 % ejecutiva, 70 % económica; 8 % con asistencia especial).
+     *
+     * @return el pasajero nuevo
+     */
     public Pasajero generar() {
         String nombre = elegir(NOMBRES) + " " + elegir(APELLIDOS);
         String pasaporte = String.format("PA%07d", azar.nextInt(10_000_000));
