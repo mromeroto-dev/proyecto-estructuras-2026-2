@@ -1,37 +1,129 @@
 \documentclass[11pt]{article}
 \newcommand{\nombredocumento}{Documento explicativo}
 \input{../preambulo}
-\graphicspath{{img/}}
-
-% Plantilla lista para recibir el texto. Las secciones son una propuesta:
-% se pueden cambiar, quitar o agregar según lo que pida el profesor.
+\usetikzlibrary{positioning, arrows.meta}
+\graphicspath{{../manual-usuario/img/}}
 
 \begin{document}
 
-\portada{Documento explicativo}{Diseño e implementación}
+\portada{Documento explicativo}{Descripción del proyecto y estructuras de datos}
 
-\tableofcontents
-\newpage
+% =============================================================================
+\section{El proyecto}
+% =============================================================================
 
-\section{Introducción}
-\pendiente{Texto por escribir}
+El proyecto consiste en un \textbf{simulador de aerolínea}: una aplicación de escritorio, hecha
+en Java, que recrea el recorrido de un pasajero por el aeropuerto. Primero está el avión y su mapa
+de asientos; después, el control de migración, donde se revisan el pasaporte y la maleta de cada
+pasajero; y por último, el abordaje. Cada etapa usa una de las estructuras de datos vistas en el curso.
 
-\section{Objetivos}
-\pendiente{Texto por escribir}
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      etapa/.style={rectangle, rounded corners=4pt, fill=primario, text=white,
+        font=\sffamily\bfseries, minimum width=3.7cm, minimum height=1.2cm, align=center},
+      estructura/.style={font=\sffamily\small, text=suave},
+      flecha/.style={-{Stealth[length=3mm]}, thick, draw=suave}]
+    \node[etapa] (asientos) {Asientos};
+    \node[etapa, right=1.3cm of asientos] (migracion) {Control de\\migración};
+    \node[etapa, right=1.3cm of migracion] (abordaje) {Abordaje};
+    \node[estructura, below=2.5mm of asientos] {Arreglo dinámico};
+    \node[estructura, below=2.5mm of migracion] {Cola y pila};
+    \node[estructura, below=2.5mm of abordaje] {Cola con prioridad};
+    \draw[flecha] (asientos) -- (migracion);
+    \draw[flecha] (migracion) -- (abordaje);
+  \end{tikzpicture}
+  \caption{El recorrido del pasajero y la estructura de datos de cada etapa.}
+\end{figure}
 
-\section{Estructuras de datos utilizadas}
-\pendiente{Texto por escribir}
+% =============================================================================
+\section{¿Por qué un simulador?}
+% =============================================================================
 
-\section{Diseño del sistema}
-\pendiente{Texto por escribir}
+Un sistema real de aerolínea, como el que usaría Avianca, por ejemplo, tiene reglas fijas: no
+permitiría plantear tantas situaciones como quisiéramos, ni adaptar tantas estructuras de datos
+como quisiéramos. Un simulador, en cambio, nos deja inventar los casos que necesitemos.
 
-\section{Módulos}
-\pendiente{Texto por escribir}
+Además, lo natural es crear algo dinámico, al estilo de un videojuego: quien lo usa no solo ve las
+estructuras, sino que toma decisiones con ellas.
 
-\section{Pruebas}
-\pendiente{Texto por escribir}
+\begin{nota}[Hacia dónde va el proyecto]
+  La idea es que, a medida que veamos más estructuras en el curso, las vayamos implementando como
+  nuevos procesos del simulador, ya sean \textbf{obligatorios}, \textbf{opcionales} o \textbf{aleatorios}.
+\end{nota}
 
-\section{Conclusiones}
-\pendiente{Texto por escribir}
+% =============================================================================
+\section{Estructuras implementadas}
+% =============================================================================
+
+Las estructuras que hemos implementado hasta el momento son las siguientes. Todas son
+implementaciones propias, siguiendo la lógica vista en clase, sin usar las colecciones de Java
+(\texttt{ArrayList}, \texttt{LinkedList}, \texttt{Stack}\ldots).
+
+\subsection{Arreglos dinámicos}
+
+Se usan para los puestos de los aviones: cuántos puestos hay y qué pasa si se agregan más. El mapa
+de asientos es una \textbf{matriz dinámica}, es decir, un arreglo de filas en el que cada fila es,
+a su vez, un arreglo de asientos. Se le pueden agregar o quitar filas, y crece o se encoge igual
+que el arreglo dinámico visto en clase.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{asientos-mapa}
+  \caption{El mapa de asientos de un Airbus A350-900, guardado como una matriz dinámica.}
+\end{figure}
+
+\subsection{Cola y pila}
+
+Se usan en el control de migración, para la revisión de pasaportes y de maletas:
+
+\begin{itemize}
+  \item \textbf{Cola:} los pasajeros hacen fila y se atienden en orden de llegada. El primero
+        que llega es el primero que pasa a la ventanilla, donde se revisa su pasaporte.
+  \item \textbf{Pila:} la maleta se revisa como una pila. Lo último que se empacó es lo primero
+        que sale, y solo se puede sacar el objeto de encima.
+\end{itemize}
+
+Los objetos que se sacan de la maleta van a la mesa de revisión, que también es una pila. Por eso,
+de paso, \textbf{el orden se invierte}: lo que estaba encima de la maleta queda abajo en la mesa. Al
+devolver los objetos a la maleta se invierte otra vez, y la maleta queda como estaba.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{migracion-revisando}
+  \caption{La fila de pasajeros (cola) y la revisión de una maleta: a la izquierda la maleta y a la
+    derecha la mesa, las dos como pilas.}
+\end{figure}
+
+\subsection{Cola con prioridad}
+
+Se usa al momento de abordar: según la prioridad que se disponga, se ordena la fila de abordaje.
+Primero suben quienes necesitan asistencia especial, luego primera clase, ejecutiva y, por último,
+económica; entre pasajeros con la misma prioridad se respeta el orden de llegada. Se implementó
+como una lista enlazada ordenada: cada pasajero se inserta directamente en el lugar que le
+corresponde según su prioridad.
+
+% =============================================================================
+\section{Resumen}
+% =============================================================================
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{>{\bfseries}l l X}
+    \toprule
+    Estructura & Dónde se usa & Cómo está implementada \\
+    \midrule
+    Arreglo dinámico (matriz) & Asientos del avión
+      & Un arreglo de filas, cada una un arreglo de asientos; crece multiplicando su tamaño por la razón áurea. \\
+    Cola & Fila de migración
+      & Lista enlazada: se entra por el final y se sale por el inicio. \\
+    Pila & Maleta y mesa de revisión
+      & Lista enlazada: se entra y se sale por el inicio (la cima). \\
+    Cola con prioridad & Abordaje
+      & Lista enlazada ordenada por prioridad; con la misma prioridad, por orden de llegada. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Las estructuras de datos del simulador.}
+\end{table}
 
 \end{document}

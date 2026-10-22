@@ -2,3 +2,10 @@
 * text=auto
 *.sh text eol=lf
 *.bat text eol=crlf
+
+# Archivos binarios: git nunca les toca los saltos de línea
+*.pdf binary
+*.png binary
+*.jpg binary
+*.zip binary
+*.docx binary

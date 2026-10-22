@@ -90,6 +90,8 @@ docs/IDEAS.md              banco de ideas para más adelante
 
 ## Integrantes
 
-- mromeroto: control de migración
-- erick18-sr-k: abordaje
-- HannaMesa: asientos
+- Hanna Mikael Mesa Cuervo (HannaMesa): asientos
+- Marlon Camilo Romero Torres (mromeroto): control de migración
+- Erick Alejandro Jurado Angulo (erick18-sr-k): abordaje
+
+Profesor: Jonatan Gómez Perdomo · Universidad Nacional de Colombia, sede Bogotá.
