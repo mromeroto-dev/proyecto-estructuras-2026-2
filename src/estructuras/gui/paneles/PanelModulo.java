@@ -23,11 +23,23 @@ import javax.swing.JPanel;
  */
 public abstract class PanelModulo extends JPanel {
 
+    /** La simulación, para que la subclase llegue a su módulo. */
     protected final Simulador simulador;
+    /** El área de dibujo del centro; se redibuja después de cada acción. */
     protected final PanelLienzo lienzo;
+    /** Columna de controles de la izquierda. */
     private final JPanel controles = new JPanel();
+    /** Línea de mensajes de abajo. */
     private final JLabel mensaje = new JLabel(" ");
 
+    /**
+     * Arma la estructura común del panel.
+     *
+     * @param simulador   la simulación compartida
+     * @param titulo      el título de la pantalla
+     * @param descripcion una línea que explica la pantalla
+     * @param lienzo      el área de dibujo del módulo
+     */
     protected PanelModulo(Simulador simulador, String titulo, String descripcion, PanelLienzo lienzo) {
         this.simulador = simulador;
         this.lienzo = lienzo;
@@ -56,7 +68,11 @@ public abstract class PanelModulo extends JPanel {
         add(mensaje, BorderLayout.SOUTH);
     }
 
-    /** Agrega un subtítulo a la columna de controles. */
+    /**
+     * Agrega un subtítulo a la columna de controles.
+     *
+     * @param texto el subtítulo
+     */
     protected void agregarTitulo(String texto) {
         JLabel etiqueta = new JLabel(texto);
         etiqueta.setFont(Tema.NEGRITA);
@@ -69,7 +85,13 @@ public abstract class PanelModulo extends JPanel {
         controles.add(Box.createVerticalStrut(8));
     }
 
-    /** Agrega un botón que ejecuta la acción y luego redibuja el lienzo. */
+    /**
+     * Agrega un botón que ejecuta la acción y luego redibuja el lienzo. Si la
+     * acción lanza un error, se muestra abajo en rojo en vez de romper la aplicación.
+     *
+     * @param texto  el texto del botón
+     * @param accion lo que hace el botón
+     */
     protected void agregarBoton(String texto, Runnable accion) {
         BotonRedondeado boton = new BotonRedondeado(texto);
         boton.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -79,11 +101,21 @@ public abstract class PanelModulo extends JPanel {
         controles.add(Box.createVerticalStrut(8));
     }
 
+    /**
+     * Muestra un mensaje normal en la línea de abajo.
+     *
+     * @param texto el mensaje, en gris
+     */
     protected void mostrarMensaje(String texto) {
         mensaje.setForeground(Tema.TEXTO_SUAVE);
         mensaje.setText(texto);
     }
 
+    /**
+     * Muestra un aviso de error en la línea de abajo.
+     *
+     * @param texto el mensaje, en rojo
+     */
     protected void mostrarError(String texto) {
         mensaje.setForeground(Tema.PELIGRO);
         mensaje.setText(texto);

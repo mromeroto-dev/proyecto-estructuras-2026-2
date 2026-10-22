@@ -6,7 +6,7 @@ package estructuras.datos;
  *
  * PENDIENTE DE IMPLEMENTAR (módulo de asientos).
  * Idea: un Arreglo de filas, donde cada fila es a su vez un Arreglo:
- * Arreglo<Arreglo<T>>. Así la matriz crece igual que el arreglo de clase.
+ * {@code Arreglo<Arreglo<T>>}. Así la matriz crece igual que el arreglo de clase.
  */
 public class Matriz<T> {
 

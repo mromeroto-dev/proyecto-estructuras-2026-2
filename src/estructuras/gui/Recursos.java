@@ -25,7 +25,12 @@ public final class Recursos {
     private Recursos() {
     }
 
-    /** Carga recursos/sprites/[nombre].png. Devuelve null si no existe. */
+    /**
+     * Carga recursos/sprites/[nombre].png.
+     *
+     * @param nombre el nombre del archivo, sin la extensión .png
+     * @return la imagen, o null si el archivo no existe o no se puede leer
+     */
     public static BufferedImage cargarSprite(String nombre) {
         File archivo = new File(CARPETA + "/sprites/" + nombre + ".png");
         if (!archivo.isFile()) {
@@ -39,7 +44,13 @@ public final class Recursos {
         }
     }
 
-    /** Carga recursos/fuentes/[archivo] (.ttf). Devuelve el respaldo si no existe o no se puede leer. */
+    /**
+     * Carga recursos/fuentes/[archivo] (.ttf) con el estilo y el tamaño del respaldo.
+     *
+     * @param archivo  el nombre del archivo, por ejemplo "principal.ttf"
+     * @param respaldo la fuente que se usa si el archivo no existe o no se puede leer
+     * @return la fuente cargada, o el respaldo
+     */
     public static Font cargarFuente(String archivo, Font respaldo) {
         File ruta = new File(CARPETA + "/fuentes/" + archivo);
         if (!ruta.isFile()) {

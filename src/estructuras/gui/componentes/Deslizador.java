@@ -27,11 +27,22 @@ public class Deslizador extends JComponent {
     private static final int RADIO_PERILLA = 9;
     private static final int ALTO_RIEL = 6;
 
+    /** Valor más pequeño que se puede elegir. */
     private final int minimo;
+    /** Valor más grande que se puede elegir. */
     private final int maximo;
+    /** Valor actual. */
     private int valor;
+    /** Qué hacer cuando el usuario cambia el valor. */
     private IntConsumer alCambiar = v -> { };
 
+    /**
+     * Crea un deslizador.
+     *
+     * @param minimo valor más pequeño
+     * @param maximo valor más grande
+     * @param valor  valor inicial (se ajusta si está fuera del rango)
+     */
     public Deslizador(int minimo, int maximo, int valor) {
         this.minimo = minimo;
         this.maximo = maximo;
@@ -79,15 +90,29 @@ public class Deslizador extends JComponent {
         });
     }
 
+    /**
+     * Define qué hacer cuando el usuario cambia el valor.
+     *
+     * @param alCambiar qué hacer cuando el usuario cambia el valor (recibe el valor nuevo)
+     */
     public void setAlCambiar(IntConsumer alCambiar) {
         this.alCambiar = alCambiar;
     }
 
+    /**
+     * Devuelve el valor actual.
+     *
+     * @return el valor actual
+     */
     public int getValor() {
         return valor;
     }
 
-    /** Cambia el valor desde el programa (no llama a alCambiar). */
+    /**
+     * Cambia el valor desde el programa (no llama a alCambiar).
+     *
+     * @param valor el valor nuevo (se ajusta si está fuera del rango)
+     */
     public void setValor(int valor) {
         this.valor = limitar(valor);
         repaint();

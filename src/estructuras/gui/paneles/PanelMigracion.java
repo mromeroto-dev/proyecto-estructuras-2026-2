@@ -10,8 +10,14 @@ import estructuras.simulacion.Simulador;
  */
 public class PanelMigracion extends PanelModulo {
 
+    /** El módulo de migración al que llaman los botones. */
     private final ModuloMigracion migracion;
 
+    /**
+     * Crea la pantalla de migración con sus botones y su lienzo.
+     *
+     * @param simulador la simulación (de ella sale el módulo de migración)
+     */
     public PanelMigracion(Simulador simulador) {
         super(simulador, "Control de migración",
                 "Revisa el pasaporte y la maleta de cada pasajero, y decide si pasa o no. Las probabilidades se ajustan en Configuración.",

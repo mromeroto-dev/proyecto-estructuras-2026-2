@@ -21,41 +21,65 @@ public final class Tema {
     /** Tamaño base de los sprites en píxeles (ver recursos/LEEME.md). */
     public static final int TAM_SPRITE = 32;
 
+    /** Fondo general de las pantallas. */
     public static final Color FONDO = new Color(0xF4F5F7);
+    /** Fondo de tarjetas y paneles (blanco). */
     public static final Color PANEL = new Color(0xFFFFFF);
+    /** Bordes y líneas divisorias. */
     public static final Color BORDE = new Color(0xD9DCE1);
+    /** Texto principal. */
     public static final Color TEXTO = new Color(0x1F2328);
+    /** Texto secundario (descripciones, ayudas). */
     public static final Color TEXTO_SUAVE = new Color(0x6B7280);
+    /** Color principal de botones y elementos destacados. */
     public static final Color PRIMARIO = new Color(0x2563EB);
+    /** Color principal con el mouse encima. */
     public static final Color PRIMARIO_HOVER = new Color(0x1D4ED8);
+    /** Color principal al presionar, o para marcar el elemento activo (la cima de una pila...). */
     public static final Color PRIMARIO_PRESIONADO = new Color(0x1E40AF);
+    /** Líneas de la cuadrícula del lienzo. */
     public static final Color CUADRICULA = new Color(0xECEEF1);
 
-    // Estados (asiento libre/ocupado, aprobado/rechazado, etc.)
+    /** Estado correcto: aciertos, asiento libre, maleta revisada. */
     public static final Color EXITO = new Color(0x16A34A);
+    /** Estado de atención (encabezado del tiquete...). */
     public static final Color ADVERTENCIA = new Color(0xD97706);
+    /** Estado de error: errores, avisos en rojo. */
     public static final Color PELIGRO = new Color(0xDC2626);
 
-    // Menú lateral
+    /** Fondo del menú lateral. */
     public static final Color MENU_FONDO = new Color(0x111827);
+    /** Botón del menú con el mouse encima. */
     public static final Color MENU_HOVER = new Color(0x1F2937);
+    /** Botón del menú de la sección abierta. */
     public static final Color MENU_SELECCION = new Color(0x273449);
+    /** Texto del menú. */
     public static final Color MENU_TEXTO = new Color(0xD1D5DB);
+    /** Texto secundario del menú. */
     public static final Color MENU_TEXTO_SUAVE = new Color(0x9CA3AF);
 
     // Si existe recursos/fuentes/principal.ttf se usa esa fuente; si no, SansSerif
     private static final Font BASE = Recursos.cargarFuente("principal.ttf", new Font("SansSerif", Font.PLAIN, 14));
 
+    /** Títulos de pantalla (20 pt, negrita). */
     public static final Font TITULO = BASE.deriveFont(Font.BOLD, 20f);
+    /** Subtítulos (16 pt, negrita). */
     public static final Font SUBTITULO = BASE.deriveFont(Font.BOLD, 16f);
+    /** Texto normal (14 pt). */
     public static final Font NORMAL = BASE.deriveFont(Font.PLAIN, 14f);
+    /** Texto normal en negrita (14 pt): botones, etiquetas. */
     public static final Font NEGRITA = BASE.deriveFont(Font.BOLD, 14f);
+    /** Texto pequeño (12 pt): ayudas, textos largos dentro de cajas. */
     public static final Font PEQUENA = BASE.deriveFont(Font.PLAIN, 12f);
 
     private Tema() {
     }
 
-    /** Configura el suavizado según ESTILO_PIXEL. Todo paintComponent debe llamarlo. */
+    /**
+     * Configura el suavizado según ESTILO_PIXEL. Todo paintComponent debe llamarlo.
+     *
+     * @param g2 el lápiz que se va a usar para dibujar
+     */
     public static void configurar(Graphics2D g2) {
         Object bordes = ESTILO_PIXEL ? RenderingHints.VALUE_ANTIALIAS_OFF : RenderingHints.VALUE_ANTIALIAS_ON;
         Object textos = ESTILO_PIXEL ? RenderingHints.VALUE_TEXT_ANTIALIAS_OFF : RenderingHints.VALUE_TEXT_ANTIALIAS_ON;

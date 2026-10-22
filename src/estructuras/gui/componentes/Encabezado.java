@@ -11,6 +11,12 @@ import javax.swing.JPanel;
  */
 public class Encabezado extends JPanel {
 
+    /**
+     * Crea el encabezado.
+     *
+     * @param titulo      el título de la sección
+     * @param descripcion una línea que explica la sección
+     */
     public Encabezado(String titulo, String descripcion) {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setOpaque(false);

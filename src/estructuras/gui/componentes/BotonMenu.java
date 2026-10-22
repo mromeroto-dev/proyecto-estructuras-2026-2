@@ -19,6 +19,11 @@ public class BotonMenu extends JToggleButton {
     private static final int RADIO = 10;
     private static final int MARGEN_TEXTO = 16;
 
+    /**
+     * Crea un botón del menú.
+     *
+     * @param texto el nombre de la sección
+     */
     public BotonMenu(String texto) {
         super(texto);
         setFont(Tema.NEGRITA);
