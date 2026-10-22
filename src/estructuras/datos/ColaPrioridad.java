@@ -7,7 +7,7 @@ package estructuras.datos;
  * - Un número de prioridad MENOR significa MAYOR prioridad (1 sale antes que 4).
  * - Con la misma prioridad se respeta el orden de llegada (como una cola normal).
  *
- * PENDIENTE DE IMPLEMENTAR (módulo de abordaje).
+ * módulo de abordaje (Implementado)
  */
 public class ColaPrioridad<T> {
 
