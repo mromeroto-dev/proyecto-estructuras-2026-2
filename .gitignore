@@ -20,6 +20,19 @@ dist/
 # Material de clase (no se sube)
 *.ipynb
 
+# Documentación generada (se regenera con generar-javadoc)
+docs/javadoc/
+
+# LaTeX: archivos temporales de compilación (los PDF sí se suben)
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.listing
+
 # Sistema operativo
 .DS_Store
 Thumbs.db

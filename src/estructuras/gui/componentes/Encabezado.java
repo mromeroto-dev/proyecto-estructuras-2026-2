@@ -25,6 +25,9 @@ public class Encabezado extends JPanel {
         JLabel etiquetaTitulo = new JLabel(titulo);
         etiquetaTitulo.setFont(Tema.TITULO);
         etiquetaTitulo.setForeground(Tema.TEXTO);
+        // Margen a la derecha: con el escalado de pantalla de Windows (125 %, 150 %) el texto
+        // puede quedar un poco más ancho de lo medido y se cortaría la última letra
+        etiquetaTitulo.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
         add(etiquetaTitulo);
 
         JLabel etiquetaDescripcion = new JLabel(descripcion);

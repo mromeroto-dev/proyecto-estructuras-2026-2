@@ -69,7 +69,7 @@ public class VentanaPrincipal extends JFrame {
         JLabel titulo = new JLabel("Simulador de Aerolínea");
         titulo.setFont(Tema.SUBTITULO);
         titulo.setForeground(java.awt.Color.WHITE);
-        titulo.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 0));
+        titulo.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 8)); // margen derecho: ver Encabezado
         titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
         menu.add(titulo);
 

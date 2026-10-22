@@ -1,0 +1,145 @@
+% Preámbulo común de los documentos del proyecto (manual de usuario y documento explicativo).
+% Cada documento lo incluye con \input{../preambulo} después de definir \nombredocumento.
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=2.5cm,headheight=14pt]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{caption}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{csquotes}
+\usepackage{hyperref}
+
+% ---------------------------------------------------------------------------
+% Datos del proyecto: se llenan aquí una sola vez y salen en todas las portadas
+% ---------------------------------------------------------------------------
+\newcommand{\pendiente}[1]{\textcolor{peligro}{\textbf{[#1]}}}
+\newcommand{\universidad}{Universidad Nacional de Colombia}
+\newcommand{\sede}{\pendiente{Sede}}
+\newcommand{\asignatura}{Estructuras de Datos}
+\newcommand{\periodo}{2026-2}
+\newcommand{\profesor}{\pendiente{Nombre del profesor}}
+\newcommand{\integrantes}{%
+  \pendiente{Nombre completo} (mromeroto)\\[2pt]
+  \pendiente{Nombre completo} (erick18-sr-k)\\[2pt]
+  \pendiente{Nombre completo del tercer integrante}}
+
+% ---------------------------------------------------------------------------
+% Colores: los mismos de la aplicación (Tema.java)
+% ---------------------------------------------------------------------------
+\definecolor{primario}{HTML}{2563EB}
+\definecolor{primariooscuro}{HTML}{1E40AF}
+\definecolor{menu}{HTML}{111827}
+\definecolor{texto}{HTML}{1F2328}
+\definecolor{suave}{HTML}{6B7280}
+\definecolor{borde}{HTML}{D9DCE1}
+\definecolor{fondo}{HTML}{F4F5F7}
+\definecolor{exito}{HTML}{16A34A}
+\definecolor{advertencia}{HTML}{D97706}
+\definecolor{peligro}{HTML}{DC2626}
+
+\hypersetup{colorlinks=true, linkcolor=primariooscuro, urlcolor=primario,
+  pdftitle={Simulador de Aerolínea: \nombredocumento}}
+\captionsetup{font=small, labelfont={bf,color=primariooscuro}}
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.25}
+
+% Figuras flotantes: que se queden en la página donde se mencionan siempre que quepan,
+% y que en las páginas que solo tienen figuras se apilen arriba en vez de repartirse
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.7}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{14pt}
+\makeatother
+
+% Títulos de sección con los colores de la aplicación
+\titleformat{\section}{\Large\bfseries\color{menu}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{primariooscuro}}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{texto}}{\thesubsubsection}{0.8em}{}
+
+% Encabezado y pie de página
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{suave}Simulador de Aerolínea}
+\fancyhead[R]{\small\color{suave}\nombredocumento}
+\fancyfoot[C]{\small\color{suave}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\color{borde}\hrule width\headwidth height\headrulewidth \vskip-\headrulewidth}
+
+% ---------------------------------------------------------------------------
+% Elementos de la aplicación dentro del texto
+% ---------------------------------------------------------------------------
+% Botón: \boton{Sacar objeto}
+\newtcbox{\boton}{on line, colback=primario, colframe=primario, coltext=white,
+  fontupper=\sffamily\bfseries\footnotesize, boxrule=0pt, arc=3pt,
+  left=4pt, right=4pt, top=1.5pt, bottom=1.5pt, boxsep=0pt}
+% Sección del menú lateral: \menu{Migración}
+\newtcbox{\menu}{on line, colback=menu, colframe=menu, coltext=white,
+  fontupper=\sffamily\bfseries\footnotesize, boxrule=0pt, arc=3pt,
+  left=4pt, right=4pt, top=1.5pt, bottom=1.5pt, boxsep=0pt}
+% Mensaje que muestra la aplicación: \mensaje{Termina de revisar la maleta antes de aprobar}
+\newcommand{\mensaje}[1]{\textsf{\small\color{texto}«#1»}}
+% Número de las marcas rojas de las capturas: \marca{3}
+\newcommand{\marca}[1]{\tikz[baseline=(c.base)]\node[circle, fill=peligro, text=white,
+  inner sep=1pt, minimum size=1.3em, font=\sffamily\bfseries\footnotesize] (c) {#1};}
+
+% ---------------------------------------------------------------------------
+% Recuadros
+% ---------------------------------------------------------------------------
+\tcbset{recuadro/.style={enhanced, breakable, boxrule=0pt, leftrule=3pt, arc=0pt, outer arc=0pt,
+  colback=fondo, colbacktitle=fondo, fonttitle=\bfseries, titlerule=0pt,
+  left=8pt, right=8pt, top=2pt, bottom=6pt, toptitle=5pt, bottomtitle=0pt,
+  before upper={\setlength{\parskip}{5pt}}}}
+\newtcolorbox{nota}[1][Nota]{recuadro, colframe=primario, coltitle=primariooscuro, title={#1}}
+\newtcolorbox{importante}[1][Importante]{recuadro, colframe=advertencia, coltitle=advertencia, title={#1}}
+\newtcolorbox{enconstruccion}[1][En desarrollo]{recuadro, colframe=suave, coltitle=suave, title={#1}}
+% Comandos de consola
+\newtcblisting{consola}{listing only, colback=menu, colframe=menu, boxrule=0pt, arc=3pt,
+  left=8pt, right=8pt, top=4pt, bottom=4pt,
+  listing options={basicstyle=\ttfamily\small\color{white}, columns=fullflexible}}
+
+% ---------------------------------------------------------------------------
+% Portada: \portada{Título del documento}{Subtítulo}
+% ---------------------------------------------------------------------------
+\newcommand{\portada}[2]{%
+  \begin{titlepage}
+    \centering
+    {\large\color{suave}\universidad\\[2pt]\sede\par}
+    \vspace{0.3cm}
+    {\color{suave}\asignatura\ \textperiodcentered\ \periodo\par}
+    \vspace{4cm}
+    {\color{primario}\rule{0.55\linewidth}{2pt}\par}
+    \vspace{0.7cm}
+    {\Huge\bfseries\color{menu}Simulador de Aerolínea\par}
+    \vspace{0.5cm}
+    {\LARGE\color{primariooscuro}#1\par}
+    \vspace{0.3cm}
+    {\large\color{suave}#2\par}
+    \vspace{0.6cm}
+    {\color{primario}\rule{0.55\linewidth}{2pt}\par}
+    \vfill
+    {\large\bfseries Integrantes\par}
+    \vspace{0.2cm}
+    {\integrantes\par}
+    \vspace{0.8cm}
+    {\large\bfseries Profesor\par}
+    \vspace{0.2cm}
+    {\profesor\par}
+    \vspace{1.2cm}
+    {\color{suave}\today\par}
+  \end{titlepage}}

@@ -1,0 +1,219 @@
+// Genera las capturas del manual de usuario en docs/latex/manual-usuario/img (a doble resolución).
+// Uso, desde la carpeta del proyecto:
+//   javac -encoding UTF-8 -d out @<lista de src/**/*.java>   (o ejecutar run.bat una vez)
+//   javac -encoding UTF-8 -cp out -d out docs/latex/manual-usuario/herramientas/CapturasManual.java
+//   java -cp out CapturasManual docs/latex/manual-usuario/img
+// Abre la ventana un momento, la recorre sola y la cierra.
+
+import estructuras.datos.Pila;
+import estructuras.gui.Tema;
+import estructuras.gui.VentanaPrincipal;
+import estructuras.modelo.Clase;
+import estructuras.modelo.Expediente;
+import estructuras.modelo.Pasajero;
+import java.time.LocalDate;
+import estructuras.modelo.ObjetoMaleta;
+import estructuras.modelo.Pasaporte;
+import estructuras.simulacion.ModuloMigracion;
+import estructuras.simulacion.ReglasMigracion;
+import estructuras.simulacion.Simulador;
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import javax.imageio.ImageIO;
+import javax.swing.AbstractButton;
+import javax.swing.JComponent;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+
+/** Genera las capturas del manual de usuario (a doble resolución). */
+public class CapturasManual {
+
+    static final int ESCALA = 2;
+    static String dir;
+
+    static AbstractButton buscar(Container c, String texto) {
+        for (Component h : c.getComponents()) {
+            if (h instanceof AbstractButton b && texto.equals(b.getText()) && b.isShowing()) return b;
+            if (h instanceof Container hc) {
+                AbstractButton r = buscar(hc, texto);
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    static JComponent buscarClase(Container c, String nombre) {
+        for (Component h : c.getComponents()) {
+            if (h.getClass().getSimpleName().equals(nombre) && h.isShowing()) return (JComponent) h;
+            if (h instanceof Container hc) {
+                JComponent r = buscarClase(hc, nombre);
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    static BufferedImage capturar(JComponent c) {
+        c.validate();
+        BufferedImage img = new BufferedImage(c.getWidth() * ESCALA, c.getHeight() * ESCALA, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+        g.scale(ESCALA, ESCALA);
+        c.printAll(g);
+        g.dispose();
+        return img;
+    }
+
+    static void guardar(BufferedImage img, String nombre) throws Exception {
+        ImageIO.write(img, "png", new File(dir + "/" + nombre + ".png"));
+    }
+
+    /** Dibuja un círculo rojo numerado en (x, y), en coordenadas sin escalar. */
+    static void marca(BufferedImage img, int numero, int x, int y) {
+        Graphics2D g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.scale(ESCALA, ESCALA);
+        int r = 12;
+        g.setColor(Tema.PELIGRO);
+        g.fillOval(x - r, y - r, 2 * r, 2 * r);
+        g.setColor(Color.WHITE);
+        g.setStroke(new BasicStroke(2f));
+        g.drawOval(x - r, y - r, 2 * r, 2 * r);
+        g.setFont(new Font("SansSerif", Font.BOLD, 14));
+        FontMetrics fm = g.getFontMetrics();
+        String t = String.valueOf(numero);
+        g.drawString(t, x - fm.stringWidth(t) / 2, y - fm.getHeight() / 2 + fm.getAscent());
+        g.dispose();
+    }
+
+    static Rectangle en(Component c, JComponent raiz) {
+        return SwingUtilities.convertRectangle(c.getParent(), c.getBounds(), raiz);
+    }
+
+    /** Expediente armado a mano; los objetos van del fondo a la cima. "tijeras" es leve, el resto permitidos. */
+    static Expediente expediente(String nombre, String numero, String pais, LocalDate vence, String... objetos) {
+        Pasajero p = new Pasajero(nombre, numero, pais, Clase.ECONOMICA, false);
+        Pila<ObjetoMaleta> maleta = new Pila<>();
+        for (String o : objetos) {
+            maleta.apilar(new ObjetoMaleta(o, o.equals("tijeras") ? ObjetoMaleta.Tipo.PROHIBIDO_LEVE : ObjetoMaleta.Tipo.PERMITIDO));
+        }
+        return new Expediente(p, new Pasaporte(numero, nombre, pais, vence, false), maleta);
+    }
+
+    /** true si el pasajero en ventanilla debe ser aprobado (mismas reglas del manual). */
+    static boolean debeAprobar(ModuloMigracion m, Expediente e, boolean hayGrave) {
+        Pasaporte p = e.getPasaporte();
+        return !(p.getVencimiento().isBefore(m.getFecha())
+                || !p.getNombre().equals(e.getPasajero().getNombre())
+                || (ReglasMigracion.necesitaVisa(p.getNacionalidad()) && !p.isTieneVisa())
+                || hayGrave);
+    }
+
+    public static void main(String[] args) throws Exception {
+        dir = args[0];
+        SwingUtilities.invokeAndWait(() -> {
+            try {
+                Simulador s = new Simulador();
+                ModuloMigracion m = s.getMigracion();
+                VentanaPrincipal v = new VentanaPrincipal(s);
+                v.pack();
+                v.setSize(1100, 680);
+                v.setVisible(true);
+                v.validate();
+                JComponent raiz = (JComponent) v.getContentPane();
+
+                // 1. Inicio
+                guardar(capturar(raiz), "inicio");
+
+                // 2. Abrir la sección de migración
+                buscar(raiz, "Migración").doClick();
+
+                // 3. Dos pasajeros armados a mano (para que las capturas se entiendan) y otros al azar
+                LocalDate hoy = m.getFecha();
+                m.llegarAFila(expediente("Isabella Jiménez", "PA5925427", "Francia", hoy.plusYears(5),
+                        "cepillo de dientes", "zapatos", "tijeras", "libro", "ropa"));
+                m.llegarAFila(expediente("Mateo Rojas", "PA3017782", "Colombia", hoy.minusMonths(7),
+                        "portátil", "gafas de sol", "cargador"));
+                for (int i = 0; i < 6; i++) m.llegaPasajero();
+                buscar(raiz, "Llamar siguiente").doClick();
+                buscar(raiz, "Sacar objeto").doClick();
+                buscar(raiz, "Sacar objeto").doClick();
+                buscar(raiz, "Sacar objeto").doClick();
+                buscar(raiz, "Guardar objeto").doClick();
+                BufferedImage ventana = capturar(raiz);
+                guardar(ventana, "migracion-revisando");
+
+                // 3b. La misma, con las partes de la ventana marcadas
+                JPanel panel = (JPanel) buscarClase(raiz, "PanelMigracion");
+                BorderLayout bl = (BorderLayout) panel.getLayout();
+                Rectangle menu = en(buscarClase(raiz, "BotonMenu").getParent(), raiz);
+                Rectangle controles = en(bl.getLayoutComponent(BorderLayout.WEST), raiz);
+                Rectangle lienzoR = en(bl.getLayoutComponent(BorderLayout.CENTER), raiz);
+                Rectangle mensaje = en(bl.getLayoutComponent(BorderLayout.SOUTH), raiz);
+                Rectangle encabezado = en(bl.getLayoutComponent(BorderLayout.NORTH), raiz);
+                BufferedImage partes = capturar(raiz);
+                marca(partes, 1, menu.x + menu.width - 22, menu.y + 300);
+                int anchoTitulo = raiz.getFontMetrics(Tema.TITULO).stringWidth("Control de migración");
+                marca(partes, 2, encabezado.x + anchoTitulo + 22, encabezado.y + 14);
+                marca(partes, 3, controles.x + controles.width - 4, controles.y + 4);
+                marca(partes, 4, lienzoR.x + lienzoR.width - 4, lienzoR.y + lienzoR.height / 2);
+                marca(partes, 5, mensaje.x + 340, mensaje.y + mensaje.height / 2);
+                guardar(partes, "ventana-partes");
+
+                // 4. Solo el lienzo, con sus zonas marcadas
+                JComponent lienzo = buscarClase(raiz, "LienzoMigracion");
+                BufferedImage zonas = capturar(lienzo);
+                int w = lienzo.getWidth(), h = lienzo.getHeight();
+                int col = Math.min(180, (w - 276 - 32) / 2);
+                marca(zonas, 1, 108, 19);                    // fila
+                marca(zonas, 2, w - 190, 19);                // marcador
+                marca(zonas, 3, 16 + 236, 114);              // ventanilla
+                marca(zonas, 4, 276 + col - 4, 99);          // maleta
+                marca(zonas, 5, 276 + col + 16 + col - 4, 99); // mesa
+                marca(zonas, 6, 16 + 186, h - 136 + 15);     // manual
+                guardar(zonas, "migracion-zonas");
+
+                // 5. Decisión correcta (acierto)
+                boolean grave = false;
+                while (m.objetosEnMaleta() > 0) {
+                    ObjetoMaleta o = m.sacarObjeto();
+                    if (o.getTipo() == ObjetoMaleta.Tipo.PROHIBIDO_LEVE) m.decomisar();
+                    grave |= o.getTipo() == ObjetoMaleta.Tipo.PROHIBIDO_GRAVE;
+                }
+                buscar(raiz, debeAprobar(m, m.getEnVentanilla(), grave) ? "Aprobar" : "Rechazar").doClick();
+                guardar(capturar(raiz), "migracion-acierto");
+
+                // 6. Aviso: aprobar sin revisar la maleta (Mateo, que trae el pasaporte vencido)
+                buscar(raiz, "Llamar siguiente").doClick();
+                buscar(raiz, "Aprobar").doClick();
+                guardar(capturar(raiz), "migracion-aviso");
+
+                // 7. Decisión equivocada: revisar la maleta y aprobarlo aunque el pasaporte está vencido
+                while (m.objetosEnMaleta() > 0) m.sacarObjeto();
+                buscar(raiz, "Aprobar").doClick();
+                guardar(capturar(raiz), "migracion-error");
+
+                // 8. Configuración (valores por defecto)
+                buscar(raiz, "Configuración").doClick();
+                guardar(capturar(raiz), "configuracion");
+                v.dispose();
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        System.out.println("capturas del manual listas");
+        System.exit(0);
+    }
+}
