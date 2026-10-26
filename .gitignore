@@ -23,6 +23,7 @@ dist/
 # Entregas originales de los integrantes, ya integradas en src/ (no se suben)
 JavaApplication1/
 ParteHannaAerolinea.zip
+Código abordaje*.pdf
 
 # Documentación generada (se regenera con generar-javadoc)
 docs/javadoc/

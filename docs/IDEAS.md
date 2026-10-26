@@ -35,6 +35,13 @@ en el que eres oficial de migración.
   con otro color para los ocupados.
 - **Clases en el mapa:** las primeras filas de primera clase y ejecutiva, con otro color.
 
+## Abordaje
+
+- **Probabilidades configurables:** que los porcentajes de cada grupo (hoy 70/20/10) se ajusten
+  en la sección Configuración, como los de migración.
+- **Abordaje por zonas:** dentro de económica, que suban primero las filas de atrás.
+- **Conectar con migración:** que solo aborden los pasajeros que migración aprobó.
+
 ## Por estructura (cuando veamos el tema)
 
 - **Cola circular:** la banda de rayos X con un número fijo de bandejas (las maletas
