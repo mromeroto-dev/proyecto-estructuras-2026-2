@@ -23,8 +23,10 @@ es un módulo, y cada módulo usa una estructura de datos distinta de las vistas
 - **Migración:** los pasajeros hacen fila (cola, en orden de llegada). El jugador, como
   oficial, revisa el pasaporte y, si hay maleta, la desempaca objeto por objeto (pila).
   Después aprueba o rechaza. Detalle en [MIGRACION.md](MIGRACION.md).
-- **Abordaje:** en la sala, los pasajeros abordan por grupos: 1 asistencia especial,
-  2 primera, 3 ejecutiva y 4 económica. Dentro de cada grupo, en orden de llegada.
+- **Abordaje:** se llena el avión elegido en Asientos con un pasajero por asiento, cada uno de
+  un grupo al azar (70 % económica, 20 % clase de lujo, 10 % necesita asistencia). Suben por
+  prioridad: primero asistencia, luego lujo y por último económica; dentro de cada grupo, en
+  orden de llegada. Una `Matriz` guarda qué pasajero va en cada asiento.
 
 ## Estructuras de datos (`src/estructuras/datos/`)
 

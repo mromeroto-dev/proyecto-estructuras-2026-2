@@ -5,7 +5,7 @@
 
 \begin{document}
 
-\portada{Manual de usuario}{Versión 2: asientos y control de migración}
+\portada{Manual de usuario}{Versión 3: asientos, control de migración y abordaje}
 
 \tableofcontents
 \newpage
@@ -29,16 +29,16 @@ vistas en el curso de Estructuras de Datos.
       & Arreglo dinámico & \textcolor{exito}{\textbf{Disponible}} \\
     Control de migración & El oficial revisa el pasaporte y la maleta de cada pasajero y decide si pasa.
       & Cola y pila & \textcolor{exito}{\textbf{Disponible}} \\
-    Abordaje & Los pasajeros suben al avión por grupos de prioridad.
-      & Cola con prioridad & \textcolor{suave}{En desarrollo} \\
+    Abordaje & Se llena el avión con pasajeros y suben por grupos de prioridad.
+      & Cola con prioridad & \textcolor{exito}{\textbf{Disponible}} \\
     \bottomrule
   \end{tabularx}
   \caption{Etapas del simulador.}
 \end{table}
 
 Este manual explica cómo instalar y abrir la aplicación, cómo moverse por ella y cómo usar
-cada sección. Esta versión cubre por completo los \textbf{asientos}, el \textbf{control de
-migración} y la \textbf{configuración}; el abordaje se agregará al manual cuando esté listo.
+cada sección: los \textbf{asientos}, el \textbf{control de migración}, el \textbf{abordaje} y la
+\textbf{configuración}.
 
 % =============================================================================
 \section{Instalación y ejecución}
@@ -429,7 +429,6 @@ motivo de rechazo: se decomisan y el pasajero sigue.
     \mensaje{La maleta ya está vacía} & Ya revisaste todo: puedes decidir. \\
     \mensaje{No hay objetos en la mesa para decomisar} (o \emph{para guardar}) & Primero saca un objeto con \boton{Sacar objeto}. \\
     \mensaje{Termina de revisar la maleta antes de aprobar} & Sigue sacando objetos hasta vaciar la maleta (figura~\ref{fig:aviso}). \\
-    \mensaje{Pendiente de implementar: \ldots} & Esa función todavía no existe (secciones en desarrollo). \\
     \bottomrule
   \end{tabularx}
   \caption{Mensajes de la sección de migración.}
@@ -463,14 +462,120 @@ motivo de rechazo: se decomisan y el pasajero sigue.
 \section{Abordaje}
 % =============================================================================
 
-\begin{enconstruccion}
-  Esta sección todavía está en construcción: por ahora sus botones muestran el mensaje
-  \mensaje{Pendiente de implementar}. Aquí los pasajeros esperarán en la sala y subirán al avión
-  por grupos, usando una cola con prioridad: primero quienes necesitan asistencia especial, luego
-  primera clase, ejecutiva y, por último, económica. Dentro de cada grupo, en orden de llegada.
-  \par\smallskip
-  \pendiente{Completar este capítulo cuando el módulo esté listo.}
-\end{enconstruccion}
+En esta sección se llena el avión con pasajeros y se los sube por \textbf{grupos de prioridad}:
+primero quienes necesitan asistencia, luego clase de lujo y, por último, clase económica. Dentro de
+cada grupo, suben en el orden en que llegaron. El avión es el que se eligió en la sección
+\menu{Asientos}, con las filas que tenga en ese momento.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{abordaje-lleno}
+  \caption{Un Boeing 737-800 recién lleno: cada asiento tiene un pasajero con el color de su grupo.}
+\end{figure}
+
+\subsection{Los grupos}
+
+Al llenar el avión, a cada pasajero le toca un grupo al azar:
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{l c c l}
+    \toprule
+    Grupo & Probabilidad & Sube & Color mientras espera \\
+    \midrule
+    Necesita asistencia & 10\,\% & primero & \textcolor{advertencia}{\textbf{naranja}} \\
+    Clase de lujo & 20\,\% & segundo & \textcolor{primario}{\textbf{azul}} \\
+    Clase económica & 70\,\% & de último & \textcolor{suave}{\textbf{gris}} \\
+    \midrule
+    \multicolumn{3}{l}{Ya subió (cualquier grupo)} & \textcolor{exito}{\textbf{verde}} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Grupos de abordaje.}
+\end{table}
+
+\subsection{Partes de la pantalla}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.7\linewidth]{abordaje-zonas}
+  \caption{La parte de arriba del lienzo de abordaje, a mitad del abordaje.}
+\end{figure}
+
+\begin{description}[leftmargin=2.2em, labelwidth=1.6em, labelsep=0.6em]
+  \item[\marca{1}] \textbf{Avión.} El modelo que se llenó.
+  \item[\marca{2}] \textbf{Clase abordando.} El grupo del último pasajero que subió. Al final dice
+        \textcolor{exito}{\textbf{Todos abordaron}}.
+  \item[\marca{3}] \textbf{Avance.} Cuántos van a bordo, cuántos esperan y quién es el siguiente en subir.
+  \item[\marca{4}] \textbf{Leyenda.} El color de cada grupo y cuántos pasajeros hay de cada uno.
+  \item[\marca{5}] \textbf{Pasajero esperando}, con el color de su grupo.
+  \item[\marca{6}] \textbf{Pasajero a bordo}, en verde.
+\end{description}
+
+\begin{nota}
+  Pasa el mouse sobre un asiento para ver quién va ahí, por ejemplo
+  \enquote{Pasajero 12 \textperiodcentered{} 2F \textperiodcentered{} Clase de lujo \textperiodcentered{} esperando}.
+\end{nota}
+
+\subsection{Botones}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{l X}
+    \toprule
+    Botón & Qué hace \\
+    \midrule
+    \boton{Llenar el avión} & Sienta un pasajero en cada asiento del avión de \menu{Asientos} y les asigna un grupo al azar. Si ya había pasajeros, empieza de nuevo. \\
+    \boton{Subir 1 pasajero} & Sube al siguiente: el de mayor prioridad y, entre iguales, el que llegó primero. \\
+    \boton{Subir 10 pasajeros} & Sube a los diez siguientes (o a los que queden). \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Botones de la sección de abordaje.}
+\end{table}
+
+\subsection{Paso a paso}
+
+\begin{enumerate}
+  \item En \menu{Asientos}, elige un modelo de avión. Si quieres, crea o borra filas.
+  \item En \menu{Abordaje}, pulsa \boton{Llenar el avión}.
+  \item Pulsa \boton{Subir 1 pasajero} o \boton{Subir 10 pasajeros} hasta que todos estén a bordo.
+        Verás que primero se ponen verdes los naranjas, luego los azules y al final los grises.
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{abordaje-subiendo}
+  \caption{Después de subir 30 pasajeros: ya subieron todos los que necesitan asistencia y está
+    abordando la clase de lujo.}
+\end{figure}
+
+\begin{importante}
+  Si después de llenar el avión cambias algo en \menu{Asientos} (otro modelo o más filas), vuelve a
+  pulsar \boton{Llenar el avión} para que abordaje use el avión nuevo.
+\end{importante}
+
+\subsection{Mensajes y avisos}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.45\linewidth} X}
+    \toprule
+    Mensaje & Qué significa y qué hacer \\
+    \midrule
+    \mensaje{Primero elige un modelo de avión en la sección Asientos} & No hay avión: ve a \menu{Asientos} y elige uno. \\
+    \mensaje{El avión no tiene asientos: crea al menos una fila en Asientos} & Se borraron todas las filas del avión. \\
+    \mensaje{Primero llena el avión con pasajeros} & Pulsa \boton{Llenar el avión} antes de subir pasajeros. \\
+    \mensaje{Todos los pasajeros ya abordaron} & Ya no queda nadie: puedes volver a llenar el avión. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Mensajes de la sección de abordaje.}
+\end{table}
+
+\begin{nota}[¿Por qué una cola con prioridad?]
+  Es una cola en la que no sale el primero que llegó, sino el de \textbf{mayor prioridad}; entre
+  pasajeros con la misma prioridad, sí sale primero el que llegó antes. Así funciona el abordaje real
+  de un avión. En el simulador, la cola se mantiene siempre ordenada: cada pasajero se mete
+  directamente en su lugar según su grupo, y para subir basta con sacar el primero.
+\end{nota}
 
 % =============================================================================
 \section{Configuración}
@@ -546,11 +651,9 @@ todo a los valores de la tabla.
   \item[Algún texto se ve cortado.]
     Agranda o maximiza la ventana. Si tu pantalla usa un escalado alto (por ejemplo 150\,\%), prueba
     con uno menor en la configuración de pantalla del sistema.
-  \item[Un botón dice \mensaje{Pendiente de implementar}.]
-    Es normal: pertenece a una sección que todavía está en desarrollo.
   \item[Quiero empezar de cero.]
-    Cierra y vuelve a abrir la aplicación: el avión elegido, la fila de migración, el marcador y la
-    configuración se reinician.
+    Cierra y vuelve a abrir la aplicación: el avión elegido, los pasajeros de abordaje, la fila de
+    migración, el marcador y la configuración se reinician.
 \end{description}
 
 % =============================================================================

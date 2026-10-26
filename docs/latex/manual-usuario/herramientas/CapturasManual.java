@@ -14,6 +14,7 @@ import estructuras.modelo.Pasajero;
 import java.time.LocalDate;
 import estructuras.modelo.ObjetoMaleta;
 import estructuras.modelo.Pasaporte;
+import estructuras.simulacion.ModuloAbordaje;
 import estructuras.simulacion.ModuloMigracion;
 import estructuras.simulacion.ReglasMigracion;
 import estructuras.simulacion.Simulador;
@@ -159,6 +160,48 @@ public class CapturasManual {
                 marca(mapa, 4, xMapa - 8, 132 + 3 * 30 + 12);                  // números de fila
                 marca(mapa, 5, xMapa + 30 + 3 * 46 + 10, 132 + 5 * 30 + 12);     // pasillo (entre C y D)
                 guardar(mapa, "asientos-zonas");
+
+                // 1d. Abordaje con el Boeing 737-800: recién lleno y a mitad del abordaje
+                buscar(raiz, "Boeing 737-800").doClick();
+                buscar(raiz, "Abordaje").doClick();
+                buscar(raiz, "Llenar el avión").doClick();
+                guardar(capturar(raiz), "abordaje-lleno");
+                buscar(raiz, "Subir 10 pasajeros").doClick();
+                buscar(raiz, "Subir 10 pasajeros").doClick();
+                buscar(raiz, "Subir 10 pasajeros").doClick();
+                guardar(capturar(raiz), "abordaje-subiendo");
+
+                // 1e. La parte de arriba del lienzo de abordaje, con sus partes marcadas
+                ModuloAbordaje ab = s.getAbordaje();
+                JComponent lienzoAbordaje = buscarClase(raiz, "LienzoAbordaje");
+                BufferedImage arriba = capturar(lienzoAbordaje);
+                arriba = arriba.getSubimage(0, 0, arriba.getWidth(), Math.min(arriba.getHeight(), 300 * ESCALA));
+                java.awt.FontMetrics fmNeg = raiz.getFontMetrics(Tema.NEGRITA);
+                java.awt.FontMetrics fmNor = raiz.getFontMetrics(Tema.NORMAL);
+                marca(arriba, 1, 16 + raiz.getFontMetrics(Tema.SUBTITULO).stringWidth(ab.getModelo()) + 18, 23);
+                marca(arriba, 2, 16 + fmNeg.stringWidth("Clase abordando: " + ab.getGrupoAbordando()) + 16, 47);
+                String avance = "A bordo " + ab.cantidadAbordados() + " de " + ab.total() + " · esperan " + ab.enEspera()
+                        + (ab.siguiente() == null ? "" : " · sigue: " + ab.siguiente());
+                marca(arriba, 3, Math.min(lienzoAbordaje.getWidth() - 14, 16 + fmNor.stringWidth(avance) + 16), 69);
+                marca(arriba, 4, 40, 118); // debajo del comienzo de la leyenda
+                // 5: un asiento que espera y 6: uno a bordo, buscados en las primeras filas
+                int xMapaAb = Math.max(34, (lienzoAbordaje.getWidth() - 324) / 2); // 6 columnas: ancho del mapa 324
+                int[] espera = null, aBordo = null;
+                for (int i = 0; i < 4 && (espera == null || aBordo == null); i++) {
+                    for (int j = 0; j < 6; j++) {
+                        ModuloAbordaje.PasajeroAbordaje p = ab.pasajeroEn(i, j);
+                        if (p.isABordo() && aBordo == null) aBordo = new int[] {i, j};
+                        if (!p.isABordo() && espera == null) espera = new int[] {i, j};
+                    }
+                }
+                for (int[][] caso : new int[][][] {{espera, {5}}, {aBordo, {6}}}) {
+                    if (caso[0] != null) {
+                        int i = caso[0][0], j = caso[0][1];
+                        int xs = xMapaAb + 30 + j * 46 + (j >= 3 ? 26 : 0);
+                        marca(arriba, caso[1][0], xs + 40, 156 + i * 30);
+                    }
+                }
+                guardar(arriba, "abordaje-zonas");
 
                 // 2. Abrir la sección de migración
                 buscar(raiz, "Migración").doClick();
