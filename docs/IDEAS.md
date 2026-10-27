@@ -37,8 +37,8 @@ en el que eres oficial de migración.
 
 ## Abordaje
 
-- **Probabilidades configurables:** que los porcentajes de cada grupo (hoy 70/20/10) se ajusten
-  en la sección Configuración, como los de migración.
+- **Llegadas en desorden:** que los pasajeros no lleguen a la sala en el orden de sus asientos,
+  sino al azar (y alguno que llegue tarde, cuando ya empezó el abordaje).
 - **Abordaje por zonas:** dentro de económica, que suban primero las filas de atrás.
 - **Conectar con migración:** que solo aborden los pasajeros que migración aprobó.
 

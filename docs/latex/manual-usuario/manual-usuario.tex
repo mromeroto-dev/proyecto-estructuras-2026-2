@@ -5,7 +5,7 @@
 
 \begin{document}
 
-\portada{Manual de usuario}{Versión 3: asientos, control de migración y abordaje}
+\portada{Manual de usuario}{Versión 4: asientos, control de migración y abordaje}
 
 \tableofcontents
 \newpage
@@ -29,7 +29,7 @@ vistas en el curso de Estructuras de Datos.
       & Arreglo dinámico & \textcolor{exito}{\textbf{Disponible}} \\
     Control de migración & El oficial revisa el pasaporte y la maleta de cada pasajero y decide si pasa.
       & Cola y pila & \textcolor{exito}{\textbf{Disponible}} \\
-    Abordaje & Se llena el avión con pasajeros y suben por grupos de prioridad.
+    Abordaje & Se llena el avión, los pasajeros llegan a la sala y suben por grupos de prioridad.
       & Cola con prioridad & \textcolor{exito}{\textbf{Disponible}} \\
     \bottomrule
   \end{tabularx}
@@ -462,58 +462,80 @@ motivo de rechazo: se decomisan y el pasajero sigue.
 \section{Abordaje}
 % =============================================================================
 
-En esta sección se llena el avión con pasajeros y se los sube por \textbf{grupos de prioridad}:
-primero quienes necesitan asistencia, luego clase de lujo y, por último, clase económica. Dentro de
-cada grupo, suben en el orden en que llegaron. El avión es el que se eligió en la sección
-\menu{Asientos}, con las filas que tenga en ese momento.
+En esta sección se llena el avión con pasajeros, se los hace llegar a la sala de abordaje y se
+los sube por \textbf{grupos de prioridad}: primero quienes necesitan asistencia, luego clase de
+lujo y, por último, clase económica. Dentro de cada grupo suben en el orden en que llegaron. El
+avión es el que se eligió en la sección \menu{Asientos}, con las filas que tenga en ese momento.
+
+A la izquierda del avión se ve la \textbf{cola con prioridad} de la sala. Cada vez que llega un
+pasajero, se ve cómo entra a la cola y en qué puesto queda; y cada vez que sube uno, se ve cómo
+sale del frente, cruza la pasarela y camina hasta su asiento.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.78\linewidth]{abordaje-lleno}
-  \caption{Un Boeing 737-800 recién lleno: cada asiento tiene un pasajero con el color de su grupo.}
+  \includegraphics[width=0.78\linewidth]{abordaje-llegada}
+  \caption{Llega un pasajero que necesita asistencia (prioridad 1): aparece en la entrada de la
+    sala y sube hasta su puesto, delante de los de clase de lujo y económica, mientras la cola le
+    abre espacio.}
 \end{figure}
 
 \subsection{Los grupos}
 
-Al llenar el avión, a cada pasajero le toca un grupo al azar:
+Al llenar el avión, a cada pasajero le toca un grupo al azar. Cada grupo tiene un número de
+\textbf{prioridad} (el 1 sale primero) y un color, que se usan en la cola, en el avión y en la leyenda:
 
 \begin{table}[H]
   \centering
   \begin{tabular}{l c c l}
     \toprule
-    Grupo & Probabilidad & Sube & Color mientras espera \\
+    Grupo & Prioridad & Probabilidad por defecto & Color \\
     \midrule
-    Necesita asistencia & 10\,\% & primero & \textcolor{advertencia}{\textbf{naranja}} \\
-    Clase de lujo & 20\,\% & segundo & \textcolor{primario}{\textbf{azul}} \\
-    Clase económica & 70\,\% & de último & \textcolor{suave}{\textbf{gris}} \\
+    Necesita asistencia & 1 & 10\,\% & \textcolor{advertencia}{\textbf{naranja}} \\
+    Clase de lujo & 2 & 20\,\% & \textcolor{primario}{\textbf{azul}} \\
+    Clase económica & 3 & 70\,\% & \textcolor{suave}{\textbf{gris}} \\
     \midrule
-    \multicolumn{3}{l}{Ya subió (cualquier grupo)} & \textcolor{exito}{\textbf{verde}} \\
+    \multicolumn{3}{l}{Ya se sentó (cualquier grupo)} & \textcolor{exito}{\textbf{verde}} \\
     \bottomrule
   \end{tabular}
-  \caption{Grupos de abordaje.}
+  \caption{Grupos de abordaje. Las probabilidades se pueden cambiar en la sección de configuración
+    (sección~\ref{sec:configuracion}).}
 \end{table}
 
 \subsection{Partes de la pantalla}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.7\linewidth]{abordaje-zonas}
-  \caption{La parte de arriba del lienzo de abordaje, a mitad del abordaje.}
+  \includegraphics[width=0.62\linewidth]{abordaje-zonas}
+  \caption{El lienzo de abordaje, después de que subieran algunos pasajeros y llegaran otros.}
 \end{figure}
 
 \begin{description}[leftmargin=2.2em, labelwidth=1.6em, labelsep=0.6em]
-  \item[\marca{1}] \textbf{Avión.} El modelo que se llenó.
-  \item[\marca{2}] \textbf{Clase abordando.} El grupo del último pasajero que subió. Al final dice
+  \item[\marca{1}] \textbf{Clase abordando.} El grupo del último pasajero que subió. Al final dice
         \textcolor{exito}{\textbf{Todos abordaron}}.
-  \item[\marca{3}] \textbf{Avance.} Cuántos van a bordo, cuántos esperan y quién es el siguiente en subir.
-  \item[\marca{4}] \textbf{Leyenda.} El color de cada grupo y cuántos pasajeros hay de cada uno.
-  \item[\marca{5}] \textbf{Pasajero esperando}, con el color de su grupo.
-  \item[\marca{6}] \textbf{Pasajero a bordo}, en verde.
+  \item[\marca{2}] \textbf{Avance.} Cuántos pasajeros faltan por llegar, cuántos esperan en la cola y
+        cuántos van a bordo.
+  \item[\marca{3}] \textbf{Leyenda.} La prioridad y el color de cada grupo, con cuántos pasajeros hay
+        de cada uno, y cómo se ve un asiento por llegar y uno a bordo.
+  \item[\marca{4}] \textbf{Cola con prioridad.} Los pasajeros que esperan en la sala, en el orden en que
+        van a subir: el frente está arriba. Cada ficha muestra la prioridad, el número del pasajero
+        (que es su orden de llegada) y su asiento; la flecha apunta al siguiente de la cola.
+  \item[\marca{5}] \textbf{Pasarela y puerta.} Por aquí sale el del frente hacia el avión.
+  \item[\marca{6}] \textbf{Cuántos más hay.} Si la cola no cabe, el último puesto dice cuántos
+        pasajeros hay detrás.
+  \item[\marca{7}] \textbf{Entrada a la sala.} Por aquí aparece cada pasajero que llega.
+  \item[\marca{8}] \textbf{Asiento por llegar.} Su pasajero todavía no llega a la sala.
+  \item[\marca{9}] \textbf{Asiento esperando.} Su pasajero ya está en la sala; el borde tiene el color
+        de su grupo.
+  \item[\marca{10}] \textbf{Asiento a bordo}, en verde: su pasajero ya se sentó.
 \end{description}
 
+En la figura ya estaba abordando económica, pero al frente de la cola hay pasajeros de mayor
+prioridad: llegaron tarde y, como su prioridad es mayor, quedaron delante de todos.
+
 \begin{nota}
-  Pasa el mouse sobre un asiento para ver quién va ahí, por ejemplo
-  \enquote{Pasajero 12 \textperiodcentered{} 2F \textperiodcentered{} Clase de lujo \textperiodcentered{} esperando}.
+  Pasa el mouse sobre un asiento o sobre una ficha de la cola para ver quién es y dónde está, por
+  ejemplo \enquote{Pasajero 12 \textperiodcentered{} 2F \textperiodcentered{} Clase de lujo
+  \textperiodcentered{} en la cola, puesto 3}.
 \end{nota}
 
 \subsection{Botones}
@@ -524,28 +546,41 @@ Al llenar el avión, a cada pasajero le toca un grupo al azar:
     \toprule
     Botón & Qué hace \\
     \midrule
-    \boton{Llenar el avión} & Sienta un pasajero en cada asiento del avión de \menu{Asientos} y les asigna un grupo al azar. Si ya había pasajeros, empieza de nuevo. \\
-    \boton{Subir 1 pasajero} & Sube al siguiente: el de mayor prioridad y, entre iguales, el que llegó primero. \\
-    \boton{Subir 10 pasajeros} & Sube a los diez siguientes (o a los que queden). \\
+    \boton{Llenar el avión} & Le da un pasajero a cada asiento del avión de \menu{Asientos}, con un grupo al azar. Todavía nadie llega a la sala. Si ya había pasajeros, empieza de nuevo. \\
+    \boton{Llega 1 pasajero} & El siguiente pasajero (en el orden de los asientos) llega a la sala y entra a la cola en el puesto que le corresponde según su prioridad. \\
+    \boton{Llegan 10 pasajeros} & Llegan diez, uno tras otro, para que se vea dónde queda cada uno. \\
+    \boton{Llegan todos} & Llegan de una vez todos los que faltan, sin animación. \\
+    \boton{Subir 1 pasajero} & Sube el del frente de la cola: el de mayor prioridad y, entre iguales, el que llegó primero. Se ve cómo cruza la pasarela y camina hasta su asiento. \\
+    \boton{Subir 10 pasajeros} & Suben los diez siguientes (o los que haya en la sala), uno tras otro. \\
     \bottomrule
   \end{tabularx}
   \caption{Botones de la sección de abordaje.}
 \end{table}
+
+\begin{nota}
+  \boton{Llegan 10 pasajeros} y \boton{Subir 10 pasajeros} se hacen de a uno, para que se vea cada
+  movimiento. Si pulsas otro botón antes de que terminen, lo que faltaba se hace de una vez.
+\end{nota}
 
 \subsection{Paso a paso}
 
 \begin{enumerate}
   \item En \menu{Asientos}, elige un modelo de avión. Si quieres, crea o borra filas.
   \item En \menu{Abordaje}, pulsa \boton{Llenar el avión}.
+  \item Pulsa \boton{Llega 1 pasajero} unas cuantas veces y fíjate dónde queda cada uno: los naranjas
+        se ponen adelante, los azules en medio y los grises atrás. Para no esperar, pulsa
+        \boton{Llegan todos}.
   \item Pulsa \boton{Subir 1 pasajero} o \boton{Subir 10 pasajeros} hasta que todos estén a bordo.
-        Verás que primero se ponen verdes los naranjas, luego los azules y al final los grises.
+        Primero se ponen verdes los asientos naranjas, luego los azules y al final los grises.
+  \item También puedes mezclar: subir algunos y hacer llegar más. Si llega alguien con más prioridad
+        que los que esperan, se pone delante de ellos.
 \end{enumerate}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.78\linewidth]{abordaje-subiendo}
-  \caption{Después de subir 30 pasajeros: ya subieron todos los que necesitan asistencia y está
-    abordando la clase de lujo.}
+  \caption{Subiendo diez pasajeros: el del frente cruza la pasarela (su ficha se encoge) y los
+    anteriores caminan por el pasillo; sus asientos tienen el borde oscuro hasta que se sientan.}
 \end{figure}
 
 \begin{importante}
@@ -563,7 +598,9 @@ Al llenar el avión, a cada pasajero le toca un grupo al azar:
     \midrule
     \mensaje{Primero elige un modelo de avión en la sección Asientos} & No hay avión: ve a \menu{Asientos} y elige uno. \\
     \mensaje{El avión no tiene asientos: crea al menos una fila en Asientos} & Se borraron todas las filas del avión. \\
-    \mensaje{Primero llena el avión con pasajeros} & Pulsa \boton{Llenar el avión} antes de subir pasajeros. \\
+    \mensaje{Primero llena el avión con pasajeros} & Pulsa \boton{Llenar el avión} antes de hacer llegar o subir pasajeros. \\
+    \mensaje{Nadie espera en la sala: primero tienen que llegar pasajeros} & Nadie ha llegado (o ya subieron todos los que llegaron): pulsa \boton{Llega 1 pasajero} o \boton{Llegan todos}. \\
+    \mensaje{Ya llegaron todos los pasajeros} & No queda nadie por llegar: ya solo falta subirlos. \\
     \mensaje{Todos los pasajeros ya abordaron} & Ya no queda nadie: puedes volver a llenar el avión. \\
     \bottomrule
   \end{tabularx}
@@ -573,21 +610,24 @@ Al llenar el avión, a cada pasajero le toca un grupo al azar:
 \begin{nota}[¿Por qué una cola con prioridad?]
   Es una cola en la que no sale el primero que llegó, sino el de \textbf{mayor prioridad}; entre
   pasajeros con la misma prioridad, sí sale primero el que llegó antes. Así funciona el abordaje real
-  de un avión. En el simulador, la cola se mantiene siempre ordenada: cada pasajero se mete
-  directamente en su lugar según su grupo, y para subir basta con sacar el primero.
+  de un avión. En el simulador, la cola se mantiene siempre ordenada: cada pasajero que llega se mete
+  directamente en su lugar según su grupo (es lo que muestra la animación de llegada), y para subir
+  basta con sacar el primero (la animación de abordaje).
 \end{nota}
 
 % =============================================================================
 \section{Configuración}
+\label{sec:configuracion}
 % =============================================================================
 
-La sección \menu{Configuración} permite cambiar qué tan seguido aparecen los casos especiales:
-pasaportes con problemas, maletas, objetos prohibidos. Sirve para practicar un caso en particular
-o para hacer el juego más fácil o más difícil.
+La sección \menu{Configuración} permite cambiar qué tan seguido aparecen los casos especiales de
+migración (pasaportes con problemas, maletas, objetos prohibidos) y cuántos pasajeros de cada grupo
+hay en el abordaje. Sirve para practicar un caso en particular o para hacer el juego más fácil o
+más difícil.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.78\linewidth]{configuracion}
+  \includegraphics[width=0.7\linewidth]{configuracion}
   \caption{Pantalla de configuración con los valores por defecto.}
 \end{figure}
 
@@ -613,22 +653,40 @@ clic también puedes moverlo con las flechas del teclado. El valor elegido apare
   \caption{Ajustes de migración.}
 \end{table}
 
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{l c c X}
+    \toprule
+    Ajuste & Por defecto & Rango & Qué controla \\
+    \midrule
+    Necesita asistencia & 10\,\% & 0--100\,\% & Pasajeros que suben primero (prioridad 1). \\
+    Clase de lujo & 20\,\% & 0--100\,\% & Pasajeros que suben después (prioridad 2). \\
+    Clase económica & 70\,\% & 0--100\,\% & Pasajeros que suben de últimos (prioridad 3). \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Ajustes de abordaje.}
+\end{table}
+
 Algunos ajustes se limitan entre sí para que la combinación tenga sentido:
 
 \begin{itemize}
   \item Cada pasaporte trae como mucho un problema, así que \textbf{los tres problemas del
         pasaporte no pueden sumar más de 100\,\%}. Si subes uno al tope, el deslizador se detiene solo.
   \item El \textbf{mínimo} de objetos no puede pasar del \textbf{máximo}, ni al revés.
+  \item Todo pasajero es de algún grupo, así que \textbf{los tres grupos de abordaje siempre suman
+        100\,\%}. Si mueves asistencia o lujo, económica se queda con el resto; si mueves económica,
+        se ajusta lujo (y asistencia, si lujo ya llegó a 0).
 \end{itemize}
 
-Debajo de los deslizadores, un resumen dice cuántos pasajeros de cada 100, más o menos, deberían
-ser rechazados con la configuración elegida. El botón \boton{Restaurar valores por defecto} vuelve
-todo a los valores de la tabla.
+Debajo de los ajustes de migración, un resumen dice cuántos pasajeros de cada 100, más o menos,
+deberían ser rechazados con la configuración elegida. El botón \boton{Restaurar valores por defecto}
+vuelve todo, migración y abordaje, a los valores de las tablas.
 
 \begin{importante}
   \begin{itemize}[leftmargin=1.2em]
-    \item Los cambios aplican a los pasajeros que \textbf{lleguen después}. Los que ya están en la
-          fila no cambian.
+    \item Los cambios de migración aplican a los pasajeros que \textbf{lleguen después}. Los que ya
+          están en la fila no cambian.
+    \item Los cambios de abordaje aplican la \textbf{próxima vez que se llene el avión}.
     \item La configuración \textbf{no se guarda} al cerrar la aplicación: cada vez que la abres,
           vuelve a los valores por defecto.
   \end{itemize}
@@ -664,7 +722,8 @@ todo a los valores de la tabla.
   \item[Cola] Estructura en la que el primero en entrar es el primero en salir (FIFO). Es la fila de migración.
   \item[Pila] Estructura en la que el último en entrar es el primero en salir (LIFO). Son la maleta y la mesa.
   \item[Cima] El elemento de encima de una pila: el único que se puede sacar.
-  \item[Cola con prioridad] Cola en la que sale primero el de mayor prioridad y, entre iguales, el que llegó antes.
+  \item[Cola con prioridad] Cola en la que sale primero el de mayor prioridad y, entre iguales, el que llegó antes. Es la cola de la sala de abordaje.
+  \item[Prioridad] Número que dice quién sale antes de una cola con prioridad: en el abordaje, el 1 sale primero.
   \item[Arreglo dinámico] Arreglo que crece o se encoge según la cantidad de elementos que guarda.
   \item[Decomisar] Quitarle al pasajero un objeto prohibido leve para que pueda seguir.
   \item[Matriz] Tabla de filas y columnas. En el simulador, un arreglo de filas donde cada fila es un arreglo de asientos.
