@@ -1,21 +1,38 @@
 package estructuras.gui.paneles;
 
+import estructuras.datos.Arreglo;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Expediente;
 import estructuras.modelo.ObjetoMaleta;
 import estructuras.modelo.Pasaporte;
+import estructuras.simulacion.ModuloAbordaje.Grupo;
 import estructuras.simulacion.ModuloMigracion;
 import estructuras.simulacion.ReglasMigracion;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.Shape;
+import java.awt.Stroke;
+import java.awt.event.MouseEvent;
 import java.time.format.DateTimeFormatter;
+import javax.swing.Timer;
 
 /**
- * Dibujo del módulo de migración: la fila (cola) arriba, la ventanilla
- * con el pasaporte y el tiquete a la izquierda, la maleta y la mesa
+ * Dibujo del módulo de migración: la fila (cola) arriba, la ventanilla con
+ * el pasajero, su pasaporte y su tiquete a la izquierda, la maleta y la mesa
  * (pilas) a la derecha y el manual del oficial abajo.
+ *
+ * Cada pasajero es un ícono con el color de su prioridad, la misma del
+ * abordaje. En migración la prioridad no cambia el orden: la fila es una
+ * cola normal y el primero que llega es el primero que pasa.
+ *
+ * Las animaciones solo cambian el dibujo (el módulo ya hizo el cambio): el
+ * que llega entra por la derecha hasta el final de la fila; el que se llama
+ * baja de la fila a la ventanilla mientras los demás avanzan un puesto; y al
+ * decidir, el pasaporte recibe un sello (y, si el pasajero reclama por algo
+ * que dejó en la mesa, se ve su reclamo).
  */
 class LienzoMigracion extends PanelLienzo {
 
@@ -23,24 +40,135 @@ class LienzoMigracion extends PanelLienzo {
 
     private static final int MARGEN = 16;
     private static final int ANCHO_TARJETA = 236;
-    private static final int ANCHO_FICHA = 72;
-    private static final int ALTO_FICHA = 28;
+    private static final int ALTO_ENCABEZADO = 24;   // de la tarjeta del pasaporte y del tiquete
+    private static final int ALTO_LINEA = 19;
+    private static final int ANCHO_PUESTO = 66;      // lo que ocupa cada persona de la fila
+    private static final int TAM_FILA = 34;          // diámetro del ícono en la fila
+    private static final int Y_FILA = 32;            // parte de arriba de los íconos de la fila
+    private static final int TAM_VENTANILLA = 56;    // diámetro del ícono del pasajero en ventanilla
     private static final int ALTO_OBJETO = 26;
     private static final int SEPARACION_OBJETO = 4;
     private static final int Y_SECCIONES = 104;
     private static final int ALTO_MANUAL = 136;
 
+    // Tiempos (milisegundos) y velocidades (píxeles por milisegundo) de las animaciones
+    private static final double VELOCIDAD_LLEGADA = 1.0;
+    private static final int DURACION_LLAMADA = 450;
+    private static final int CORRIMIENTO = 300;        // la fila avanza un puesto
+    private static final int DURACION_SELLO = 1300;
+    private static final int DURACION_RECLAMO = 3200;  // el sello dura más si hay un reclamo que leer
+
     private final ModuloMigracion migracion;
+    private final Timer reloj = new Timer(15, e -> avanzar());
+
+    private Expediente llegando;      // el que entra a la fila (uno a la vez), o null
+    private long inicioLlegada;
+    private boolean corriendo;        // la fila avanza porque alguien pasó a la ventanilla
+    private long inicioCorrimiento;
+    private Expediente llamado;       // el que baja de la fila a la ventanilla, o null
+    private long inicioLlamada;
+    private Expediente atendido;      // el que acaba de recibir el sello, o null
+    private boolean aprobado;
+    private String reclamo;           // lo que dijo al irse, o null
+    private long inicioSello;
 
     LienzoMigracion(ModuloMigracion migracion) {
         super("");
         this.migracion = migracion;
+        setToolTipText(""); // activa los tooltips; el texto sale de getToolTipText(MouseEvent)
     }
+
+    // --- Animaciones (las llama PanelMigracion justo después de cambiar el módulo) ---
+
+    /** Anima al pasajero que acaba de llegar: entra por la derecha hasta el final de la fila. */
+    void animarLlegada(Expediente e) {
+        terminarFila();
+        llegando = e;
+        inicioLlegada = ahora();
+        reloj.start();
+    }
+
+    /** Anima al que acaba de pasar a la ventanilla: baja de la fila y los demás avanzan. */
+    void animarLlamada(Expediente e) {
+        terminarFila();
+        terminarVentanilla();
+        llamado = e;
+        corriendo = true;
+        inicioLlamada = ahora();
+        inicioCorrimiento = inicioLlamada;
+        reloj.start();
+    }
+
+    /** Anima la decisión: el sello sobre el pasaporte y, si lo hay, el reclamo del pasajero. */
+    void animarDecision(Expediente e, boolean aprobado, String reclamo) {
+        terminarVentanilla();
+        atendido = e;
+        this.aprobado = aprobado;
+        this.reclamo = reclamo;
+        inicioSello = ahora();
+        reloj.start();
+    }
+
+    /** @return true mientras alguien va entrando a la fila */
+    boolean hayLlegadaEnCurso() {
+        return llegando != null;
+    }
+
+    /** Termina de una vez lo que mueve la fila (la llegada y el avance). */
+    void terminarFila() {
+        llegando = null;
+        corriendo = false;
+        repaint();
+    }
+
+    /** Termina de una vez lo de la ventanilla (el que baja y el sello). */
+    void terminarVentanilla() {
+        llamado = null;
+        atendido = null;
+        repaint();
+    }
+
+    /** Cada tic del reloj: quita lo que ya terminó y redibuja. */
+    private void avanzar() {
+        long t = ahora();
+        if (llegando != null && t - inicioLlegada >= duracionLlegada()) {
+            llegando = null;
+        }
+        if (corriendo && t - inicioCorrimiento >= CORRIMIENTO) {
+            corriendo = false;
+        }
+        if (llamado != null && t - inicioLlamada >= DURACION_LLAMADA) {
+            llamado = null;
+        }
+        if (atendido != null && t - inicioSello >= (reclamo == null ? DURACION_SELLO : DURACION_RECLAMO)) {
+            atendido = null;
+        }
+        if (llegando == null && !corriendo && llamado == null && atendido == null) {
+            reloj.stop();
+        }
+        repaint();
+    }
+
+    private static long ahora() {
+        return System.currentTimeMillis();
+    }
+
+    /** Arranca y termina despacio (de 0 a 1). */
+    private static double suave(double u) {
+        return 0.5 - 0.5 * Math.cos(Math.PI * u);
+    }
+
+    private static Color colorDe(Expediente e) {
+        return LienzoAbordaje.colorDe(Grupo.de(e.getPasajero()));
+    }
+
+    // --- Dibujo ---
 
     @Override
     protected void dibujar(Graphics2D g2) {
-        dibujarFila(g2);
-        dibujarVentanilla(g2, MARGEN, Y_SECCIONES);
+        long t = ahora();
+        dibujarFila(g2, t);
+        dibujarVentanilla(g2, MARGEN, Y_SECCIONES, t);
 
         int xPilas = MARGEN + ANCHO_TARJETA + 24;
         int anchoColumna = Math.min(180, (getWidth() - xPilas - MARGEN - 16) / 2);
@@ -49,36 +177,97 @@ class LienzoMigracion extends PanelLienzo {
         dibujarMesa(g2, xPilas + anchoColumna + 16, anchoColumna, yBase);
 
         dibujarManual(g2, getHeight() - ALTO_MANUAL);
+        dibujarLlamado(g2, t);
     }
 
     // --- Fila (cola) y marcador ---
 
-    private void dibujarFila(Graphics2D g2) {
+    /** Cuántas personas caben a lo ancho de la fila. */
+    private int puestosFila() {
+        return Math.max(1, (getWidth() - 2 * MARGEN) / ANCHO_PUESTO);
+    }
+
+    /** x del centro del puesto de la fila (puede ser fraccionario mientras se mueve). */
+    private int xPuesto(double puesto) {
+        return (int) Math.round(MARGEN + 26 + puesto * ANCHO_PUESTO);
+    }
+
+    private void dibujarFila(Graphics2D g2, long t) {
         int n = migracion.personasEnFila();
         dibujarEtiqueta(g2, "FILA (" + n + ")", MARGEN, 24);
         dibujarMarcador(g2, 24);
 
-        int y = 34;
-        if (n == 0) {
+        int otros = llegando != null ? n - 1 : n;   // el que llega es el último de la fila
+        if (otros == 0 && llegando == null) {
             g2.setFont(Tema.NORMAL);
             g2.setColor(Tema.TEXTO_SUAVE);
-            g2.drawString("La fila está vacía", MARGEN, y + 19);
+            g2.drawString("La fila está vacía", MARGEN, Y_FILA + TAM_FILA / 2 + 5);
             return;
         }
-        int caben = Math.max(1, (getWidth() - 2 * MARGEN + 6) / (ANCHO_FICHA + 6));
-        int mostrar = n <= caben ? n : caben - 1;
-        for (int i = 0; i < mostrar; i++) {
-            int x = MARGEN + i * (ANCHO_FICHA + 6);
-            Color color = i == 0 ? Tema.PRIMARIO_PRESIONADO : Tema.PRIMARIO;
-            dibujarCaja(g2, x, y, ANCHO_FICHA, ALTO_FICHA, primerNombre(migracion.enFila(i)), color, Tema.PEQUENA);
+        int caben = puestosFila();
+        boolean hayMas = otros > caben;              // si no caben todos, el último puesto dice "+N"
+        int visibles = hayMas ? caben - 1 : otros;
+
+        // Si alguien pasó a la ventanilla, los demás vienen un puesto atrás y avanzan
+        double atras = corriendo ? 1 - suave(Math.min(1, (t - inicioCorrimiento) / (double) CORRIMIENTO)) : 0;
+        Shape recorte = g2.getClip();
+        if (hayMas) {
+            g2.clipRect(0, 0, xPuesto(caben - 1) - ANCHO_PUESTO / 2, Y_SECCIONES - 14); // lo que sale del "+N" aparece detrás de él
         }
-        if (mostrar < n) {
-            int x = MARGEN + mostrar * (ANCHO_FICHA + 6);
-            dibujarCaja(g2, x, y, ANCHO_FICHA, ALTO_FICHA, "+" + (n - mostrar), Tema.TEXTO_SUAVE);
+        for (int i = 0; i < visibles; i++) {
+            dibujarEnFila(g2, migracion.enFila(i), xPuesto(i + atras), i == 0 && !corriendo);
         }
+        g2.setClip(recorte);
+        if (hayMas) {
+            dibujarMas(g2, xPuesto(caben - 1), otros - visibles);
+        }
+        if (llegando != null) {
+            double u = Math.min(1, (t - inicioLlegada) / (double) duracionLlegada());
+            double desde = getWidth() + TAM_FILA;
+            double hasta = xPuesto(destinoLlegada());
+            // Entra rápido y frena al llegar a su puesto
+            double frenado = 1 - (1 - u) * (1 - u);
+            dibujarEnFila(g2, llegando, (int) Math.round(desde + frenado * (hasta - desde)), false);
+        }
+    }
+
+    /** Puesto al que entra el que llega: el último de la fila, o el "+N" si no cabe. */
+    private int destinoLlegada() {
+        return Math.min(migracion.personasEnFila() - 1, puestosFila() - 1);
+    }
+
+    private int duracionLlegada() {
+        double distancia = getWidth() + TAM_FILA - xPuesto(destinoLlegada());
+        return (int) Math.max(250, Math.min(900, distancia / VELOCIDAD_LLEGADA));
+    }
+
+    /** Una persona de la fila: su ícono con el color de su prioridad y su nombre debajo. */
+    private void dibujarEnFila(Graphics2D g2, Expediente e, int centroX, boolean siguiente) {
+        int centroY = Y_FILA + TAM_FILA / 2;
+        if (siguiente) {
+            Stroke anterior = g2.getStroke();
+            g2.setStroke(new BasicStroke(2f));
+            g2.setColor(Tema.TEXTO);
+            g2.drawOval(centroX - TAM_FILA / 2 - 3, centroY - TAM_FILA / 2 - 3, TAM_FILA + 6, TAM_FILA + 6);
+            g2.setStroke(anterior);
+        }
+        dibujarAvatar(g2, centroX, centroY, TAM_FILA, colorDe(e));
+        g2.setFont(Tema.PEQUENA);
+        g2.setColor(siguiente ? Tema.TEXTO : Tema.TEXTO_SUAVE);
+        dibujarTextoCentrado(g2, primerNombre(e), centroX, Y_FILA + TAM_FILA + 10);
+    }
+
+    /** El último puesto cuando no caben todos: cuántos más hay detrás. */
+    private void dibujarMas(Graphics2D g2, int centroX, int cuantos) {
+        int centroY = Y_FILA + TAM_FILA / 2;
+        g2.setColor(Tema.FONDO);
+        g2.fillOval(centroX - TAM_FILA / 2, centroY - TAM_FILA / 2, TAM_FILA, TAM_FILA);
+        g2.setColor(Tema.BORDE);
+        g2.drawOval(centroX - TAM_FILA / 2, centroY - TAM_FILA / 2, TAM_FILA, TAM_FILA);
         g2.setFont(Tema.PEQUENA);
         g2.setColor(Tema.TEXTO_SUAVE);
-        dibujarTextoCentrado(g2, "siguiente", MARGEN + ANCHO_FICHA / 2, y + ALTO_FICHA + 12);
+        dibujarTextoCentrado(g2, "+" + cuantos, centroX, centroY);
+        dibujarTextoCentrado(g2, "más", centroX, Y_FILA + TAM_FILA + 10);
     }
 
     private void dibujarMarcador(Graphics2D g2, int y) {
@@ -98,52 +287,169 @@ class LienzoMigracion extends PanelLienzo {
         g2.drawString(errores, x, y);
     }
 
-    // --- Ventanilla: pasaporte y tiquete ---
+    /** El que pasa a la ventanilla: baja de la fila y crece hasta su lugar (va encima de todo). */
+    private void dibujarLlamado(Graphics2D g2, long t) {
+        if (llamado == null) {
+            return;
+        }
+        double u = suave(Math.min(1, (t - inicioLlamada) / (double) DURACION_LLAMADA));
+        double x0 = xPuesto(0);
+        double y0 = Y_FILA + TAM_FILA / 2.0;
+        double x1 = MARGEN + TAM_VENTANILLA / 2.0;
+        double y1 = Y_SECCIONES + 10 + TAM_VENTANILLA / 2.0;
+        int diametro = (int) Math.round(TAM_FILA + u * (TAM_VENTANILLA - TAM_FILA));
+        dibujarAvatar(g2, (int) Math.round(x0 + u * (x1 - x0)), (int) Math.round(y0 + u * (y1 - y0)), diametro, colorDe(llamado));
+    }
 
-    private void dibujarVentanilla(Graphics2D g2, int x, int y) {
+    // --- Ventanilla: el pasajero, el pasaporte y el tiquete ---
+
+    private void dibujarVentanilla(Graphics2D g2, int x, int y, long t) {
         dibujarEtiqueta(g2, "VENTANILLA · hoy " + migracion.getFecha().format(FORMATO_FECHA), x, y);
-        int yTarjeta = y + 10;
-        Expediente e = migracion.getEnVentanilla();
+        int yPasajero = y + 10;
+        int alto = TAM_VENTANILLA + 10 + altoTarjeta(3) + 10 + altoTarjeta(2);
 
-        if (e == null) {
+        if (atendido != null) {
+            // Acaba de decidir: su pasaporte con el sello y, si reclamó, lo que dijo
+            dibujarAtencion(g2, atendido, x, yPasajero, reclamo, true);
+            dibujarSello(g2, x, yPasajero + TAM_VENTANILLA + 10, t);
+            return;
+        }
+        Expediente e = migracion.getEnVentanilla();
+        if (e == null || llamado == e) {
             g2.setColor(Tema.BORDE);
-            g2.drawRoundRect(x, yTarjeta, ANCHO_TARJETA, 222, 10, 10);
-            g2.setFont(Tema.NEGRITA);
-            g2.setColor(Tema.TEXTO_SUAVE);
-            dibujarTextoCentrado(g2, "Ventanilla libre", x + ANCHO_TARJETA / 2, yTarjeta + 100);
+            g2.drawRoundRect(x, yPasajero, ANCHO_TARJETA, alto, 10, 10);
+            if (e == null) {
+                g2.setFont(Tema.NEGRITA);
+                g2.setColor(Tema.TEXTO_SUAVE);
+                dibujarTextoCentrado(g2, "Ventanilla libre", x + ANCHO_TARJETA / 2, yPasajero + alto / 2 - 10);
+                g2.setFont(Tema.PEQUENA);
+                dibujarTextoCentrado(g2, "Llama al siguiente de la fila", x + ANCHO_TARJETA / 2, yPasajero + alto / 2 + 12);
+            }
+            return; // si va bajando de la fila, sus papeles aparecen cuando llegue
+        }
+        dibujarAtencion(g2, e, x, yPasajero, migracion.getFrase(), false);
+    }
+
+    /**
+     * El pasajero en ventanilla: su ícono con lo que dice al lado, y debajo su
+     * pasaporte (nombre, vencimiento, visa y nacionalidad) y su tiquete (nombre y prioridad).
+     */
+    private void dibujarAtencion(Graphics2D g2, Expediente e, int x, int yPasajero, String dice, boolean esReclamo) {
+        dibujarAvatar(g2, x + TAM_VENTANILLA / 2, yPasajero + TAM_VENTANILLA / 2, TAM_VENTANILLA, colorDe(e));
+        if (dice != null) {
+            dibujarGlobo(g2, x + TAM_VENTANILLA + 6, yPasajero + TAM_VENTANILLA / 2, ANCHO_TARJETA - TAM_VENTANILLA - 6,
+                    dice, esReclamo ? Tema.ADVERTENCIA : Tema.BORDE);
+        }
+
+        Pasaporte p = e.getPasaporte();
+        int yPasaporte = yPasajero + TAM_VENTANILLA + 10;
+        int altoPasaporte = dibujarTarjeta(g2, x, yPasaporte, "PASAPORTE", Tema.PRIMARIO_PRESIONADO, 3);
+        g2.setFont(Tema.NORMAL);
+        g2.setColor(Tema.TEXTO);
+        FontMetrics fm = g2.getFontMetrics();
+        g2.drawString("Nombre: " + p.getNombre(), x + 10, linea(yPasaporte, 0));
+        g2.drawString("Vence: " + p.getVencimiento().format(FORMATO_FECHA), x + 10, linea(yPasaporte, 1));
+        String visa = "Visa: " + (p.isTieneVisa() ? "Sí" : "No");
+        g2.drawString(visa, x + ANCHO_TARJETA - 10 - fm.stringWidth(visa), linea(yPasaporte, 1));
+        g2.drawString("Nacionalidad: " + p.getNacionalidad(), x + 10, linea(yPasaporte, 2));
+
+        int yTiquete = yPasaporte + altoPasaporte + 10;
+        dibujarTarjeta(g2, x, yTiquete, "TIQUETE", Tema.MENU_SELECCION, 2);
+        g2.setFont(Tema.NORMAL);
+        g2.setColor(Tema.TEXTO);
+        g2.drawString("Nombre: " + e.getPasajero().getNombre(), x + 10, linea(yTiquete, 0));
+        dibujarPrioridad(g2, Grupo.de(e.getPasajero()), x + 10, linea(yTiquete, 1), x + ANCHO_TARJETA - 10);
+    }
+
+    /** "Prioridad: (n) Grupo", con el número en un círculo del color del grupo. */
+    private void dibujarPrioridad(Graphics2D g2, Grupo grupo, int x, int base, int xMax) {
+        String etiqueta = "Prioridad: ";
+        g2.drawString(etiqueta, x, base);
+        x += g2.getFontMetrics().stringWidth(etiqueta);
+        Color color = LienzoAbordaje.colorDe(grupo);
+        g2.setColor(color);
+        g2.fillOval(x, base - 13, 16, 16);
+        g2.setColor(Color.WHITE);
+        g2.setFont(Tema.PEQUENA);
+        dibujarTextoCentrado(g2, String.valueOf(grupo.prioridad()), x + 8, base - 5);
+        x += 22;
+        // El nombre del grupo, en pequeño si no cabe
+        g2.setFont(Tema.NEGRITA);
+        if (x + g2.getFontMetrics().stringWidth(grupo.toString()) > xMax) {
             g2.setFont(Tema.PEQUENA);
-            dibujarTextoCentrado(g2, "Llama al siguiente de la fila", x + ANCHO_TARJETA / 2, yTarjeta + 122);
-        } else {
-            Pasaporte p = e.getPasaporte();
-            int alto = dibujarTarjeta(g2, x, yTarjeta, "PASAPORTE", Tema.PRIMARIO_PRESIONADO, new String[] {
-                "Nombre: " + p.getNombre(),
-                "Número: " + p.getNumero(),
-                "Nacionalidad: " + p.getNacionalidad(),
-                "Vence: " + p.getVencimiento().format(FORMATO_FECHA),
-                "Visa: " + (p.isTieneVisa() ? "Sí" : "No")
-            });
-            dibujarTarjeta(g2, x, yTarjeta + alto + 10, "TIQUETE", Tema.ADVERTENCIA, new String[] {
-                "Nombre: " + e.getPasajero().getNombre(),
-                "Clase: " + e.getPasajero().getClase()
-            });
+        }
+        g2.setColor(color);
+        g2.drawString(grupo.toString(), x, base);
+    }
+
+    /** Globo de diálogo con la cola hacia la izquierda (hacia el pasajero), centrado en centroY. */
+    private void dibujarGlobo(Graphics2D g2, int x, int centroY, int ancho, String texto, Color borde) {
+        g2.setFont(Tema.PEQUENA);
+        FontMetrics fm = g2.getFontMetrics();
+        Arreglo<String> lineas = partirEnLineas(fm, texto, ancho - 22);
+        int alto = lineas.longitud() * fm.getHeight() + 12;
+        int y = centroY - alto / 2;
+        int xCuerpo = x + 8;
+
+        g2.setColor(Tema.PANEL);
+        g2.fillRoundRect(xCuerpo, y, ancho - 8, alto, 12, 12);
+        g2.setColor(borde);
+        g2.drawRoundRect(xCuerpo, y, ancho - 9, alto - 1, 12, 12);
+        // La cola tapa el borde donde se une con el globo
+        g2.setColor(Tema.PANEL);
+        g2.fillPolygon(new int[] {x, xCuerpo + 1, xCuerpo + 1}, new int[] {centroY, centroY - 6, centroY + 6}, 3);
+        g2.setColor(borde);
+        g2.drawLine(x, centroY, xCuerpo, centroY - 6);
+        g2.drawLine(x, centroY, xCuerpo, centroY + 6);
+
+        g2.setColor(Tema.TEXTO);
+        for (int i = 0; i < lineas.longitud(); i++) {
+            g2.drawString(lineas.obtener(i), xCuerpo + 7, y + 6 + fm.getAscent() + i * fm.getHeight());
         }
     }
 
-    /** Tarjeta con encabezado de color y líneas de texto. Devuelve su alto. */
-    private int dibujarTarjeta(Graphics2D g2, int x, int y, String titulo, Color color, String[] lineas) {
-        int alto = 26 + lineas.length * 20 + 10;
+    /** Sello de APROBADO o RECHAZADO sobre el pasaporte: cae grande y se asienta. */
+    private void dibujarSello(Graphics2D g2, int x, int yPasaporte, long t) {
+        double u = suave(Math.min(1, (t - inicioSello) / 200.0));
+        double escala = 1.6 - 0.6 * u;
+        String texto = aprobado ? "APROBADO" : "RECHAZADO";
+        Color color = aprobado ? Tema.EXITO : Tema.PELIGRO;
+
+        Graphics2D g = (Graphics2D) g2.create();
+        g.translate(x + ANCHO_TARJETA / 2, yPasaporte + altoTarjeta(3) / 2 + 4);
+        g.rotate(Math.toRadians(-10));
+        g.scale(escala, escala);
+        g.setFont(Tema.TITULO);
+        FontMetrics fm = g.getFontMetrics();
+        int ancho = fm.stringWidth(texto) + 24;
+        int alto = fm.getHeight() + 8;
+        g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 40));
+        g.fillRoundRect(-ancho / 2, -alto / 2, ancho, alto, 10, 10);
+        g.setColor(color);
+        g.setStroke(new BasicStroke(3f));
+        g.drawRoundRect(-ancho / 2, -alto / 2, ancho, alto, 10, 10);
+        dibujarTextoCentrado(g, texto, 0, 0);
+        g.dispose();
+    }
+
+    /** Tarjeta con encabezado de color y espacio para tantas líneas de texto. Devuelve su alto. */
+    private int dibujarTarjeta(Graphics2D g2, int x, int y, String titulo, Color color, int lineas) {
+        int alto = altoTarjeta(lineas);
         g2.setColor(Tema.PANEL);
         g2.fillRoundRect(x, y, ANCHO_TARJETA, alto, 10, 10);
         g2.setColor(Tema.BORDE);
         g2.drawRoundRect(x, y, ANCHO_TARJETA, alto, 10, 10);
-        dibujarCaja(g2, x, y, ANCHO_TARJETA, 26, titulo, color);
-
-        g2.setFont(Tema.NORMAL);
-        g2.setColor(Tema.TEXTO);
-        for (int i = 0; i < lineas.length; i++) {
-            g2.drawString(lineas[i], x + 10, y + 26 + 18 + i * 20);
-        }
+        dibujarCaja(g2, x, y, ANCHO_TARJETA, ALTO_ENCABEZADO, titulo, color);
         return alto;
+    }
+
+    private static int altoTarjeta(int lineas) {
+        return ALTO_ENCABEZADO + lineas * ALTO_LINEA + 8;
+    }
+
+    /** y de la línea de texto i dentro de una tarjeta que empieza en yTarjeta. */
+    private static int linea(int yTarjeta, int i) {
+        return yTarjeta + ALTO_ENCABEZADO + 17 + i * ALTO_LINEA;
     }
 
     // --- Maleta y mesa (pilas) ---
@@ -255,19 +561,58 @@ class LienzoMigracion extends PanelLienzo {
     private int dibujarParrafo(Graphics2D g2, String texto, int x, int y, int anchoMax) {
         FontMetrics fm = g2.getFontMetrics();
         int interlineado = fm.getHeight() + 1;
+        Arreglo<String> lineas = partirEnLineas(fm, texto, anchoMax);
+        for (int i = 0; i < lineas.longitud(); i++) {
+            g2.drawString(lineas.obtener(i), x, y);
+            y += interlineado;
+        }
+        return y;
+    }
+
+    /** Parte el texto en líneas que quepan en anchoMax, sin cortar palabras. */
+    private static Arreglo<String> partirEnLineas(FontMetrics fm, String texto, int anchoMax) {
+        Arreglo<String> lineas = new Arreglo<>();
         String linea = "";
         for (String palabra : texto.split(" ")) {
             String prueba = linea.isEmpty() ? palabra : linea + " " + palabra;
             if (fm.stringWidth(prueba) > anchoMax && !linea.isEmpty()) {
-                g2.drawString(linea, x, y);
-                y += interlineado;
+                lineas.agregar(linea);
                 linea = palabra;
             } else {
                 linea = prueba;
             }
         }
-        g2.drawString(linea, x, y);
-        return y + interlineado;
+        lineas.agregar(linea);
+        return lineas;
+    }
+
+    // --- Tooltips ---
+
+    /** Al pasar el mouse sobre alguien de la fila o sobre el de la ventanilla: su nombre y su prioridad. */
+    @Override
+    public String getToolTipText(MouseEvent e) {
+        int centroFila = Y_FILA + TAM_FILA / 2;
+        if (Math.abs(e.getY() - centroFila) <= TAM_FILA / 2) {
+            int n = migracion.personasEnFila();
+            int visibles = n > puestosFila() ? puestosFila() - 1 : n;
+            for (int i = 0; i < visibles; i++) {
+                if (Math.abs(e.getX() - xPuesto(i)) <= TAM_FILA / 2) {
+                    return descripcion(migracion.enFila(i)) + (i == 0 ? " · siguiente" : "");
+                }
+            }
+        }
+        Expediente v = migracion.getEnVentanilla();
+        int centroX = MARGEN + TAM_VENTANILLA / 2;
+        int centroY = Y_SECCIONES + 10 + TAM_VENTANILLA / 2;
+        if (v != null && Math.hypot(e.getX() - centroX, e.getY() - centroY) <= TAM_VENTANILLA / 2.0) {
+            return descripcion(v) + " · en ventanilla";
+        }
+        return null;
+    }
+
+    private static String descripcion(Expediente e) {
+        Grupo grupo = Grupo.de(e.getPasajero());
+        return e.getPasajero().getNombre() + " · " + grupo + " (prioridad " + grupo.prioridad() + ")";
     }
 
     // --- Ayudantes ---

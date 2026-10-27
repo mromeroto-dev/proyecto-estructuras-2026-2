@@ -15,10 +15,12 @@ import java.time.LocalDate;
  * - Pila: la maleta del pasajero en ventanilla y la mesa de revisión.
  *   Al sacar un objeto pasa de la cima de la maleta a la cima de la mesa;
  *   al guardarlo hace el camino inverso. Al decidir, lo que quedó en la
- *   mesa vuelve solo a la maleta (reempacar).
+ *   mesa vuelve solo a la maleta (reempacar), y a veces el pasajero reclama
+ *   por ello (la probabilidad está en ConfiguracionMigracion).
  *
  * El jugador decide; el módulo sabe la respuesta correcta (ReglasMigracion)
- * y lleva la cuenta de aciertos y errores.
+ * y lleva la cuenta de aciertos y errores. Cada pasajero dice una frase al
+ * llegar a la ventanilla (FrasesPasajero).
  *
  * Por ahora funciona solo: los aprobados se guardan aquí en vez de pasar
  * al módulo de abordaje.
@@ -32,8 +34,10 @@ public class ModuloMigracion {
      * @param aprobado    true si el jugador lo aprobó, false si lo rechazó
      * @param acierto     true si la decisión fue correcta
      * @param explicacion el motivo, para mostrarlo en pantalla
+     * @param reclamo     lo que dijo el pasajero por un objeto que quedó en la mesa, o null si no reclamó
      */
-    public record ResultadoDecision(Expediente expediente, boolean aprobado, boolean acierto, String explicacion) {
+    public record ResultadoDecision(Expediente expediente, boolean aprobado, boolean acierto, String explicacion,
+            String reclamo) {
     }
 
     private final GeneradorExpedientes generador;
@@ -46,6 +50,7 @@ public class ModuloMigracion {
     private final Arreglo<Expediente> rechazados = new Arreglo<>();
 
     private Expediente enVentanilla;      // null si la ventanilla está libre
+    private String frase;                 // lo que dijo el pasajero en ventanilla al llegar
     private Evaluacion respuestaCorrecta; // se calcula al llamar al pasajero, con la maleta completa
     private int levesEnMaleta;            // objetos leves que traía el pasajero actual
     private int permitidosDecomisados;    // objetos permitidos que el jugador le quitó por error
@@ -104,6 +109,7 @@ public class ModuloMigracion {
             throw new IllegalStateException("No hay nadie en la fila");
         }
         enVentanilla = fila.desencolar();
+        frase = generador.frase();
         respuestaCorrecta = ReglasMigracion.evaluar(enVentanilla, fecha);
         levesEnMaleta = contarLeves(enVentanilla);
         permitidosDecomisados = 0;
@@ -178,8 +184,8 @@ public class ModuloMigracion {
     /**
      * El jugador aprueba o rechaza al pasajero en ventanilla. Aprobar exige
      * haber revisado la maleta completa; rechazar se puede en cualquier momento.
-     * Después de decidir, lo que quedó en la mesa vuelve a la maleta y la
-     * ventanilla queda libre.
+     * Después de decidir, lo que quedó en la mesa vuelve a la maleta (a veces
+     * el pasajero reclama por el objeto de encima) y la ventanilla queda libre.
      *
      * @param aprobar true para aprobar, false para rechazar
      * @return si fue acierto o error, y por qué
@@ -219,6 +225,7 @@ public class ModuloMigracion {
             explicacion = respuestaCorrecta.motivo();
         }
 
+        String reclamo = mesa.esVacia() ? null : generador.reclamo(mesa.cima().getNombre());
         reempacar();
         if (aprobar) {
             aprobados.agregar(enVentanilla);
@@ -231,8 +238,9 @@ public class ModuloMigracion {
             errores++;
         }
 
-        ResultadoDecision resultado = new ResultadoDecision(enVentanilla, aprobar, acierto, explicacion);
+        ResultadoDecision resultado = new ResultadoDecision(enVentanilla, aprobar, acierto, explicacion, reclamo);
         enVentanilla = null;
+        frase = null;
         respuestaCorrecta = null;
         return resultado;
     }
@@ -275,6 +283,15 @@ public class ModuloMigracion {
      */
     public Expediente getEnVentanilla() {
         return enVentanilla;
+    }
+
+    /**
+     * Devuelve lo que dijo el pasajero en ventanilla al llegar, o null si la ventanilla está libre.
+     *
+     * @return lo que dijo el pasajero en ventanilla al llegar, o null si la ventanilla está libre
+     */
+    public String getFrase() {
+        return frase;
     }
 
     /**

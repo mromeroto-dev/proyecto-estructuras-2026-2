@@ -5,6 +5,8 @@ import estructuras.datos.Cola;
 import estructuras.datos.ColaPrioridad;
 import estructuras.datos.Matriz;
 import estructuras.modelo.Asiento;
+import estructuras.modelo.Clase;
+import estructuras.modelo.Pasajero;
 import java.util.Random;
 
 /**
@@ -44,6 +46,19 @@ public class ModuloAbordaje {
          */
         public int prioridad() {
             return ordinal() + 1;
+        }
+
+        /**
+         * Devuelve el grupo que le toca a un pasajero según su tiquete (migración lo muestra).
+         *
+         * @param p el pasajero
+         * @return asistencia si la necesita, lujo si viaja en primera o ejecutiva, y si no, económica
+         */
+        public static Grupo de(Pasajero p) {
+            if (p.isAsistenciaEspecial()) {
+                return ASISTENCIA;
+            }
+            return p.getClase() == Clase.ECONOMICA ? ECONOMICA : LUJO;
         }
 
         /**

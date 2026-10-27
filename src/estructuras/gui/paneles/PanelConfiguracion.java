@@ -92,7 +92,8 @@ public class PanelConfiguracion extends JPanel {
         agregarDeslizador("Sin visa cuando la necesita", 0, 100, " %",
                 migracion::getProbSinVisa, migracion::cambiarProbSinVisa);
 
-        agregarGrupo("Maleta", "Probabilidad de que el pasajero lleve maleta y de lo que pueda traer dentro.");
+        agregarGrupo("Maleta", "Probabilidad de que el pasajero lleve maleta, de lo que pueda traer dentro "
+                + "y de que reclame lo que quede en la mesa.");
         agregarDeslizador("Lleva maleta", 0, 100, " %",
                 migracion::getProbMaleta, migracion::cambiarProbMaleta);
         agregarDeslizador("Trae un objeto leve", 0, 100, " %",
@@ -103,6 +104,8 @@ public class PanelConfiguracion extends JPanel {
                 migracion::getMinObjetos, migracion::cambiarMinObjetos);
         agregarDeslizador("Máximo de objetos", 1, ConfiguracionMigracion.LIMITE_OBJETOS, "",
                 migracion::getMaxObjetos, migracion::cambiarMaxObjetos);
+        agregarDeslizador("Reclama lo que quedó en la mesa", 0, 100, " %",
+                migracion::getProbReclamo, migracion::cambiarProbReclamo);
 
         tarjeta.add(Box.createVerticalStrut(10));
         resumenMigracion.setFont(Tema.NEGRITA);
