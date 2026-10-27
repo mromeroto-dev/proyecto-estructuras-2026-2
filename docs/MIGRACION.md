@@ -1,7 +1,8 @@
-# Módulo de migración: versión 1
+# Módulo de migración: versión 2
 
-**Responsable:** mromeroto · **Estado:** versión 1 implementada, funciona sola, sin conectar con
-los otros módulos (ver [Conexión con otros módulos](#conexión-con-otros-módulos-pendiente))
+**Responsable:** mromeroto · **Estado:** versión 2 implementada (pasajeros con prioridad y frases,
+reclamos y animaciones), funciona sola, sin conectar con los otros módulos (ver
+[Conexión con otros módulos](#conexión-con-otros-módulos-pendiente))
 
 ## Resumen
 
@@ -21,8 +22,13 @@ llega → FILA (cola) → VENTANILLA: pasaporte ─┬─ sin maleta ───�
 ```
 
 1. **Llega un pasajero:** se genera con datos aleatorios y se encola al final de la fila.
+   Cada pasajero es un ícono con el color de su **prioridad** (la misma del abordaje:
+   1 necesita asistencia, 2 clase de lujo, 3 clase económica). En migración la prioridad
+   **no cambia el orden**: la fila es una cola normal.
 2. **Llamar siguiente:** el primero de la fila pasa a la ventanilla. Solo hay uno a la vez.
-3. **Ventanilla:** se muestran el **pasaporte** y el **tiquete**, para comparar los datos.
+3. **Ventanilla:** el pasajero dice una frase al azar (`FrasesPasajero`: unas típicas y otras
+   con humor). Se muestran el **pasaporte** (nombre, vencimiento, visa y nacionalidad) y el
+   **tiquete** (nombre y prioridad), para comparar los datos.
 4. **Maleta** (solo si lleva): se revisa obligatoriamente, objeto por objeto.
    - *Sacar objeto*: saca el objeto de encima de la maleta y lo pone sobre la mesa (otra pila).
    - *Guardar objeto*: devuelve el objeto de encima de la mesa a la maleta (también como pila).
@@ -31,7 +37,10 @@ llega → FILA (cola) → VENTANILLA: pasaporte ─┬─ sin maleta ───�
    - En la mesa los objetos quedan **al revés**: lo que estaba encima de la maleta queda abajo.
      Al guardarlos uno por uno, vuelven a la maleta en orden inverso al de la mesa, así que la
      maleta **queda como estaba**: dos inversiones se anulan.
-   - Al decidir, lo que quedó en la mesa vuelve solo a la maleta (reempacar automático).
+   - Al decidir, lo que quedó en la mesa vuelve solo a la maleta (reempacar automático). A
+     veces (25 % por defecto) el pasajero **reclama** al irse por el objeto de encima de la
+     mesa, por ejemplo "¡Espere! Se me quedó algo en la mesa: cargador." Es solo un mensaje:
+     no cambia aciertos ni errores.
    - La maleta cuenta como **revisada** cuando llegó a quedar vacía al menos una vez, aunque
      después se hayan guardado los objetos. Un objeto leve guardado de nuevo sin decomisar
      sigue contando como error al aprobar.
@@ -40,6 +49,16 @@ llega → FILA (cola) → VENTANILLA: pasaporte ─┬─ sin maleta ───�
      no, sale el aviso "Termina de revisar la maleta antes de aprobar". El pasajero queda en aprobados.
    - **Rechazar** se puede en cualquier momento. El pasajero va a rechazados.
 6. El sistema compara la decisión con la respuesta correcta y suma un acierto o un error.
+
+### Animaciones
+
+Solo cambian el dibujo (`LienzoMigracion`); el módulo ya hizo el cambio:
+
+- El que **llega** entra por la derecha hasta el final de la fila. "Llegan 5" los hace llegar
+  de a uno, y mientras tanto se puede seguir atendiendo.
+- El que se **llama** baja de la fila a la ventanilla mientras los demás avanzan un puesto.
+- Al **decidir**, el pasaporte recibe un sello de APROBADO o RECHAZADO (y, si reclama, se ve su
+  reclamo en un globo).
 
 ## Reglas (la respuesta correcta)
 
@@ -62,13 +81,17 @@ oficial. Los objetos **no** vienen marcados: el jugador tiene que reconocerlos.
 
 ## Datos
 
-**Pasaporte** (nuevo): número, nombre, nacionalidad, fecha de vencimiento y si tiene visa.
+**Pasaporte** (nuevo): número, nombre, nacionalidad, fecha de vencimiento y si tiene visa. En
+pantalla no se muestra el número, que no sirve para ninguna regla.
 - Por defecto, unos **3 de cada 4** vienen en regla. El resto trae **un** problema: vencido
   (9 %), nombre distinto al del tiquete (8 %) o sin visa (8 %). En el caso "sin visa", el
   pasajero pasa a ser de un país que la necesita (`ReglasMigracion.NECESITAN_VISA`).
 
 **Expediente** (nuevo): junta lo que presenta el pasajero: el `Pasajero` (que hace de tiquete),
 su `Pasaporte` y su maleta (o `null`). Así migración no tiene que modificar `Pasajero`.
+
+**Prioridad:** sale del tiquete con `ModuloAbordaje.Grupo.de(pasajero)`: asistencia si la
+necesita, lujo si viaja en primera o ejecutiva y, si no, económica.
 
 **Maleta** (nueva): una `Pila` de objetos. Cada objeto tiene un nombre y un tipo:
 `PERMITIDO`, `PROHIBIDO_LEVE` o `PROHIBIDO_GRAVE`.
@@ -83,7 +106,8 @@ su `Pasaporte` y su maleta (o `null`). Así migración no tiene que modificar `P
 Todas las probabilidades se ajustan desde la sección **Configuración** del menú, mientras la
 simulación corre, y aplican a los pasajeros que lleguen después. Los valores por defecto están
 en `ConfiguracionMigracion`, que además impide combinaciones sin sentido: los tres problemas
-del pasaporte no pasan de 100 % y el mínimo de objetos no pasa del máximo.
+del pasaporte no pasan de 100 % y el mínimo de objetos no pasa del máximo. Ahí también está la
+probabilidad de que el pasajero reclame lo que quedó en la mesa.
 
 ## Estructuras que se usan
 
@@ -103,47 +127,50 @@ del pasaporte no pasan de 100 % y el mínimo de objetos no pasa del máximo.
 | `modelo/Pasaporte.java`, `modelo/ObjetoMaleta.java`, `modelo/Expediente.java` | los datos |
 | `simulacion/ReglasMigracion.java` | las reglas y el manual (listas de visas y objetos) |
 | `simulacion/ConfiguracionMigracion.java` | las probabilidades (valores por defecto y límites) |
-| `simulacion/GeneradorExpedientes.java` | expedientes aleatorios según la configuración |
+| `simulacion/GeneradorExpedientes.java` | expedientes aleatorios según la configuración, y las frases |
+| `simulacion/FrasesPasajero.java` | lo que dicen los pasajeros (frases y reclamos); se pueden agregar más |
 | `simulacion/ModuloMigracion.java` | la lógica: fila, ventanilla, maleta, decisión y puntaje |
 | `gui/paneles/PanelMigracion.java` | los botones |
 | `gui/paneles/LienzoMigracion.java` | el dibujo de la pantalla |
 | `gui/paneles/PanelConfiguracion.java` | la pantalla de configuración (sección Migración) |
 | `gui/componentes/Deslizador.java` | deslizador dibujado a mano, reutilizable |
 
-## Pantalla (boceto inicial; la versión real se ve en la aplicación)
+## Pantalla (boceto; la versión real se ve en la aplicación y en el manual)
 
 ```
 ┌ Controles ───────┐ ┌──────────────────────────────────────────────────────────┐
-│ Fila             │ │ FILA                VENTANILLA            MALETA │ MESA   │
-│ [Llega pasajero] │ │ ▢ ▢ ▢ ▢ ▢ →        ┌─ Pasaporte ──────┐    ▢     │  ▢     │
-│ [Llamar sig.]    │ │                    │ Nombre ...       │    ▢     │  ▢     │
-│                  │ │                    │ Nacionalidad ... │    ▢     │        │
-│ Maleta           │ │                    │ Vence ...  Visa ✓│          │        │
-│ [Sacar objeto]   │ │                    └──────────────────┘                   │
-│ [Decomisar]      │ │                    Tiquete: Nombre ...                    │
-│                  │ │                                                           │
-│ Decisión         │ │ MANUAL: reglas + objetos prohibidos     Aciertos 7 · Errores 1 │
-│ [Aprobar]        │ │                                                           │
-│ [Rechazar]       │ └──────────────────────────────────────────────────────────┘
-└──────────────────┘
+│ Fila             │ │ FILA  (o) (o) (o) (o) (+3)               Aciertos · Errores │
+│ [Llega pasajero] │ │      Ana Luis Sofía Juan  más                              │
+│ [Llegan 5]       │ │ VENTANILLA                           MALETA │ MESA         │
+│ [Llamar sig.]    │ │ (o) «Vengo por turismo.»               ▢    │  ▢           │
+│ Maleta           │ │ ┌─ Pasaporte ──────────┐               ▢    │  ▢           │
+│ [Sacar objeto]   │ │ │ Nombre ...           │                    │              │
+│ [Guardar objeto] │ │ │ Vence ...    Visa: No│                    │              │
+│ [Decomisar]      │ │ │ Nacionalidad ...     │                    │              │
+│ Decisión         │ │ └──────────────────────┘                                   │
+│ [Aprobar]        │ │ Tiquete: Nombre ... · Prioridad (2) Clase de lujo           │
+│ [Rechazar]       │ │ MANUAL: reglas + objetos prohibidos                        │
+└──────────────────┘ └──────────────────────────────────────────────────────────┘
 ```
 
 ## Conexión con otros módulos (pendiente)
 
 Por ahora migración funciona sola. No modifica la lógica de los demás: solo agrega archivos
-nuevos, un método más en `PanelLienzo` (`dibujarCaja` con fuente) y la entrada
-"Configuración" del menú en `VentanaPrincipal`, sin cambiar nada de lo que ya existía.
+nuevos, dos métodos más en `PanelLienzo` (`dibujarCaja` con fuente y `dibujarAvatar`, el ícono
+de persona), `ModuloAbordaje.Grupo.de` (para la prioridad) y la entrada "Configuración" del
+menú en `VentanaPrincipal`.
 Para conectarlo más adelante:
 
 - **Entrada:** en vez de generar pasajeros, recibirlos de otro módulo con
   `ModuloMigracion.llegarAFila(expediente)`, que ya existe.
-- **Salida hacia abordaje:** en `ModuloMigracion.decidir`, al aprobar, llamar a
-  `simulador.getAbordaje().llegarASala(expediente.getPasajero())`, acordándolo con Erick.
+- **Salida hacia abordaje:** en `ModuloMigracion.decidir`, al aprobar, mandar el pasajero a la
+  sala de abordaje. Hoy abordaje llena el avión con sus propios pasajeros, así que hay que
+  acordar cómo se juntan; la prioridad ya es la misma en los dos módulos.
 
-## Fuera de la versión 1
+## Fuera de esta versión
 
 Quedan en [IDEAS.md](IDEAS.md): reglas que cambian cada día, contrabando absurdo, colados,
-perro detector, varias ventanillas, deshacer, sprites y animaciones.
+perro detector, varias ventanillas, deshacer y sprites.
 
 ## Pasos
 

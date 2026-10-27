@@ -126,8 +126,8 @@ public class CapturasManual {
     }
 
     /** Expediente armado a mano; los objetos van del fondo a la cima. "tijeras" es leve, el resto permitidos. */
-    static Expediente expediente(String nombre, String numero, String pais, LocalDate vence, String... objetos) {
-        Pasajero p = new Pasajero(nombre, numero, pais, Clase.ECONOMICA, false);
+    static Expediente expediente(String nombre, String numero, String pais, Clase clase, LocalDate vence, String... objetos) {
+        Pasajero p = new Pasajero(nombre, numero, pais, clase, false);
         Pila<ObjetoMaleta> maleta = new Pila<>();
         for (String o : objetos) {
             maleta.apilar(new ObjetoMaleta(o, o.equals("tijeras") ? ObjetoMaleta.Tipo.PROHIBIDO_LEVE : ObjetoMaleta.Tipo.PERMITIDO));
@@ -296,21 +296,23 @@ public class CapturasManual {
 
         capturasAbordaje();
 
+        ModuloMigracion m = s.getMigracion();
+        JComponent raiz = (JComponent) v.getContentPane();
         enSwing(() -> {
-            ModuloMigracion m = s.getMigracion();
-            JComponent raiz = (JComponent) v.getContentPane();
-
             // 2. Abrir la sección de migración
             buscar(raiz, "Migración").doClick();
 
             // 3. Dos pasajeros armados a mano (para que las capturas se entiendan) y otros al azar
             LocalDate hoy = m.getFecha();
-            m.llegarAFila(expediente("Isabella Jiménez", "PA5925427", "Francia", hoy.plusYears(5),
+            m.llegarAFila(expediente("Isabella Jiménez", "PA5925427", "Francia", Clase.EJECUTIVA, hoy.plusYears(5),
                     "cepillo de dientes", "zapatos", "tijeras", "libro", "ropa"));
-            m.llegarAFila(expediente("Mateo Rojas", "PA3017782", "Colombia", hoy.minusMonths(7),
+            m.llegarAFila(expediente("Mateo Rojas", "PA3017782", "Colombia", Clase.ECONOMICA, hoy.minusMonths(7),
                     "portátil", "gafas de sol", "cargador"));
             for (int i = 0; i < 6; i++) m.llegaPasajero();
             buscar(raiz, "Llamar siguiente").doClick();
+        });
+        Thread.sleep(600); // Isabella baja a la ventanilla y la fila avanza
+        enSwing(() -> {
             buscar(raiz, "Sacar objeto").doClick();
             buscar(raiz, "Sacar objeto").doClick();
             buscar(raiz, "Sacar objeto").doClick();
@@ -335,27 +337,33 @@ public class CapturasManual {
             marca(partes, 5, mensaje.x + 340, mensaje.y + mensaje.height / 2);
             guardar(partes, "ventana-partes");
 
-            // 4. Solo el lienzo, con sus zonas marcadas
+            // 4. Solo el lienzo, con sus zonas marcadas (mismas medidas de LienzoMigracion)
             JComponent lienzo = buscarClase(raiz, "LienzoMigracion");
             BufferedImage zonas = capturar(lienzo);
             int w = lienzo.getWidth(), h = lienzo.getHeight();
             int col = Math.min(180, (w - 276 - 32) / 2);
-            marca(zonas, 1, 108, 19);                    // fila
-            marca(zonas, 2, w - 190, 19);                // marcador
-            marca(zonas, 3, 16 + 236, 114);              // ventanilla
-            marca(zonas, 4, 276 + col - 4, 99);          // maleta
-            marca(zonas, 5, 276 + col + 16 + col - 4, 99); // mesa
-            marca(zonas, 6, 16 + 186, h - 136 + 15);     // manual
+            int anchoFila = raiz.getFontMetrics(Tema.NEGRITA).stringWidth("FILA (" + m.personasEnFila() + ")");
+            marca(zonas, 1, 16 + anchoFila + 16, 19);         // fila
+            marca(zonas, 2, w - 190, 19);                     // marcador
+            marca(zonas, 3, 16 + 236 + 2, 114 + 28);          // el pasajero y lo que dice
+            marca(zonas, 4, 16 + 236 + 2, 114 + 66 + 12);     // pasaporte y tiquete
+            marca(zonas, 5, 276 + col - 4, 99);               // maleta
+            marca(zonas, 6, 276 + col + 16 + col - 4, 99);    // mesa
+            marca(zonas, 7, 16 + 186, h - 136 + 15);          // manual
             guardar(zonas, "migracion-zonas");
 
-            // 5. Decisión correcta (acierto)
+            // 5. Decisión correcta (acierto). Al irse, Isabella reclama por lo que quedó en la mesa
             boolean grave = false;
             while (m.objetosEnMaleta() > 0) {
                 ObjetoMaleta o = m.sacarObjeto();
                 if (o.getTipo() == ObjetoMaleta.Tipo.PROHIBIDO_LEVE) m.decomisar();
                 grave |= o.getTipo() == ObjetoMaleta.Tipo.PROHIBIDO_GRAVE;
             }
+            m.getConfiguracion().cambiarProbReclamo(100);
             buscar(raiz, debeAprobar(m, m.getEnVentanilla(), grave) ? "Aprobar" : "Rechazar").doClick();
+        });
+        Thread.sleep(400); // el sello cae grande y se asienta
+        enSwing(() -> {
             guardar(capturar(raiz), "migracion-acierto");
 
             // 6. Aviso: aprobar sin revisar la maleta (Mateo, que trae el pasaporte vencido)
@@ -363,14 +371,19 @@ public class CapturasManual {
             buscar(raiz, "Aprobar").doClick();
             guardar(capturar(raiz), "migracion-aviso");
 
-            // 7. Decisión equivocada: revisar la maleta y aprobarlo aunque el pasaporte está vencido
+            // 7. Decisión equivocada: revisar la maleta y aprobarlo aunque el pasaporte está vencido (sin reclamo)
             while (m.objetosEnMaleta() > 0) m.sacarObjeto();
+            m.getConfiguracion().cambiarProbReclamo(0);
             buscar(raiz, "Aprobar").doClick();
+        });
+        Thread.sleep(400);
+        enSwing(() -> {
             guardar(capturar(raiz), "migracion-error");
 
             // 8. Configuración (valores por defecto), con la ventana más alta para que se vea completa
+            m.getConfiguracion().restaurar();
             buscar(raiz, "Configuración").doClick();
-            v.setSize(1100, 830);
+            v.setSize(1100, 860);
             v.validate();
             guardar(capturar(raiz), "configuracion");
             v.dispose();
