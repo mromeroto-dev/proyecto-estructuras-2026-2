@@ -5,7 +5,9 @@ import estructuras.gui.Tema;
 import estructuras.gui.componentes.BotonRedondeado;
 import estructuras.gui.componentes.Deslizador;
 import estructuras.gui.componentes.Encabezado;
+import estructuras.simulacion.ConfiguracionAbordaje;
 import estructuras.simulacion.ConfiguracionMigracion;
+import estructuras.simulacion.ModuloAbordaje.Grupo;
 import estructuras.simulacion.Simulador;
 import java.awt.BorderLayout;
 import java.awt.Component;
@@ -22,8 +24,8 @@ import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
 
 /**
- * Pantalla de configuración de la simulación. Por ahora solo tiene la
- * sección de migración; los demás módulos pueden agregar la suya con
+ * Pantalla de configuración de la simulación, con una sección por módulo
+ * (migración y abordaje). Otro módulo puede agregar la suya con
  * agregarModulo / agregarGrupo / agregarDeslizador.
  */
 public class PanelConfiguracion extends JPanel {
@@ -35,10 +37,12 @@ public class PanelConfiguracion extends JPanel {
     private final JPanel tarjeta = new JPanel();
     /** Línea que dice cuántos pasajeros deberían ser rechazados. */
     private final JLabel resumenMigracion = new JLabel();
-    /** Acciones que vuelven a leer cada valor de la configuración (tras "restaurar"). */
+    /** Acciones que vuelven a leer cada valor de la configuración (tras un cambio o "restaurar"). */
     private final Arreglo<Runnable> refrescos = new Arreglo<>();
     /** La configuración de migración que se edita. */
     private final ConfiguracionMigracion migracion;
+    /** La configuración de abordaje que se edita. */
+    private final ConfiguracionAbordaje abordaje;
 
     /**
      * Crea la pantalla de configuración.
@@ -47,6 +51,7 @@ public class PanelConfiguracion extends JPanel {
      */
     public PanelConfiguracion(Simulador simulador) {
         migracion = simulador.getMigracion().getConfiguracion();
+        abordaje = simulador.getAbordaje().getConfiguracion();
 
         setLayout(new BorderLayout(12, 12));
         setBackground(Tema.FONDO);
@@ -59,6 +64,8 @@ public class PanelConfiguracion extends JPanel {
                 BorderFactory.createEmptyBorder(14, 20, 16, 20)));
 
         construirMigracion();
+        construirAbordaje();
+        agregarRestaurar();
 
         JPanel envoltura = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         envoltura.setBackground(Tema.FONDO);
@@ -103,23 +110,40 @@ public class PanelConfiguracion extends JPanel {
         resumenMigracion.setAlignmentX(Component.LEFT_ALIGNMENT);
         tarjeta.add(resumenMigracion);
         actualizarResumen();
+    }
 
-        tarjeta.add(Box.createVerticalStrut(10));
+    private void construirAbordaje() {
+        agregarModulo("Abordaje");
+
+        agregarGrupo("Grupos de abordaje",
+                "Siempre suman 100 %: económica se queda con el resto. Aplican la próxima vez que se llene el avión.");
+        agregarDeslizador(Grupo.ASISTENCIA.toString(), 0, 100, " %",
+                abordaje::getProbAsistencia, abordaje::cambiarProbAsistencia);
+        agregarDeslizador(Grupo.LUJO.toString(), 0, 100, " %",
+                abordaje::getProbLujo, abordaje::cambiarProbLujo);
+        agregarDeslizador(Grupo.ECONOMICA.toString(), 0, 100, " %",
+                abordaje::getProbEconomica, abordaje::cambiarProbEconomica);
+    }
+
+    /** El botón que devuelve todos los módulos a sus valores por defecto. */
+    private void agregarRestaurar() {
+        tarjeta.add(Box.createVerticalStrut(16));
         BotonRedondeado restaurar = new BotonRedondeado("Restaurar valores por defecto");
         restaurar.setAlignmentX(Component.LEFT_ALIGNMENT);
         restaurar.setMaximumSize(restaurar.getPreferredSize());
         restaurar.addActionListener(e -> {
             migracion.restaurar();
-            for (int i = 0; i < refrescos.longitud(); i++) {
-                refrescos.obtener(i).run();
-            }
-            actualizarResumen();
+            abordaje.restaurar();
+            refrescar();
         });
         tarjeta.add(restaurar);
     }
 
-    /** Título grande de un módulo dentro de la tarjeta. */
+    /** Título grande de un módulo dentro de la tarjeta (con espacio arriba si no es el primero). */
     private void agregarModulo(String nombre) {
+        if (tarjeta.getComponentCount() > 0) {
+            tarjeta.add(Box.createVerticalStrut(22));
+        }
         JLabel etiqueta = new JLabel(nombre);
         etiqueta.setFont(Tema.SUBTITULO);
         etiqueta.setForeground(Tema.TEXTO);
@@ -147,7 +171,8 @@ public class PanelConfiguracion extends JPanel {
     /**
      * Agrega una fila "texto ─── deslizador ─── valor". cambiar recibe el valor
      * que eligió el usuario y devuelve el que de verdad quedó (la configuración
-     * lo puede ajustar), y el deslizador se acomoda a ese valor.
+     * lo puede ajustar). Después todos los deslizadores vuelven a leer su valor,
+     * porque un cambio puede mover otros (en abordaje, económica).
      */
     private void agregarDeslizador(String texto, int minimo, int maximo, String unidad,
             IntSupplier valor, IntUnaryOperator cambiar) {
@@ -164,10 +189,8 @@ public class PanelConfiguracion extends JPanel {
         etiquetaValor.setPreferredSize(new Dimension(ANCHO_VALOR, 28));
 
         deslizador.setAlCambiar(v -> {
-            int aplicado = cambiar.applyAsInt(v);
-            deslizador.setValor(aplicado);
-            etiquetaValor.setText(aplicado + unidad);
-            actualizarResumen();
+            cambiar.applyAsInt(v);
+            refrescar();
         });
         refrescos.agregar(() -> {
             deslizador.setValor(valor.getAsInt());
@@ -183,6 +206,14 @@ public class PanelConfiguracion extends JPanel {
         fila.add(etiquetaValor, BorderLayout.EAST);
         fila.setMaximumSize(new Dimension(Integer.MAX_VALUE, fila.getPreferredSize().height));
         tarjeta.add(fila);
+    }
+
+    /** Todos los deslizadores y el resumen vuelven a leer los valores de la configuración. */
+    private void refrescar() {
+        for (int i = 0; i < refrescos.longitud(); i++) {
+            refrescos.obtener(i).run();
+        }
+        actualizarResumen();
     }
 
     private void actualizarResumen() {

@@ -11,6 +11,8 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -44,6 +46,10 @@ public class VentanaPrincipal extends JFrame {
         super("Simulador de Aerolínea");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1100, 680));
+        // Arranca más grande si la pantalla lo permite, para que los aviones de 9 columnas
+        // quepan junto a la cola de abordaje sin barra de desplazamiento horizontal
+        Rectangle pantalla = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        setSize(Math.max(1100, Math.min(1320, pantalla.width - 40)), Math.max(680, Math.min(820, pantalla.height - 40)));
         setLocationRelativeTo(null);
 
         construirMenu(simulador);

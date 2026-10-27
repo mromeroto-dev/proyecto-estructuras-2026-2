@@ -15,6 +15,11 @@ import java.awt.Point;
  *
  * Si el avión tiene muchas filas, el lienzo se hace más alto y aparece la
  * barra de desplazamiento.
+ *
+ * Una subclase puede pedir espacio a la izquierda del fuselaje (para dibujar
+ * algo al lado, como la cola de abordaje) y un pasillo de entrada entre las
+ * letras y la primera fila (por donde entran los pasajeros). En ese caso el
+ * avión y lo de la izquierda se centran juntos.
  */
 abstract class LienzoAvion extends PanelLienzo {
 
@@ -28,14 +33,28 @@ abstract class LienzoAvion extends PanelLienzo {
     static final int ALTO_NARIZ = 70;   // espacio redondeado arriba (la nariz del avión)
 
     private final int yLetras;          // dónde van las letras de las columnas
+    private final int anchoIzquierda;   // espacio que se deja a la izquierda del fuselaje
+    private final int altoEntrada;      // alto del pasillo de entrada (0: no hay)
 
     /**
      * @param mensajeVacio texto que se muestra mientras no hay avión
      * @param yLetras      altura de las letras de las columnas (lo de arriba queda para el resumen)
      */
     LienzoAvion(String mensajeVacio, int yLetras) {
+        this(mensajeVacio, yLetras, 0, 0);
+    }
+
+    /**
+     * @param mensajeVacio   texto que se muestra mientras no hay avión
+     * @param yLetras        altura de las letras de las columnas (lo de arriba queda para el resumen)
+     * @param anchoIzquierda espacio que se deja a la izquierda del fuselaje
+     * @param altoEntrada    alto del pasillo de entrada entre las letras y la primera fila
+     */
+    LienzoAvion(String mensajeVacio, int yLetras, int anchoIzquierda, int altoEntrada) {
         super(mensajeVacio);
         this.yLetras = yLetras;
+        this.anchoIzquierda = anchoIzquierda;
+        this.altoEntrada = altoEntrada;
     }
 
     /** @return true si hay un avión para dibujar */
@@ -56,7 +75,7 @@ abstract class LienzoAvion extends PanelLienzo {
         if (!hayAvion()) {
             return super.getPreferredSize();
         }
-        int ancho = anchoMapa() + 2 * (MARGEN + MARGEN_FUSELAJE);
+        int ancho = anchoGrupo() + 2 * MARGEN;
         int alto = yAsientos() + filas() * (ALTO_ASIENTO + SEPARACION) + ALTO_NARIZ / 2 + MARGEN;
         return new Dimension(ancho, alto);
     }
@@ -66,7 +85,7 @@ abstract class LienzoAvion extends PanelLienzo {
         int xMapa = xMapa();
 
         // Fuselaje: un óvalo alargado alrededor de los asientos (la nariz queda arriba)
-        int xFuselaje = xMapa - MARGEN_FUSELAJE;
+        int xFuselaje = xFuselaje();
         int yFuselaje = yLetras - ALTO_NARIZ / 2;
         int anchoFuselaje = anchoMapa() + 2 * MARGEN_FUSELAJE;
         int altoFuselaje = (yAsientos() - yFuselaje) + filas() * (ALTO_ASIENTO + SEPARACION) + ALTO_NARIZ / 2;
@@ -119,16 +138,74 @@ abstract class LienzoAvion extends PanelLienzo {
         return null;
     }
 
-    private int yAsientos() {
-        return yLetras + 16;
+    // --- Posiciones, para que las subclases ubiquen lo que dibujan al lado o encima ---
+
+    /** @return x donde empieza el espacio de la izquierda (o el fuselaje, si no se pidió espacio) */
+    int xInicio() {
+        return Math.max(MARGEN, (getWidth() - anchoGrupo()) / 2);
     }
 
-    private int yFila(int i) {
+    /** @return x del borde izquierdo del fuselaje */
+    int xFuselaje() {
+        return xMapa() - MARGEN_FUSELAJE;
+    }
+
+    /**
+     * @return x de la pared izquierda del fuselaje a la altura y (en la nariz la
+     *         pared se curva hacia adentro, como el óvalo que dibuja dibujarAvion)
+     */
+    int xParedIzquierda(int y) {
+        double radioX = (anchoMapa() + 2 * MARGEN_FUSELAJE) / 2.0;
+        double radioY = ALTO_NARIZ;
+        double dy = (yLetras - ALTO_NARIZ / 2 + radioY) - y;   // cuánto falta para que la pared sea recta
+        if (dy <= 0) {
+            return xFuselaje();
+        }
+        dy = Math.min(dy, radioY);
+        return (int) Math.round(xFuselaje() + radioX - radioX * Math.sqrt(1 - (dy / radioY) * (dy / radioY)));
+    }
+
+    /** @return y del centro del pasillo de entrada (entre las letras y la primera fila) */
+    int yEntrada() {
+        return yLetras + 12 + altoEntrada / 2;
+    }
+
+    /** @return y de la parte de arriba de los asientos de la fila i */
+    int yFila(int i) {
         return yAsientos() + i * (ALTO_ASIENTO + SEPARACION);
     }
 
+    /** @return x de la esquina izquierda del asiento de la columna j */
+    int xAsiento(int j) {
+        return xAsiento(xMapa(), j);
+    }
+
+    /** @return x del centro del pasillo más cercano al asiento de la columna j */
+    int xPasilloCercano(int j) {
+        int centroAsiento = xAsiento(j) + ANCHO_ASIENTO / 2;
+        int mejor = -1;
+        for (int c = 0; c < columnas() - 1; c++) {
+            if (ModuloAsientos.hayPasilloDespues(c, columnas())) {
+                int centroPasillo = xAsiento(c) + ANCHO_ASIENTO + (SEPARACION + ANCHO_PASILLO) / 2;
+                if (mejor < 0 || Math.abs(centroPasillo - centroAsiento) < Math.abs(mejor - centroAsiento)) {
+                    mejor = centroPasillo;
+                }
+            }
+        }
+        return mejor < 0 ? centroAsiento : mejor;
+    }
+
+    private int yAsientos() {
+        return yLetras + 16 + altoEntrada;
+    }
+
     private int xMapa() {
-        return Math.max(MARGEN + MARGEN_FUSELAJE, (getWidth() - anchoMapa()) / 2);
+        return xInicio() + anchoIzquierda + MARGEN_FUSELAJE;
+    }
+
+    /** Ancho de lo que se centra: el espacio de la izquierda y el fuselaje. */
+    private int anchoGrupo() {
+        return anchoIzquierda + anchoMapa() + 2 * MARGEN_FUSELAJE;
     }
 
     /** x del asiento de la columna j, contando los pasillos que hay antes. */
