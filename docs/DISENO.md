@@ -24,9 +24,13 @@ es un módulo, y cada módulo usa una estructura de datos distinta de las vistas
   oficial, revisa el pasaporte y, si hay maleta, la desempaca objeto por objeto (pila).
   Después aprueba o rechaza. Detalle en [MIGRACION.md](MIGRACION.md).
 - **Abordaje:** se llena el avión elegido en Asientos con un pasajero por asiento, cada uno de
-  un grupo al azar (70 % económica, 20 % clase de lujo, 10 % necesita asistencia). Suben por
-  prioridad: primero asistencia, luego lujo y por último económica; dentro de cada grupo, en
-  orden de llegada. Una `Matriz` guarda qué pasajero va en cada asiento.
+  un grupo al azar (por defecto 70 % económica, 20 % clase de lujo y 10 % necesita asistencia;
+  se cambia en Configuración). Después los pasajeros llegan a la sala, en el orden de sus
+  asientos (una `Cola`), y cada uno entra a la `ColaPrioridad` en el lugar que le corresponde.
+  Suben por prioridad: primero asistencia, luego lujo y por último económica; dentro de cada
+  grupo, en orden de llegada. Una `Matriz` guarda qué pasajero va en cada asiento. El lienzo
+  dibuja la cola con prioridad junto al avión y anima cada llegada (el pasajero sube hasta su
+  puesto) y cada abordaje (el del frente cruza la pasarela y camina hasta su asiento).
 
 ## Estructuras de datos (`src/estructuras/datos/`)
 
@@ -57,7 +61,7 @@ sale abajo el mensaje "Pendiente de implementar: Clase.metodo", y así se sabe q
    (ver [recursos/LEEME.md](../recursos/LEEME.md)).
 5. **Para agregar botones a un panel,** se usan `agregarTitulo` y `agregarBoton` de `PanelModulo`.
 6. **Los ajustes de cada módulo** (probabilidades, cantidades...) van en la sección
-   **Configuración** (`PanelConfiguracion`), que ya tiene la de migración como ejemplo.
+   **Configuración** (`PanelConfiguracion`), que ya tiene las de migración y abordaje como ejemplo.
 
 ## Ideas para más adelante
 
