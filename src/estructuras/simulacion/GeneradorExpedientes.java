@@ -12,6 +12,7 @@ import java.util.Random;
  * Crea expedientes aleatorios para migración: un pasajero (del
  * GeneradorPasajeros), su pasaporte (a veces con un problema) y, a veces,
  * una maleta con objetos. Las probabilidades salen de ConfiguracionMigracion.
+ * También elige lo que dice cada pasajero (ver FrasesPasajero).
  */
 public class GeneradorExpedientes {
 
@@ -21,12 +22,13 @@ public class GeneradorExpedientes {
     };
 
     private final Random azar;
+    private final Random azarFrases;   // aparte: así las frases no cambian los expedientes de una semilla
     private final GeneradorPasajeros pasajeros;
     private final ConfiguracionMigracion configuracion;
 
     /** Crea un generador aleatorio con la configuración por defecto. */
     public GeneradorExpedientes() {
-        this(new Random(), new GeneradorPasajeros(), new ConfiguracionMigracion());
+        this(new Random(), new Random(), new GeneradorPasajeros(), new ConfiguracionMigracion());
     }
 
     /**
@@ -46,11 +48,13 @@ public class GeneradorExpedientes {
      * @param configuracion las probabilidades que se usan
      */
     public GeneradorExpedientes(long semilla, ConfiguracionMigracion configuracion) {
-        this(new Random(semilla), new GeneradorPasajeros(semilla + 1), configuracion);
+        this(new Random(semilla), new Random(semilla + 2), new GeneradorPasajeros(semilla + 1), configuracion);
     }
 
-    private GeneradorExpedientes(Random azar, GeneradorPasajeros pasajeros, ConfiguracionMigracion configuracion) {
+    private GeneradorExpedientes(Random azar, Random azarFrases, GeneradorPasajeros pasajeros,
+            ConfiguracionMigracion configuracion) {
         this.azar = azar;
+        this.azarFrases = azarFrases;
         this.pasajeros = pasajeros;
         this.configuracion = configuracion;
     }
@@ -95,6 +99,29 @@ public class GeneradorExpedientes {
         Pasaporte pasaporte = new Pasaporte(pasajero.getPasaporte(), nombre, pasajero.getNacionalidad(), vencimiento, tieneVisa);
         Pila<ObjetoMaleta> maleta = azar.nextInt(100) < configuracion.getProbMaleta() ? generarMaleta() : null;
         return new Expediente(pasajero, pasaporte, maleta);
+    }
+
+    /**
+     * Elige al azar lo que dice un pasajero al llegar a la ventanilla.
+     *
+     * @return una de las frases de FrasesPasajero
+     */
+    public String frase() {
+        return FrasesPasajero.FRASES[azarFrases.nextInt(FrasesPasajero.FRASES.length)];
+    }
+
+    /**
+     * Decide al azar si el pasajero reclama lo que dejó en la mesa (según la configuración)
+     * y, si reclama, elige qué dice.
+     *
+     * @param objeto el nombre del objeto que dejó
+     * @return el reclamo, o null si no reclama
+     */
+    public String reclamo(String objeto) {
+        if (azarFrases.nextInt(100) >= configuracion.getProbReclamo()) {
+            return null;
+        }
+        return String.format(FrasesPasajero.RECLAMOS[azarFrases.nextInt(FrasesPasajero.RECLAMOS.length)], objeto);
     }
 
     private static Pasajero conNacionalidad(Pasajero p, String nacionalidad) {

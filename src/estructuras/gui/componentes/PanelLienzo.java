@@ -10,7 +10,9 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Shape;
 import java.awt.Stroke;
+import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
 import javax.swing.JPanel;
 import javax.swing.JViewport;
@@ -22,8 +24,8 @@ import javax.swing.SwingConstants;
  *
  * Para dibujar algo propio: crear una subclase y sobrescribir dibujar(g2).
  * La cuadrícula de fondo ya viene pintada. Los métodos dibujarNodo,
- * dibujarCaja, dibujarSprite y dibujarFlecha están para reutilizarse en
- * todos los módulos.
+ * dibujarCaja, dibujarAvatar, dibujarSprite y dibujarFlecha están para
+ * reutilizarse en todos los módulos.
  *
  * Si el dibujo no cabe (por ejemplo, un avión con muchas filas), la subclase
  * sobrescribe getPreferredSize() con el tamaño que necesita y aparecen barras
@@ -131,6 +133,38 @@ public class PanelLienzo extends JPanel implements Scrollable {
         g2.setColor(Color.WHITE);
         g2.setFont(fuente);
         dibujarTextoCentrado(g2, texto, x + ancho / 2, y + alto / 2);
+    }
+
+    /**
+     * Ícono de una persona: un círculo de color con la cabeza y los hombros en
+     * blanco (pasajeros de la fila, el de la ventanilla...).
+     *
+     * @param g2       el lápiz para dibujar
+     * @param centroX  x del centro del círculo
+     * @param centroY  y del centro del círculo
+     * @param diametro diámetro del círculo
+     * @param color    el color del círculo (uno de Tema)
+     */
+    protected void dibujarAvatar(Graphics2D g2, int centroX, int centroY, int diametro, Color color) {
+        double d = diametro;
+        double x = centroX - d / 2;
+        double y = centroY - d / 2;
+        g2.setColor(color);
+        g2.fill(new Ellipse2D.Double(x, y, d, d));
+
+        Shape recorte = g2.getClip();
+        double interior = 0.88 * d; // los hombros se cortan un poco antes del borde, que queda de color
+        g2.clip(new Ellipse2D.Double(centroX - interior / 2, centroY - interior / 2, interior, interior));
+        double yCabeza = centroY - 0.13 * d;
+        g2.setColor(Color.WHITE);
+        g2.fill(new Ellipse2D.Double(centroX - 0.36 * d, centroY + 0.07 * d, 0.72 * d, 0.75 * d)); // hombros
+        g2.setColor(color);
+        double aro = 0.48 * d; // separa la cabeza de los hombros
+        g2.fill(new Ellipse2D.Double(centroX - aro / 2, yCabeza - aro / 2, aro, aro));
+        g2.setColor(Color.WHITE);
+        double cabeza = 0.40 * d;
+        g2.fill(new Ellipse2D.Double(centroX - cabeza / 2, yCabeza - cabeza / 2, cabeza, cabeza));
+        g2.setClip(recorte);
     }
 
     /**

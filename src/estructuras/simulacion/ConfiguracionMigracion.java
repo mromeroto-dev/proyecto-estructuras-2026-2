@@ -27,6 +27,8 @@ public class ConfiguracionMigracion {
     public static final int MIN_OBJETOS = 3;
     /** Por defecto: máximo de objetos por maleta. */
     public static final int MAX_OBJETOS = 7;
+    /** Por defecto: probabilidad de que el pasajero reclame lo que quedó en la mesa. */
+    public static final int RECLAMO = 25;
 
     /** Máximo de objetos que se puede configurar por maleta. */
     public static final int LIMITE_OBJETOS = 10;
@@ -41,6 +43,7 @@ public class ConfiguracionMigracion {
     private int probObjetoGrave; // probabilidad de que una maleta traiga un objeto grave
     private int minObjetos;
     private int maxObjetos;
+    private int probReclamo;     // si al decidir quedaron objetos en la mesa
 
     /** Crea una configuración con los valores por defecto. */
     public ConfiguracionMigracion() {
@@ -57,6 +60,7 @@ public class ConfiguracionMigracion {
         probObjetoGrave = OBJETO_GRAVE;
         minObjetos = MIN_OBJETOS;
         maxObjetos = MAX_OBJETOS;
+        probReclamo = RECLAMO;
     }
 
     /**
@@ -148,6 +152,17 @@ public class ConfiguracionMigracion {
     }
 
     /**
+     * Cambia la probabilidad de que el pasajero reclame lo que quedó en la mesa (entre 0 y 100).
+     *
+     * @param v el porcentaje que se quiere
+     * @return el porcentaje que quedó
+     */
+    public int cambiarProbReclamo(int v) {
+        probReclamo = limitar(v, 0, 100);
+        return probReclamo;
+    }
+
+    /**
      * Devuelve la probabilidad de pasaporte vencido.
      *
      * @return la probabilidad de pasaporte vencido
@@ -217,6 +232,15 @@ public class ConfiguracionMigracion {
      */
     public int getMaxObjetos() {
         return maxObjetos;
+    }
+
+    /**
+     * Devuelve la probabilidad de que el pasajero reclame lo que quedó en la mesa.
+     *
+     * @return la probabilidad de que el pasajero reclame lo que quedó en la mesa
+     */
+    public int getProbReclamo() {
+        return probReclamo;
     }
 
     /**

@@ -20,9 +20,10 @@ es un módulo, y cada módulo usa una estructura de datos distinta de las vistas
   una matriz dinámica (filas x columnas, con un pasillo cada tres asientos). Se le pueden
   agregar o quitar filas, y se calcula el valor de vender todos los tiquetes a un precio dado.
   La sobreventa quedó como idea para más adelante (ver [IDEAS.md](IDEAS.md)).
-- **Migración:** los pasajeros hacen fila (cola, en orden de llegada). El jugador, como
-  oficial, revisa el pasaporte y, si hay maleta, la desempaca objeto por objeto (pila).
-  Después aprueba o rechaza. Detalle en [MIGRACION.md](MIGRACION.md).
+- **Migración:** los pasajeros hacen fila (cola, en orden de llegada), cada uno con el color de
+  su prioridad (la misma del abordaje, aunque aquí no cambia el orden) y una frase al llegar a la
+  ventanilla. El jugador, como oficial, revisa el pasaporte y, si hay maleta, la desempaca objeto
+  por objeto (pila). Después aprueba o rechaza. Detalle en [MIGRACION.md](MIGRACION.md).
 - **Abordaje:** se llena el avión elegido en Asientos con un pasajero por asiento, cada uno de
   un grupo al azar (por defecto 70 % económica, 20 % clase de lujo y 10 % necesita asistencia;
   se cambia en Configuración). Después los pasajeros llegan a la sala, en el orden de sus

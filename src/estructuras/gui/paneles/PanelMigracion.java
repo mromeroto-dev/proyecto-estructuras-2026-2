@@ -1,17 +1,34 @@
 package estructuras.gui.paneles;
 
 import estructuras.modelo.Expediente;
+import estructuras.simulacion.ModuloAbordaje.Grupo;
 import estructuras.simulacion.ModuloMigracion;
 import estructuras.simulacion.ModuloMigracion.ResultadoDecision;
 import estructuras.simulacion.Simulador;
+import javax.swing.Timer;
 
 /**
  * Panel del módulo de control de migración (ver docs/MIGRACION.md).
+ *
+ * "Llegan 5 pasajeros" se hace de a uno, para que se vea entrar a cada uno a
+ * la fila; mientras tanto se puede seguir atendiendo en la ventanilla. Si se
+ * pulsa otro botón de la fila antes de que terminen, los que faltaban llegan
+ * de una vez.
  */
 public class PanelMigracion extends PanelModulo {
 
+    private static final int INTERVALO_PASOS = 100;   // cada cuánto se revisa si ya puede llegar el siguiente
+
     /** El módulo de migración al que llaman los botones. */
     private final ModuloMigracion migracion;
+    /** El lienzo, para animar las llegadas, las llamadas y las decisiones. */
+    private final LienzoMigracion dibujo;
+    /** Hace llegar a los que faltan de "Llegan 5 pasajeros". */
+    private final Timer pasos = new Timer(INTERVALO_PASOS, e -> darPaso());
+    /** Cuántos pasajeros tiene la llegada en curso. */
+    private int totalLlegadas;
+    /** Cuántos de ellos ya llegaron. */
+    private int llegadasHechas;
 
     /**
      * Crea la pantalla de migración con sus botones y su lienzo.
@@ -24,24 +41,32 @@ public class PanelMigracion extends PanelModulo {
                 new LienzoMigracion(simulador.getMigracion()));
 
         migracion = simulador.getMigracion();
+        dibujo = (LienzoMigracion) lienzo;
 
         agregarTitulo("Fila");
-        agregarBoton("Llega un pasajero", () -> mostrarMensaje("Llegó " + migracion.llegaPasajero() + " a la fila"));
-        agregarBoton("Llegan 5 pasajeros", () -> {
-            for (int i = 0; i < 5; i++) {
-                migracion.llegaPasajero();
-            }
-            mostrarMensaje("Llegaron 5 pasajeros a la fila");
-        });
+        agregarBoton("Llega un pasajero", () -> llegan(1));
+        agregarBoton("Llegan 5 pasajeros", () -> llegan(5));
         agregarBoton("Llamar siguiente", () -> {
+            completarLlegadas();
+            dibujo.terminarVentanilla();
             Expediente e = migracion.llamarSiguiente();
-            mostrarMensaje("En ventanilla: " + e + (e.tieneMaleta() ? " (lleva maleta)" : " (sin maleta)"));
+            dibujo.animarLlamada(e);
+            mostrarMensaje("En ventanilla: " + nombre(e) + (e.tieneMaleta() ? " (lleva maleta)" : " (sin maleta)"));
         });
 
         agregarTitulo("Maleta");
-        agregarBoton("Sacar objeto", () -> mostrarMensaje("Sacaste: " + migracion.sacarObjeto()));
-        agregarBoton("Guardar objeto", () -> mostrarMensaje("Guardaste en la maleta: " + migracion.guardarObjeto()));
-        agregarBoton("Decomisar", () -> mostrarMensaje("Decomisaste: " + migracion.decomisar()));
+        agregarBoton("Sacar objeto", () -> {
+            dibujo.terminarVentanilla();
+            mostrarMensaje("Sacaste: " + migracion.sacarObjeto());
+        });
+        agregarBoton("Guardar objeto", () -> {
+            dibujo.terminarVentanilla();
+            mostrarMensaje("Guardaste en la maleta: " + migracion.guardarObjeto());
+        });
+        agregarBoton("Decomisar", () -> {
+            dibujo.terminarVentanilla();
+            mostrarMensaje("Decomisaste: " + migracion.decomisar());
+        });
 
         agregarTitulo("Decisión");
         agregarBoton("Aprobar", () -> decidir(true));
@@ -49,13 +74,68 @@ public class PanelMigracion extends PanelModulo {
     }
 
     private void decidir(boolean aprobar) {
+        dibujo.terminarVentanilla();
         ResultadoDecision r = migracion.decidir(aprobar);
+        dibujo.animarDecision(r.expediente(), r.aprobado(), r.reclamo());
         String texto = (r.acierto() ? "Acierto. " : "Error. ")
-                + (r.aprobado() ? "Aprobaste a " : "Rechazaste a ") + r.expediente() + ": " + r.explicacion() + ".";
+                + (r.aprobado() ? "Aprobaste a " : "Rechazaste a ") + nombre(r.expediente()) + ": " + r.explicacion() + ".";
+        if (r.reclamo() != null) {
+            texto += " Al irse reclamó: «" + r.reclamo() + "»";
+        }
         if (r.acierto()) {
             mostrarMensaje(texto);
         } else {
             mostrarError(texto);
         }
+    }
+
+    /** Empieza la llegada de {@code cantidad} pasajeros: el primero de una vez y los demás con el temporizador. */
+    private void llegan(int cantidad) {
+        completarLlegadas();
+        totalLlegadas = cantidad;
+        llegadasHechas = 0;
+        llega();
+        if (llegadasHechas < totalLlegadas) {
+            pasos.start();
+        }
+    }
+
+    /** Lo llama el temporizador: hace llegar al siguiente cuando el anterior ya entró a la fila. */
+    private void darPaso() {
+        if (llegadasHechas >= totalLlegadas) {
+            pasos.stop();
+            return;
+        }
+        if (!dibujo.hayLlegadaEnCurso()) {
+            llega();
+        }
+    }
+
+    /** Llega un pasajero, con su animación y su mensaje. */
+    private void llega() {
+        Expediente e = migracion.llegaPasajero();
+        llegadasHechas++;
+        dibujo.animarLlegada(e);
+        Grupo grupo = Grupo.de(e.getPasajero());
+        String prefijo = totalLlegadas > 1 ? llegadasHechas + " de " + totalLlegadas + " · " : "";
+        mostrarMensaje(prefijo + "Llegó " + nombre(e) + " a la fila (" + grupo.toString().toLowerCase()
+                + ", prioridad " + grupo.prioridad() + ").");
+        if (llegadasHechas >= totalLlegadas) {
+            pasos.stop();
+        }
+    }
+
+    /** Si quedaban pasajeros de "Llegan 5", llegan de una vez (sin animación). */
+    private void completarLlegadas() {
+        pasos.stop();
+        while (llegadasHechas < totalLlegadas) {
+            migracion.llegaPasajero();
+            llegadasHechas++;
+        }
+        dibujo.terminarFila();
+    }
+
+    private static String nombre(Expediente e) {
+        return e.getPasajero().getNombre();
     }
 }

@@ -5,7 +5,7 @@
 
 \begin{document}
 
-\portada{Manual de usuario}{Versión 4: asientos, control de migración y abordaje}
+\portada{Manual de usuario}{Versión 5: asientos, control de migración y abordaje}
 
 \tableofcontents
 \newpage
@@ -284,23 +284,43 @@ El objetivo es atender a la mayor cantidad de pasajeros sin equivocarte.
 \end{figure}
 
 \begin{description}[leftmargin=2.2em, labelwidth=1.6em, labelsep=0.6em]
-  \item[\marca{1}] \textbf{Fila.} Los pasajeros que esperan, en orden de llegada. El primero
-        (en azul más oscuro, marcado como \emph{siguiente}) es el próximo en pasar. Si hay más
-        de los que caben, la última casilla dice cuántos faltan (por ejemplo \emph{+3}).
+  \item[\marca{1}] \textbf{Fila.} Los pasajeros que esperan, en orden de llegada, cada uno con el
+        color de su prioridad (sección~\ref{sec:prioridad-migracion}). El primero, con un aro
+        oscuro, es el próximo en pasar. Si hay más de los que caben, el último puesto dice cuántos
+        faltan (por ejemplo \emph{+3}).
   \item[\marca{2}] \textbf{Marcador.} Tus aciertos (en verde) y tus errores (en rojo).
-  \item[\marca{3}] \textbf{Ventanilla.} El \textbf{pasaporte} (en azul) y el \textbf{tiquete}
-        (en naranja) del pasajero que estás atendiendo. Arriba aparece la fecha de hoy, para
-        comparar con la fecha de vencimiento del pasaporte.
-  \item[\marca{4}] \textbf{Maleta.} Los objetos que trae, apilados. Lo que todavía no has
+  \item[\marca{3}] \textbf{Pasajero en ventanilla} y lo que te dice al llegar: a veces algo
+        serio y a veces no tanto. Arriba aparece la fecha de hoy, para comparar con la fecha de
+        vencimiento del pasaporte.
+  \item[\marca{4}] \textbf{Pasaporte y tiquete.} El pasaporte trae el nombre, la fecha de
+        vencimiento, si tiene visa y la nacionalidad; el tiquete, el nombre y la prioridad.
+  \item[\marca{5}] \textbf{Maleta.} Los objetos que trae, apilados. Lo que todavía no has
         revisado aparece como \textbf{?}; lo que ya revisaste y devolviste a la maleta muestra su
         nombre. La palabra \emph{cima} señala el objeto de encima, y cuando ya revisaste la maleta
         entera aparece la marca \textcolor{exito}{\emph{revisada}}.
-  \item[\marca{5}] \textbf{Mesa.} Los objetos que vas sacando de la maleta. El de encima (más
+  \item[\marca{6}] \textbf{Mesa.} Los objetos que vas sacando de la maleta. El de encima (más
         oscuro) es el que afectan los botones \boton{Decomisar} y \boton{Guardar objeto}.
-  \item[\marca{6}] \textbf{Manual del oficial.} Las reglas para decidir y las listas de objetos
+  \item[\marca{7}] \textbf{Manual del oficial.} Las reglas para decidir y las listas de objetos
         prohibidos, siempre a la vista. A la derecha, cuántos pasajeros llevas aprobados y rechazados
         y cuántos objetos has decomisado.
 \end{description}
+
+\begin{nota}
+  Pasa el mouse sobre alguien de la fila o sobre el pasajero de la ventanilla para ver su nombre
+  completo y su prioridad.
+\end{nota}
+
+\subsection{La prioridad de cada pasajero}
+\label{sec:prioridad-migracion}
+
+Cada pasajero tiene en su tiquete una \textbf{prioridad}, la misma que se usa en el abordaje: 1
+si necesita asistencia (\textcolor{advertencia}{\textbf{naranja}}), 2 si viaja en clase de lujo
+(\textcolor{primario}{\textbf{azul}}) y 3 si viaja en clase económica (\textcolor{suave}{\textbf{gris}}).
+Su ícono, en la fila y en la ventanilla, tiene ese color.
+
+En migración la prioridad \textbf{no cambia el orden}: la fila es una cola normal y todos pasan
+en el orden en que llegaron. La prioridad sí importa en el abordaje, donde la fila es una cola con
+prioridad (sección~\ref{sec:abordaje}).
 
 \subsection{Botones}
 
@@ -310,14 +330,14 @@ El objetivo es atender a la mayor cantidad de pasajeros sin equivocarte.
     \toprule
     Botón & Qué hace \\
     \midrule
-    \boton{Llega un pasajero} & Un pasajero nuevo, con datos al azar, se forma al final de la fila. \\
-    \boton{Llegan 5 pasajeros} & Igual, pero llegan cinco de una vez. \\
-    \boton{Llamar siguiente} & El primero de la fila pasa a la ventanilla. Solo funciona si la ventanilla está libre. \\
+    \boton{Llega un pasajero} & Un pasajero nuevo, con datos al azar, entra por la derecha y se forma al final de la fila. \\
+    \boton{Llegan 5 pasajeros} & Igual, pero llegan cinco, uno tras otro. Mientras tanto puedes seguir atendiendo. \\
+    \boton{Llamar siguiente} & El primero de la fila baja a la ventanilla y los demás avanzan. Solo funciona si la ventanilla está libre. \\
     \boton{Sacar objeto} & Saca el objeto de encima de la maleta y lo pone encima de la mesa. \\
     \boton{Guardar objeto} & Devuelve el objeto de encima de la mesa a la maleta. \\
     \boton{Decomisar} & Le quita al pasajero, para siempre, el objeto de encima de la mesa. \\
-    \boton{Aprobar} & Deja pasar al pasajero. Solo se puede después de revisar toda la maleta. \\
-    \boton{Rechazar} & No lo deja pasar. Se puede en cualquier momento. \\
+    \boton{Aprobar} & Deja pasar al pasajero y le pone al pasaporte el sello \textcolor{exito}{\textbf{APROBADO}}. Solo se puede después de revisar toda la maleta. \\
+    \boton{Rechazar} & No lo deja pasar y le pone el sello \textcolor{peligro}{\textbf{RECHAZADO}}. Se puede en cualquier momento. \\
     \bottomrule
   \end{tabularx}
   \caption{Botones de la sección de migración.}
@@ -327,7 +347,7 @@ El objetivo es atender a la mayor cantidad de pasajeros sin equivocarte.
 
 \begin{enumerate}
   \item Si la fila está vacía, pulsa \boton{Llegan 5 pasajeros}.
-  \item Pulsa \boton{Llamar siguiente}. El pasajero aparece en la ventanilla.
+  \item Pulsa \boton{Llamar siguiente}. El pasajero baja a la ventanilla y te dice algo.
   \item \textbf{Revisa el pasaporte.} Compáralo con el tiquete y con la fecha de hoy:
     \begin{itemize}
       \item ¿El nombre del pasaporte es \emph{exactamente} el mismo del tiquete?
@@ -342,9 +362,11 @@ El objetivo es atender a la mayor cantidad de pasajeros sin equivocarte.
       \item Si es un \textbf{objeto grave}, ese pasajero debe ser rechazado.
     \end{itemize}
   \item Si quieres, devuelve los objetos a la maleta con \boton{Guardar objeto}. No es
-        obligatorio: al decidir, lo que quede en la mesa vuelve solo a la maleta.
-  \item \textbf{Decide:} \boton{Aprobar} o \boton{Rechazar}. La línea de mensajes te dice si
-        acertaste y por qué, y la ventanilla queda libre para el siguiente.
+        obligatorio: al decidir, lo que quede en la mesa vuelve solo a la maleta. Eso sí, a veces
+        el pasajero se da cuenta y \textbf{reclama} al irse (figura~\ref{fig:acierto}). El reclamo
+        es solo un mensaje: no cambia tus aciertos ni tus errores.
+  \item \textbf{Decide:} \boton{Aprobar} o \boton{Rechazar}. El pasaporte recibe su sello, la línea
+        de mensajes te dice si acertaste y por qué, y la ventanilla queda libre para el siguiente.
 \end{enumerate}
 
 \begin{figure}[htbp]
@@ -405,7 +427,9 @@ motivo de rechazo: se decomisan y el pasajero sigue.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.78\linewidth]{migracion-acierto}
-  \caption{Un acierto: a Isabella Jiménez se le decomisaron las tijeras y se la aprobó.}
+  \caption{Un acierto: a Isabella Jiménez se le decomisaron las tijeras y se la aprobó. Como sus
+    otros objetos quedaron en la mesa, al irse reclamó por uno de ellos.}
+  \label{fig:acierto}
 \end{figure}
 
 \begin{figure}[htbp]
@@ -445,7 +469,8 @@ motivo de rechazo: se decomisan y el pasajero sigue.
 
 \begin{nota}[Para los curiosos]
   \textbf{La fila es una cola}: el primero que llega es el primero que se atiende (en inglés,
-  \emph{FIFO}: \emph{first in, first out}). Nadie se puede colar en la mitad.
+  \emph{FIFO}: \emph{first in, first out}). Nadie se puede colar en la mitad, ni siquiera los de
+  mayor prioridad: eso solo pasa en la cola con prioridad del abordaje.
 
   \textbf{La maleta es una pila}: lo último que se empacó queda encima y es lo primero que sale
   (\emph{LIFO}: \emph{last in, first out}). Por eso solo se puede sacar el objeto de encima, y lo
@@ -460,6 +485,7 @@ motivo de rechazo: se decomisan y el pasajero sigue.
 
 % =============================================================================
 \section{Abordaje}
+\label{sec:abordaje}
 % =============================================================================
 
 En esta sección se llena el avión con pasajeros, se los hace llegar a la sala de abordaje y se
@@ -648,6 +674,7 @@ clic también puedes moverlo con las flechas del teclado. El valor elegido apare
     Trae un objeto grave & 7\,\% & 0--100\,\% & Maletas con un objeto prohibido grave. \\
     Mínimo de objetos & 3 & 1--máximo & Cuántos objetos trae, como mínimo, cada maleta. \\
     Máximo de objetos & 7 & mínimo--10 & Cuántos objetos trae, como máximo, cada maleta. \\
+    Reclama lo que quedó en la mesa & 25\,\% & 0--100\,\% & Pasajeros que, al irse, reclaman por lo que dejaste en la mesa. \\
     \bottomrule
   \end{tabularx}
   \caption{Ajustes de migración.}
