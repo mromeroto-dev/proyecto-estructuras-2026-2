@@ -2,6 +2,7 @@ package estructuras.gui.paneles;
 
 import estructuras.gui.Recursos;
 import estructuras.gui.Tema;
+import estructuras.modelo.Grupo;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
 import java.awt.FontMetrics;
@@ -12,12 +13,13 @@ import java.awt.image.BufferedImage;
 
 /**
  * Dibujo del módulo de asientos: el fuselaje del avión con su mapa de
- * asientos (ver LienzoAvion). Mientras no se ha elegido un modelo, muestra
- * la foto del avión.
+ * asientos (ver LienzoAvion), cada uno con el color de su zona: lujo,
+ * asistencia o económica (los mismos colores del abordaje). Mientras no se
+ * ha elegido un modelo, muestra la foto del avión.
  */
 class LienzoAsientos extends LienzoAvion {
 
-    private static final int Y_LETRAS = 116;
+    private static final int Y_LETRAS = 140;
 
     private final ModuloAsientos asientos;
     private final BufferedImage foto; // foto del avión (de la parte de Hanna); null si no está
@@ -56,7 +58,7 @@ class LienzoAsientos extends LienzoAvion {
     @Override
     void dibujarAsiento(Graphics2D g2, int fila, int columna, int x, int y) {
         String codigo = asientos.obtenerAsiento(fila, columna).codigo();
-        dibujarCaja(g2, x, y, ANCHO_ASIENTO, ALTO_ASIENTO, codigo, Tema.PRIMARIO, Tema.PEQUENA);
+        dibujarCaja(g2, x, y, ANCHO_ASIENTO, ALTO_ASIENTO, codigo, LienzoAbordaje.colorDe(asientos.zonaDe(fila)), Tema.PEQUENA);
     }
 
     // --- Sin modelo: la foto del avión con un mensaje ---
@@ -92,15 +94,44 @@ class LienzoAsientos extends LienzoAvion {
         g2.setColor(Tema.TEXTO_SUAVE);
         g2.drawString(asientos.filas() + " filas × " + asientos.columnas() + " asientos = "
                 + asientos.capacidad() + " asientos", MARGEN, 50);
+        dibujarZonas(g2, 62);
 
+        g2.setFont(Tema.NORMAL);
+        g2.setColor(Tema.TEXTO_SUAVE);
         Double precio = asientos.getPrecioTiquete();
         if (precio == null) {
-            g2.drawString("Usa «Calcular venta» para saber cuánto se recibe vendiendo todos los tiquetes.", MARGEN, 72);
+            g2.drawString("Usa «Calcular venta» para saber cuánto se recibe vendiendo todos los tiquetes.", MARGEN, 98);
         } else {
             g2.setFont(Tema.NEGRITA);
             g2.setColor(Tema.EXITO);
             g2.drawString("Venta: " + asientos.capacidad() + " tiquetes × " + PanelAsientos.pesos(precio)
-                    + " = " + PanelAsientos.pesos(asientos.valorVenta()), MARGEN, 72);
+                    + " = " + PanelAsientos.pesos(asientos.valorVenta()), MARGEN, 98);
+        }
+    }
+
+    /** Leyenda de las zonas, de adelante hacia atrás: un cuadrito de su color y sus filas. */
+    private void dibujarZonas(Graphics2D g2, int y) {
+        g2.setFont(Tema.PEQUENA);
+        FontMetrics fm = g2.getFontMetrics();
+        int x = MARGEN;
+        int primera = 1; // primera fila de la zona, contando desde 1
+        for (Grupo zona : new Grupo[] {Grupo.LUJO, Grupo.ASISTENCIA, Grupo.ECONOMICA}) {
+            int filas = asientos.filasEn(zona);
+            String rango = filas == 0 ? "ninguna fila"
+                    : filas == 1 ? "fila " + primera
+                    : "filas " + primera + "–" + (primera + filas - 1);
+            String nombre = switch (zona) {
+                case LUJO -> "Lujo";
+                case ASISTENCIA -> "Asistencia";
+                case ECONOMICA -> "Económica";
+            };
+            String texto = nombre + ": " + rango + " (" + filas * asientos.columnas() + ")";
+            g2.setColor(LienzoAbordaje.colorDe(zona));
+            g2.fillRoundRect(x, y, 14, 14, 4, 4);
+            g2.setColor(Tema.TEXTO_SUAVE);
+            g2.drawString(texto, x + 20, y + 11);
+            x += 20 + fm.stringWidth(texto) + 18;
+            primera += filas;
         }
     }
 }

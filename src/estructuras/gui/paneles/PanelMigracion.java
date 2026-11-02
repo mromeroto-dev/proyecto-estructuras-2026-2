@@ -1,7 +1,7 @@
 package estructuras.gui.paneles;
 
 import estructuras.modelo.Expediente;
-import estructuras.simulacion.ModuloAbordaje.Grupo;
+import estructuras.modelo.Grupo;
 import estructuras.simulacion.ModuloMigracion;
 import estructuras.simulacion.ModuloMigracion.ResultadoDecision;
 import estructuras.simulacion.Simulador;

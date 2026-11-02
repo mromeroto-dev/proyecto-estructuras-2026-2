@@ -3,6 +3,7 @@ package estructuras.simulacion;
 import estructuras.datos.Matriz;
 import estructuras.modelo.Asiento;
 import estructuras.modelo.Clase;
+import estructuras.modelo.Grupo;
 
 /**
  * Módulo 1: asientos. Estructura principal: arreglo dinámico (una Matriz).
@@ -11,26 +12,33 @@ import estructuras.modelo.Clase;
  * con eso se arma el mapa de asientos (filas x columnas, con un pasillo cada
  * tres asientos), se le pueden agregar o quitar filas y se calcula el valor
  * de vender todos los tiquetes a un precio dado.
+ *
+ * El avión se divide en zonas por rangos de filas: adelante las de clase de
+ * lujo, luego las de quienes necesitan asistencia y el resto de económica.
+ * Cada modelo trae sus rangos por defecto, y se pueden cambiar. Las filas
+ * nuevas se agregan atrás, así que son de económica.
  */
 public class ModuloAsientos {
 
     /**
      * Un modelo de avión y la distribución de sus asientos.
      *
-     * @param nombre   el nombre comercial, por ejemplo "Airbus A320neo"
-     * @param filas    cuántas filas de asientos tiene
-     * @param columnas cuántos asientos hay por fila
+     * @param nombre          el nombre comercial, por ejemplo "Airbus A320neo"
+     * @param filas           cuántas filas de asientos tiene
+     * @param columnas        cuántos asientos hay por fila
+     * @param filasLujo       cuántas de las primeras filas son de clase de lujo, por defecto
+     * @param filasAsistencia cuántas filas, después de las de lujo, son para quienes necesitan asistencia, por defecto
      */
-    public record ModeloAvion(String nombre, int filas, int columnas) {
+    public record ModeloAvion(String nombre, int filas, int columnas, int filasLujo, int filasAsistencia) {
     }
 
     /** Los modelos que se pueden elegir. */
     public static final ModeloAvion[] MODELOS = {
-        new ModeloAvion("Boeing 737-800", 27, 6),
-        new ModeloAvion("Airbus A320neo", 30, 6),
-        new ModeloAvion("Boeing 787-9 Dreamliner", 49, 6),
-        new ModeloAvion("Airbus A350-900", 35, 9),
-        new ModeloAvion("Boeing 777-300ER", 38, 9)
+        new ModeloAvion("Boeing 737-800", 27, 6, 3, 2),
+        new ModeloAvion("Airbus A320neo", 30, 6, 4, 2),
+        new ModeloAvion("Boeing 787-9 Dreamliner", 49, 6, 7, 3),
+        new ModeloAvion("Airbus A350-900", 35, 9, 6, 2),
+        new ModeloAvion("Boeing 777-300ER", 38, 9, 8, 3)
     };
 
     /** Cada cuántos asientos hay un pasillo. */
@@ -39,13 +47,15 @@ public class ModuloAsientos {
     private ModeloAvion modelo;    // null hasta que se elija uno
     private Matriz<Asiento> mapa;  // null hasta que se elija un modelo
     private Double precioTiquete;  // null hasta que se calcule una venta
+    private int filasLujo;         // las filas 0 .. filasLujo - 1
+    private int filasAsistencia;   // las siguientes filasAsistencia filas; el resto es económica
 
     /** Crea el módulo sin ningún avión elegido. */
     public ModuloAsientos() {
     }
 
     /**
-     * Elige un modelo de avión y arma su mapa de asientos desde cero.
+     * Elige un modelo de avión y arma su mapa de asientos desde cero, con las zonas por defecto del modelo.
      *
      * @param m el modelo elegido
      */
@@ -56,6 +66,10 @@ public class ModuloAsientos {
         for (int i = 0; i < m.filas(); i++) {
             agregarFila();
         }
+        filasLujo = 0;
+        filasAsistencia = 0;
+        cambiarFilasLujo(m.filasLujo());
+        cambiarFilasAsistencia(m.filasAsistencia());
     }
 
     /**
@@ -73,7 +87,8 @@ public class ModuloAsientos {
     }
 
     /**
-     * Quita la última fila de asientos.
+     * Quita la última fila de asientos. Si ya no quedan filas de económica, la
+     * fila que se quita es de asistencia (o de lujo), y esa zona se achica.
      *
      * @throws IllegalStateException si no se ha elegido un modelo o el avión ya no tiene filas
      */
@@ -83,6 +98,52 @@ public class ModuloAsientos {
             throw new IllegalStateException("El avión ya no tiene filas para borrar");
         }
         mapa.borrarFila();
+        filasAsistencia = Math.min(filasAsistencia, mapa.filas() - filasLujo);
+        if (filasAsistencia < 0) {
+            filasAsistencia = 0;
+            filasLujo = mapa.filas();
+        }
+    }
+
+    /**
+     * Cambia cuántas de las primeras filas son de clase de lujo, sin pasar
+     * de las filas que no son de asistencia.
+     *
+     * @param v las filas que se quieren
+     * @return las filas de lujo que quedaron
+     * @throws IllegalStateException si todavía no se ha elegido un modelo
+     */
+    public int cambiarFilasLujo(int v) {
+        verificarModelo();
+        filasLujo = Math.max(0, Math.min(v, filas() - filasAsistencia));
+        return filasLujo;
+    }
+
+    /**
+     * Cambia cuántas filas, justo después de las de lujo, son para quienes
+     * necesitan asistencia, sin pasar de las filas que no son de lujo.
+     *
+     * @param v las filas que se quieren
+     * @return las filas de asistencia que quedaron
+     * @throws IllegalStateException si todavía no se ha elegido un modelo
+     */
+    public int cambiarFilasAsistencia(int v) {
+        verificarModelo();
+        filasAsistencia = Math.max(0, Math.min(v, filas() - filasLujo));
+        return filasAsistencia;
+    }
+
+    /**
+     * Devuelve la zona de una fila: lujo, asistencia o económica.
+     *
+     * @param fila la fila, desde 0
+     * @return el grupo de los asientos de esa fila
+     */
+    public Grupo zonaDe(int fila) {
+        if (fila < filasLujo) {
+            return Grupo.LUJO;
+        }
+        return fila < filasLujo + filasAsistencia ? Grupo.ASISTENCIA : Grupo.ECONOMICA;
     }
 
     /**
@@ -157,6 +218,38 @@ public class ModuloAsientos {
      */
     public int capacidad() {
         return filas() * columnas();
+    }
+
+    /**
+     * Devuelve cuántas de las primeras filas son de clase de lujo.
+     *
+     * @return cuántas de las primeras filas son de clase de lujo
+     */
+    public int getFilasLujo() {
+        return filasLujo;
+    }
+
+    /**
+     * Devuelve cuántas filas, después de las de lujo, son para quienes necesitan asistencia.
+     *
+     * @return cuántas filas, después de las de lujo, son para quienes necesitan asistencia
+     */
+    public int getFilasAsistencia() {
+        return filasAsistencia;
+    }
+
+    /**
+     * Devuelve cuántas filas tiene una zona.
+     *
+     * @param zona la zona
+     * @return cuántas filas son de esa zona
+     */
+    public int filasEn(Grupo zona) {
+        return switch (zona) {
+            case LUJO -> filasLujo;
+            case ASISTENCIA -> filasAsistencia;
+            case ECONOMICA -> filas() - filasLujo - filasAsistencia;
+        };
     }
 
     /**
