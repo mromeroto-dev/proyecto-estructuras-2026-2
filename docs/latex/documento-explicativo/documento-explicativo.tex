@@ -65,7 +65,8 @@ implementaciones propias, siguiendo la lógica vista en clase, sin usar las cole
 Se usan para los puestos de los aviones: cuántos puestos hay y qué pasa si se agregan más. El mapa
 de asientos es una \textbf{matriz dinámica}, es decir, un arreglo de filas en el que cada fila es,
 a su vez, un arreglo de asientos. Se le pueden agregar o quitar filas, y crece o se encoge igual
-que el arreglo dinámico visto en clase.
+que el arreglo dinámico visto en clase. Además, el avión se divide en zonas por rangos de filas
+(clase de lujo, asistencia y económica), que cada modelo trae por defecto y que se pueden ajustar.
 
 \begin{figure}[htbp]
   \centering
@@ -97,11 +98,12 @@ devolver los objetos a la maleta se invierte otra vez, y la maleta queda como es
 
 \subsection{Cola con prioridad}
 
-Se usa al momento de abordar: se llena el avión elegido con un pasajero por asiento y, según la
-prioridad que se disponga, se ordena la fila de abordaje. Primero suben quienes necesitan
-asistencia, luego clase de lujo y, por último, económica; entre pasajeros con la misma prioridad
-se respeta el orden de llegada. Se implementó como una lista enlazada ordenada: cada pasajero se
-inserta directamente en el lugar que le corresponde según su prioridad.
+Se usa al momento de abordar: se llena el avión elegido con un pasajero por asiento, cuyo grupo
+es la zona de su asiento, y los pasajeros llegan a la sala en desorden. Primero suben quienes
+necesitan asistencia, luego clase de lujo y, por último, económica; entre pasajeros con la misma
+prioridad se respeta el orden de llegada. Se implementó con una cola por cada nivel de prioridad:
+cada pasajero que llega entra al final de la cola de su grupo, y para subir se toma el primero de
+la cola de mayor prioridad que no esté vacía. Así, encolar no depende de cuántos pasajeros haya.
 
 % =============================================================================
 \section{Resumen}
@@ -120,7 +122,7 @@ inserta directamente en el lugar que le corresponde según su prioridad.
     Pila & Maleta y mesa de revisión
       & Lista enlazada: se entra y se sale por el inicio (la cima). \\
     Cola con prioridad & Abordaje
-      & Lista enlazada ordenada por prioridad; con la misma prioridad, por orden de llegada. \\
+      & Una cola por cada nivel de prioridad; con la misma prioridad, por orden de llegada. \\
     \bottomrule
   \end{tabularx}
   \caption{Las estructuras de datos del simulador.}

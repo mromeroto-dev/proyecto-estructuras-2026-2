@@ -33,12 +33,12 @@ en el que eres oficial de migración.
   Era parte del plan inicial; la versión integrada de asientos todavía no la tiene.
 - **Asientos ocupados:** hacer clic en un asiento para venderlo o asignarlo a un pasajero,
   con otro color para los ocupados.
-- **Clases en el mapa:** las primeras filas de primera clase y ejecutiva, con otro color.
+- **Precio por zona:** que la venta cobre distinto los tiquetes de lujo, asistencia y económica.
+- **Filas de lujo más anchas:** 4 asientos por fila en lujo y 6 en económica. La matriz quedaría
+  irregular (cada fila con su propio largo), algo que permite porque es un arreglo de arreglos.
 
 ## Abordaje
 
-- **Llegadas en desorden:** que los pasajeros no lleguen a la sala en el orden de sus asientos,
-  sino al azar (y alguno que llegue tarde, cuando ya empezó el abordaje).
 - **Abordaje por zonas:** dentro de económica, que suban primero las filas de atrás.
 - **Conectar con migración:** que solo aborden los pasajeros que migración aprobó.
 
@@ -49,3 +49,38 @@ en el que eres oficial de migración.
 - **Pila:** la bodega del avión. La última maleta que se carga es la primera que se saca.
 - **Lista:** lista de espera (standby) para los que se quedan sin asiento por la sobreventa.
 - **Ordenamiento** (burbuja, fusión, cajitas): el manifiesto de pasajeros ordenado.
+
+## Árboles (para discutir)
+
+- **La historia como árbol (finales múltiples):** cada jornada termina con una decisión
+  importante (dejar pasar a alguien sospechoso, aceptar un soborno, denunciar al jefe...). Cada
+  decisión baja por una rama y las hojas son los finales. Al terminar, se dibuja el árbol con el
+  camino recorrido y los finales que faltan por descubrir.
+- **Torre de control (montículo):** aviones en espera para aterrizar, ordenados por el
+  combustible que les queda. Una emergencia entra al montículo y se ve cómo sube hasta la raíz.
+  Como juego, el jugador asigna las pistas y se compara con lo que habría hecho el montículo.
+- **Bodega de carga (árbol B+):** los contenedores de equipaje son hojas con capacidad fija.
+  Cuando uno se llena se parte en dos y su etiqueta sube al índice, que es justo lo que hace un
+  B+. Sacar las maletas de un rango de etiquetas (por ejemplo, de la 200 a la 299) recorre las
+  hojas enlazadas: la búsqueda por rango típica de un B+.
+- **El manual del oficial como árbol de decisión:** cada regla es un nodo y cada día agrega
+  una. Al decidir sobre un pasajero se ilumina el camino de la raíz a la hoja, para ver por qué
+  se aprobaba o se rechazaba.
+- **Catálogo de destinos (árbol binario de búsqueda):** el tiquete trae un destino, y cada
+  destino tiene sus requisitos (visa, vacunas). El oficial lo busca en el catálogo (se anima la
+  búsqueda), y recorrerlo en inorden da el tablero de salidas en orden alfabético.
+
+## Para el videojuego: mecánicas de *Papers, Please* (para discutir)
+
+| Mecánica | Cómo adaptarla | Estructura |
+|---|---|---|
+| Jornadas con reglas nuevas cada día | el boletín del día se suma al manual | árbol de decisión, o pila de boletines (el más nuevo encima) |
+| Sueldo, gastos y familia al cerrar el día | pago por acierto, multas por error, arriendo y comida | arreglo con el historial de jornadas |
+| Amonestaciones | papelitos que se apilan en el escritorio; con tres, descuento del sueldo | pila |
+| Marcar discrepancias e interrogar | elegir un dato del pasaporte y uno del tiquete; si no coinciden, el pasajero reacciona | (usa las frases de los pasajeros) |
+| Varios documentos por pasajero | entrega pasaporte, visa y carné de vacunas juntos; se revisan de a uno y hay que devolverlos todos | pila de documentos (como la maleta) |
+| Lista de buscados del día | dos o tres nombres que hay que detener | árbol binario de búsqueda por nombre |
+| Personajes que vuelven y sobornos | se reconoce a quien ya pasó (¿con otro pasaporte?) y se decide si aceptar el soborno | registro en un árbol, y el árbol de la historia |
+| La fila que no se acaba | la sala tiene capacidad fija: si se llena, los que llegan se van | cola circular |
+| Escáner | banda de rayos X con bandejas | cola circular |
+| Finales múltiples | según las decisiones de cada jornada | árbol de la historia |
