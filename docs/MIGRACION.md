@@ -90,7 +90,7 @@ pantalla no se muestra el número, que no sirve para ninguna regla.
 **Expediente** (nuevo): junta lo que presenta el pasajero: el `Pasajero` (que hace de tiquete),
 su `Pasaporte` y su maleta (o `null`). Así migración no tiene que modificar `Pasajero`.
 
-**Prioridad:** sale del tiquete con `ModuloAbordaje.Grupo.de(pasajero)`: asistencia si la
+**Prioridad:** sale del tiquete con `Grupo.de(pasajero)` (en `modelo/Grupo`): asistencia si la
 necesita, lujo si viaja en primera o ejecutiva y, si no, económica.
 
 **Maleta** (nueva): una `Pila` de objetos. Cada objeto tiene un nombre y un tipo:
@@ -157,7 +157,7 @@ probabilidad de que el pasajero reclame lo que quedó en la mesa.
 
 Por ahora migración funciona sola. No modifica la lógica de los demás: solo agrega archivos
 nuevos, dos métodos más en `PanelLienzo` (`dibujarCaja` con fuente y `dibujarAvatar`, el ícono
-de persona), `ModuloAbordaje.Grupo.de` (para la prioridad) y la entrada "Configuración" del
+de persona), `modelo/Grupo` (la prioridad, que comparten los tres módulos) y la entrada "Configuración" del
 menú en `VentanaPrincipal`.
 Para conectarlo más adelante:
 

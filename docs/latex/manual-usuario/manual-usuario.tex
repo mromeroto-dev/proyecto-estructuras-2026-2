@@ -5,7 +5,7 @@
 
 \begin{document}
 
-\portada{Manual de usuario}{Versión 5: asientos, control de migración y abordaje}
+\portada{Manual de usuario}{Versión 6: asientos, control de migración y abordaje}
 
 \tableofcontents
 \newpage
@@ -25,7 +25,7 @@ vistas en el curso de Estructuras de Datos.
     \toprule
     Etapa & Qué pasa & Estructura & Estado \\
     \midrule
-    Asientos & Se elige un modelo de avión, se arma su mapa de asientos y se calcula la venta de los tiquetes.
+    Asientos & Se elige un modelo de avión, se arma su mapa de asientos con sus zonas y se calcula la venta de los tiquetes.
       & Arreglo dinámico & \textcolor{exito}{\textbf{Disponible}} \\
     Control de migración & El oficial revisa el pasaporte y la maleta de cada pasajero y decide si pasa.
       & Cola y pila & \textcolor{exito}{\textbf{Disponible}} \\
@@ -143,7 +143,10 @@ cada una. No tiene botones: sirve de presentación.
 
 En esta sección se elige el avión que hará el vuelo y se ve su \textbf{mapa de asientos}. El
 mapa es un \textbf{arreglo dinámico en forma de matriz}: cada fila del avión es un arreglo de
-asientos, y se le pueden agregar o quitar filas. También se puede calcular cuánto se recibiría
+asientos, y se le pueden agregar o quitar filas. El avión se divide en \textbf{zonas}: adelante
+las filas de \textcolor{primario}{\textbf{clase de lujo}}, luego las de quienes
+\textcolor{advertencia}{\textbf{necesitan asistencia}} y el resto de
+\textcolor{suave}{\textbf{clase económica}}. También se puede calcular cuánto se recibiría
 vendiendo todos los tiquetes a un precio dado.
 
 Al entrar, mientras no hayas elegido un modelo, la sección muestra la foto de un avión
@@ -158,24 +161,44 @@ Al entrar, mientras no hayas elegido un modelo, la sección muestra la foto de u
 
 \subsection{Modelos de avión}
 
-Hay cinco modelos, cada uno con su propia distribución. Al pulsar el botón de un modelo se arma
-su mapa \emph{desde cero}: si antes habías creado o borrado filas, o calculado una venta, eso se pierde.
+Hay cinco modelos, cada uno con su propia distribución y sus propias zonas. Al pulsar el botón de
+un modelo se arma su mapa \emph{desde cero}, con las zonas por defecto de ese modelo: si antes
+habías creado o borrado filas, cambiado las zonas o calculado una venta, eso se pierde.
 
 \begin{table}[H]
   \centering
-  \begin{tabular}{l c c c}
+  \begin{tabular}{l c c c c c}
     \toprule
-    Modelo & Filas & Asientos por fila & Total de asientos \\
+    Modelo & Filas & Asientos por fila & Total & Filas de lujo & Filas de asistencia \\
     \midrule
-    Boeing 737-800 & 27 & 6 & 162 \\
-    Airbus A320neo & 30 & 6 & 180 \\
-    Boeing 787-9 Dreamliner & 49 & 6 & 294 \\
-    Airbus A350-900 & 35 & 9 & 315 \\
-    Boeing 777-300ER & 38 & 9 & 342 \\
+    Boeing 737-800 & 27 & 6 & 162 & 3 & 2 \\
+    Airbus A320neo & 30 & 6 & 180 & 4 & 2 \\
+    Boeing 787-9 Dreamliner & 49 & 6 & 294 & 7 & 3 \\
+    Airbus A350-900 & 35 & 9 & 315 & 6 & 2 \\
+    Boeing 777-300ER & 38 & 9 & 342 & 8 & 3 \\
     \bottomrule
   \end{tabular}
-  \caption{Modelos de avión disponibles.}
+  \caption{Modelos de avión disponibles. Las filas que no son de lujo ni de asistencia son de económica.}
 \end{table}
+
+\subsection{Zonas del avión}
+\label{sec:zonas}
+
+Las zonas son \textbf{rangos de filas}, de adelante hacia atrás: primero lujo, luego asistencia y
+el resto económica. En el mapa, cada asiento tiene el color de su zona, y arriba una leyenda dice
+qué filas tiene cada una y cuántos asientos suman.
+
+Para cambiarlas, usa los botones \boton{\textminus} y \boton{+} de \textbf{Zonas (filas)}: \emph{Lujo}
+cambia cuántas de las primeras filas son de lujo, y \emph{Asistencia} cuántas siguen después
+para quienes necesitan asistencia. Entre las dos no pueden pasar del total de filas. Las filas que
+crees con \boton{Crear fila} se agregan atrás, así que son de económica; si borras filas hasta
+alcanzar las otras zonas, esas zonas se achican.
+
+\begin{importante}
+  Las zonas deciden el grupo de cada pasajero en el \textbf{abordaje}: quien tiene un asiento de
+  lujo es de clase de lujo, y así con las demás. Si las cambias después de llenar el avión, vuelve a
+  pulsar \boton{Llenar el avión} en \menu{Abordaje}.
+\end{importante}
 
 \subsection{Partes del mapa}
 
@@ -187,11 +210,12 @@ su mapa \emph{desde cero}: si antes habías creado o borrado filas, o calculado 
 
 \begin{description}[leftmargin=2.2em, labelwidth=1.6em, labelsep=0.6em]
   \item[\marca{1}] \textbf{Modelo y capacidad.} El nombre del avión y cuántas filas y asientos tiene en este momento.
-  \item[\marca{2}] \textbf{Venta.} El resultado de la última venta calculada (aparece después de usar \boton{Calcular venta}).
-  \item[\marca{3}] \textbf{Columnas.} Cada asiento de una fila tiene una letra: A, B, C\ldots
-  \item[\marca{4}] \textbf{Filas.} Numeradas desde 1, en la parte delantera del avión (arriba). El código de
+  \item[\marca{2}] \textbf{Zonas.} Las filas de cada zona y cuántos asientos tiene, con su color.
+  \item[\marca{3}] \textbf{Venta.} El resultado de la última venta calculada (aparece después de usar \boton{Calcular venta}).
+  \item[\marca{4}] \textbf{Columnas.} Cada asiento de una fila tiene una letra: A, B, C\ldots
+  \item[\marca{5}] \textbf{Filas.} Numeradas desde 1, en la parte delantera del avión (arriba). El código de
         cada asiento junta la fila y la columna: por ejemplo, \textbf{12C}.
-  \item[\marca{5}] \textbf{Pasillos.} Hay un pasillo cada tres asientos: ABC\,|\,DEF en los aviones de seis
+  \item[\marca{6}] \textbf{Pasillos.} Hay un pasillo cada tres asientos: ABC\,|\,DEF en los aviones de seis
         asientos por fila, y ABC\,|\,DEF\,|\,GHI en los de nueve.
 \end{description}
 
@@ -211,6 +235,7 @@ su mapa \emph{desde cero}: si antes habías creado o borrado filas, o calculado 
     \boton{Boeing 737-800} (y los demás modelos) & Elige ese modelo y arma su mapa de asientos. \\
     \boton{Crear fila} & Agrega una fila de asientos al final del avión. \\
     \boton{Borrar última fila} & Quita la última fila del avión. \\
+    \boton{\textminus} y \boton{+} de \emph{Lujo} y \emph{Asistencia} & Quitan o agregan una fila a esa zona (sección~\ref{sec:zonas}). \\
     \boton{Calcular venta} & Pide el precio de un tiquete y calcula cuánto se recibe vendiendo todos los asientos. \\
     \bottomrule
   \end{tabularx}
@@ -246,7 +271,7 @@ borra y hay que calcular la venta otra vez.
     \toprule
     Mensaje & Qué significa y qué hacer \\
     \midrule
-    \mensaje{Primero elige un modelo de avión} & Pulsa uno de los cinco modelos antes de crear filas o calcular la venta. \\
+    \mensaje{Primero elige un modelo de avión} & Pulsa uno de los cinco modelos antes de crear filas, cambiar las zonas o calcular la venta. \\
     \mensaje{El avión ya no tiene filas para borrar} & Ya se borraron todas: usa \boton{Crear fila} o vuelve a elegir el modelo. \\
     \mensaje{Valor inválido: el precio no puede ser negativo} & Escribe un precio de 0 o más. \\
     \mensaje{Valor inválido: escribe solo el número, por ejemplo 250000} & El precio tenía letras u otros símbolos. \\
@@ -259,7 +284,8 @@ borra y hay que calcular la venta otra vez.
   Un avión es, naturalmente, una tabla: filas y, en cada fila, asientos. Por eso el mapa se guarda
   como una matriz. Pero no es una matriz de tamaño fijo: es un arreglo de filas que crece al pulsar
   \boton{Crear fila} y se encoge al pulsar \boton{Borrar última fila}, igual que el arreglo dinámico
-  visto en clase.
+  visto en clase. Las zonas no cambian la matriz: son solo dos números (las filas de lujo y las de
+  asistencia) que dicen dónde empieza y dónde termina cada rango de filas.
 \end{nota}
 
 % =============================================================================
@@ -491,7 +517,8 @@ motivo de rechazo: se decomisan y el pasajero sigue.
 En esta sección se llena el avión con pasajeros, se los hace llegar a la sala de abordaje y se
 los sube por \textbf{grupos de prioridad}: primero quienes necesitan asistencia, luego clase de
 lujo y, por último, clase económica. Dentro de cada grupo suben en el orden en que llegaron. El
-avión es el que se eligió en la sección \menu{Asientos}, con las filas que tenga en ese momento.
+avión es el que se eligió en la sección \menu{Asientos}, con las filas y las zonas que tenga en
+ese momento.
 
 A la izquierda del avión se ve la \textbf{cola con prioridad} de la sala. Cada vez que llega un
 pasajero, se ve cómo entra a la cola y en qué puesto queda; y cada vez que sube uno, se ve cómo
@@ -507,25 +534,29 @@ sale del frente, cruza la pasarela y camina hasta su asiento.
 
 \subsection{Los grupos}
 
-Al llenar el avión, a cada pasajero le toca un grupo al azar. Cada grupo tiene un número de
-\textbf{prioridad} (el 1 sale primero) y un color, que se usan en la cola, en el avión y en la leyenda:
+El grupo de cada pasajero es la \textbf{zona de su asiento} (sección~\ref{sec:zonas}): quien tiene
+un asiento en las filas de lujo es de clase de lujo, y así con las demás. Cada grupo tiene un número
+de \textbf{prioridad} (el 1 sale primero) y un color, que se usan en la cola, en el avión y en la leyenda:
 
 \begin{table}[H]
   \centering
-  \begin{tabular}{l c c l}
+  \begin{tabular}{l c l l}
     \toprule
-    Grupo & Prioridad & Probabilidad por defecto & Color \\
+    Grupo & Prioridad & Zona del avión & Color \\
     \midrule
-    Necesita asistencia & 1 & 10\,\% & \textcolor{advertencia}{\textbf{naranja}} \\
-    Clase de lujo & 2 & 20\,\% & \textcolor{primario}{\textbf{azul}} \\
-    Clase económica & 3 & 70\,\% & \textcolor{suave}{\textbf{gris}} \\
+    Necesita asistencia & 1 & las filas de asistencia & \textcolor{advertencia}{\textbf{naranja}} \\
+    Clase de lujo & 2 & las primeras filas & \textcolor{primario}{\textbf{azul}} \\
+    Clase económica & 3 & el resto & \textcolor{suave}{\textbf{gris}} \\
     \midrule
     \multicolumn{3}{l}{Ya se sentó (cualquier grupo)} & \textcolor{exito}{\textbf{verde}} \\
     \bottomrule
   \end{tabular}
-  \caption{Grupos de abordaje. Las probabilidades se pueden cambiar en la sección de configuración
-    (sección~\ref{sec:configuracion}).}
+  \caption{Grupos de abordaje.}
 \end{table}
+
+Los pasajeros \textbf{llegan a la sala en desorden}, como en un aeropuerto: no en el orden de sus
+asientos. Cada uno recibe un número al llegar (el primero que llega es el pasajero 1), así que
+dentro de un mismo grupo los números de la cola van de menor a mayor.
 
 \subsection{Partes de la pantalla}
 
@@ -572,8 +603,8 @@ prioridad: llegaron tarde y, como su prioridad es mayor, quedaron delante de tod
     \toprule
     Botón & Qué hace \\
     \midrule
-    \boton{Llenar el avión} & Le da un pasajero a cada asiento del avión de \menu{Asientos}, con un grupo al azar. Todavía nadie llega a la sala. Si ya había pasajeros, empieza de nuevo. \\
-    \boton{Llega 1 pasajero} & El siguiente pasajero (en el orden de los asientos) llega a la sala y entra a la cola en el puesto que le corresponde según su prioridad. \\
+    \boton{Llenar el avión} & Le da un pasajero a cada asiento del avión de \menu{Asientos}, del grupo de la zona de su asiento, y sortea en qué orden van a llegar. Todavía nadie llega a la sala. Si ya había pasajeros, empieza de nuevo. \\
+    \boton{Llega 1 pasajero} & Llega a la sala el siguiente pasajero (en el orden sorteado) y entra a la cola en el puesto que le corresponde según su prioridad. \\
     \boton{Llegan 10 pasajeros} & Llegan diez, uno tras otro, para que se vea dónde queda cada uno. \\
     \boton{Llegan todos} & Llegan de una vez todos los que faltan, sin animación. \\
     \boton{Subir 1 pasajero} & Sube el del frente de la cola: el de mayor prioridad y, entre iguales, el que llegó primero. Se ve cómo cruza la pasarela y camina hasta su asiento. \\
@@ -591,7 +622,7 @@ prioridad: llegaron tarde y, como su prioridad es mayor, quedaron delante de tod
 \subsection{Paso a paso}
 
 \begin{enumerate}
-  \item En \menu{Asientos}, elige un modelo de avión. Si quieres, crea o borra filas.
+  \item En \menu{Asientos}, elige un modelo de avión. Si quieres, crea o borra filas y cambia las zonas.
   \item En \menu{Abordaje}, pulsa \boton{Llenar el avión}.
   \item Pulsa \boton{Llega 1 pasajero} unas cuantas veces y fíjate dónde queda cada uno: los naranjas
         se ponen adelante, los azules en medio y los grises atrás. Para no esperar, pulsa
@@ -610,8 +641,8 @@ prioridad: llegaron tarde y, como su prioridad es mayor, quedaron delante de tod
 \end{figure}
 
 \begin{importante}
-  Si después de llenar el avión cambias algo en \menu{Asientos} (otro modelo o más filas), vuelve a
-  pulsar \boton{Llenar el avión} para que abordaje use el avión nuevo.
+  Si después de llenar el avión cambias algo en \menu{Asientos} (otro modelo, más filas u otras
+  zonas), vuelve a pulsar \boton{Llenar el avión} para que abordaje use el avión nuevo.
 \end{importante}
 
 \subsection{Mensajes y avisos}
@@ -636,9 +667,12 @@ prioridad: llegaron tarde y, como su prioridad es mayor, quedaron delante de tod
 \begin{nota}[¿Por qué una cola con prioridad?]
   Es una cola en la que no sale el primero que llegó, sino el de \textbf{mayor prioridad}; entre
   pasajeros con la misma prioridad, sí sale primero el que llegó antes. Así funciona el abordaje real
-  de un avión. En el simulador, la cola se mantiene siempre ordenada: cada pasajero que llega se mete
-  directamente en su lugar según su grupo (es lo que muestra la animación de llegada), y para subir
-  basta con sacar el primero (la animación de abordaje).
+  de un avión.
+
+  Por dentro hay \textbf{una cola normal por cada grupo}: quien llega se pone al final de la cola de
+  su grupo, y para subir se toma el primero de la cola de mayor prioridad que no esté vacía. En
+  pantalla se ven las tres colas una detrás de otra, en el orden en que van a subir: por eso cada
+  llegada parece meterse en la mitad de la fila.
 \end{nota}
 
 % =============================================================================
@@ -647,9 +681,9 @@ prioridad: llegaron tarde y, como su prioridad es mayor, quedaron delante de tod
 % =============================================================================
 
 La sección \menu{Configuración} permite cambiar qué tan seguido aparecen los casos especiales de
-migración (pasaportes con problemas, maletas, objetos prohibidos) y cuántos pasajeros de cada grupo
-hay en el abordaje. Sirve para practicar un caso en particular o para hacer el juego más fácil o
-más difícil.
+migración: pasaportes con problemas, maletas, objetos prohibidos. Sirve para practicar un caso en
+particular o para hacer el juego más fácil o más difícil. (Cuántos pasajeros de cada grupo hay en
+el abordaje depende de las zonas del avión, que se cambian en \menu{Asientos}.)
 
 \begin{figure}[htbp]
   \centering
@@ -680,40 +714,22 @@ clic también puedes moverlo con las flechas del teclado. El valor elegido apare
   \caption{Ajustes de migración.}
 \end{table}
 
-\begin{table}[H]
-  \centering
-  \begin{tabularx}{\linewidth}{l c c X}
-    \toprule
-    Ajuste & Por defecto & Rango & Qué controla \\
-    \midrule
-    Necesita asistencia & 10\,\% & 0--100\,\% & Pasajeros que suben primero (prioridad 1). \\
-    Clase de lujo & 20\,\% & 0--100\,\% & Pasajeros que suben después (prioridad 2). \\
-    Clase económica & 70\,\% & 0--100\,\% & Pasajeros que suben de últimos (prioridad 3). \\
-    \bottomrule
-  \end{tabularx}
-  \caption{Ajustes de abordaje.}
-\end{table}
-
 Algunos ajustes se limitan entre sí para que la combinación tenga sentido:
 
 \begin{itemize}
   \item Cada pasaporte trae como mucho un problema, así que \textbf{los tres problemas del
         pasaporte no pueden sumar más de 100\,\%}. Si subes uno al tope, el deslizador se detiene solo.
   \item El \textbf{mínimo} de objetos no puede pasar del \textbf{máximo}, ni al revés.
-  \item Todo pasajero es de algún grupo, así que \textbf{los tres grupos de abordaje siempre suman
-        100\,\%}. Si mueves asistencia o lujo, económica se queda con el resto; si mueves económica,
-        se ajusta lujo (y asistencia, si lujo ya llegó a 0).
 \end{itemize}
 
-Debajo de los ajustes de migración, un resumen dice cuántos pasajeros de cada 100, más o menos,
-deberían ser rechazados con la configuración elegida. El botón \boton{Restaurar valores por defecto}
-vuelve todo, migración y abordaje, a los valores de las tablas.
+Debajo de los ajustes, un resumen dice cuántos pasajeros de cada 100, más o menos, deberían ser
+rechazados con la configuración elegida. El botón \boton{Restaurar valores por defecto} vuelve todo
+a los valores de la tabla.
 
 \begin{importante}
   \begin{itemize}[leftmargin=1.2em]
-    \item Los cambios de migración aplican a los pasajeros que \textbf{lleguen después}. Los que ya
-          están en la fila no cambian.
-    \item Los cambios de abordaje aplican la \textbf{próxima vez que se llene el avión}.
+    \item Los cambios aplican a los pasajeros que \textbf{lleguen después}. Los que ya están en la
+          fila no cambian.
     \item La configuración \textbf{no se guarda} al cerrar la aplicación: cada vez que la abres,
           vuelve a los valores por defecto.
   \end{itemize}

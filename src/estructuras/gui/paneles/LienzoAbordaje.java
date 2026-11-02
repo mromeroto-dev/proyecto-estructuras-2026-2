@@ -2,8 +2,8 @@ package estructuras.gui.paneles;
 
 import estructuras.datos.Arreglo;
 import estructuras.gui.Tema;
+import estructuras.modelo.Grupo;
 import estructuras.simulacion.ModuloAbordaje;
-import estructuras.simulacion.ModuloAbordaje.Grupo;
 import estructuras.simulacion.ModuloAbordaje.PasajeroAbordaje;
 import estructuras.simulacion.ModuloAsientos;
 import java.awt.BasicStroke;
@@ -386,7 +386,7 @@ class LienzoAbordaje extends LienzoAvion {
         dibujarTextoCentrado(g2, prioridad, x + 3 + d / 2, y + alto / 2);
         g2.setColor(Color.WHITE);
         FontMetrics fm = g2.getFontMetrics();
-        g2.drawString("#" + p.getId() + " · " + p.getAsiento().codigo(), x + d + 10,
+        g2.drawString("#" + p.getNumero() + " · " + p.getAsiento().codigo(), x + d + 10,
                 y + (alto - fm.getHeight()) / 2 + fm.getAscent());
     }
 

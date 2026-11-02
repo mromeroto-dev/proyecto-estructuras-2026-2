@@ -5,102 +5,50 @@ import estructuras.datos.Cola;
 import estructuras.datos.ColaPrioridad;
 import estructuras.datos.Matriz;
 import estructuras.modelo.Asiento;
-import estructuras.modelo.Clase;
-import estructuras.modelo.Pasajero;
+import estructuras.modelo.Grupo;
 import java.util.Random;
 
 /**
  * Módulo 3: abordaje. Estructura principal: cola con prioridad.
  *
  * Basado en el código de abordaje del grupo (claseAbordaje): se llena el
- * avión elegido en el módulo de asientos con un pasajero por asiento, cada
- * uno con un grupo al azar (según ConfiguracionAbordaje). Después los
- * pasajeros van llegando a la sala de abordaje, en el orden de sus
- * asientos, y cada uno entra a la cola con prioridad en el lugar que le
- * corresponde. Suben al avión por prioridad: primero quienes necesitan
- * asistencia, luego clase de lujo y por último económica. Dentro de cada
- * grupo suben en orden de llegada (la ColaPrioridad lo garantiza por sí
- * sola, así que no hace falta guardar el orden aparte).
+ * avión elegido en el módulo de asientos con un pasajero por asiento, y el
+ * grupo de cada uno es la zona de su asiento (lujo, asistencia o económica).
+ * Después los pasajeros van llegando a la sala de abordaje en desorden, como
+ * en un aeropuerto, y cada uno entra a la cola con prioridad de su grupo.
+ * Suben al avión por prioridad: primero quienes necesitan asistencia, luego
+ * clase de lujo y por último económica. Dentro de cada grupo suben en orden
+ * de llegada (la ColaPrioridad lo garantiza por sí sola, así que no hace
+ * falta guardar el orden aparte).
  */
 public class ModuloAbordaje {
-
-    /** Grupo de abordaje de un pasajero, de mayor a menor prioridad. */
-    public enum Grupo {
-        /** Necesita asistencia: sube primero. */
-        ASISTENCIA("Necesita asistencia"),
-        /** Clase de lujo: sube segundo. */
-        LUJO("Clase de lujo"),
-        /** Clase económica: sube de último. */
-        ECONOMICA("Clase económica");
-
-        private final String nombre;
-
-        Grupo(String nombre) {
-            this.nombre = nombre;
-        }
-
-        /**
-         * Devuelve la prioridad para la ColaPrioridad (1 sale primero).
-         *
-         * @return 1 para asistencia, 2 para lujo y 3 para económica
-         */
-        public int prioridad() {
-            return ordinal() + 1;
-        }
-
-        /**
-         * Devuelve el grupo que le toca a un pasajero según su tiquete (migración lo muestra).
-         *
-         * @param p el pasajero
-         * @return asistencia si la necesita, lujo si viaja en primera o ejecutiva, y si no, económica
-         */
-        public static Grupo de(Pasajero p) {
-            if (p.isAsistenciaEspecial()) {
-                return ASISTENCIA;
-            }
-            return p.getClase() == Clase.ECONOMICA ? ECONOMICA : LUJO;
-        }
-
-        /**
-         * Devuelve el nombre para mostrar en pantalla.
-         *
-         * @return el nombre para mostrar en pantalla
-         */
-        @Override
-        public String toString() {
-            return nombre;
-        }
-    }
 
     /** Un pasajero con su asiento: todavía no llega, espera en la cola o ya está a bordo. */
     public static class PasajeroAbordaje {
 
-        private final int id;
         private final Asiento asiento;
         private final Grupo grupo;
-        private boolean llego;
+        private int numero;      // orden de llegada a la sala, desde 1 (0 mientras no llega)
         private boolean aBordo;
 
         /**
-         * Crea un pasajero que todavía no ha subido.
+         * Crea un pasajero que todavía no llega a la sala.
          *
-         * @param id      número del pasajero, desde 1
          * @param asiento el asiento que le corresponde
-         * @param grupo   su grupo de abordaje
+         * @param grupo   su grupo de abordaje (la zona de su asiento)
          */
-        public PasajeroAbordaje(int id, Asiento asiento, Grupo grupo) {
-            this.id = id;
+        public PasajeroAbordaje(Asiento asiento, Grupo grupo) {
             this.asiento = asiento;
             this.grupo = grupo;
         }
 
         /**
-         * Devuelve el número del pasajero.
+         * Devuelve el número del pasajero, que es su orden de llegada a la sala.
          *
-         * @return el número del pasajero
+         * @return el número del pasajero, desde 1, o 0 si todavía no llega
          */
-        public int getId() {
-            return id;
+        public int getNumero() {
+            return numero;
         }
 
         /**
@@ -127,7 +75,7 @@ public class ModuloAbordaje {
          * @return true si ya llegó a la sala de abordaje
          */
         public boolean haLlegado() {
-            return llego;
+            return numero > 0;
         }
 
         /**
@@ -140,25 +88,29 @@ public class ModuloAbordaje {
         }
 
         /**
-         * Devuelve una descripción, por ejemplo "Pasajero 12 · 2F · Clase de lujo".
+         * Devuelve una descripción, por ejemplo "Pasajero 12 · 2F · Clase de lujo",
+         * o "Asiento 2F · Clase de lujo" si todavía no llega.
          *
          * @return la descripción del pasajero
          */
         @Override
         public String toString() {
-            return "Pasajero " + id + " · " + asiento.codigo() + " · " + grupo;
+            if (!haLlegado()) {
+                return "Asiento " + asiento.codigo() + " · " + grupo;
+            }
+            return "Pasajero " + numero + " · " + asiento.codigo() + " · " + grupo;
         }
     }
 
     private final Random azar;
-    private final ConfiguracionAbordaje configuracion = new ConfiguracionAbordaje();
-    private Cola<PasajeroAbordaje> sinLlegar;       // los que todavía no llegan a la sala, en orden de asiento
-    private ColaPrioridad<PasajeroAbordaje> cola;   // los que esperan en la sala, en el orden en que van a subir
+    private Cola<PasajeroAbordaje> sinLlegar;       // los que todavía no llegan a la sala, en el orden en que van a llegar
+    private ColaPrioridad<PasajeroAbordaje> cola;   // los que esperan en la sala, una cola por grupo
     private Matriz<PasajeroAbordaje> mapa;          // qué pasajero va en cada asiento
     private Arreglo<PasajeroAbordaje> abordados;    // los que ya subieron, en orden
     private String modelo;                          // nombre del avión que se llenó
     private Grupo grupoAbordando;                   // grupo del último que subió
     private PasajeroAbordaje ultimoEnLlegar;
+    private int llegados;                           // cuántos han llegado (para numerarlos)
 
     /** Crea el módulo sin pasajeros. */
     public ModuloAbordaje() {
@@ -166,7 +118,7 @@ public class ModuloAbordaje {
     }
 
     /**
-     * Crea el módulo con una semilla fija: siempre salen los mismos grupos (útil para probar).
+     * Crea el módulo con una semilla fija: siempre llegan en el mismo orden (útil para probar).
      *
      * @param semilla la semilla del generador de números aleatorios
      */
@@ -180,10 +132,11 @@ public class ModuloAbordaje {
 
     /**
      * Llena el avión elegido en el módulo de asientos: crea un pasajero por
-     * cada asiento, con un grupo al azar. Todavía no llegan a la sala (ver
-     * llegar). Si ya había pasajeros, empieza de nuevo.
+     * cada asiento, del grupo de la zona de ese asiento, y decide al azar en
+     * qué orden van a llegar a la sala. Todavía no llega nadie (ver llegar).
+     * Si ya había pasajeros, empieza de nuevo.
      *
-     * @param asientos el módulo de asientos, con el modelo y las filas actuales
+     * @param asientos el módulo de asientos, con el modelo, las filas y las zonas actuales
      * @return cuántos pasajeros se crearon
      * @throws IllegalStateException si no hay un modelo elegido o el avión no tiene filas
      */
@@ -194,32 +147,44 @@ public class ModuloAbordaje {
         if (asientos.capacidad() == 0) {
             throw new IllegalStateException("El avión no tiene asientos: crea al menos una fila en Asientos");
         }
-        sinLlegar = new Cola<>();
-        cola = new ColaPrioridad<>();
+        cola = new ColaPrioridad<>(Grupo.values().length);
         mapa = new Matriz<>(asientos.columnas());
         abordados = new Arreglo<>();
         modelo = asientos.getModelo().nombre();
         grupoAbordando = null;
         ultimoEnLlegar = null;
+        llegados = 0;
 
-        int id = 1;
+        Arreglo<PasajeroAbordaje> todos = new Arreglo<>();
         for (int i = 0; i < asientos.filas(); i++) {
             mapa.agregarFila();
             for (int j = 0; j < asientos.columnas(); j++) {
-                PasajeroAbordaje p = new PasajeroAbordaje(id, asientos.obtenerAsiento(i, j), generarGrupo());
+                PasajeroAbordaje p = new PasajeroAbordaje(asientos.obtenerAsiento(i, j), asientos.zonaDe(i));
                 mapa.asignar(i, j, p);
-                sinLlegar.encolar(p);
-                id++;
+                todos.agregar(p);
             }
         }
-        return id - 1;
+
+        // Orden de llegada al azar (Fisher-Yates): de atrás hacia adelante, cada uno se
+        // intercambia con uno de los que están antes de él o consigo mismo
+        for (int i = todos.longitud() - 1; i > 0; i--) {
+            int j = azar.nextInt(i + 1);
+            PasajeroAbordaje aux = todos.obtener(i);
+            todos.asignar(i, todos.obtener(j));
+            todos.asignar(j, aux);
+        }
+        sinLlegar = new Cola<>();
+        for (int i = 0; i < todos.longitud(); i++) {
+            sinLlegar.encolar(todos.obtener(i));
+        }
+        return todos.longitud();
     }
 
     /**
-     * Hace llegar a la sala hasta {@code cantidad} pasajeros, en el orden de
-     * sus asientos. Cada uno entra a la cola con prioridad en el lugar que le
-     * corresponde: delante de todos los de menor prioridad y detrás de los
-     * de su mismo grupo que llegaron antes.
+     * Hace llegar a la sala hasta {@code cantidad} pasajeros, en el orden que
+     * se sorteó al llenar el avión. Cada uno recibe su número de llegada y
+     * entra al final de la cola de su grupo, así que queda delante de todos
+     * los de menor prioridad y detrás de los de su grupo que llegaron antes.
      *
      * @param cantidad cuántos se quiere que lleguen
      * @return cuántos llegaron de verdad (menos si ya no quedaban)
@@ -235,7 +200,8 @@ public class ModuloAbordaje {
         int llegaron = 0;
         while (llegaron < cantidad && !sinLlegar.esVacia()) {
             PasajeroAbordaje p = sinLlegar.desencolar();
-            p.llego = true;
+            llegados++;
+            p.numero = llegados;
             cola.encolar(p, p.getGrupo().prioridad());
             ultimoEnLlegar = p;
             llegaron++;
@@ -270,27 +236,7 @@ public class ModuloAbordaje {
         return subieron;
     }
 
-    /** Grupo al azar según la configuración (por defecto 70 % económica, 20 % lujo y 10 % asistencia). */
-    private Grupo generarGrupo() {
-        int numero = azar.nextInt(100);
-        if (numero < configuracion.getProbEconomica()) {
-            return Grupo.ECONOMICA;
-        } else if (numero < configuracion.getProbEconomica() + configuracion.getProbLujo()) {
-            return Grupo.LUJO;
-        }
-        return Grupo.ASISTENCIA;
-    }
-
     // --- Consultas para la GUI (solo lectura) ---
-
-    /**
-     * Devuelve las probabilidades de cada grupo, que se pueden cambiar desde Configuración.
-     *
-     * @return las probabilidades de cada grupo
-     */
-    public ConfiguracionAbordaje getConfiguracion() {
-        return configuracion;
-    }
 
     /**
      * Devuelve true si ya se llenó el avión con pasajeros.
@@ -333,7 +279,7 @@ public class ModuloAbordaje {
      *
      * @param fila    la fila, desde 0
      * @param columna la columna, desde 0
-     * @return el pasajero sentado ahí
+     * @return el pasajero de ese asiento
      * @throws IllegalStateException     si no se ha llenado el avión
      * @throws IndexOutOfBoundsException si el asiento no existe
      */
@@ -369,6 +315,15 @@ public class ModuloAbordaje {
      */
     public int porLlegar() {
         return sinLlegar == null ? 0 : sinLlegar.longitud();
+    }
+
+    /**
+     * Devuelve el próximo pasajero en llegar a la sala, o null si ya llegaron todos.
+     *
+     * @return el próximo pasajero en llegar a la sala, o null si ya llegaron todos
+     */
+    public PasajeroAbordaje siguienteEnLlegar() {
+        return sinLlegar == null || sinLlegar.esVacia() ? null : sinLlegar.frente();
     }
 
     /**

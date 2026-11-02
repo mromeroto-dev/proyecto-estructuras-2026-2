@@ -1,5 +1,6 @@
 package estructuras.gui.paneles;
 
+import estructuras.modelo.Grupo;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
 import estructuras.simulacion.Simulador;
@@ -8,7 +9,8 @@ import javax.swing.JOptionPane;
 
 /**
  * Panel del módulo de asientos, basado en la parte de Hanna Mesa: elegir el
- * modelo de avión, crear o borrar filas y calcular la venta de los tiquetes.
+ * modelo de avión, crear o borrar filas, ajustar las zonas (cuántas filas son
+ * de lujo y cuántas de asistencia) y calcular la venta de los tiquetes.
  */
 public class PanelAsientos extends PanelModulo {
 
@@ -34,7 +36,8 @@ public class PanelAsientos extends PanelModulo {
             agregarBoton(modelo.nombre(), () -> {
                 asientos.elegirModelo(modelo);
                 mostrarMensaje(modelo.nombre() + ": " + modelo.filas() + " filas de " + modelo.columnas()
-                        + " asientos (" + asientos.capacidad() + " en total)");
+                        + " asientos (" + asientos.capacidad() + " en total). Zonas: " + asientos.getFilasLujo()
+                        + " filas de lujo, " + asientos.getFilasAsistencia() + " de asistencia y el resto de económica.");
             });
         }
 
@@ -49,8 +52,34 @@ public class PanelAsientos extends PanelModulo {
                     + asientos.capacidad() + " asientos.");
         });
 
+        agregarTitulo("Zonas (filas)");
+        agregarContador("Lujo", () -> zona(asientos.getFilasLujo()), v -> {
+            int quedo = asientos.cambiarFilasLujo(v);
+            mostrarZonas();
+            return quedo;
+        });
+        agregarContador("Asistencia", () -> zona(asientos.getFilasAsistencia()), v -> {
+            int quedo = asientos.cambiarFilasAsistencia(v);
+            mostrarZonas();
+            return quedo;
+        });
+
         agregarTitulo("Venta");
         agregarBoton("Calcular venta", this::calcularVenta);
+    }
+
+    private void mostrarZonas() {
+        mostrarMensaje("Zonas: " + asientos.getFilasLujo() + " filas de lujo, " + asientos.getFilasAsistencia()
+                + " de asistencia y " + asientos.filasEn(Grupo.ECONOMICA) + " de económica. "
+                + "En Abordaje, vuelve a llenar el avión para usarlas.");
+    }
+
+    /** El valor de un contador de zonas; sin modelo no hay zonas (y el contador lo avisa). */
+    private int zona(int filas) {
+        if (!asientos.hayModelo()) {
+            throw new IllegalStateException("Primero elige un modelo de avión");
+        }
+        return filas;
     }
 
     /** Pide el precio por tiquete y muestra cuánto se recibe vendiendo todos los asientos. */

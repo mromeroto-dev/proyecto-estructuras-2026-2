@@ -11,6 +11,7 @@ import estructuras.gui.Tema;
 import estructuras.gui.VentanaPrincipal;
 import estructuras.modelo.Clase;
 import estructuras.modelo.Expediente;
+import estructuras.modelo.Grupo;
 import estructuras.modelo.Pasajero;
 import java.time.LocalDate;
 import estructuras.modelo.ObjetoMaleta;
@@ -144,12 +145,6 @@ public class CapturasManual {
                 || hayGrave);
     }
 
-    /** El próximo pasajero en llegar a la sala (llegan en el orden de sus asientos). */
-    static ModuloAbordaje.PasajeroAbordaje siguienteEnLlegar(ModuloAbordaje ab) {
-        int k = ab.total() - ab.porLlegar();
-        return ab.pasajeroEn(k / ab.columnas(), k % ab.columnas());
-    }
-
     /**
      * Abordaje con el Boeing 737-800. Corre fuera del hilo de Swing y espera entre una
      * captura y otra, porque las llegadas y los abordajes son animaciones con reloj.
@@ -165,7 +160,7 @@ public class CapturasManual {
             buscar(raiz, "Abordaje").doClick();
             buscar(raiz, "Llenar el avión").doClick();
             ab.llegar(20);
-            while (ab.porLlegar() > 1 && siguienteEnLlegar(ab).getGrupo() != ModuloAbordaje.Grupo.ASISTENCIA) {
+            while (ab.porLlegar() > 1 && ab.siguienteEnLlegar().getGrupo() != Grupo.ASISTENCIA) {
                 ab.llegar(1);
             }
             buscar(raiz, "Llega 1 pasajero").doClick();
@@ -184,12 +179,12 @@ public class CapturasManual {
         // prioridad: así se ve que el que llega tarde no va al final (lo que dice el manual)
         Thread.sleep(7000);
         enSwing(() -> {
-            while (ab.enEspera() > 1 && ab.getGrupoAbordando() != ModuloAbordaje.Grupo.ECONOMICA) {
+            while (ab.enEspera() > 1 && ab.getGrupoAbordando() != Grupo.ECONOMICA) {
                 ab.abordar(1);
             }
             int llegaron = 0;
             while (ab.porLlegar() > 0
-                    && (llegaron < 8 || ab.enEspera() < 2 || ab.enCola(1).getGrupo() == ModuloAbordaje.Grupo.ECONOMICA)) {
+                    && (llegaron < 8 || ab.enEspera() < 2 || ab.enCola(1).getGrupo() == Grupo.ECONOMICA)) {
                 ab.llegar(1);
                 llegaron++;
             }
@@ -212,7 +207,7 @@ public class CapturasManual {
 
             // 3: al final de la leyenda, que se parte en dos líneas si no cabe
             int x = 16, y = 88, fin = 16;
-            for (ModuloAbordaje.Grupo g : ModuloAbordaje.Grupo.values()) {
+            for (Grupo g : Grupo.values()) {
                 String t = g + " (" + ab.contar(g) + ")";
                 int ancho = 20 + fmPeq.stringWidth(t);
                 if (x > 16 && x + ancho > lienzo.getWidth() - 16) { x = 16; y += 20; }
@@ -279,18 +274,32 @@ public class CapturasManual {
             guardar(capturar(raiz), "asientos-mapa");
 
             // 1c. Solo la parte de arriba del lienzo de asientos, con sus partes marcadas
+            // (mismas medidas de LienzoAsientos: letras en y = 140 y primera fila en y = 156)
             JComponent lienzoAsientos = buscarClase(raiz, "LienzoAsientos");
             BufferedImage mapa = capturar(lienzoAsientos);
-            int altoRecorte = 330;
+            int altoRecorte = 354;
             mapa = mapa.getSubimage(0, 0, mapa.getWidth(), Math.min(mapa.getHeight(), altoRecorte * ESCALA));
-            int xMapa = Math.max(34, (lienzoAsientos.getWidth() - 490) / 2); // 9 columnas: mismo cálculo de LienzoAsientos
+            int xMapa = Math.max(34, (lienzoAsientos.getWidth() - 490) / 2); // 9 columnas: mismo cálculo de LienzoAvion
             int anchoModelo = raiz.getFontMetrics(Tema.SUBTITULO).stringWidth("Airbus A350-900");
             int anchoVenta = raiz.getFontMetrics(Tema.NEGRITA).stringWidth("Venta: 324 tiquetes × $250.000 = $81.000.000");
+            // Dónde termina la leyenda de las zonas (los mismos textos de LienzoAsientos)
+            java.awt.FontMetrics fmZonas = raiz.getFontMetrics(Tema.PEQUENA);
+            String[] nombres = {"Lujo", "Asistencia", "Económica"};
+            Grupo[] zonas = {Grupo.LUJO, Grupo.ASISTENCIA, Grupo.ECONOMICA};
+            int finZonas = 16, primera = 1;
+            for (int z = 0; z < 3; z++) {
+                int filas = s.getAsientos().filasEn(zonas[z]);
+                String rango = filas == 1 ? "fila " + primera : "filas " + primera + "–" + (primera + filas - 1);
+                String texto = nombres[z] + ": " + rango + " (" + filas * s.getAsientos().columnas() + ")";
+                finZonas += 20 + fmZonas.stringWidth(texto) + 18;
+                primera += filas;
+            }
             marca(mapa, 1, 16 + anchoModelo + 18, 23);
-            marca(mapa, 2, 16 + anchoVenta + 18, 67);
-            marca(mapa, 3, xMapa + 30 + 8 * 46 + 2 * 26 + 40 + 16, 116);  // letras de las columnas
-            marca(mapa, 4, xMapa - 8, 132 + 3 * 30 + 12);                  // números de fila
-            marca(mapa, 5, xMapa + 30 + 3 * 46 + 10, 132 + 5 * 30 + 12);     // pasillo (entre C y D)
+            marca(mapa, 2, finZonas - 4, 69);                               // zonas
+            marca(mapa, 3, 16 + anchoVenta + 18, 93);                       // venta
+            marca(mapa, 4, xMapa + 30 + 8 * 46 + 2 * 26 + 40 + 16, 140);  // letras de las columnas
+            marca(mapa, 5, xMapa - 8, 156 + 3 * 30 + 12);                  // números de fila
+            marca(mapa, 6, xMapa + 30 + 3 * 46 + 10, 156 + 5 * 30 + 12);     // pasillo (entre C y D)
             guardar(mapa, "asientos-zonas");
         });
 
@@ -383,7 +392,7 @@ public class CapturasManual {
             // 8. Configuración (valores por defecto), con la ventana más alta para que se vea completa
             m.getConfiguracion().restaurar();
             buscar(raiz, "Configuración").doClick();
-            v.setSize(1100, 860);
+            v.setSize(1100, 730);
             v.validate();
             guardar(capturar(raiz), "configuracion");
             v.dispose();

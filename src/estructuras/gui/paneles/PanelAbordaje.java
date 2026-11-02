@@ -1,7 +1,7 @@
 package estructuras.gui.paneles;
 
+import estructuras.modelo.Grupo;
 import estructuras.simulacion.ModuloAbordaje;
-import estructuras.simulacion.ModuloAbordaje.Grupo;
 import estructuras.simulacion.ModuloAbordaje.PasajeroAbordaje;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.Simulador;
