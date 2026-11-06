@@ -8,6 +8,10 @@ es un módulo, y cada módulo usa una estructura de datos distinta de las vistas
 (arreglo dinámico)        (cola + pila)        (cola con prioridad)
 ```
 
+La aerolínea se llama **奇迹祖国 Airlines** (`Simulador.AEROLINEA`). Hay dos formas de usar el
+simulador: el **modo libre**, en el que cada sección funciona por su cuenta, y el **modo
+historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
+
 ## Módulos
 
 | Módulo | Estructura | Lógica | Panel | Responsable |
@@ -40,6 +44,49 @@ es un módulo, y cada módulo usa una estructura de datos distinta de las vistas
   coincide con el sexo de su nombre. `gui/Retratos` carga los sprites de
   `recursos/sprites/pasajeros/` y, mientras no existan, se dibuja el ícono de siempre.
 
+## Modo historia
+
+Tres jornadas seguidas (`simulacion/Historia`), cada una con su vuelo (`simulacion/Jornada`) y
+cuatro etapas. La sección **Historia** (`gui/paneles/PanelHistoria`) muestra la etapa actual, qué
+hay que hacer y el balance, y el menú marca con un punto la sección donde sigue la jornada. Para
+no tener que ir al menú, cada sección tiene arriba, en naranja y solo en el modo historia, el
+botón que lleva a la siguiente etapa (`PanelModulo.agregarBotonHistoria`): «Confirmar y seguir»
+en Asientos, «Pasar a abordaje» en Migración, «Ver el balance» en Abordaje y «Siguiente jornada»
+en Historia. Los botones que en la historia sobran se esconden mientras se juega
+(`PanelModulo.soloEnModoLibre`): la venta de Asientos, las llegadas de Migración y todos los de
+Abordaje.
+
+1. **Asientos:** se elige el avión (modelo, filas y zonas) y se confirma. Desde ahí hasta el
+   final del abordaje, el avión no se puede cambiar.
+2. **Migración:** llega a la fila una **muestra** de los pasajeros del avión: el 5 % de los
+   asientos en la jornada 1, el 7 % en la 2 y el 10 % en la 3. Se reparte entre las zonas en
+   proporción a sus asientos (método del mayor residuo), con al menos un pasajero por zona. Cada
+   pasajero trae su asiento (sale en el tiquete) y un tiquete de la clase de su zona. Al abrir la
+   sección llegan solos, de a uno; si se llama al siguiente antes, los que faltan llegan de una vez.
+3. **Abordaje:** lo que se decidió con la muestra se extiende a toda su zona: si en económica se
+   aprobó a 9 de 10, viaja el 90 % de los asientos de económica (redondeado). Los aprobados van
+   en sus asientos, el resto de los que viajan en asientos libres al azar, y los asientos de los
+   rechazados quedan vacíos. El avión se llena con ese **manifiesto**
+   (`ModuloAbordaje.llenarAvion(asientos, manifiesto)`). Aquí no hay que pulsar nada: al abrir la
+   sección, los pasajeros llegan a la sala y suben por prioridad solos, en unos 13 segundos sea
+   cual sea el avión, y «Ver el balance» lo termina de una vez si no se quiere esperar.
+4. **Balance:** por zona, cuántos asientos hay, cuántos pasaron por migración, cuántos se
+   aprobaron y rechazaron, cuántos viajan y cuántos asientos van vacíos, más los aciertos del día.
+
+Después de la tercera jornada viene el **final**. Por ahora depende solo del porcentaje de
+aciertos en migración (85 % o más: ascenso; del 60 % al 84 %: sigues en tu puesto; menos del
+60 %: despido).
+Cuando lleguen el dinero, el combustible y los eventos, contarán también.
+
+Cada jornada vacía la migración (`ModuloMigracion.reiniciar`, con la fecha un día después) y el
+abordaje (`ModuloAbordaje.vaciar`). Las demás secciones siguen funcionando igual en el modo libre.
+
+**El árbol de la historia** está en la pantalla de **Inicio** (`gui/paneles/LienzoInicio`), debajo de
+la infografía animada de los tres módulos. Se dibuja con los datos de `Historia` (`JORNADAS`,
+`porcentajeMuestra(k)` y los valores de `Historia.Final`, cada uno con su mínimo de aciertos), así
+que al agregar jornadas o finales el árbol cambia solo. Mientras se juega marca el camino: lo
+jugado en verde, la jornada actual en azul y, con borde punteado, el final al que va el jugador.
+
 ## Estructuras de datos (`src/estructuras/datos/`)
 
 | Estructura | Estado | La implementa |
@@ -63,8 +110,9 @@ sale abajo el mensaje "Pendiente de implementar: Clase.metodo", y así se sabe q
 3. **Cada quien en sus archivos:** su estructura, su módulo y su panel. Si hay que cambiar
    algo compartido (`modelo/`, `Simulador`, `Tema`, `componentes/`), se avisa al grupo.
 4. **Para dibujar,** se crea una subclase de `PanelLienzo` y se sobrescribe `dibujar(g2)`.
-   `PanelInicio` tiene un ejemplo. Los colores y las fuentes salen siempre de `Tema`, y el
-   dibujo se hace con los métodos de `PanelLienzo` (`dibujarSprite`, `dibujarCaja`...).
+   `LienzoInicio` tiene un ejemplo, con animaciones que dependen solo del reloj. Los colores y
+   las fuentes salen siempre de `Tema`, y el dibujo se hace con los métodos de `PanelLienzo`
+   (`dibujarSprite`, `dibujarCaja`...).
    Así, cuando pasemos a pixel art, el cambio se hace en un solo lugar
    (ver [recursos/LEEME.md](../recursos/LEEME.md)).
 5. **Para agregar botones a un panel,** se usan `agregarTitulo` y `agregarBoton` de `PanelModulo`.

@@ -1,8 +1,8 @@
 # Módulo de migración: versión 2
 
 **Responsable:** mromeroto · **Estado:** versión 2 implementada (pasajeros con prioridad y frases,
-reclamos y animaciones), funciona sola, sin conectar con los otros módulos (ver
-[Conexión con otros módulos](#conexión-con-otros-módulos-pendiente))
+reclamos y animaciones). En el modo libre funciona sola; en el modo historia se conecta con
+asientos y abordaje (ver [Conexión con otros módulos](#conexión-con-otros-módulos-modo-historia))
 
 ## Resumen
 
@@ -17,7 +17,7 @@ respuesta correcta y lleva la cuenta de aciertos y errores (al estilo *Papers, P
 llega → FILA (cola) → VENTANILLA: pasaporte ─┬─ sin maleta ─────────────────────┐
                                              └─ con maleta → desempacar (pila) ─┤
                                                                                 ▼
-                                    APROBAR → aprobados (más adelante: sala de abordaje)
+                                    APROBAR → aprobados (modo historia: viajan)
                                     RECHAZAR → rechazados
 ```
 
@@ -58,7 +58,8 @@ Solo cambian el dibujo (`LienzoMigracion`); el módulo ya hizo el cambio:
   de a uno, y mientras tanto se puede seguir atendiendo.
 - El que se **llama** baja de la fila a la ventanilla mientras los demás avanzan un puesto.
 - Al **decidir**, el pasaporte recibe un sello de APROBADO o RECHAZADO (y, si reclama, se ve su
-  reclamo en un globo).
+  reclamo en su globo, como la frase con la que llegó). Si se llama al siguiente mientras
+  reclama, el siguiente espera al frente de la fila hasta que el reclamo se alcance a leer.
 
 ## Reglas (la respuesta correcta)
 
@@ -153,19 +154,19 @@ probabilidad de que el pasajero reclame lo que quedó en la mesa.
 └──────────────────┘ └──────────────────────────────────────────────────────────┘
 ```
 
-## Conexión con otros módulos (pendiente)
+## Conexión con otros módulos (modo historia)
 
-Por ahora migración funciona sola. No modifica la lógica de los demás: solo agrega archivos
-nuevos, dos métodos más en `PanelLienzo` (`dibujarCaja` con fuente y `dibujarAvatar`, el ícono
-de persona), `modelo/Grupo` (la prioridad, que comparten los tres módulos) y la entrada "Configuración" del
-menú en `VentanaPrincipal`.
-Para conectarlo más adelante:
+En el modo libre, migración funciona sola: los pasajeros salen del generador y los aprobados se
+quedan en el módulo. En el modo historia (`simulacion/Historia`, ver [DISENO.md](DISENO.md)):
 
-- **Entrada:** en vez de generar pasajeros, recibirlos de otro módulo con
-  `ModuloMigracion.llegarAFila(expediente)`, que ya existe.
-- **Salida hacia abordaje:** en `ModuloMigracion.decidir`, al aprobar, mandar el pasajero a la
-  sala de abordaje. Hoy abordaje llena el avión con sus propios pasajeros, así que hay que
-  acordar cómo se juntan; la prioridad ya es la misma en los dos módulos.
+- **Entrada:** la fila es una muestra de los pasajeros del avión elegido en Asientos (del 5 % al
+  10 % de los asientos, repartida por zonas). Llegan con `ModuloMigracion.llegarAFila(expediente)`,
+  y cada uno trae su asiento, que se ve en el tiquete, y la clase de esa zona.
+- **Salida hacia abordaje:** al decidir sobre el último, la jornada cuenta los aprobados de cada
+  zona (`ModuloMigracion.aprobado(k)`) y arma el manifiesto: en cada zona viaja la misma
+  proporción de aprobados que hubo en su muestra.
+- **Cada jornada empieza de cero** con `ModuloMigracion.reiniciar(fecha)`, un día después de la
+  anterior.
 
 ## Fuera de esta versión
 
@@ -179,4 +180,4 @@ perro detector, varias ventanillas, deshacer y sprites.
 3. ✅ Datos, reglas y generador.
 4. ✅ Lógica del módulo.
 5. ✅ Dibujo de la pantalla.
-6. ⬜ Conectar con los demás módulos.
+6. ✅ Conectar con los demás módulos (modo historia).
