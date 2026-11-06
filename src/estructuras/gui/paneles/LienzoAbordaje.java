@@ -1,6 +1,7 @@
 package estructuras.gui.paneles;
 
 import estructuras.datos.Arreglo;
+import estructuras.gui.Retratos;
 import estructuras.gui.Tema;
 import estructuras.modelo.Grupo;
 import estructuras.simulacion.ModuloAbordaje;
@@ -14,6 +15,7 @@ import java.awt.Rectangle;
 import java.awt.Shape;
 import java.awt.Stroke;
 import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
 import javax.swing.Timer;
 
 /**
@@ -74,6 +76,7 @@ class LienzoAbordaje extends LienzoAvion {
         super("", Y_LETRAS, ANCHO_FICHA + LARGO_PASARELA, ALTO_ENTRADA);
         this.abordaje = abordaje;
         this.asientos = asientos;
+        Retratos.cargar();
         setToolTipText(""); // activa los tooltips; el texto sale de getToolTipText(MouseEvent)
     }
 
@@ -207,7 +210,13 @@ class LienzoAbordaje extends LienzoAvion {
         if (p.isABordo() && !caminando) {
             g2.setColor(Tema.EXITO);
             g2.fillRoundRect(x, y, ANCHO_ASIENTO, ALTO_ASIENTO, 10, 10);
-            dibujarPersona(g2, x + ANCHO_ASIENTO / 2, y, Color.WHITE);
+            BufferedImage retrato = Retratos.de(p.getFigura());
+            if (retrato != null) {
+                // Su retrato, del alto del asiento
+                dibujarSprite(g2, retrato, x + (ANCHO_ASIENTO - ALTO_ASIENTO) / 2, y, ALTO_ASIENTO, ALTO_ASIENTO, "", Tema.EXITO);
+            } else {
+                dibujarPersona(g2, x + ANCHO_ASIENTO / 2, y, Color.WHITE);
+            }
             return;
         }
         g2.setColor(Tema.PANEL);

@@ -24,7 +24,7 @@ import javax.swing.SwingConstants;
  *
  * Para dibujar algo propio: crear una subclase y sobrescribir dibujar(g2).
  * La cuadrícula de fondo ya viene pintada. Los métodos dibujarNodo,
- * dibujarCaja, dibujarAvatar, dibujarSprite y dibujarFlecha están para
+ * dibujarCaja, dibujarAvatar, dibujarPasajero, dibujarSprite y dibujarFlecha están para
  * reutilizarse en todos los módulos.
  *
  * Si el dibujo no cabe (por ejemplo, un avión con muchas filas), la subclase
@@ -168,9 +168,49 @@ public class PanelLienzo extends JPanel implements Scrollable {
     }
 
     /**
+     * Un pasajero con su retrato: un círculo del color de su prioridad con el
+     * sprite adentro, sobre un fondo suave del mismo color. Si todavía no hay
+     * retrato (null), dibuja el ícono de dibujarAvatar.
+     *
+     * El retrato ocupa el diámetro menos un borde de 2 px a cada lado; se ve
+     * nítido si eso es múltiplo del tamaño del sprite (con sprites de 32 px,
+     * diámetros de 36 o de 68).
+     *
+     * @param g2       el lápiz para dibujar
+     * @param retrato  el sprite (de Retratos.de), o null si no existe
+     * @param centroX  x del centro del círculo
+     * @param centroY  y del centro del círculo
+     * @param diametro diámetro del círculo
+     * @param color    el color del borde (uno de Tema)
+     */
+    protected void dibujarPasajero(Graphics2D g2, BufferedImage retrato, int centroX, int centroY, int diametro,
+            Color color) {
+        if (retrato == null) {
+            dibujarAvatar(g2, centroX, centroY, diametro, color);
+            return;
+        }
+        double d = diametro;
+        g2.setColor(color);
+        g2.fill(new Ellipse2D.Double(centroX - d / 2, centroY - d / 2, d, d));
+        int lado = diametro - 4;
+        Ellipse2D interior = new Ellipse2D.Double(centroX - lado / 2.0, centroY - lado / 2.0, lado, lado);
+        g2.setColor(Tema.PANEL);
+        g2.fill(interior);
+        g2.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 50));
+        g2.fill(interior);
+
+        Shape recorte = g2.getClip();
+        g2.clip(interior);
+        dibujarSprite(g2, retrato, centroX - lado / 2, centroY - lado / 2, lado, lado, "", color);
+        g2.setClip(recorte);
+    }
+
+    /**
      * Dibuja un sprite en un rectángulo de ancho x alto, sin suavizar, para que
      * el pixel art se vea nítido. Para que no se deforme, ancho y alto deben ser
-     * múltiplos del tamaño del sprite (x2, x3, x4...).
+     * múltiplos del tamaño del sprite (x2, x3, x4...). Si se dibuja más pequeño
+     * que el original sí se suaviza, porque al achicarlo sin suavizar se pierden
+     * líneas enteras de píxeles.
      *
      * Si el sprite es null (todavía no existe el PNG) dibuja una caja con el
      * texto de respaldo, así la pantalla funciona antes de tener el arte.
@@ -191,7 +231,10 @@ public class PanelLienzo extends JPanel implements Scrollable {
             return;
         }
         Object anterior = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
-        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        boolean achica = ancho < sprite.getWidth() || alto < sprite.getHeight();
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, achica
+                ? RenderingHints.VALUE_INTERPOLATION_BILINEAR
+                : RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         g2.drawImage(sprite, x, y, ancho, alto, null);
         if (anterior != null) {
             g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, anterior);

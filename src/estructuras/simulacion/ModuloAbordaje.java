@@ -5,7 +5,9 @@ import estructuras.datos.Cola;
 import estructuras.datos.ColaPrioridad;
 import estructuras.datos.Matriz;
 import estructuras.modelo.Asiento;
+import estructuras.modelo.Figura;
 import estructuras.modelo.Grupo;
+import estructuras.modelo.Sexo;
 import java.util.Random;
 
 /**
@@ -28,6 +30,7 @@ public class ModuloAbordaje {
 
         private final Asiento asiento;
         private final Grupo grupo;
+        private final Figura figura;
         private int numero;      // orden de llegada a la sala, desde 1 (0 mientras no llega)
         private boolean aBordo;
 
@@ -36,10 +39,12 @@ public class ModuloAbordaje {
          *
          * @param asiento el asiento que le corresponde
          * @param grupo   su grupo de abordaje (la zona de su asiento)
+         * @param figura  el dibujo que lo representa
          */
-        public PasajeroAbordaje(Asiento asiento, Grupo grupo) {
+        public PasajeroAbordaje(Asiento asiento, Grupo grupo, Figura figura) {
             this.asiento = asiento;
             this.grupo = grupo;
+            this.figura = figura;
         }
 
         /**
@@ -67,6 +72,15 @@ public class ModuloAbordaje {
          */
         public Grupo getGrupo() {
             return grupo;
+        }
+
+        /**
+         * Devuelve el dibujo que lo representa.
+         *
+         * @return el dibujo que lo representa
+         */
+        public Figura getFigura() {
+            return figura;
         }
 
         /**
@@ -103,7 +117,8 @@ public class ModuloAbordaje {
     }
 
     private final Random azar;
-    private Cola<PasajeroAbordaje> sinLlegar;       // los que todavía no llegan a la sala, en el orden en que van a llegar
+    private final Random azarFiguras;               // aparte: así la figura no cambia el orden de llegada de una semilla
+    private Cola<PasajeroAbordaje> sinLlegar;      // los que todavía no llegan a la sala, en el orden en que van a llegar
     private ColaPrioridad<PasajeroAbordaje> cola;   // los que esperan en la sala, una cola por grupo
     private Matriz<PasajeroAbordaje> mapa;          // qué pasajero va en cada asiento
     private Arreglo<PasajeroAbordaje> abordados;    // los que ya subieron, en orden
@@ -114,7 +129,7 @@ public class ModuloAbordaje {
 
     /** Crea el módulo sin pasajeros. */
     public ModuloAbordaje() {
-        this(new Random());
+        this(new Random(), new Random());
     }
 
     /**
@@ -123,17 +138,19 @@ public class ModuloAbordaje {
      * @param semilla la semilla del generador de números aleatorios
      */
     public ModuloAbordaje(long semilla) {
-        this(new Random(semilla));
+        this(new Random(semilla), new Random(semilla + 1));
     }
 
-    private ModuloAbordaje(Random azar) {
+    private ModuloAbordaje(Random azar, Random azarFiguras) {
         this.azar = azar;
+        this.azarFiguras = azarFiguras;
     }
 
     /**
      * Llena el avión elegido en el módulo de asientos: crea un pasajero por
-     * cada asiento, del grupo de la zona de ese asiento, y decide al azar en
-     * qué orden van a llegar a la sala. Todavía no llega nadie (ver llegar).
+     * cada asiento, del grupo de la zona de ese asiento y con una figura al
+     * azar, y decide al azar en qué orden van a llegar a la sala. Todavía no
+     * llega nadie (ver llegar).
      * Si ya había pasajeros, empieza de nuevo.
      *
      * @param asientos el módulo de asientos, con el modelo, las filas y las zonas actuales
@@ -159,7 +176,9 @@ public class ModuloAbordaje {
         for (int i = 0; i < asientos.filas(); i++) {
             mapa.agregarFila();
             for (int j = 0; j < asientos.columnas(); j++) {
-                PasajeroAbordaje p = new PasajeroAbordaje(asientos.obtenerAsiento(i, j), asientos.zonaDe(i));
+                Sexo sexo = azarFiguras.nextBoolean() ? Sexo.FEMENINO : Sexo.MASCULINO;
+                Figura figura = new Figura(sexo, 1 + azarFiguras.nextInt(Figura.POR_SEXO));
+                PasajeroAbordaje p = new PasajeroAbordaje(asientos.obtenerAsiento(i, j), asientos.zonaDe(i), figura);
                 mapa.asignar(i, j, p);
                 todos.agregar(p);
             }

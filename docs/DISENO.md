@@ -36,6 +36,9 @@ es un módulo, y cada módulo usa una estructura de datos distinta de las vistas
   hasta su asiento).
 - **Grupos:** `modelo/Grupo` (asistencia, lujo y económica, con su prioridad) es la zona del
   asiento, el grupo de abordaje y la prioridad que muestra el tiquete en migración.
+- **Retratos:** cada pasajero tiene una `modelo/Figura` (su `Sexo` y un número de 1 a 30), que
+  coincide con el sexo de su nombre. `gui/Retratos` carga los sprites de
+  `recursos/sprites/pasajeros/` y, mientras no existan, se dibuja el ícono de siempre.
 
 ## Estructuras de datos (`src/estructuras/datos/`)
 
