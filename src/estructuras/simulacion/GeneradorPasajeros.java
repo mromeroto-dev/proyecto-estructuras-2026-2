@@ -2,6 +2,7 @@ package estructuras.simulacion;
 
 import estructuras.modelo.Clase;
 import estructuras.modelo.Figura;
+import estructuras.modelo.Grupo;
 import estructuras.modelo.Pasajero;
 import estructuras.modelo.Sexo;
 import java.util.Random;
@@ -68,6 +69,25 @@ public class GeneradorPasajeros {
 
         Figura figura = new Figura(sexo, 1 + azarFiguras.nextInt(Figura.POR_SEXO));
         return new Pasajero(nombre, pasaporte, elegir(NACIONALIDADES), clase, asistenciaEspecial, figura);
+    }
+
+    /**
+     * Crea un pasajero al azar cuyo tiquete es de un grupo dado (el de la zona
+     * de su asiento): de lujo viaja en primera o ejecutiva, de asistencia la
+     * necesita, y de económica viaja en económica sin asistencia.
+     *
+     * @param grupo la zona del asiento del pasajero
+     * @return el pasajero nuevo, con Grupo.de(pasajero) igual a grupo
+     */
+    public Pasajero generar(Grupo grupo) {
+        Pasajero p = generar();
+        Clase clase = Clase.ECONOMICA;
+        if (grupo == Grupo.LUJO) {
+            // Se conserva la proporción de siempre: una de primera por cada dos de ejecutiva
+            clase = p.getClase() != Clase.ECONOMICA ? p.getClase() : azar.nextInt(3) == 0 ? Clase.PRIMERA : Clase.EJECUTIVA;
+        }
+        return new Pasajero(p.getNombre(), p.getPasaporte(), p.getNacionalidad(), clase, grupo == Grupo.ASISTENCIA,
+                p.getFigura());
     }
 
     private String elegir(String[] opciones) {

@@ -251,8 +251,22 @@ public class PanelLienzo extends JPanel implements Scrollable {
      * @param y2 y del destino
      */
     protected void dibujarFlecha(Graphics2D g2, int x1, int y1, int x2, int y2) {
+        dibujarFlecha(g2, x1, y1, x2, y2, Tema.TEXTO_SUAVE);
+    }
+
+    /**
+     * Igual que la anterior, pero eligiendo el color (por ejemplo, para resaltar un camino).
+     *
+     * @param g2    el lápiz para dibujar
+     * @param x1    x del origen
+     * @param y1    y del origen
+     * @param x2    x del destino (donde va la punta)
+     * @param y2    y del destino
+     * @param color el color de la flecha (uno de Tema)
+     */
+    protected void dibujarFlecha(Graphics2D g2, int x1, int y1, int x2, int y2, Color color) {
         Stroke anterior = g2.getStroke();
-        g2.setColor(Tema.TEXTO_SUAVE);
+        g2.setColor(color);
         g2.setStroke(new BasicStroke(2f));
         g2.drawLine(x1, y1, x2, y2);
         g2.setStroke(anterior);

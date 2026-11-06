@@ -7,6 +7,7 @@ import estructuras.datos.Matriz;
 import estructuras.modelo.Asiento;
 import estructuras.modelo.Figura;
 import estructuras.modelo.Grupo;
+import estructuras.modelo.Pasajero;
 import estructuras.modelo.Sexo;
 import java.util.Random;
 
@@ -22,6 +23,9 @@ import java.util.Random;
  * clase de lujo y por último económica. Dentro de cada grupo suben en orden
  * de llegada (la ColaPrioridad lo garantiza por sí sola, así que no hace
  * falta guardar el orden aparte).
+ *
+ * En el modo historia el avión no se llena entero: viajan solo los del
+ * manifiesto de la jornada (ver Jornada), y los demás asientos van vacíos.
  */
 public class ModuloAbordaje {
 
@@ -31,8 +35,20 @@ public class ModuloAbordaje {
         private final Asiento asiento;
         private final Grupo grupo;
         private final Figura figura;
-        private int numero;      // orden de llegada a la sala, desde 1 (0 mientras no llega)
+        private final String nombre;  // null si no se sabe (en el modo libre nadie tiene nombre)
+        private int numero;           // orden de llegada a la sala, desde 1 (0 mientras no llega)
         private boolean aBordo;
+
+        /**
+         * Crea un pasajero sin nombre que todavía no llega a la sala.
+         *
+         * @param asiento el asiento que le corresponde
+         * @param grupo   su grupo de abordaje (la zona de su asiento)
+         * @param figura  el dibujo que lo representa
+         */
+        public PasajeroAbordaje(Asiento asiento, Grupo grupo, Figura figura) {
+            this(asiento, grupo, figura, null);
+        }
 
         /**
          * Crea un pasajero que todavía no llega a la sala.
@@ -40,11 +56,13 @@ public class ModuloAbordaje {
          * @param asiento el asiento que le corresponde
          * @param grupo   su grupo de abordaje (la zona de su asiento)
          * @param figura  el dibujo que lo representa
+         * @param nombre  su nombre, o null si no se sabe
          */
-        public PasajeroAbordaje(Asiento asiento, Grupo grupo, Figura figura) {
+        public PasajeroAbordaje(Asiento asiento, Grupo grupo, Figura figura, String nombre) {
             this.asiento = asiento;
             this.grupo = grupo;
             this.figura = figura;
+            this.nombre = nombre;
         }
 
         /**
@@ -84,6 +102,15 @@ public class ModuloAbordaje {
         }
 
         /**
+         * Devuelve su nombre, o null si no se sabe.
+         *
+         * @return su nombre, o null si no se sabe
+         */
+        public String getNombre() {
+            return nombre;
+        }
+
+        /**
          * Devuelve true si ya llegó a la sala de abordaje (está en la cola o ya subió).
          *
          * @return true si ya llegó a la sala de abordaje
@@ -103,16 +130,18 @@ public class ModuloAbordaje {
 
         /**
          * Devuelve una descripción, por ejemplo "Pasajero 12 · 2F · Clase de lujo",
-         * o "Asiento 2F · Clase de lujo" si todavía no llega.
+         * o "Asiento 2F · Clase de lujo" si todavía no llega. Si tiene nombre, va
+         * después del número: "Pasajero 12 (Ana Gómez) · 2F · Clase de lujo".
          *
          * @return la descripción del pasajero
          */
         @Override
         public String toString() {
+            String quien = nombre == null ? "" : " (" + nombre + ")";
             if (!haLlegado()) {
-                return "Asiento " + asiento.codigo() + " · " + grupo;
+                return "Asiento " + asiento.codigo() + quien + " · " + grupo;
             }
-            return "Pasajero " + numero + " · " + asiento.codigo() + " · " + grupo;
+            return "Pasajero " + numero + quien + " · " + asiento.codigo() + " · " + grupo;
         }
     }
 
@@ -120,9 +149,10 @@ public class ModuloAbordaje {
     private final Random azarFiguras;               // aparte: así la figura no cambia el orden de llegada de una semilla
     private Cola<PasajeroAbordaje> sinLlegar;      // los que todavía no llegan a la sala, en el orden en que van a llegar
     private ColaPrioridad<PasajeroAbordaje> cola;   // los que esperan en la sala, una cola por grupo
-    private Matriz<PasajeroAbordaje> mapa;          // qué pasajero va en cada asiento
+    private Matriz<PasajeroAbordaje> mapa;          // qué pasajero va en cada asiento (null si va vacío)
     private Arreglo<PasajeroAbordaje> abordados;    // los que ya subieron, en orden
     private String modelo;                          // nombre del avión que se llenó
+    private int total;                              // cuántos pasajeros tiene el avión
     private Grupo grupoAbordando;                   // grupo del último que subió
     private PasajeroAbordaje ultimoEnLlegar;
     private int llegados;                           // cuántos han llegado (para numerarlos)
@@ -158,23 +188,9 @@ public class ModuloAbordaje {
      * @throws IllegalStateException si no hay un modelo elegido o el avión no tiene filas
      */
     public int llenarAvion(ModuloAsientos asientos) {
-        if (!asientos.hayModelo()) {
-            throw new IllegalStateException("Primero elige un modelo de avión en la sección Asientos");
-        }
-        if (asientos.capacidad() == 0) {
-            throw new IllegalStateException("El avión no tiene asientos: crea al menos una fila en Asientos");
-        }
-        cola = new ColaPrioridad<>(Grupo.values().length);
-        mapa = new Matriz<>(asientos.columnas());
-        abordados = new Arreglo<>();
-        modelo = asientos.getModelo().nombre();
-        grupoAbordando = null;
-        ultimoEnLlegar = null;
-        llegados = 0;
-
+        empezarAvion(asientos);
         Arreglo<PasajeroAbordaje> todos = new Arreglo<>();
         for (int i = 0; i < asientos.filas(); i++) {
-            mapa.agregarFila();
             for (int j = 0; j < asientos.columnas(); j++) {
                 Sexo sexo = azarFiguras.nextBoolean() ? Sexo.FEMENINO : Sexo.MASCULINO;
                 Figura figura = new Figura(sexo, 1 + azarFiguras.nextInt(Figura.POR_SEXO));
@@ -183,7 +199,80 @@ public class ModuloAbordaje {
                 todos.agregar(p);
             }
         }
+        sortearLlegada(todos);
+        return todos.longitud();
+    }
 
+    /**
+     * Llena el avión solo con los pasajeros de un manifiesto (la lista de
+     * quienes viajan, cada uno con su asiento); los demás asientos van vacíos.
+     * Cada pasajero conserva su nombre y su figura, y su grupo es la zona de
+     * su asiento. Como en llenarAvion, se sortea el orden de llegada y todavía
+     * no llega nadie. Lo usa el modo historia.
+     *
+     * @param asientos   el módulo de asientos, con el modelo, las filas y las zonas actuales
+     * @param manifiesto los pasajeros que viajan, cada uno con un asiento distinto
+     * @return cuántos pasajeros se crearon (los del manifiesto)
+     * @throws IllegalStateException    si no hay un modelo elegido o el avión no tiene filas
+     * @throws IllegalArgumentException si un pasajero no tiene asiento, su asiento no existe o se repite
+     */
+    public int llenarAvion(ModuloAsientos asientos, Arreglo<Pasajero> manifiesto) {
+        empezarAvion(asientos);
+        Arreglo<PasajeroAbordaje> todos = new Arreglo<>();
+        for (int k = 0; k < manifiesto.longitud(); k++) {
+            Pasajero pasajero = manifiesto.obtener(k);
+            Asiento asiento = pasajero.getAsiento();
+            if (asiento == null || asiento.getFila() >= asientos.filas() || asiento.getColumna() >= asientos.columnas()) {
+                throw new IllegalArgumentException(pasajero.getNombre() + " no tiene un asiento de este avión");
+            }
+            if (mapa.obtener(asiento.getFila(), asiento.getColumna()) != null) {
+                throw new IllegalArgumentException("El asiento " + asiento + " está dos veces en el manifiesto");
+            }
+            PasajeroAbordaje p = new PasajeroAbordaje(asiento, asientos.zonaDe(asiento.getFila()), pasajero.getFigura(),
+                    pasajero.getNombre());
+            mapa.asignar(asiento.getFila(), asiento.getColumna(), p);
+            todos.agregar(p);
+        }
+        sortearLlegada(todos);
+        return todos.longitud();
+    }
+
+    /**
+     * Saca a todos los pasajeros: el módulo queda como al crearlo, sin avión
+     * lleno. Lo usa el modo historia al empezar cada jornada.
+     */
+    public void vaciar() {
+        sinLlegar = null;
+        cola = null;
+        mapa = null;
+        abordados = null;
+        modelo = null;
+        total = 0;
+        grupoAbordando = null;
+        ultimoEnLlegar = null;
+        llegados = 0;
+    }
+
+    /** Deja el avión con todos sus asientos vacíos y nadie en la sala. */
+    private void empezarAvion(ModuloAsientos asientos) {
+        if (!asientos.hayModelo()) {
+            throw new IllegalStateException("Primero elige un modelo de avión en la sección Asientos");
+        }
+        if (asientos.capacidad() == 0) {
+            throw new IllegalStateException("El avión no tiene asientos: crea al menos una fila en Asientos");
+        }
+        vaciar();
+        cola = new ColaPrioridad<>(Grupo.values().length);
+        mapa = new Matriz<>(asientos.columnas());
+        for (int i = 0; i < asientos.filas(); i++) {
+            mapa.agregarFila();
+        }
+        abordados = new Arreglo<>();
+        modelo = asientos.getModelo().nombre();
+    }
+
+    /** Sortea el orden en que van a llegar los pasajeros y los pone en la cola de los que no han llegado. */
+    private void sortearLlegada(Arreglo<PasajeroAbordaje> todos) {
         // Orden de llegada al azar (Fisher-Yates): de atrás hacia adelante, cada uno se
         // intercambia con uno de los que están antes de él o consigo mismo
         for (int i = todos.longitud() - 1; i > 0; i--) {
@@ -196,7 +285,7 @@ public class ModuloAbordaje {
         for (int i = 0; i < todos.longitud(); i++) {
             sinLlegar.encolar(todos.obtener(i));
         }
-        return todos.longitud();
+        total = todos.longitud();
     }
 
     /**
@@ -298,7 +387,7 @@ public class ModuloAbordaje {
      *
      * @param fila    la fila, desde 0
      * @param columna la columna, desde 0
-     * @return el pasajero de ese asiento
+     * @return el pasajero de ese asiento, o null si el asiento va vacío
      * @throws IllegalStateException     si no se ha llenado el avión
      * @throws IndexOutOfBoundsException si el asiento no existe
      */
@@ -315,7 +404,7 @@ public class ModuloAbordaje {
      * @return cuántos pasajeros hay en total en el avión (0 si no se ha llenado)
      */
     public int total() {
-        return filas() * columnas();
+        return total;
     }
 
     /**
@@ -429,7 +518,8 @@ public class ModuloAbordaje {
         int c = 0;
         for (int i = 0; i < filas(); i++) {
             for (int j = 0; j < columnas(); j++) {
-                if (mapa.obtener(i, j).getGrupo() == grupo) {
+                PasajeroAbordaje p = mapa.obtener(i, j);
+                if (p != null && p.getGrupo() == grupo) {
                     c++;
                 }
             }

@@ -4,6 +4,7 @@ import estructuras.datos.Arreglo;
 import estructuras.gui.Retratos;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
+import estructuras.modelo.Asiento;
 import estructuras.modelo.Expediente;
 import estructuras.modelo.Grupo;
 import estructuras.modelo.ObjetoMaleta;
@@ -34,7 +35,8 @@ import javax.swing.Timer;
  * que llega entra por la derecha hasta el final de la fila; el que se llama
  * baja de la fila a la ventanilla mientras los demás avanzan un puesto; y al
  * decidir, el pasaporte recibe un sello (y, si el pasajero reclama por algo
- * que dejó en la mesa, se ve su reclamo).
+ * que dejó en la mesa, su reclamo sale en su globo; si se llama al siguiente,
+ * este espera al frente de la fila hasta que el reclamo se alcance a leer).
  */
 class LienzoMigracion extends PanelLienzo {
 
@@ -59,6 +61,7 @@ class LienzoMigracion extends PanelLienzo {
     private static final int CORRIMIENTO = 300;        // la fila avanza un puesto
     private static final int DURACION_SELLO = 1300;
     private static final int DURACION_RECLAMO = 3200;  // el sello dura más si hay un reclamo que leer
+    private static final int MINIMO_RECLAMO = 2200;    // si se llama al siguiente, el reclamo sigue al menos esto
 
     private final ModuloMigracion migracion;
     private final Timer reloj = new Timer(15, e -> avanzar());
@@ -91,14 +94,23 @@ class LienzoMigracion extends PanelLienzo {
         reloj.start();
     }
 
-    /** Anima al que acaba de pasar a la ventanilla: baja de la fila y los demás avanzan. */
+    /**
+     * Anima al que acaba de pasar a la ventanilla: baja de la fila y los demás
+     * avanzan. Si el anterior todavía está reclamando, espera al frente de la
+     * fila hasta que el reclamo se alcance a leer.
+     */
     void animarLlamada(Expediente e) {
         terminarFila();
-        terminarVentanilla();
+        long inicio = ahora();
+        if (atendido != null && reclamo != null) {
+            inicio = Math.max(inicio, inicioSello + MINIMO_RECLAMO);
+        } else {
+            terminarVentanilla();
+        }
         llamado = e;
         corriendo = true;
-        inicioLlamada = ahora();
-        inicioCorrimiento = inicioLlamada;
+        inicioLlamada = inicio;
+        inicioCorrimiento = inicio;
         reloj.start();
     }
 
@@ -126,6 +138,9 @@ class LienzoMigracion extends PanelLienzo {
 
     /** Termina de una vez lo de la ventanilla (el que baja y el sello). */
     void terminarVentanilla() {
+        if (llamado != null) {
+            corriendo = false; // si esperaba a que terminara un reclamo, la fila tampoco había avanzado
+        }
         llamado = null;
         atendido = null;
         repaint();
@@ -143,7 +158,8 @@ class LienzoMigracion extends PanelLienzo {
         if (llamado != null && t - inicioLlamada >= DURACION_LLAMADA) {
             llamado = null;
         }
-        if (atendido != null && t - inicioSello >= (reclamo == null ? DURACION_SELLO : DURACION_RECLAMO)) {
+        boolean llegaElSiguiente = llamado != null && t >= inicioLlamada;
+        if (atendido != null && (llegaElSiguiente || t - inicioSello >= (reclamo == null ? DURACION_SELLO : DURACION_RECLAMO))) {
             atendido = null;
         }
         if (llegando == null && !corriendo && llamado == null && atendido == null) {
@@ -159,6 +175,11 @@ class LienzoMigracion extends PanelLienzo {
     /** Arranca y termina despacio (de 0 a 1). */
     private static double suave(double u) {
         return 0.5 - 0.5 * Math.cos(Math.PI * u);
+    }
+
+    /** El progreso de una animación: 0 si todavía no empieza y 1 si ya terminó. */
+    private static double entre0y1(double u) {
+        return Math.max(0, Math.min(1, u));
     }
 
     private static Color colorDe(Expediente e) {
@@ -216,7 +237,7 @@ class LienzoMigracion extends PanelLienzo {
         int visibles = hayMas ? caben - 1 : otros;
 
         // Si alguien pasó a la ventanilla, los demás vienen un puesto atrás y avanzan
-        double atras = corriendo ? 1 - suave(Math.min(1, (t - inicioCorrimiento) / (double) CORRIMIENTO)) : 0;
+        double atras = corriendo ? 1 - suave(entre0y1((t - inicioCorrimiento) / (double) CORRIMIENTO)) : 0;
         Shape recorte = g2.getClip();
         if (hayMas) {
             g2.clipRect(0, 0, xPuesto(caben - 1) - ANCHO_PUESTO / 2, Y_SECCIONES - 14); // lo que sale del "+N" aparece detrás de él
@@ -299,7 +320,12 @@ class LienzoMigracion extends PanelLienzo {
         if (llamado == null) {
             return;
         }
-        double u = suave(Math.min(1, (t - inicioLlamada) / (double) DURACION_LLAMADA));
+        if (t < inicioLlamada) {
+            // Espera al frente de la fila, marcado como el siguiente, a que el anterior termine de reclamar
+            dibujarEnFila(g2, llamado, xPuesto(0), true);
+            return;
+        }
+        double u = suave(entre0y1((t - inicioLlamada) / (double) DURACION_LLAMADA));
         double x0 = xPuesto(0);
         double y0 = Y_FILA + TAM_FILA / 2.0;
         double x1 = MARGEN + TAM_VENTANILLA / 2.0;
@@ -340,7 +366,8 @@ class LienzoMigracion extends PanelLienzo {
 
     /**
      * El pasajero en ventanilla: su ícono con lo que dice al lado, y debajo su
-     * pasaporte (nombre, vencimiento, visa y nacionalidad) y su tiquete (nombre y prioridad).
+     * pasaporte (nombre, vencimiento, visa y nacionalidad) y su tiquete (nombre,
+     * prioridad y, en el modo historia, el asiento).
      */
     private void dibujarAtencion(Graphics2D g2, Expediente e, int x, int yPasajero, String dice, boolean esReclamo) {
         dibujarPasajero(g2, retrato(e), x + TAM_VENTANILLA / 2, yPasajero + TAM_VENTANILLA / 2, TAM_VENTANILLA, colorDe(e));
@@ -362,7 +389,10 @@ class LienzoMigracion extends PanelLienzo {
         g2.drawString("Nacionalidad: " + p.getNacionalidad(), x + 10, linea(yPasaporte, 2));
 
         int yTiquete = yPasaporte + altoPasaporte + 10;
-        dibujarTarjeta(g2, x, yTiquete, "TIQUETE", Tema.MENU_SELECCION, 2);
+        // En el modo historia el pasajero ya trae su asiento
+        Asiento asiento = e.getPasajero().getAsiento();
+        dibujarTarjeta(g2, x, yTiquete, asiento == null ? "TIQUETE" : "TIQUETE · ASIENTO " + asiento.codigo(),
+                Tema.MENU_SELECCION, 2);
         g2.setFont(Tema.NORMAL);
         g2.setColor(Tema.TEXTO);
         g2.drawString("Nombre: " + e.getPasajero().getNombre(), x + 10, linea(yTiquete, 0));
@@ -463,12 +493,13 @@ class LienzoMigracion extends PanelLienzo {
     // --- Maleta y mesa (pilas) ---
 
     private void dibujarMaleta(Graphics2D g2, int x, int ancho, int yBase) {
-        int n = migracion.objetosEnMaleta();
+        Expediente e = migracion.getEnVentanilla();
+        boolean enCamino = e != null && llamado == e;   // su maleta aparece cuando llegue a la ventanilla
+        int n = enCamino ? 0 : migracion.objetosEnMaleta();
         dibujarEtiqueta(g2, "MALETA (" + n + ")", x, Y_SECCIONES);
         dibujarBase(g2, x, ancho, yBase);
 
-        Expediente e = migracion.getEnVentanilla();
-        if (e == null) {
+        if (e == null || enCamino) {
             return;
         }
         if (!e.tieneMaleta()) {

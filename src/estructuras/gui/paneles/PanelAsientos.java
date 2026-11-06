@@ -1,6 +1,7 @@
 package estructuras.gui.paneles;
 
 import estructuras.modelo.Grupo;
+import estructuras.simulacion.Historia;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
 import estructuras.simulacion.Simulador;
@@ -10,7 +11,8 @@ import javax.swing.JOptionPane;
 /**
  * Panel del módulo de asientos, basado en la parte de Hanna Mesa: elegir el
  * modelo de avión, crear o borrar filas, ajustar las zonas (cuántas filas son
- * de lujo y cuántas de asistencia) y calcular la venta de los tiquetes.
+ * de lujo y cuántas de asistencia) y calcular la venta de los tiquetes. En el
+ * modo historia, aquí se elige el avión de cada jornada.
  */
 public class PanelAsientos extends PanelModulo {
 
@@ -18,6 +20,8 @@ public class PanelAsientos extends PanelModulo {
 
     /** El módulo de asientos al que llaman los botones. */
     private final ModuloAsientos asientos;
+    /** El modo historia: mientras dura una jornada, su avión no se puede cambiar. */
+    private final Historia historia;
 
     /**
      * Crea la pantalla de asientos con sus botones y su lienzo.
@@ -30,23 +34,28 @@ public class PanelAsientos extends PanelModulo {
                 new LienzoAsientos(simulador.getAsientos()));
 
         asientos = simulador.getAsientos();
+        historia = simulador.getHistoria();
 
         agregarTitulo("Modelo de avión");
         for (ModeloAvion modelo : ModuloAsientos.MODELOS) {
             agregarBoton(modelo.nombre(), () -> {
+                verificarAvionLibre();
                 asientos.elegirModelo(modelo);
                 mostrarMensaje(modelo.nombre() + ": " + modelo.filas() + " filas de " + modelo.columnas()
                         + " asientos (" + asientos.capacidad() + " en total). Zonas: " + asientos.getFilasLujo()
-                        + " filas de lujo, " + asientos.getFilasAsistencia() + " de asistencia y el resto de económica.");
+                        + " filas de lujo, " + asientos.getFilasAsistencia() + " de asistencia y el resto de económica."
+                        + (historia.isActiva() ? " Cuando esté listo, pulsa «Confirmar y seguir»." : ""));
             });
         }
 
         agregarTitulo("Filas");
         agregarBoton("Crear fila", () -> {
+            verificarAvionLibre();
             asientos.agregarFila();
             mostrarMensaje("Se creó la fila " + asientos.filas() + ". Ahora hay " + asientos.capacidad() + " asientos.");
         });
         agregarBoton("Borrar última fila", () -> {
+            verificarAvionLibre();
             asientos.borrarFila();
             mostrarMensaje("Se borró la última fila. Ahora hay " + asientos.filas() + " filas y "
                     + asientos.capacidad() + " asientos.");
@@ -54,24 +63,48 @@ public class PanelAsientos extends PanelModulo {
 
         agregarTitulo("Zonas (filas)");
         agregarContador("Lujo", () -> zona(asientos.getFilasLujo()), v -> {
+            verificarAvionLibre();
             int quedo = asientos.cambiarFilasLujo(v);
             mostrarZonas();
             return quedo;
         });
         agregarContador("Asistencia", () -> zona(asientos.getFilasAsistencia()), v -> {
+            verificarAvionLibre();
             int quedo = asientos.cambiarFilasAsistencia(v);
             mostrarZonas();
             return quedo;
         });
 
-        agregarTitulo("Venta");
-        agregarBoton("Calcular venta", this::calcularVenta);
+        soloEnModoLibre(() -> {
+            agregarTitulo("Venta");
+            agregarBoton("Calcular venta", this::calcularVenta);
+        });
+
+        agregarBotonHistoria("Confirmar y seguir →", () -> {
+            historia.confirmarAvion();
+            irA("Migración");
+        });
+        historia.alCambiar(() -> {
+            if (historia.getEtapa() == Historia.Etapa.ASIENTOS) {
+                mostrarMensaje("Jornada " + historia.getNumero() + " de " + Historia.JORNADAS
+                        + ": elige el avión y sus zonas, y pulsa «Confirmar y seguir».");
+            }
+        });
+    }
+
+    /** En el modo historia, el avión no se cambia mientras dura su jornada. */
+    private void verificarAvionLibre() {
+        if (historia.avionBloqueado()) {
+            throw new IllegalStateException("El avión de la jornada " + historia.getNumero()
+                    + " ya está confirmado: se puede cambiar al empezar la siguiente");
+        }
     }
 
     private void mostrarZonas() {
         mostrarMensaje("Zonas: " + asientos.getFilasLujo() + " filas de lujo, " + asientos.getFilasAsistencia()
                 + " de asistencia y " + asientos.filasEn(Grupo.ECONOMICA) + " de económica. "
-                + "En Abordaje, vuelve a llenar el avión para usarlas.");
+                + (historia.isActiva() ? "Cuando esté listo, pulsa «Confirmar y seguir»."
+                        : "En Abordaje, vuelve a llenar el avión para usarlas."));
     }
 
     /** El valor de un contador de zonas; sin modelo no hay zonas (y el contador lo avisa). */

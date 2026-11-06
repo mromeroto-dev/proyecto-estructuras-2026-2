@@ -47,6 +47,13 @@ public final class Tema {
     /** Estado de error: errores, avisos en rojo. */
     public static final Color PELIGRO = new Color(0xDC2626);
 
+    /** Botones del modo historia (el naranja de ADVERTENCIA, que también marca el paso actual en el menú). */
+    public static final Color ACENTO = ADVERTENCIA;
+    /** Botón del modo historia con el mouse encima. */
+    public static final Color ACENTO_HOVER = new Color(0xB45309);
+    /** Botón del modo historia al presionar. */
+    public static final Color ACENTO_PRESIONADO = new Color(0x92400E);
+
     /** Fondo del menú lateral. */
     public static final Color MENU_FONDO = new Color(0x111827);
     /** Botón del menú con el mouse encima. */
