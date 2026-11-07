@@ -86,7 +86,7 @@ abstract class LienzoAvion extends PanelLienzo {
 
         // Fuselaje: un óvalo alargado alrededor de los asientos (la nariz queda arriba)
         int xFuselaje = xFuselaje();
-        int yFuselaje = yLetras - ALTO_NARIZ / 2;
+        int yFuselaje = yLetras() - ALTO_NARIZ / 2;
         int anchoFuselaje = anchoMapa() + 2 * MARGEN_FUSELAJE;
         int altoFuselaje = (yAsientos() - yFuselaje) + filas() * (ALTO_ASIENTO + SEPARACION) + ALTO_NARIZ / 2;
         g2.setColor(Tema.PANEL);
@@ -98,7 +98,7 @@ abstract class LienzoAvion extends PanelLienzo {
         g2.setFont(Tema.PEQUENA);
         g2.setColor(Tema.TEXTO_SUAVE);
         for (int j = 0; j < columnas(); j++) {
-            dibujarTextoCentrado(g2, String.valueOf((char) ('A' + j)), xAsiento(xMapa, j) + ANCHO_ASIENTO / 2, yLetras);
+            dibujarTextoCentrado(g2, String.valueOf((char) ('A' + j)), xAsiento(xMapa, j) + ANCHO_ASIENTO / 2, yLetras());
         }
 
         // Filas: número a la izquierda y los asientos
@@ -157,7 +157,7 @@ abstract class LienzoAvion extends PanelLienzo {
     int xParedIzquierda(int y) {
         double radioX = (anchoMapa() + 2 * MARGEN_FUSELAJE) / 2.0;
         double radioY = ALTO_NARIZ;
-        double dy = (yLetras - ALTO_NARIZ / 2 + radioY) - y;   // cuánto falta para que la pared sea recta
+        double dy = (yLetras() - ALTO_NARIZ / 2 + radioY) - y;   // cuánto falta para que la pared sea recta
         if (dy <= 0) {
             return xFuselaje();
         }
@@ -165,9 +165,17 @@ abstract class LienzoAvion extends PanelLienzo {
         return (int) Math.round(xFuselaje() + radioX - radioX * Math.sqrt(1 - (dy / radioY) * (dy / radioY)));
     }
 
+    /**
+     * @return y de las letras de las columnas: lo que queda arriba es para lo que
+     *         la subclase dibuje encima (se puede sobrescribir si cambia con el tamaño)
+     */
+    int yLetras() {
+        return yLetras;
+    }
+
     /** @return y del centro del pasillo de entrada (entre las letras y la primera fila) */
     int yEntrada() {
-        return yLetras + 12 + altoEntrada / 2;
+        return yLetras() + 12 + altoEntrada / 2;
     }
 
     /** @return y de la parte de arriba de los asientos de la fila i */
@@ -196,15 +204,15 @@ abstract class LienzoAvion extends PanelLienzo {
     }
 
     private int yAsientos() {
-        return yLetras + 16 + altoEntrada;
+        return yLetras() + 16 + altoEntrada;
     }
 
     private int xMapa() {
         return xInicio() + anchoIzquierda + MARGEN_FUSELAJE;
     }
 
-    /** Ancho de lo que se centra: el espacio de la izquierda y el fuselaje. */
-    private int anchoGrupo() {
+    /** @return el ancho de lo que se centra: el espacio de la izquierda y el fuselaje */
+    int anchoGrupo() {
         return anchoIzquierda + anchoMapa() + 2 * MARGEN_FUSELAJE;
     }
 

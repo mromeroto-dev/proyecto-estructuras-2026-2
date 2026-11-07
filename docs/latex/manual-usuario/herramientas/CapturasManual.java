@@ -272,8 +272,7 @@ public class CapturasManual {
             buscar(raiz, "Asientos").doClick();
             guardar(capturar(raiz), "asientos-portada");
             buscar(raiz, "Airbus A350-900").doClick();
-            s.getAsientos().calcularVenta(250000); // sin el diálogo, para la captura
-            buscar(raiz, "Crear fila").doClick();
+            s.getAsientos().agregarFila(Grupo.ECONOMICA); // antes era el botón «Crear fila»; ahora es el + de Económica
             guardar(capturar(raiz), "asientos-mapa");
 
             // 1c. Solo la parte de arriba del lienzo de asientos, con sus partes marcadas

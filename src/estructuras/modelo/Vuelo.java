@@ -1,22 +1,23 @@
 package estructuras.modelo;
 
 /**
- * Datos generales del vuelo que se está simulando.
+ * Datos generales del vuelo que se está simulando: su código, la ciudad de
+ * donde sale y el destino, que se elige en el catálogo de destinos.
  */
 public class Vuelo {
 
     private final String codigo;
     private final String origen;
-    private final String destino;
+    private Destino destino;
 
     /**
      * Crea un vuelo.
      *
      * @param codigo  código del vuelo, por ejemplo "ED2026"
      * @param origen  ciudad de origen
-     * @param destino ciudad de destino
+     * @param destino a dónde va
      */
-    public Vuelo(String codigo, String origen, String destino) {
+    public Vuelo(String codigo, String origen, Destino destino) {
         this.codigo = codigo;
         this.origen = origen;
         this.destino = destino;
@@ -41,12 +42,21 @@ public class Vuelo {
     }
 
     /**
-     * Devuelve la ciudad de destino.
+     * Devuelve a dónde va el vuelo.
      *
-     * @return la ciudad de destino
+     * @return el destino
      */
-    public String getDestino() {
+    public Destino getDestino() {
         return destino;
+    }
+
+    /**
+     * Cambia el destino del vuelo.
+     *
+     * @param destino el destino nuevo
+     */
+    public void setDestino(Destino destino) {
+        this.destino = destino;
     }
 
     /**

@@ -54,6 +54,10 @@ class LienzoMigracion extends PanelLienzo {
     private static final int SEPARACION_OBJETO = 4;
     private static final int Y_SECCIONES = 104;
     private static final int ALTO_MANUAL = 136;
+    private static final int ANCHO_BASE = 820;         // la escena está pensada para este tamaño...
+    private static final int ALTO_BASE = 620;
+    private static final double ESCALA_MAXIMA = 1.6;   // ...y en pantallas grandes crece hasta esto
+    private static final int ANCHO_MAXIMO = 1000;      // si aun así sobra ancho, la escena se centra
 
     // Tiempos (milisegundos) y velocidades (píxeles por milisegundo) de las animaciones
     private static final double VELOCIDAD_LLEGADA = 1.0;
@@ -195,24 +199,62 @@ class LienzoMigracion extends PanelLienzo {
     @Override
     protected void dibujar(Graphics2D g2) {
         long t = ahora();
+        // En una pantalla grande la escena se agranda y se centra, en vez de quedar en una esquina
+        g2.scale(escala(), escala());
+        g2.translate(desplazamiento(), 0);
         dibujarFila(g2, t);
         dibujarVentanilla(g2, MARGEN, Y_SECCIONES, t);
 
         int xPilas = MARGEN + ANCHO_TARJETA + 24;
-        int anchoColumna = Math.min(180, (getWidth() - xPilas - MARGEN - 16) / 2);
-        int yBase = getHeight() - ALTO_MANUAL - 26;
+        int anchoColumna = Math.min(180, (anchoEscena() - xPilas - MARGEN - 16) / 2);
+        int yBase = alto() - ALTO_MANUAL - 26;
         dibujarMaleta(g2, xPilas, anchoColumna, yBase);
         dibujarMesa(g2, xPilas + anchoColumna + 16, anchoColumna, yBase);
 
-        dibujarManual(g2, getHeight() - ALTO_MANUAL);
+        dibujarManual(g2, alto() - ALTO_MANUAL);
         dibujarLlamado(g2, t);
+    }
+
+    // --- Tamaño de la escena ---
+    // Todo se dibuja en coordenadas de la escena: escala() las agranda en pantallas grandes, y
+    // desplazamiento() centra la escena si sobra ancho aun así.
+
+    /** Cuánto se agranda la escena: nada hasta ANCHO_BASE × ALTO_BASE, y como mucho ESCALA_MAXIMA. */
+    private double escala() {
+        double cabe = Math.min(getWidth() / (double) ANCHO_BASE, getHeight() / (double) ALTO_BASE);
+        return Math.max(1, Math.min(ESCALA_MAXIMA, cabe));
+    }
+
+    /** Ancho del lienzo en coordenadas de la escena. */
+    private int anchoLienzo() {
+        return (int) (getWidth() / escala());
+    }
+
+    /** Alto del lienzo en coordenadas de la escena. */
+    private int alto() {
+        return (int) (getHeight() / escala());
+    }
+
+    /** Ancho de la escena: el del lienzo, sin pasar de ANCHO_MAXIMO. */
+    private int anchoEscena() {
+        return Math.min(anchoLienzo(), ANCHO_MAXIMO);
+    }
+
+    /** Cuánto se corre la escena a la derecha para quedar centrada. */
+    private int desplazamiento() {
+        return (anchoLienzo() - anchoEscena()) / 2;
+    }
+
+    /** x del borde derecho del lienzo, en coordenadas de la escena (por ahí entran los que llegan). */
+    private int bordeDerecho() {
+        return anchoLienzo() - desplazamiento();
     }
 
     // --- Fila (cola) y marcador ---
 
     /** Cuántas personas caben a lo ancho de la fila. */
     private int puestosFila() {
-        return Math.max(1, (getWidth() - 2 * MARGEN) / ANCHO_PUESTO);
+        return Math.max(1, (anchoEscena() - 2 * MARGEN) / ANCHO_PUESTO);
     }
 
     /** x del centro del puesto de la fila (puede ser fraccionario mientras se mueve). */
@@ -251,7 +293,7 @@ class LienzoMigracion extends PanelLienzo {
         }
         if (llegando != null) {
             double u = Math.min(1, (t - inicioLlegada) / (double) duracionLlegada());
-            double desde = getWidth() + TAM_FILA;
+            double desde = bordeDerecho() + TAM_FILA;
             double hasta = xPuesto(destinoLlegada());
             // Entra rápido y frena al llegar a su puesto
             double frenado = 1 - (1 - u) * (1 - u);
@@ -265,7 +307,7 @@ class LienzoMigracion extends PanelLienzo {
     }
 
     private int duracionLlegada() {
-        double distancia = getWidth() + TAM_FILA - xPuesto(destinoLlegada());
+        double distancia = bordeDerecho() + TAM_FILA - xPuesto(destinoLlegada());
         return (int) Math.max(250, Math.min(900, distancia / VELOCIDAD_LLEGADA));
     }
 
@@ -304,7 +346,7 @@ class LienzoMigracion extends PanelLienzo {
         String errores = "Errores " + migracion.getErrores();
         g2.setFont(Tema.NEGRITA);
         FontMetrics fm = g2.getFontMetrics();
-        int x = getWidth() - MARGEN - fm.stringWidth(aciertos + separador + errores);
+        int x = anchoEscena() - MARGEN - fm.stringWidth(aciertos + separador + errores);
         g2.setColor(Tema.EXITO);
         g2.drawString(aciertos, x, y);
         x += fm.stringWidth(aciertos);
@@ -567,8 +609,8 @@ class LienzoMigracion extends PanelLienzo {
 
     private void dibujarManual(Graphics2D g2, int y) {
         int x = MARGEN;
-        int ancho = getWidth() - 2 * MARGEN;
-        int alto = getHeight() - y - MARGEN;
+        int ancho = anchoEscena() - 2 * MARGEN;
+        int alto = alto() - y - MARGEN;
         g2.setColor(Tema.FONDO);
         g2.fillRoundRect(x, y, ancho, alto, 10, 10);
         g2.setColor(Tema.BORDE);
@@ -630,12 +672,15 @@ class LienzoMigracion extends PanelLienzo {
     /** Al pasar el mouse sobre alguien de la fila o sobre el de la ventanilla: su nombre y su prioridad. */
     @Override
     public String getToolTipText(MouseEvent e) {
+        // El mouse, en coordenadas de la escena
+        double mx = e.getX() / escala() - desplazamiento();
+        double my = e.getY() / escala();
         int centroFila = Y_FILA + TAM_FILA / 2;
-        if (Math.abs(e.getY() - centroFila) <= TAM_FILA / 2) {
+        if (Math.abs(my - centroFila) <= TAM_FILA / 2) {
             int n = migracion.personasEnFila();
             int visibles = n > puestosFila() ? puestosFila() - 1 : n;
             for (int i = 0; i < visibles; i++) {
-                if (Math.abs(e.getX() - xPuesto(i)) <= TAM_FILA / 2) {
+                if (Math.abs(mx - xPuesto(i)) <= TAM_FILA / 2) {
                     return descripcion(migracion.enFila(i)) + (i == 0 ? " · siguiente" : "");
                 }
             }
@@ -643,7 +688,7 @@ class LienzoMigracion extends PanelLienzo {
         Expediente v = migracion.getEnVentanilla();
         int centroX = MARGEN + TAM_VENTANILLA / 2;
         int centroY = Y_SECCIONES + 10 + TAM_VENTANILLA / 2;
-        if (v != null && Math.hypot(e.getX() - centroX, e.getY() - centroY) <= TAM_VENTANILLA / 2.0) {
+        if (v != null && Math.hypot(mx - centroX, my - centroY) <= TAM_VENTANILLA / 2.0) {
             return descripcion(v) + " · en ventanilla";
         }
         return null;

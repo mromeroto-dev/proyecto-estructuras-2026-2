@@ -12,9 +12,13 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Rectangle;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 import java.util.function.IntUnaryOperator;
+import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -37,6 +41,9 @@ import javax.swing.SwingConstants;
  * desplazar.
  */
 public abstract class PanelModulo extends JPanel {
+
+    private static final int ANCHO_COLUMNA_MINIMO = 230;
+    private static final int ANCHO_COLUMNA_MAXIMO = 300;
 
     /** La simulación, para que la subclase llegue a su módulo. */
     protected final Simulador simulador;
@@ -79,11 +86,15 @@ public abstract class PanelModulo extends JPanel {
         controles.setBackground(Tema.PANEL);
         controles.setBorder(BorderFactory.createEmptyBorder(12, 16, 16, 16));
         JScrollPane columnaControles = new JScrollPane(controles,
-                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER) {
+            @Override
+            public Dimension getPreferredSize() {
+                return new Dimension(anchoColumna(), 0);
+            }
+        };
         columnaControles.setBorder(BorderFactory.createLineBorder(Tema.BORDE));
         columnaControles.getViewport().setBackground(Tema.PANEL);
         columnaControles.getVerticalScrollBar().setUnitIncrement(16);
-        columnaControles.setPreferredSize(new Dimension(230, 0));
 
         // El lienzo va dentro de una barra de desplazamiento: solo aparece si el dibujo no cabe
         JScrollPane desplazamiento = new JScrollPane(lienzo);
@@ -104,7 +115,17 @@ public abstract class PanelModulo extends JPanel {
         add(contenedorLienzo, BorderLayout.CENTER);
         add(mensaje, BorderLayout.SOUTH);
 
-        simulador.getHistoria().alCambiar(this::refrescarHistoria);
+        simulador.getHistoria().alCambiar(() -> {
+            refrescarHistoria();
+            refrescarValores();
+        });
+        // Otros paneles también cambian los módulos (la historia, por ejemplo): al volver aquí se releen los valores
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentShown(ComponentEvent e) {
+                refrescarValores();
+            }
+        });
     }
 
     /**
@@ -151,23 +172,41 @@ public abstract class PanelModulo extends JPanel {
      * @param cambiar cómo se cambia (si el módulo lanza un error, se muestra abajo)
      */
     protected void agregarContador(String texto, IntSupplier valor, IntUnaryOperator cambiar) {
+        agregarContador(texto, valor, cambiar, () -> 1, null);
+    }
+
+    /**
+     * Como el otro agregarContador, pero con un paso distinto de 1 y con el
+     * valor escrito a su manera (por ejemplo en pesos). En ese caso el valor
+     * va en una segunda línea, debajo del texto, para que quepa.
+     *
+     * @param texto   lo que se ajusta, por ejemplo "Económica"
+     * @param valor   de dónde se lee el valor actual
+     * @param cambiar cómo se cambia (si el módulo lanza un error, se muestra abajo)
+     * @param paso    cuánto suben o bajan − y + (se lee cada vez, porque puede cambiar)
+     * @param formato cómo se escribe el valor, o null para escribirlo como número después de "texto: "
+     */
+    protected void agregarContador(String texto, IntSupplier valor, IntUnaryOperator cambiar, IntSupplier paso,
+            IntFunction<String> formato) {
         JLabel etiqueta = new JLabel();
         etiqueta.setFont(Tema.NORMAL);
         etiqueta.setForeground(Tema.TEXTO);
         Runnable refrescar = () -> {
+            String escrito;
             try {
-                etiqueta.setText(texto + ": " + valor.getAsInt());
+                escrito = formato == null ? String.valueOf(valor.getAsInt()) : formato.apply(valor.getAsInt());
             } catch (RuntimeException e) {
-                etiqueta.setText(texto + ": -"); // todavía no hay de dónde leerlo
+                escrito = "-"; // todavía no hay de dónde leerlo
             }
+            etiqueta.setText(formato == null ? texto + ": " + escrito : "<html>" + texto + "<br><b>" + escrito + "</b></html>");
         };
         refrescar.run();
         refrescos.agregar(refrescar);
 
         BotonRedondeado menos = botonPequeno("−");
         BotonRedondeado mas = botonPequeno("+");
-        menos.addActionListener(e -> ejecutar(() -> cambiar.applyAsInt(valor.getAsInt() - 1)));
-        mas.addActionListener(e -> ejecutar(() -> cambiar.applyAsInt(valor.getAsInt() + 1)));
+        menos.addActionListener(e -> ejecutar(() -> cambiar.applyAsInt(valor.getAsInt() - paso.getAsInt())));
+        mas.addActionListener(e -> ejecutar(() -> cambiar.applyAsInt(valor.getAsInt() + paso.getAsInt())));
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         botones.setOpaque(false);
         botones.add(menos);
@@ -180,6 +219,32 @@ public abstract class PanelModulo extends JPanel {
         fila.add(botones, BorderLayout.EAST);
         fila.setMaximumSize(new Dimension(Integer.MAX_VALUE, fila.getPreferredSize().height));
         controles.add(fila);
+        controles.add(Box.createVerticalStrut(8));
+    }
+
+    /**
+     * Agrega a la columna una línea de texto que se vuelve a escribir después
+     * de cada acción, como los contadores: sirve para un dato que cambia (un
+     * total) o para una aclaración fija. Acepta HTML sencillo, por ejemplo
+     * {@code "<html>Total: <b>27 filas</b></html>"}.
+     *
+     * @param texto de dónde sale el texto (si lanza un error, la línea queda en blanco)
+     */
+    protected void agregarDato(Supplier<String> texto) {
+        JLabel etiqueta = new JLabel();
+        etiqueta.setFont(Tema.NORMAL);
+        etiqueta.setForeground(Tema.TEXTO_SUAVE);
+        etiqueta.setAlignmentX(Component.LEFT_ALIGNMENT);
+        Runnable refrescar = () -> {
+            try {
+                etiqueta.setText(texto.get());
+            } catch (RuntimeException e) {
+                etiqueta.setText(" "); // todavía no hay de dónde leerlo
+            }
+        };
+        refrescar.run();
+        refrescos.agregar(refrescar);
+        controles.add(etiqueta);
         controles.add(Box.createVerticalStrut(8));
     }
 
@@ -314,9 +379,12 @@ public abstract class PanelModulo extends JPanel {
     /**
      * Ejecuta una acción de la GUI. Si el módulo lanza un error (cola vacía,
      * asiento ocupado, método aún sin implementar...) se muestra abajo en
-     * vez de romper la aplicación.
+     * vez de romper la aplicación. Después se redibuja el lienzo. Los botones
+     * ya lo usan; sirve también para otras acciones, como un clic en el lienzo.
+     *
+     * @param accion lo que se hace
      */
-    private void ejecutar(Runnable accion) {
+    protected void ejecutar(Runnable accion) {
         try {
             accion.run();
         } catch (UnsupportedOperationException e) {
@@ -324,11 +392,26 @@ public abstract class PanelModulo extends JPanel {
         } catch (RuntimeException e) {
             mostrarError(e.getMessage() != null ? e.getMessage() : e.toString());
         }
+        refrescarValores();
+        lienzo.revalidate(); // por si el dibujo cambió de tamaño (por ejemplo, más filas)
+        lienzo.repaint();
+    }
+
+    /**
+     * Ancho de la columna de controles: el mínimo en la ventana más pequeña,
+     * y crece con la ventana hasta el máximo (para que los textos respiren
+     * sin quitarle demasiado al lienzo).
+     */
+    private int anchoColumna() {
+        int crece = (getWidth() - 950) / 5;
+        return Math.max(ANCHO_COLUMNA_MINIMO, Math.min(ANCHO_COLUMNA_MAXIMO, ANCHO_COLUMNA_MINIMO + crece));
+    }
+
+    /** Vuelve a leer el valor de los contadores y los datos de la columna. */
+    private void refrescarValores() {
         for (int i = 0; i < refrescos.longitud(); i++) {
             refrescos.obtener(i).run();
         }
-        lienzo.revalidate(); // por si el dibujo cambió de tamaño (por ejemplo, más filas)
-        lienzo.repaint();
     }
 
     /** La columna de controles: toma el ancho de su barra de desplazamiento, y el alto si le alcanza. */

@@ -3,44 +3,88 @@ package estructuras.simulacion;
 import estructuras.datos.Arreglo;
 import estructuras.datos.Cola;
 import estructuras.modelo.Asiento;
+import estructuras.modelo.Destino;
 import estructuras.modelo.Expediente;
 import estructuras.modelo.Grupo;
 import estructuras.modelo.Pasajero;
+import estructuras.simulacion.ModuloAsientos.ModeloAvion;
+import estructuras.simulacion.ModuloMigracion.ResultadoDecision;
 import java.time.LocalDate;
 import java.util.Random;
 
 /**
- * Una jornada del modo historia: un vuelo de principio a fin, con el avión
- * que se eligió en Asientos (ver Historia).
+ * Una jornada del modo historia: un vuelo de principio a fin, con el destino
+ * y el avión que se eligieron (ver Historia). Las cuentas salen de Economia.
  *
- * - Muestra: no pasan por migración todos los pasajeros del avión, sino un
- *   porcentaje de los asientos, repartido entre las zonas según cuántos
- *   asientos tiene cada una (y al menos uno por zona). Cada pasajero de la
- *   muestra ya trae su asiento, y su tiquete es de la clase de esa zona.
- *   Llegan a la fila en desorden.
- * - Manifiesto: lo que el oficial decide con la muestra se extiende a toda
- *   su zona. Si en económica aprobó a 9 de 10, viaja el 90 % de los asientos
- *   de económica: los 9 aprobados en sus asientos y otros pasajeros en
- *   asientos al azar. Los asientos de los rechazados quedan vacíos.
- * - Balance: cuántos viajaron en cada zona y cómo le fue al oficial.
+ * - Venta: en cada zona se venden más o menos tiquetes según su precio,
+ *   comparado con el de referencia del destino. Los asientos no vendidos van
+ *   vacíos.
+ * - Muestra: no pasan por migración todos los que compraron, sino un
+ *   porcentaje de ellos, repartido entre las zonas según lo vendido en cada
+ *   una (y al menos uno por zona). Cada pasajero de la muestra trae su asiento
+ *   y la clase de su zona. Llegan a la fila en desorden.
+ * - Manifiesto: lo que el oficial decide con la muestra se extiende a todo el
+ *   vuelo. Si aprobó a 9 de 10, viaja el 90 % de los que compraron, sin
+ *   importar la clase: los aprobados de la muestra, en sus asientos, y los
+ *   demás al azar entre los otros vendidos, de cualquier clase (así, rechazar
+ *   al único de lujo de la muestra no deja vacía la clase de lujo). Los
+ *   asientos de los rechazados quedan vacíos (y se les devuelve el tiquete).
+ * - Vuelo y dinero: con los que viajan se sabe cuánto combustible se gastó y
+ *   si alcanzó, y con eso, cuánto se ganó o se perdió.
  */
 public class Jornada {
 
+    /** Cómo llegó el vuelo, según el combustible que sobró. */
+    public enum Llegada {
+        /** Sobró al menos la reserva de media hora. */
+        CON_RESERVA("Llegó con la reserva de combustible"),
+        /** Llegó, pero gastando parte de la reserva: hay multa. */
+        SIN_RESERVA("Llegó sin la reserva mínima de combustible"),
+        /** No alcanzó: aterrizó en otro aeropuerto. */
+        EMERGENCIA("No alcanzó el combustible: aterrizaje de emergencia");
+
+        private final String descripcion;
+
+        Llegada(String descripcion) {
+            this.descripcion = descripcion;
+        }
+
+        /**
+         * Devuelve qué pasó, para mostrarlo en pantalla.
+         *
+         * @return qué pasó
+         */
+        @Override
+        public String toString() {
+            return descripcion;
+        }
+    }
+
     private static final int ZONAS = Grupo.values().length;
+
+    /** Un asiento vendido que no es de la muestra, con su zona. */
+    private record Libre(Asiento asiento, Grupo zona) {
+    }
 
     private final int numero;
     private final LocalDate fecha;
-    private final String modelo;
+    private final Destino destino;
+    private final ModeloAvion modelo;
+    private final int capacidad;
+    private final int litros;
     private final int porcentaje;
     private final GeneradorPasajeros generador;    // los que viajan sin haber pasado por la muestra
 
-    // Por zona, en el orden de Grupo (el índice es grupo.ordinal())
-    private final Arreglo<Arreglo<Asiento>> asientosZona = new Arreglo<>();
-    private final Arreglo<Arreglo<Asiento>> libresZona = new Arreglo<>(); // los que no son de la muestra, en orden al azar
+    // Por zona (el índice es grupo.ordinal())
+    private final int[] asientos = new int[ZONAS];
+    private final int[] precios = new int[ZONAS];
+    private final int[] vendidos = new int[ZONAS];
     private final int[] enMuestra = new int[ZONAS];
     private final int[] aprobados = new int[ZONAS];
     private final int[] rechazados = new int[ZONAS];
+    private final int[] indebidos = new int[ZONAS];   // aprobados que no debían pasar
     private final int[] aBordo = new int[ZONAS];
+    private final Arreglo<Libre> libres = new Arreglo<>(); // vendidos que no son de la muestra, de todas las zonas, al azar
 
     private final Arreglo<Expediente> muestra = new Arreglo<>();  // en el orden en que llegan a la fila
     private final Cola<Expediente> porLlegar = new Cola<>();
@@ -48,31 +92,47 @@ public class Jornada {
     private int aciertos;
     private int errores;
     private int decomisados;
+    private int erroresDeProcedimiento;    // aprobados que sí debían pasar, pero con un error al decomisar
+    private int rechazosIndebidos;          // rechazados que sí debían pasar
     private boolean terminada;
 
+    // Lo que sale al cerrar la migración (ya se sabe quiénes viajan)
+    private long ingresos;
+    private long multas;
+    private int litrosGastados;
+    private int litrosReserva;
+    private Llegada llegada;
+    private long costoLlegada;   // la multa sin reserva o el aterrizaje de emergencia
+
     /**
-     * Crea la jornada y su muestra de pasajeros para migración.
+     * Crea la jornada: vende los tiquetes y arma la muestra de pasajeros para migración.
      *
      * @param numero      el número de la jornada, desde 1
      * @param fecha       la fecha del día (define qué pasaportes están vencidos)
-     * @param asientos    el módulo de asientos, con el avión y las zonas de la jornada
-     * @param porcentaje  qué porcentaje de los asientos pasa por migración
+     * @param asientos    el módulo de asientos, con el avión, sus zonas, los precios y el combustible
+     * @param destino     a dónde va el vuelo
+     * @param porcentaje  qué porcentaje de los tiquetes vendidos pasa por migración
      * @param expedientes de dónde salen los pasajeros de la muestra
      * @param generador   de dónde salen los demás pasajeros que viajan
      * @param azar        para elegir los asientos y el orden de llegada
      * @throws IllegalStateException si no hay un modelo elegido o el avión no tiene asientos
      */
-    public Jornada(int numero, LocalDate fecha, ModuloAsientos asientos, int porcentaje,
+    public Jornada(int numero, LocalDate fecha, ModuloAsientos asientos, Destino destino, int porcentaje,
             GeneradorExpedientes expedientes, GeneradorPasajeros generador, Random azar) {
         if (!asientos.hayModelo() || asientos.capacidad() == 0) {
             throw new IllegalStateException("La jornada necesita un avión con asientos");
         }
         this.numero = numero;
         this.fecha = fecha;
-        this.modelo = asientos.getModelo().nombre();
+        this.destino = destino;
+        this.modelo = asientos.getModelo();
+        this.capacidad = asientos.capacidad();
+        this.litros = asientos.getLitros();
         this.porcentaje = porcentaje;
         this.generador = generador;
 
+        // Los asientos de cada zona
+        Arreglo<Arreglo<Asiento>> asientosZona = new Arreglo<>();
         for (int z = 0; z < ZONAS; z++) {
             asientosZona.agregar(new Arreglo<>());
         }
@@ -82,50 +142,61 @@ public class Jornada {
                 zona.agregar(asientos.obtenerAsiento(i, j));
             }
         }
-        repartirMuestra(Math.max(1, Math.round(asientos.capacidad() * porcentaje / 100f)));
-
-        // En cada zona se barajan sus asientos: los primeros son los de la muestra y el resto queda libre
+        int totalVendidos = 0;
         for (Grupo g : Grupo.values()) {
-            Arreglo<Asiento> barajados = copiar(asientosZona.obtener(g.ordinal()));
+            int z = g.ordinal();
+            this.asientos[z] = asientosZona.obtener(z).longitud();
+            precios[z] = asientos.getPrecio(g);
+            vendidos[z] = asientos.vendidos(g, destino);
+            totalVendidos += vendidos[z];
+        }
+        repartirMuestra(Math.max(1, Math.round(totalVendidos * porcentaje / 100f)), totalVendidos);
+
+        // En cada zona se barajan sus asientos: los primeros se vendieron, y de esos, los primeros son la muestra
+        for (Grupo g : Grupo.values()) {
+            int z = g.ordinal();
+            Arreglo<Asiento> barajados = copiar(asientosZona.obtener(z));
             barajar(barajados, azar);
-            Arreglo<Asiento> libres = new Arreglo<>();
-            for (int k = 0; k < barajados.longitud(); k++) {
-                if (k < enMuestra[g.ordinal()]) {
+            for (int k = 0; k < vendidos[z]; k++) {
+                if (k < enMuestra[z]) {
                     Expediente e = expedientes.generar(fecha, g);
                     e.getPasajero().setAsiento(barajados.obtener(k));
                     muestra.agregar(e);
                 } else {
-                    libres.agregar(barajados.obtener(k));
+                    libres.agregar(new Libre(barajados.obtener(k), g));
                 }
             }
-            libresZona.agregar(libres);
         }
         barajar(muestra, azar); // llegan mezclados, no por zonas
         for (int k = 0; k < muestra.longitud(); k++) {
             porLlegar.encolar(muestra.obtener(k));
         }
+        barajar(libres, azar);  // los demás que viajan salen de aquí, en este orden, sin mirar la clase
     }
 
     /**
-     * Reparte el tamaño de la muestra entre las zonas, en proporción a sus
-     * asientos (método del mayor residuo): cada zona recibe la parte entera de
-     * su cuota, lo que falta va a las de mayor fracción y, al final, cada zona
-     * con asientos recibe al menos un pasajero.
+     * Reparte el tamaño de la muestra entre las zonas, en proporción a lo
+     * vendido en cada una (método del mayor residuo): cada zona recibe la
+     * parte entera de su cuota, lo que falta va a las de mayor fracción y, al
+     * final, cada zona con tiquetes vendidos recibe al menos un pasajero.
      */
-    private void repartirMuestra(int tamano) {
-        int capacidad = capacidad();
+    private void repartirMuestra(int tamano, int totalVendidos) {
+        if (totalVendidos == 0) {
+            return;
+        }
+        tamano = Math.min(tamano, totalVendidos);
         int repartidos = 0;
         for (int z = 0; z < ZONAS; z++) {
-            enMuestra[z] = asientos(z) * tamano / capacidad;
+            enMuestra[z] = vendidos[z] * tamano / totalVendidos;
             repartidos += enMuestra[z];
         }
         while (repartidos < tamano) {
             int mejor = -1;
             long mejorResiduo = Long.MIN_VALUE;
             for (int z = 0; z < ZONAS; z++) {
-                // La fracción que le falta a la zona, multiplicada por la capacidad para no usar decimales
-                long residuo = (long) asientos(z) * tamano - (long) enMuestra[z] * capacidad;
-                if (enMuestra[z] < asientos(z) && residuo > mejorResiduo) {
+                // La fracción que le falta a la zona, multiplicada por el total para no usar decimales
+                long residuo = (long) vendidos[z] * tamano - (long) enMuestra[z] * totalVendidos;
+                if (enMuestra[z] < vendidos[z] && residuo > mejorResiduo) {
                     mejor = z;
                     mejorResiduo = residuo;
                 }
@@ -134,7 +205,7 @@ public class Jornada {
             repartidos++;
         }
         for (int z = 0; z < ZONAS; z++) {
-            if (asientos(z) > 0 && enMuestra[z] == 0) {
+            if (vendidos[z] > 0 && enMuestra[z] == 0) {
                 enMuestra[z] = 1;
             }
         }
@@ -154,10 +225,10 @@ public class Jornada {
     }
 
     /**
-     * Cierra la migración: cuenta las decisiones del oficial por zona y arma
-     * el manifiesto, extendiendo a cada zona la proporción de aprobados de su
-     * muestra. Los aprobados viajan en sus asientos y los demás se reparten en
-     * asientos libres al azar.
+     * Cierra la migración: cuenta las decisiones del oficial por zona, arma el
+     * manifiesto extendiendo a todo el vuelo la proporción de aprobados de la
+     * muestra (los demás que viajan se eligen al azar, de cualquier clase), y
+     * con los que viajan hace las cuentas del vuelo.
      *
      * @param migracion el módulo de migración, con las decisiones de esta jornada
      * @throws IllegalStateException si la migración ya se cerró
@@ -167,30 +238,73 @@ public class Jornada {
             throw new IllegalStateException("La migración de esta jornada ya se cerró");
         }
         manifiesto = new Arreglo<>();
-        for (int k = 0; k < migracion.cantidadAprobados(); k++) {
-            Pasajero p = migracion.aprobado(k).getPasajero();
-            aprobados[Grupo.de(p).ordinal()]++;
-            manifiesto.agregar(p);
-        }
-        for (int k = 0; k < migracion.cantidadRechazados(); k++) {
-            rechazados[Grupo.de(migracion.rechazado(k).getPasajero()).ordinal()]++;
+        for (int k = 0; k < migracion.cantidadDecisiones(); k++) {
+            ResultadoDecision r = migracion.decision(k);
+            Pasajero p = r.expediente().getPasajero();
+            int z = Grupo.de(p).ordinal();
+            if (r.aprobado()) {
+                aprobados[z]++;
+                manifiesto.agregar(p);
+                if (!r.debiaPasar()) {
+                    indebidos[z]++;
+                } else if (!r.acierto()) {
+                    erroresDeProcedimiento++;
+                }
+            } else {
+                rechazados[z]++;
+                if (r.debiaPasar()) {
+                    rechazosIndebidos++;
+                }
+            }
         }
         aciertos = migracion.getAciertos();
         errores = migracion.getErrores();
         decomisados = migracion.cantidadDecomisados();
 
-        for (Grupo g : Grupo.values()) {
-            int z = g.ordinal();
-            // Si de 10 aprobó 9, viaja el 90 % de la zona (redondeado)
-            aBordo[z] = enMuestra[z] == 0 ? 0 : Math.round((float) asientos(z) * aprobados[z] / enMuestra[z]);
-            Arreglo<Asiento> libres = libresZona.obtener(z);
-            int otros = Math.min(aBordo[z] - aprobados[z], libres.longitud());
-            for (int k = 0; k < otros; k++) {
-                Pasajero p = generador.generar(g);
-                p.setAsiento(libres.obtener(k));
-                manifiesto.agregar(p);
-            }
-            aBordo[z] = aprobados[z] + otros;
+        // Si de 10 aprobó 9, viaja el 90 % de los que compraron (redondeado): los aprobados, en sus
+        // asientos, y los demás, los primeros de los otros vendidos (que están barajados, sin mirar la clase)
+        for (int z = 0; z < ZONAS; z++) {
+            aBordo[z] = aprobados[z];
+        }
+        int otros = Math.max(0, Math.min(extender(totalAprobados()) - totalAprobados(), libres.longitud()));
+        for (int k = 0; k < otros; k++) {
+            Libre l = libres.obtener(k);
+            Pasajero p = generador.generar(l.zona());
+            p.setAsiento(l.asiento());
+            manifiesto.agregar(p);
+            aBordo[l.zona().ordinal()]++;
+        }
+
+        multas = (long) erroresDeProcedimiento * Economia.MULTA_PROCEDIMIENTO;
+        for (int z = 0; z < ZONAS; z++) {
+            ingresos += (long) aBordo[z] * precios[z];
+            // Los que no debían pasar también se extienden al vuelo: por cada uno, dos tiquetes suyos
+            // por cada pasajero que representa
+            multas += Math.round(Math.min(extender(indebidos[z]), totalABordo()) * Economia.TIQUETES_DE_MULTA * precios[z]);
+        }
+        calcularVuelo();
+    }
+
+    /** Cuántos de los que compraron corresponden a {@code deLaMuestra} pasajeros de la muestra. */
+    private int extender(int deLaMuestra) {
+        return muestra.longitud() == 0 ? 0 : Math.round((float) totalVendidos() * deLaMuestra / muestra.longitud());
+    }
+
+    /** El combustible que se gasta con los que viajan, si alcanzó, y lo que cuesta si no. */
+    private void calcularVuelo() {
+        int viajan = totalABordo();
+        litrosGastados = Economia.litrosQueSeGastan(modelo, destino.distanciaKm(), viajan, capacidad);
+        litrosReserva = Economia.litrosNecesarios(modelo, destino, viajan, capacidad) - litrosGastados;
+        int sobran = litros - litrosGastados;
+        if (sobran < 0) {
+            llegada = Llegada.EMERGENCIA;
+            costoLlegada = Economia.costoEmergencia(viajan);
+        } else if (sobran < litrosReserva) {
+            llegada = Llegada.SIN_RESERVA;
+            costoLlegada = Economia.MULTA_SIN_RESERVA;
+        } else {
+            llegada = Llegada.CON_RESERVA;
+            costoLlegada = 0;
         }
     }
 
@@ -199,7 +313,7 @@ public class Jornada {
         terminada = true;
     }
 
-    // --- Consultas ---
+    // --- Consultas: el vuelo ---
 
     /**
      * Devuelve el número de la jornada, desde 1.
@@ -220,22 +334,42 @@ public class Jornada {
     }
 
     /**
+     * Devuelve a dónde va el vuelo.
+     *
+     * @return el destino
+     */
+    public Destino getDestino() {
+        return destino;
+    }
+
+    /**
      * Devuelve el nombre del avión de la jornada.
      *
      * @return el nombre del avión de la jornada
      */
     public String getModelo() {
-        return modelo;
+        return modelo.nombre();
     }
 
     /**
-     * Devuelve qué porcentaje de los asientos pasó por migración.
+     * Devuelve qué porcentaje de los tiquetes vendidos pasó por migración.
      *
-     * @return qué porcentaje de los asientos pasó por migración
+     * @return qué porcentaje de los tiquetes vendidos pasó por migración
      */
     public int getPorcentaje() {
         return porcentaje;
     }
+
+    /**
+     * Devuelve los litros de combustible que se cargaron.
+     *
+     * @return los litros cargados
+     */
+    public int getLitros() {
+        return litros;
+    }
+
+    // --- Consultas: la migración ---
 
     /**
      * Devuelve cuántos pasajeros tiene la muestra de migración.
@@ -293,7 +427,27 @@ public class Jornada {
      * @return cuántos asientos tiene esa zona
      */
     public int asientos(Grupo g) {
-        return asientos(g.ordinal());
+        return asientos[g.ordinal()];
+    }
+
+    /**
+     * Devuelve el precio del tiquete de una zona en este vuelo.
+     *
+     * @param g la zona
+     * @return el precio, en pesos
+     */
+    public int precio(Grupo g) {
+        return precios[g.ordinal()];
+    }
+
+    /**
+     * Devuelve cuántos tiquetes de una zona se vendieron.
+     *
+     * @param g la zona
+     * @return cuántos se vendieron en esa zona
+     */
+    public int vendidos(Grupo g) {
+        return vendidos[g.ordinal()];
     }
 
     /**
@@ -327,6 +481,37 @@ public class Jornada {
     }
 
     /**
+     * Devuelve cuántos de la muestra aprobó el oficial aunque no debían pasar.
+     *
+     * @return los aprobados indebidos de la muestra (0 mientras no se cierre la migración)
+     */
+    public int totalIndebidos() {
+        int t = 0;
+        for (int z = 0; z < ZONAS; z++) {
+            t += indebidos[z];
+        }
+        return t;
+    }
+
+    /**
+     * Devuelve cuántos de la muestra rechazó el oficial aunque sí podían pasar.
+     *
+     * @return los rechazos indebidos (0 mientras no se cierre la migración)
+     */
+    public int getRechazosIndebidos() {
+        return rechazosIndebidos;
+    }
+
+    /**
+     * Devuelve cuántos aprobados debían pasar, pero con un error al decomisar.
+     *
+     * @return los errores de procedimiento (0 mientras no se cierre la migración)
+     */
+    public int getErroresDeProcedimiento() {
+        return erroresDeProcedimiento;
+    }
+
+    /**
      * Devuelve cuántos pasajeros de una zona viajan (0 mientras no se cierre la migración).
      *
      * @param g la zona
@@ -342,11 +527,20 @@ public class Jornada {
      * @return el total de asientos del avión
      */
     public int capacidad() {
-        int c = 0;
+        return capacidad;
+    }
+
+    /**
+     * Devuelve cuántos tiquetes se vendieron en total.
+     *
+     * @return cuántos tiquetes se vendieron
+     */
+    public int totalVendidos() {
+        int t = 0;
         for (int z = 0; z < ZONAS; z++) {
-            c += asientos(z);
+            t += vendidos[z];
         }
-        return c;
+        return t;
     }
 
     /**
@@ -407,11 +601,90 @@ public class Jornada {
         return decomisados;
     }
 
-    // --- Ayudantes ---
+    // --- Consultas: combustible y dinero (se saben al cerrar la migración) ---
 
-    private int asientos(int zona) {
-        return asientosZona.obtener(zona).longitud();
+    /**
+     * Devuelve los litros que se gastaron en el viaje.
+     *
+     * @return los litros gastados
+     */
+    public int getLitrosGastados() {
+        return litrosGastados;
     }
+
+    /**
+     * Devuelve los litros de la reserva de media hora, con la carga que llevó el avión.
+     *
+     * @return los litros de la reserva
+     */
+    public int getLitrosReserva() {
+        return litrosReserva;
+    }
+
+    /**
+     * Devuelve cómo llegó el vuelo, o null si la migración no se ha cerrado.
+     *
+     * @return cómo llegó el vuelo
+     */
+    public Llegada getLlegada() {
+        return llegada;
+    }
+
+    /**
+     * Devuelve lo que se recibió por los tiquetes de los que viajaron (a los rechazados se les devuelve).
+     *
+     * @return los ingresos, en pesos
+     */
+    public long getIngresos() {
+        return ingresos;
+    }
+
+    /**
+     * Devuelve lo que costó el combustible que se cargó.
+     *
+     * @return el costo del combustible, en pesos
+     */
+    public long costoCombustible() {
+        return (long) litros * Economia.PRECIO_LITRO;
+    }
+
+    /**
+     * Devuelve lo que costó operar el vuelo (tripulación, mantenimiento y tasas).
+     *
+     * @return el costo de operación, en pesos
+     */
+    public long costoOperacion() {
+        return Economia.costoOperacion(modelo, destino);
+    }
+
+    /**
+     * Devuelve las multas de migración: por los que no debían pasar (extendidos a su zona) y por los errores de procedimiento.
+     *
+     * @return las multas, en pesos
+     */
+    public long getMultas() {
+        return multas;
+    }
+
+    /**
+     * Devuelve lo que costó la llegada: la multa por llegar sin reserva o el aterrizaje de emergencia.
+     *
+     * @return ese costo, en pesos (0 si llegó con la reserva)
+     */
+    public long getCostoLlegada() {
+        return costoLlegada;
+    }
+
+    /**
+     * Devuelve lo que se ganó (o, si es negativo, lo que se perdió) en la jornada.
+     *
+     * @return los ingresos menos todos los costos, en pesos
+     */
+    public long ganancia() {
+        return ingresos - costoCombustible() - costoOperacion() - multas - costoLlegada;
+    }
+
+    // --- Ayudantes ---
 
     private static <T> Arreglo<T> copiar(Arreglo<T> a) {
         Arreglo<T> copia = new Arreglo<>();

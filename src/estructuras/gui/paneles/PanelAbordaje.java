@@ -157,8 +157,8 @@ public class PanelAbordaje extends PanelModulo {
             mostrarMensaje("Migración no aprobó a nadie: el avión sale vacío. Pulsa «Ver el balance».");
             return;
         }
-        mostrarMensaje("Viajan " + total + " pasajeros (" + porGrupo() + "): los que aprobaste en migración y, en"
-                + " cada zona, la misma proporción del resto.");
+        mostrarMensaje("Viajan " + total + " pasajeros (" + porGrupo() + "): los que aprobaste en migración y la"
+                + " misma proporción del resto, al azar entre todas las clases.");
         inicioAutomatico = System.currentTimeMillis();
         automatico.start();
     }

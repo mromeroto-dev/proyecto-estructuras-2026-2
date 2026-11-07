@@ -3,6 +3,7 @@ package estructuras.simulacion;
 import estructuras.datos.Matriz;
 import estructuras.modelo.Asiento;
 import estructuras.modelo.Clase;
+import estructuras.modelo.Destino;
 import estructuras.modelo.Grupo;
 
 /**
@@ -10,8 +11,8 @@ import estructuras.modelo.Grupo;
  *
  * Basado en la parte de asientos de Hanna Mesa: se elige un modelo de avión,
  * con eso se arma el mapa de asientos (filas x columnas, con un pasillo cada
- * tres asientos), se le pueden agregar o quitar filas y se calcula el valor
- * de vender todos los tiquetes a un precio dado.
+ * tres asientos) y se le pueden agregar o quitar filas. Cada zona tiene el
+ * precio de su tiquete, y el avión, el combustible que se le carga.
  *
  * El avión se divide en zonas por rangos de filas: adelante las de clase de
  * lujo, luego las de quienes necesitan asistencia y el resto de económica.
@@ -21,37 +22,50 @@ import estructuras.modelo.Grupo;
 public class ModuloAsientos {
 
     /**
-     * Un modelo de avión y la distribución de sus asientos.
+     * Un modelo de avión: la distribución de sus asientos y lo que gasta.
      *
      * @param nombre          el nombre comercial, por ejemplo "Airbus A320neo"
      * @param filas           cuántas filas de asientos tiene
      * @param columnas        cuántos asientos hay por fila
      * @param filasLujo       cuántas de las primeras filas son de clase de lujo, por defecto
      * @param filasAsistencia cuántas filas, después de las de lujo, son para quienes necesitan asistencia, por defecto
+     * @param consumo         litros de combustible por kilómetro, vacío (lleno gasta más, ver Economia)
+     * @param tanque          cuántos litros de combustible le caben
+     * @param costoHora       lo que cuesta operarlo por hora de vuelo, sin el combustible (en pesos)
      */
-    public record ModeloAvion(String nombre, int filas, int columnas, int filasLujo, int filasAsistencia) {
+    public record ModeloAvion(String nombre, int filas, int columnas, int filasLujo, int filasAsistencia,
+            double consumo, int tanque, int costoHora) {
     }
 
-    /** Los modelos que se pueden elegir. */
+    /** Los modelos que se pueden elegir. Los de un pasillo no llegan a Europa; los de dos, sí. */
     public static final ModeloAvion[] MODELOS = {
-        new ModeloAvion("Boeing 737-800", 27, 6, 3, 2),
-        new ModeloAvion("Airbus A320neo", 30, 6, 4, 2),
-        new ModeloAvion("Boeing 787-9 Dreamliner", 49, 6, 7, 3),
-        new ModeloAvion("Airbus A350-900", 35, 9, 6, 2),
-        new ModeloAvion("Boeing 777-300ER", 38, 9, 8, 3)
+        new ModeloAvion("Boeing 737-800", 27, 6, 3, 2, 3.8, 26_000, 28_000_000),
+        new ModeloAvion("Airbus A320neo", 30, 6, 4, 2, 3.3, 26_700, 26_000_000),
+        new ModeloAvion("Boeing 787-9 Dreamliner", 49, 6, 7, 3, 7.6, 126_000, 62_000_000),
+        new ModeloAvion("Airbus A350-900", 35, 9, 6, 2, 7.2, 141_000, 66_000_000),
+        new ModeloAvion("Boeing 777-300ER", 38, 9, 8, 3, 10.2, 181_000, 80_000_000)
     };
+
+    /** El precio más bajo que se puede poner a un tiquete. */
+    public static final int PRECIO_MINIMO = 50_000;
+    /** El precio más alto que se puede poner a un tiquete. */
+    public static final int PRECIO_MAXIMO = 60_000_000;
 
     /** Cada cuántos asientos hay un pasillo. */
     public static final int ASIENTOS_POR_BLOQUE = 3;
 
     private ModeloAvion modelo;    // null hasta que se elija uno
     private Matriz<Asiento> mapa;  // null hasta que se elija un modelo
-    private Double precioTiquete;  // null hasta que se calcule una venta
     private int filasLujo;         // las filas 0 .. filasLujo - 1
     private int filasAsistencia;   // las siguientes filasAsistencia filas; el resto es económica
+    private final int[] precios = new int[Grupo.values().length]; // por zona (índice: grupo.ordinal())
+    private int litros;            // combustible cargado
 
-    /** Crea el módulo sin ningún avión elegido. */
+    /** Crea el módulo sin ningún avión elegido, con precios de un millón (y de 3,5 millones en lujo). */
     public ModuloAsientos() {
+        for (Grupo zona : Grupo.values()) {
+            precios[zona.ordinal()] = zona == Grupo.LUJO ? 3_500_000 : 1_000_000;
+        }
     }
 
     /**
@@ -62,7 +76,7 @@ public class ModuloAsientos {
     public void elegirModelo(ModeloAvion m) {
         modelo = m;
         mapa = new Matriz<>(m.columnas());
-        precioTiquete = null;
+        litros = 0; // el tanque del avión nuevo está vacío
         for (int i = 0; i < m.filas(); i++) {
             agregarFila();
         }
@@ -102,6 +116,49 @@ public class ModuloAsientos {
         if (filasAsistencia < 0) {
             filasAsistencia = 0;
             filasLujo = mapa.filas();
+        }
+    }
+
+    /**
+     * Agrega una fila a una zona. La matriz siempre crece por el final, pero
+     * las zonas se cuentan desde adelante (primero lujo, luego asistencia y el
+     * resto es económica): basta con correr el límite de la zona para que
+     * quede con una fila más y las otras con las mismas.
+     *
+     * @param zona la zona que gana una fila
+     * @throws IllegalStateException si todavía no se ha elegido un modelo
+     */
+    public void agregarFila(Grupo zona) {
+        agregarFila();
+        switch (zona) {
+            case LUJO -> filasLujo++;
+            case ASISTENCIA -> filasAsistencia++;
+            case ECONOMICA -> { } // la fila nueva, al final, ya es de económica
+        }
+    }
+
+    /**
+     * Quita una fila de una zona: se borra la última fila de la matriz y se
+     * corre el límite de la zona, así que las otras zonas no pierden filas.
+     *
+     * @param zona la zona que pierde una fila
+     * @throws IllegalStateException si no se ha elegido un modelo o la zona ya no tiene filas
+     */
+    public void borrarFila(Grupo zona) {
+        verificarModelo();
+        if (filasEn(zona) == 0) {
+            String nombre = switch (zona) {
+                case LUJO -> "lujo";
+                case ASISTENCIA -> "asistencia";
+                case ECONOMICA -> "económica";
+            };
+            throw new IllegalStateException("Ya no quedan filas de " + nombre + " para quitar");
+        }
+        mapa.borrarFila();
+        switch (zona) {
+            case LUJO -> filasLujo--;
+            case ASISTENCIA -> filasAsistencia--;
+            case ECONOMICA -> { } // la que se borró, la última, era de económica
         }
     }
 
@@ -147,21 +204,39 @@ public class ModuloAsientos {
     }
 
     /**
-     * Calcula cuánto se recibe si se venden todos los asientos al precio dado,
-     * y guarda ese precio para mostrarlo.
+     * Cambia el precio del tiquete de una zona, sin salirse de PRECIO_MINIMO y PRECIO_MAXIMO.
      *
-     * @param precio el precio de cada tiquete
-     * @return el valor total (capacidad x precio)
-     * @throws IllegalStateException    si todavía no se ha elegido un modelo
-     * @throws IllegalArgumentException si el precio es negativo
+     * @param zona   la zona
+     * @param precio el precio que se quiere
+     * @return el precio que quedó
      */
-    public double calcularVenta(double precio) {
-        verificarModelo();
-        if (precio < 0) {
-            throw new IllegalArgumentException("Valor inválido: el precio no puede ser negativo");
+    public int cambiarPrecio(Grupo zona, int precio) {
+        precios[zona.ordinal()] = Math.max(PRECIO_MINIMO, Math.min(PRECIO_MAXIMO, precio));
+        return precios[zona.ordinal()];
+    }
+
+    /**
+     * Pone en cada zona el precio de referencia de un destino (lo que la gente espera pagar).
+     *
+     * @param destino el destino del vuelo
+     */
+    public void ponerPreciosDe(Destino destino) {
+        for (Grupo zona : Grupo.values()) {
+            cambiarPrecio(zona, Economia.precioReferencia(destino, zona));
         }
-        precioTiquete = precio;
-        return valorVenta();
+    }
+
+    /**
+     * Carga combustible en el avión, sin pasarse de lo que le cabe.
+     *
+     * @param litros los litros que se quieren tener en el tanque
+     * @return los litros que quedaron
+     * @throws IllegalStateException si todavía no se ha elegido un modelo
+     */
+    public int cargarCombustible(int litros) {
+        verificarModelo();
+        this.litros = Math.max(0, Math.min(modelo.tanque(), litros));
+        return this.litros;
     }
 
     /**
@@ -267,21 +342,70 @@ public class ModuloAsientos {
     }
 
     /**
-     * Devuelve el último precio por tiquete calculado, o null si aún no se ha calculado una venta.
+     * Devuelve cuántos asientos tiene una zona.
      *
-     * @return el último precio por tiquete calculado, o null si aún no se ha calculado una venta
+     * @param zona la zona
+     * @return sus filas por los asientos de cada fila
      */
-    public Double getPrecioTiquete() {
-        return precioTiquete;
+    public int asientosEn(Grupo zona) {
+        return filasEn(zona) * columnas();
     }
 
     /**
-     * Devuelve el valor de vender todos los asientos actuales al último precio (0 si no hay precio).
+     * Devuelve el precio del tiquete de una zona.
      *
-     * @return el valor de vender todos los asientos actuales al último precio (0 si no hay precio)
+     * @param zona la zona
+     * @return el precio, en pesos
      */
-    public double valorVenta() {
-        return precioTiquete == null ? 0 : capacidad() * precioTiquete;
+    public int getPrecio(Grupo zona) {
+        return precios[zona.ordinal()];
+    }
+
+    /**
+     * Devuelve cuánto se recibe si se venden todos los asientos, cada zona a su precio (0 si no hay modelo).
+     *
+     * @return la suma, por zona, de los asientos por el precio
+     */
+    public long valorVenta() {
+        long total = 0;
+        for (Grupo zona : Grupo.values()) {
+            total += (long) asientosEn(zona) * getPrecio(zona);
+        }
+        return total;
+    }
+
+    /**
+     * Devuelve cuántos tiquetes de una zona se venden con su precio actual, para un destino.
+     *
+     * @param zona    la zona
+     * @param destino a dónde va el vuelo (de ahí sale el precio de referencia)
+     * @return cuántos se venden (ver Economia.vendidos)
+     */
+    public int vendidos(Grupo zona, Destino destino) {
+        return Economia.vendidos(asientosEn(zona), getPrecio(zona), Economia.precioReferencia(destino, zona));
+    }
+
+    /**
+     * Devuelve cuántos tiquetes se venden en todo el avión, con los precios actuales.
+     *
+     * @param destino a dónde va el vuelo
+     * @return la suma de lo vendido en cada zona
+     */
+    public int vendidos(Destino destino) {
+        int total = 0;
+        for (Grupo zona : Grupo.values()) {
+            total += vendidos(zona, destino);
+        }
+        return total;
+    }
+
+    /**
+     * Devuelve los litros de combustible que tiene cargados el avión (0 si no hay modelo).
+     *
+     * @return los litros cargados
+     */
+    public int getLitros() {
+        return litros;
     }
 
     private void verificarModelo() {

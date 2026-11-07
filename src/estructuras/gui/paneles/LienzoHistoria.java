@@ -1,14 +1,18 @@
 package estructuras.gui.paneles;
 
+import estructuras.gui.Dinero;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
+import estructuras.modelo.Destino;
 import estructuras.modelo.Grupo;
+import estructuras.simulacion.Economia;
 import estructuras.simulacion.Historia;
 import estructuras.simulacion.Historia.Etapa;
 import estructuras.simulacion.Historia.Final;
 import estructuras.simulacion.Jornada;
 import estructuras.simulacion.ModuloAbordaje;
 import estructuras.simulacion.ModuloAsientos;
+import estructuras.simulacion.ModuloDestinos;
 import estructuras.simulacion.Simulador;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -18,46 +22,59 @@ import java.time.format.DateTimeFormatter;
 
 /**
  * Dibujo del modo historia. Sin historia, explica cómo se juega. Con una
- * historia en curso muestra, de arriba hacia abajo: la jornada y su fecha;
- * las cuatro etapas (las terminadas en verde y la actual en azul), cada una
- * con su avance; qué hay que hacer ahora; la tabla de la jornada por zonas
- * (asientos, muestra, aprobados, rechazados, cuántos viajan y cuántos asientos
- * van vacíos); y las jornadas anteriores. Al terminar, el final.
+ * historia en curso muestra, de arriba hacia abajo: la jornada, su fecha y la
+ * caja de la aerolínea; las cinco etapas (las terminadas en verde y la actual
+ * en azul), cada una con su avance; qué hay que hacer ahora; la tabla de la
+ * jornada por zonas (asientos, vendidos, muestra, aprobados,
+ * cuántos viajan y cuántos asientos van vacíos); el dinero de la jornada; y
+ * las jornadas anteriores. Al terminar, el final.
  */
 class LienzoHistoria extends PanelLienzo {
 
     private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private static final int MARGEN = 20;
-    private static final int ANCHO_ETAPA = 150;
+    private static final int ANCHO_ETAPA = 122;
     private static final int ALTO_ETAPA = 40;
-    private static final int SEPARACION_ETAPAS = 40;  // con la flecha en medio
+    private static final int SEPARACION_ETAPAS = 30;  // con la flecha en medio
     private static final int ALTO_FILA = 26;          // de la tabla
-    private static final int ANCHO_ZONA = 180;        // primera columna de la tabla
-    private static final int ANCHO_COLUMNA = 96;      // las demás
+    private static final int ANCHO_ZONA = 172;        // primera columna de la tabla
+    private static final int ANCHO_COLUMNA = 88;      // las demás
+    private static final int ANCHO_CUENTA = 520;      // de las líneas de dinero, hasta donde termina la cifra
+    private static final int ANCHO_MAXIMO = 960;      // del contenido; si el lienzo es más ancho, se centra
 
     /** Las etapas de una jornada, en orden (el final no es una etapa de la jornada). */
-    private static final Etapa[] ETAPAS = {Etapa.ASIENTOS, Etapa.MIGRACION, Etapa.ABORDAJE, Etapa.BALANCE};
-    private static final String[] COLUMNAS = {"Asientos", "Muestra", "Aprobados", "Rechazados", "Viajan", "Vacíos"};
+    private static final Etapa[] ETAPAS = {Etapa.DESTINO, Etapa.ASIENTOS, Etapa.MIGRACION, Etapa.ABORDAJE, Etapa.BALANCE};
+    private static final String[] COLUMNAS = {"Asientos", "Vendidos", "Muestra", "Aprobados", "Viajan", "Vacíos"};
+    /** Las columnas que se saben desde el principio (las demás salen de las decisiones). */
+    private static final int COLUMNAS_FIJAS = 3;
 
     private final Historia historia;
+    private final ModuloDestinos destinos;
     private final ModuloAsientos asientos;
     private final ModuloAbordaje abordaje;
 
     LienzoHistoria(Simulador simulador) {
         super("");
         historia = simulador.getHistoria();
+        destinos = simulador.getDestinos();
         asientos = simulador.getAsientos();
         abordaje = simulador.getAbordaje();
     }
 
     @Override
     public Dimension getPreferredSize() {
-        return new Dimension(MARGEN * 2 + ANCHO_ZONA + COLUMNAS.length * ANCHO_COLUMNA, 640);
+        return new Dimension(MARGEN * 2 + ANCHO_ZONA + COLUMNAS.length * ANCHO_COLUMNA, 900);
+    }
+
+    /** Ancho del contenido: el del lienzo, sin pasar de ANCHO_MAXIMO (en pantallas anchas se centra). */
+    private int ancho() {
+        return Math.min(getWidth(), ANCHO_MAXIMO);
     }
 
     @Override
     protected void dibujar(Graphics2D g2) {
+        g2.translate((getWidth() - ancho()) / 2, 0);
         if (!historia.isActiva()) {
             dibujarPresentacion(g2);
             return;
@@ -73,6 +90,9 @@ class LienzoHistoria extends PanelLienzo {
         Jornada j = historia.getJornada();
         if (j != null) {
             y = dibujarTabla(g2, j, y);
+            if (j.isTerminada()) {
+                y = dibujarDinero(g2, j, y);
+            }
         }
         dibujarJornadas(g2, y, historia.getNumero() - 1, "JORNADAS ANTERIORES");
     }
@@ -85,9 +105,10 @@ class LienzoHistoria extends PanelLienzo {
         g2.setColor(Tema.TEXTO);
         g2.drawString("Bienvenido a " + Simulador.AEROLINEA, MARGEN, y);
         y = escribir(g2, y + 28, Tema.TEXTO_SUAVE,
-                "Trabajas " + Historia.JORNADAS + " jornadas en la aerolínea. Cada jornada es un vuelo completo, en cuatro pasos:");
+                "Trabajas " + Historia.JORNADAS + " jornadas en la aerolínea. Cada jornada es un vuelo completo, en cinco pasos:");
 
-        String[] que = {"eliges el avión", "atiendes una muestra", "suben los que viajan", "el resumen del día"};
+        String[] que = {"a dónde va", "avión, precios, combustible", "atiendes una muestra", "suben los que viajan",
+            "el resumen del día"};
         int x = MARGEN;
         for (int i = 0; i < ETAPAS.length; i++) {
             dibujarEtapa(g2, x, y + 8, (i + 1) + ". " + ETAPAS[i], 0);
@@ -95,17 +116,20 @@ class LienzoHistoria extends PanelLienzo {
             g2.setColor(Tema.TEXTO_SUAVE);
             dibujarTextoCentrado(g2, que[i], x + ANCHO_ETAPA / 2, y + 8 + ALTO_ETAPA + 14);
             if (i < ETAPAS.length - 1) {
-                dibujarFlecha(g2, x + ANCHO_ETAPA + 8, y + 8 + ALTO_ETAPA / 2,
-                        x + ANCHO_ETAPA + SEPARACION_ETAPAS - 8, y + 8 + ALTO_ETAPA / 2);
+                dibujarFlecha(g2, x + ANCHO_ETAPA + 6, y + 8 + ALTO_ETAPA / 2,
+                        x + ANCHO_ETAPA + SEPARACION_ETAPAS - 6, y + 8 + ALTO_ETAPA / 2);
             }
             x += ANCHO_ETAPA + SEPARACION_ETAPAS;
         }
 
         y = escribir(g2, y + ALTO_ETAPA + 64, Tema.TEXTO_SUAVE,
-                "Migración no atiende a todo el avión, sino a una muestra: del 5 % de los asientos el primer día",
-                "al 10 % el último, repartida entre las zonas. Lo que decides con ella se extiende a toda su zona:",
-                "si de 10 pasajeros de económica apruebas a 9, viaja el 90 % de los asientos de económica. Los",
-                "asientos de los que rechazas van vacíos.",
+                "Los precios de cada clase deciden cuántos tiquetes se venden, y con los que viajan se gasta más o menos",
+                "combustible: si cargas de menos, el vuelo no llega; si cargas de más, lo pagas igual.",
+                "",
+                "Migración no atiende a todos los que compraron, sino a una muestra: del 5 % el primer día al 10 % el",
+                "último. Lo que decides con ella se extiende a todo el vuelo: si de 10 pasajeros apruebas a 9, viaja",
+                "el 90 % de los que compraron, en asientos al azar de cualquier clase. A los rechazados se les devuelve",
+                "el tiquete, y por cada uno que dejes pasar sin papeles en regla hay multa.",
                 "",
                 "Al terminar la tercera jornada, la aerolínea decide tu futuro según tus aciertos.");
         escribir(g2, y + 16, Tema.TEXTO,
@@ -123,8 +147,14 @@ class LienzoHistoria extends PanelLienzo {
         g2.setFont(Tema.NORMAL);
         g2.setColor(Tema.TEXTO_SUAVE);
         FontMetrics fm = g2.getFontMetrics();
-        g2.drawString(Simulador.AEROLINEA, getWidth() - MARGEN - fm.stringWidth(Simulador.AEROLINEA), 36);
-        g2.drawString("Hoy pasa por migración el " + historia.porcentajeMuestra() + " % de los asientos.", MARGEN, 60);
+        g2.drawString(Simulador.AEROLINEA, ancho() - MARGEN - fm.stringWidth(Simulador.AEROLINEA), 36);
+        String caja = "Caja: " + Dinero.corto(historia.caja());
+        g2.setFont(Tema.NEGRITA);
+        g2.setColor(historia.caja() < 0 ? Tema.PELIGRO : Tema.TEXTO);
+        g2.drawString(caja, ancho() - MARGEN - g2.getFontMetrics().stringWidth(caja), 60);
+        g2.setFont(Tema.NORMAL);
+        g2.setColor(Tema.TEXTO_SUAVE);
+        g2.drawString("Hoy pasa por migración el " + historia.porcentajeMuestra() + " % de los que compraron.", MARGEN, 60);
         return 76;
     }
 
@@ -144,7 +174,7 @@ class LienzoHistoria extends PanelLienzo {
                 dibujarTextoCentrado(g2, avance[k], x + ANCHO_ETAPA / 2, y + ALTO_ETAPA + 14 + k * 16);
             }
             if (i < ETAPAS.length - 1) {
-                dibujarFlecha(g2, x + ANCHO_ETAPA + 8, y + ALTO_ETAPA / 2, x + ANCHO_ETAPA + SEPARACION_ETAPAS - 8,
+                dibujarFlecha(g2, x + ANCHO_ETAPA + 6, y + ALTO_ETAPA / 2, x + ANCHO_ETAPA + SEPARACION_ETAPAS - 6,
                         y + ALTO_ETAPA / 2);
             }
             x += ANCHO_ETAPA + SEPARACION_ETAPAS;
@@ -170,11 +200,16 @@ class LienzoHistoria extends PanelLienzo {
     /** Las líneas que van debajo de cada etapa: cómo va. */
     private String[] avance(Etapa e, Jornada j) {
         return switch (e) {
+            case DESTINO -> {
+                Destino destino = j != null ? j.getDestino() : destinos.getDestino();
+                yield new String[] {destino.toString(), Dinero.numero(destino.distanciaKm()) + " km"
+                    + (historia.getEtapa() == Etapa.DESTINO ? ", sin confirmar" : "")};
+            }
             case ASIENTOS -> j != null
-                    ? new String[] {j.getModelo(), j.capacidad() + " asientos"}
-                    : asientos.hayModelo()
-                            ? new String[] {asientos.getModelo().nombre(), asientos.capacidad() + " asientos, sin confirmar"}
-                            : new String[] {"sin elegir"};
+                    ? new String[] {j.getModelo(), j.totalVendidos() + " de " + j.capacidad() + " vendidos"}
+                    : asientos.hayModelo() && historia.getEtapa() == Etapa.ASIENTOS
+                            ? new String[] {asientos.getModelo().nombre(), "sin confirmar"}
+                            : new String[0];
             case MIGRACION -> {
                 if (j == null) {
                     yield new String[] {"muestra del " + historia.porcentajeMuestra() + " %"};
@@ -194,14 +229,14 @@ class LienzoHistoria extends PanelLienzo {
                 yield new String[] {"viajan " + j.totalABordo() + " de " + j.capacidad()};
             }
             case BALANCE -> j != null && j.isTerminada()
-                    ? new String[] {"ocupación del " + j.ocupacion() + " %"}
+                    ? new String[] {(j.ganancia() >= 0 ? "ganó " : "perdió ") + Dinero.corto(Math.abs(j.ganancia()))}
                     : new String[0];
             case FINAL -> new String[0];
         };
     }
 
     private int dibujarAhora(Graphics2D g2, int y) {
-        dibujarCaja(g2, MARGEN, y, getWidth() - 2 * MARGEN, 34, "Ahora: " + historia.pendiente(), Tema.MENU_FONDO);
+        dibujarCaja(g2, MARGEN, y, ancho() - 2 * MARGEN, 34, "Ahora: " + historia.pendiente(), Tema.MENU_FONDO);
         return y + 34 + 30;
     }
 
@@ -228,11 +263,11 @@ class LienzoHistoria extends PanelLienzo {
             g2.setFont(Tema.NORMAL);
             g2.setColor(Tema.TEXTO);
             g2.drawString(g.toString(), MARGEN + 20, y);
-            int[] valores = {j.asientos(g), j.enMuestra(g), j.aprobados(g), j.rechazados(g), j.aBordo(g),
+            int[] valores = {j.asientos(g), j.vendidos(g), j.enMuestra(g), j.aprobados(g), j.aBordo(g),
                 j.asientos(g) - j.aBordo(g)};
             for (int c = 0; c < valores.length; c++) {
                 // Lo que sale de las decisiones se sabe al terminar la migración
-                g2.drawString(c < 2 || cerrada ? String.valueOf(valores[c]) : "–", xColumna(c), y);
+                g2.drawString(c < COLUMNAS_FIJAS || cerrada ? String.valueOf(valores[c]) : "–", xColumna(c), y);
             }
         }
 
@@ -242,25 +277,70 @@ class LienzoHistoria extends PanelLienzo {
         g2.setFont(Tema.NEGRITA);
         g2.setColor(Tema.TEXTO);
         g2.drawString("Total", MARGEN + 20, y);
-        int[] totales = {j.capacidad(), j.tamanoMuestra(), j.totalAprobados(), j.tamanoMuestra() - j.totalAprobados(),
-            j.totalABordo(), j.capacidad() - j.totalABordo()};
+        int[] totales = {j.capacidad(), j.totalVendidos(), j.tamanoMuestra(), j.totalAprobados(), j.totalABordo(),
+            j.capacidad() - j.totalABordo()};
         for (int c = 0; c < totales.length; c++) {
-            g2.drawString(c < 2 || cerrada ? String.valueOf(totales[c]) : "–", xColumna(c), y);
+            g2.drawString(c < COLUMNAS_FIJAS || cerrada ? String.valueOf(totales[c]) : "–", xColumna(c), y);
         }
 
         if (!cerrada) {
             return escribir(g2, y + 28, Tema.TEXTO_SUAVE,
-                    "Cuando decidas sobre toda la muestra, en cada zona viaja la misma proporción de aprobados.") + 12;
+                    "Cuando decidas sobre toda la muestra, en el vuelo viaja la misma proporción de aprobados.") + 12;
         }
-        y = escribir(g2, y + 28, Tema.TEXTO, String.format("Migración: %d aciertos y %d errores · decomisos: %d"
-                + " · ocupación del vuelo: %d %%", j.getAciertos(), j.getErrores(), j.getDecomisados(), j.ocupacion()));
+        y = escribir(g2, y + 28, Tema.TEXTO, String.format("Migración: rechazaste a %d · %d aciertos y %d errores"
+                + " · decomisos: %d · ocupación del vuelo: %d %%", j.tamanoMuestra() - j.totalAprobados(), j.getAciertos(),
+                j.getErrores(), j.getDecomisados(), j.ocupacion()));
         return escribir(g2, y, Tema.TEXTO_SUAVE,
-                "En cada zona, viajan = asientos × aprobados ÷ muestra (redondeado).",
-                "Los asientos de los rechazados van vacíos.") + 12;
+                "Viajan = vendidos × aprobados ÷ muestra (redondeado): los aprobados en sus asientos y los demás al azar,",
+                "de cualquier clase. Los asientos de los rechazados y los que no se vendieron van vacíos.") + 12;
     }
 
     private static int xColumna(int c) {
         return MARGEN + ANCHO_ZONA + c * ANCHO_COLUMNA;
+    }
+
+    // --- El dinero de la jornada ---
+
+    private int dibujarDinero(Graphics2D g2, Jornada j, int y) {
+        dibujarEtiqueta(g2, "DINERO DE LA JORNADA", MARGEN, y);
+        y += 24;
+        y = cuenta(g2, y, "Tiquetes de los " + j.totalABordo() + " que viajaron", j.getIngresos(), false);
+        y = cuenta(g2, y, "Combustible (" + Dinero.litros(j.getLitros()) + " cargados)", -j.costoCombustible(), false);
+        y = cuenta(g2, y, "Operación (" + Dinero.decimal(j.getDestino().horasDeVuelo()) + " h de vuelo)",
+                -j.costoOperacion(), false);
+        if (j.getMultas() > 0) {
+            String porque = j.totalIndebidos() > 0 && j.getErroresDeProcedimiento() > 0
+                    ? j.totalIndebidos() + " no debían pasar y " + j.getErroresDeProcedimiento() + " de procedimiento"
+                    : j.totalIndebidos() > 0 ? j.totalIndebidos() + " no debían pasar"
+                    : j.getErroresDeProcedimiento() + " de procedimiento";
+            y = cuenta(g2, y, "Multas de migración (" + porque + ")", -j.getMultas(), false);
+        }
+        if (j.getLlegada() != Jornada.Llegada.CON_RESERVA) {
+            y = cuenta(g2, y, j.getLlegada().toString(), -j.getCostoLlegada(), false);
+        }
+        g2.setColor(Tema.BORDE);
+        g2.drawLine(MARGEN, y - 14, MARGEN + ANCHO_CUENTA, y - 14);
+        y = cuenta(g2, y + 4, j.ganancia() >= 0 ? "Ganancia" : "Pérdida", j.ganancia(), true);
+
+        // El combustible, en una línea
+        int sobran = j.getLitros() - j.getLitrosGastados();
+        String combustible = j.getLlegada() + ": se gastaron " + Dinero.litros(j.getLitrosGastados())
+                + (sobran >= 0 ? " y sobraron " + Dinero.litros(sobran) + " (la reserva era de " + Dinero.litros(j.getLitrosReserva()) + ")"
+                        : " de los que había, y faltaron " + Dinero.litros(-sobran));
+        return escribir(g2, y + 6, j.getLlegada() == Jornada.Llegada.CON_RESERVA ? Tema.TEXTO_SUAVE : Tema.PELIGRO,
+                combustible) + 12;
+    }
+
+    /** Una línea de dinero: el concepto a la izquierda y la cifra (verde si suma, roja si resta) a la derecha. */
+    private int cuenta(Graphics2D g2, int y, String concepto, long valor, boolean total) {
+        g2.setFont(total ? Tema.NEGRITA : Tema.NORMAL);
+        g2.setColor(Tema.TEXTO);
+        g2.drawString(concepto, MARGEN, y);
+        String cifra = (valor > 0 && !total ? "+" : "") + Dinero.corto(valor);
+        g2.setFont(Tema.NEGRITA);
+        g2.setColor(valor >= 0 ? Tema.EXITO : Tema.PELIGRO);
+        g2.drawString(cifra, MARGEN + ANCHO_CUENTA - g2.getFontMetrics().stringWidth(cifra), y);
+        return y + 22;
     }
 
     // --- Abajo: las jornadas anteriores y el final ---
@@ -274,16 +354,17 @@ class LienzoHistoria extends PanelLienzo {
         y += 22;
         for (int k = 0; k < cuantas; k++) {
             Jornada j = historia.jornada(k);
-            y = escribir(g2, y, Tema.TEXTO, String.format("Jornada %d · %s · viajaron %d de %d (%d %%) · %d de %d"
-                    + " aciertos en migración", j.getNumero(), j.getModelo(), j.totalABordo(), j.capacidad(),
-                    j.ocupacion(), j.getAciertos(), j.getAciertos() + j.getErrores()));
+            y = escribir(g2, y, Tema.TEXTO, String.format("Jornada %d · %s en un %s · viajaron %d de %d · %d de %d"
+                    + " aciertos · %s %s", j.getNumero(), j.getDestino().ciudad(), j.getModelo(), j.totalABordo(),
+                    j.capacidad(), j.getAciertos(), j.getAciertos() + j.getErrores(),
+                    j.ganancia() >= 0 ? "ganó" : "perdió", Dinero.corto(Math.abs(j.ganancia()))));
         }
     }
 
     private int dibujarFinal(Graphics2D g2, int y) {
         Final f = historia.getFinal();
         Color color = colorDe(f);
-        int ancho = getWidth() - 2 * MARGEN;
+        int ancho = ancho() - 2 * MARGEN;
         g2.setColor(color);
         g2.fillRoundRect(MARGEN, y, ancho, 76, 12, 12);
         g2.setColor(Color.WHITE);
@@ -296,6 +377,8 @@ class LienzoHistoria extends PanelLienzo {
         int decisiones = historia.decisiones();
         y = escribir(g2, y + 76 + 26, Tema.TEXTO, String.format("Aciertos en migración: %d de %d (%d %%)", aciertos,
                 decisiones, decisiones == 0 ? 0 : Math.round(100f * aciertos / decisiones)));
+        y = escribir(g2, y, historia.caja() < 0 ? Tema.PELIGRO : Tema.TEXTO, "Caja de la aerolínea: "
+                + Dinero.corto(historia.caja()) + " (empezó con " + Dinero.corto(Economia.CAPITAL_INICIAL) + ")");
         return escribir(g2, y, Tema.TEXTO_SUAVE,
                 "Por ahora el final depende solo de los aciertos; más adelante contarán también el dinero y los eventos.") + 16;
     }

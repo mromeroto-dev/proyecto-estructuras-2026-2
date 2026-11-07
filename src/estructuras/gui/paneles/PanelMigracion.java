@@ -90,8 +90,9 @@ public class PanelMigracion extends PanelModulo {
                 throw new IllegalStateException("Todavía faltan " + historia.faltanEnMigracion() + " de "
                         + historia.getJornada().tamanoMuestra() + " pasajeros por atender");
             }
-            if (historia.getEtapa() == Historia.Etapa.ASIENTOS) {
-                throw new IllegalStateException("La jornada todavía no empieza: confirma el avión en Asientos");
+            if (historia.getEtapa().ordinal() < Historia.Etapa.MIGRACION.ordinal()) {
+                throw new IllegalStateException("La jornada todavía no llega a migración: "
+                        + historia.pendiente().substring(0, 1).toLowerCase() + historia.pendiente().substring(1));
             }
             irA(PanelHistoria.seccionDe(historia.getEtapa()));
         });

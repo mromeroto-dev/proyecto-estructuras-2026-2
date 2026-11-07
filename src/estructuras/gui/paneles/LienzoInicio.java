@@ -14,13 +14,16 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Stroke;
 import java.awt.event.HierarchyEvent;
+import java.awt.geom.AffineTransform;
 import javax.swing.Timer;
 
 /**
  * Dibujo de la pantalla de inicio: una infografía animada, con muy poco texto.
  *
- * Arriba, las tres etapas del recorrido, cada una con su estructura de datos
- * en movimiento:
+ * Arriba, las cuatro etapas del recorrido, cada una con su estructura de
+ * datos en movimiento (si las tarjetas son angostas, la animación se achica):
+ * - Destinos: en el árbol n-ario, el mundo tiene países y cada país sus
+ *   aeropuertos; cada búsqueda baja del mundo al país y del país al aeropuerto.
  * - Asientos: la matriz del avión gana una fila al final y después la pierde.
  * - Migración: la fila (una cola) avanza hacia la ventanilla, y los objetos
  *   pasan de la maleta a la mesa y de vuelta (dos pilas: el último que entra
@@ -47,9 +50,22 @@ class LienzoInicio extends PanelLienzo {
     private static final int ANCHO_FINAL = 172;
     private static final int ALTO_FINAL = 44;
     private static final int RADIO_JORNADA = 24;
+    private static final int ANCHO_BASE = 1100;        // todo está pensado para este tamaño...
+    private static final int ALTO_BASE = 640;
+    private static final double ESCALA_MAXIMA = 1.6;   // ...y en pantallas grandes crece hasta esto
+    private static final int ANCHO_MAXIMO = 1300;      // si aun así sobra ancho, se centra
 
-    private static final String[] ETAPAS = {"Asientos", "Migración", "Abordaje"};
-    private static final String[] ESTRUCTURAS = {"Matriz dinámica", "Cola + pila", "Cola con prioridad"};
+    private static final String[] ETAPAS = {"Destinos", "Asientos", "Migración", "Abordaje"};
+    private static final String[] ESTRUCTURAS = {"Árbol n-ario", "Matriz dinámica", "Cola + pila", "Cola con prioridad"};
+    /** El ancho para el que están pensadas las animaciones (en tarjetas más angostas se achican). */
+    private static final int ANCHO_ANIMACION = 210;
+
+    /** El árbol de la animación de destinos: el mundo tiene estos países... */
+    private static final String[] PAISES_INICIO = {"Colombia", "México", "España"};
+    /** ...y cada país, estos aeropuertos (cada uno tiene los que necesite: el árbol es n-ario). */
+    private static final String[][] AEROPUERTOS_INICIO = {{"MDE", "CTG", "CLO"}, {"MEX", "CUN"}, {"MAD", "BCN"}};
+    /** Qué aeropuerto busca cada vuelta de la animación: {país, aeropuerto}. */
+    private static final int[][] BUSCADOS = {{2, 0}, {0, 2}, {1, 1}, {0, 1}};
 
     /** El guion del abordaje: k > 0 llega alguien de prioridad k, 0 sale uno, -1 pausa. Termina con la sala vacía. */
     private static final int[] EVENTOS_ABORDAJE = {3, 2, 3, 1, 0, 3, 0, 2, 0, 0, 0, 0, -1};
@@ -74,32 +90,56 @@ class LienzoInicio extends PanelLienzo {
 
     @Override
     public Dimension getPreferredSize() {
-        return new Dimension(2 * MARGEN + 3 * 210 + 2 * SEPARACION, 2 * MARGEN + ALTO_TARJETA + 26 + ALTO_ARBOL);
+        return new Dimension(2 * MARGEN + ETAPAS.length * 160 + (ETAPAS.length - 1) * SEPARACION,
+                2 * MARGEN + ALTO_TARJETA + 26 + ALTO_ARBOL);
+    }
+
+    /** Cuánto se agranda todo en una pantalla grande: nada hasta ANCHO_BASE × ALTO_BASE, y como mucho ESCALA_MAXIMA. */
+    private double escala() {
+        double cabe = Math.min(getWidth() / (double) ANCHO_BASE, getHeight() / (double) ALTO_BASE);
+        return Math.max(1, Math.min(ESCALA_MAXIMA, cabe));
+    }
+
+    /** Ancho de lo que se dibuja, ya agrandado: el del lienzo, sin pasar de ANCHO_MAXIMO (si sobra, se centra). */
+    private int anchoEscena() {
+        return (int) Math.min(getWidth() / escala(), ANCHO_MAXIMO);
     }
 
     @Override
     protected void dibujar(Graphics2D g2) {
         long t = System.currentTimeMillis();
-        int ancho = (getWidth() - 2 * MARGEN - 2 * SEPARACION) / 3;
-        for (int i = 0; i < ETAPAS.length; i++) {
+        double f = escala();
+        g2.scale(f, f);
+        g2.translate((getWidth() / f - anchoEscena()) / 2, 0);
+        int altoEscena = (int) (getHeight() / f);
+        int n = ETAPAS.length;
+        int ancho = (anchoEscena() - 2 * MARGEN - (n - 1) * SEPARACION) / n;
+        for (int i = 0; i < n; i++) {
             int x = MARGEN + i * (ancho + SEPARACION);
             dibujarTarjeta(g2, x, MARGEN, ancho, ALTO_TARJETA, i + 1, ETAPAS[i], ESTRUCTURAS[i]);
-            int ax = x + 14;
-            int ay = MARGEN + 46;
+            // Cada animación está pensada para ANCHO_ANIMACION de ancho: si la tarjeta es más angosta, se achica
             int aw = ancho - 28;
             int ah = ALTO_TARJETA - 46 - 34;
+            double escala = Math.min(1.0, aw / (double) ANCHO_ANIMACION);
+            AffineTransform antes = g2.getTransform();
+            g2.translate(x + 14, MARGEN + 46);
+            g2.scale(escala, escala);
+            int w = (int) Math.round(aw / escala);
+            int h = (int) Math.round(ah / escala);
             switch (i) {
-                case 0 -> animarAsientos(g2, ax, ay, aw, ah, t);
-                case 1 -> animarMigracion(g2, ax, ay, aw, ah, t);
-                default -> animarAbordaje(g2, ax, ay, aw, ah, t);
+                case 0 -> animarDestinos(g2, 0, 0, w, h, t);
+                case 1 -> animarAsientos(g2, 0, 0, w, h, t);
+                case 2 -> animarMigracion(g2, 0, 0, w, h, t);
+                default -> animarAbordaje(g2, 0, 0, w, h, t);
             }
+            g2.setTransform(antes);
             if (i < ETAPAS.length - 1) {
                 int y = MARGEN + ALTO_TARJETA / 2;
                 dibujarFlecha(g2, x + ancho + 5, y, x + ancho + SEPARACION - 5, y);
             }
         }
         int yArbol = MARGEN + ALTO_TARJETA + 26;
-        dibujarArbol(g2, MARGEN, yArbol, getWidth() - 2 * MARGEN, Math.max(ALTO_ARBOL, getHeight() - yArbol - MARGEN), t);
+        dibujarArbol(g2, MARGEN, yArbol, anchoEscena() - 2 * MARGEN, Math.max(ALTO_ARBOL, altoEscena - yArbol - MARGEN), t);
     }
 
     /** Tarjeta blanca con el número y el nombre de la etapa arriba y su estructura abajo. */
@@ -119,6 +159,89 @@ class LienzoInicio extends PanelLienzo {
         g2.setFont(Tema.PEQUENA);
         g2.setColor(Tema.TEXTO_SUAVE);
         dibujarTextoCentrado(g2, estructura, x + ancho / 2, y + alto - 18);
+    }
+
+    // --- Destinos: árbol n-ario; cada búsqueda baja del mundo al país y del país al aeropuerto (2,6 s) ---
+
+    private void animarDestinos(Graphics2D g2, int x, int y, int w, int h, long t) {
+        long ciclo = 2600;
+        long paso = 420;
+        int vuelta = (int) ((t / ciclo) % BUSCADOS.length);
+        int paisBuscado = BUSCADOS[vuelta][0];
+        int aeropuertoBuscado = BUSCADOS[vuelta][1];
+        long enCiclo = t % ciclo;
+        int vistos = (int) Math.min(3, enCiclo / paso + 1);   // del camino mundo → país → aeropuerto
+        boolean llego = enCiclo >= 3 * paso;
+
+        // El mundo arriba, los países debajo y, debajo de cada país, sus aeropuertos: cada aeropuerto
+        // tiene el mismo espacio, y cada país va centrado sobre los suyos
+        int xMundo = x + w / 2;
+        int yMundo = y + 16;
+        int yPais = y + 60;
+        int yAeropuerto = y + 108;
+        int hojas = 0;
+        for (String[] hijos : AEROPUERTOS_INICIO) {
+            hojas += hijos.length;
+        }
+        double espacio = w / (double) hojas;
+        int[] primeraHoja = new int[PAISES_INICIO.length];
+        for (int p = 1; p < PAISES_INICIO.length; p++) {
+            primeraHoja[p] = primeraHoja[p - 1] + AEROPUERTOS_INICIO[p - 1].length;
+        }
+        Stroke anterior = g2.getStroke();
+        for (int p = 0; p < PAISES_INICIO.length; p++) {
+            int xPais = xPais(x, espacio, primeraHoja[p], AEROPUERTOS_INICIO[p].length);
+            boolean ramaVista = p == paisBuscado && vistos >= 2;
+            g2.setStroke(new BasicStroke(ramaVista ? 3f : 1.5f));
+            g2.setColor(ramaVista ? Tema.ADVERTENCIA : Tema.BORDE);
+            g2.drawLine(xMundo, yMundo, xPais, yPais);
+            String[] hijos = AEROPUERTOS_INICIO[p];
+            for (int a = 0; a < hijos.length; a++) {
+                int xa = (int) Math.round(x + (primeraHoja[p] + a + 0.5) * espacio);
+                boolean hojaVista = ramaVista && a == aeropuertoBuscado && vistos >= 3;
+                g2.setStroke(new BasicStroke(hojaVista ? 3f : 1.5f));
+                g2.setColor(hojaVista ? Tema.ADVERTENCIA : Tema.BORDE);
+                g2.drawLine(xPais, yPais, xa, yAeropuerto);
+            }
+        }
+        g2.setStroke(anterior);
+
+        // La raíz
+        boolean mundoActual = vistos == 1;
+        dibujarCaja(g2, xMundo - 28, yMundo - 10, 56, 20, "Mundo", mundoActual ? Tema.ADVERTENCIA : Tema.MENU_FONDO,
+                Tema.PEQUENA_NEGRITA);
+        // Los países y sus aeropuertos
+        for (int p = 0; p < PAISES_INICIO.length; p++) {
+            int xPais = xPais(x, espacio, primeraHoja[p], AEROPUERTOS_INICIO[p].length);
+            int anchoCaja = (int) Math.min(64, AEROPUERTOS_INICIO[p].length * espacio - 4);
+            boolean paisActual = p == paisBuscado && vistos == 2;
+            dibujarCaja(g2, xPais - anchoCaja / 2, yPais - 10, anchoCaja, 20, PAISES_INICIO[p],
+                    paisActual ? Tema.ADVERTENCIA : p == paisBuscado && vistos > 2 ? Tema.MENU_SELECCION : Tema.PRIMARIO,
+                    Tema.PEQUENA_NEGRITA);
+            String[] hijos = AEROPUERTOS_INICIO[p];
+            for (int a = 0; a < hijos.length; a++) {
+                int xa = (int) Math.round(x + (primeraHoja[p] + a + 0.5) * espacio);
+                boolean esElBuscado = p == paisBuscado && a == aeropuertoBuscado && vistos >= 3;
+                Color fondo = esElBuscado ? (llego ? Tema.EXITO : Tema.ADVERTENCIA) : Tema.PANEL;
+                g2.setColor(fondo);
+                g2.fillOval(xa - 12, yAeropuerto - 12, 24, 24);
+                g2.setStroke(new BasicStroke(1.5f));
+                g2.setColor(esElBuscado ? fondo : Tema.BORDE);
+                g2.drawOval(xa - 12, yAeropuerto - 12, 24, 24);
+                g2.setStroke(anterior);
+                g2.setFont(Tema.PEQUENA_NEGRITA);
+                g2.setColor(esElBuscado ? Color.WHITE : Tema.TEXTO);
+                dibujarTextoCentrado(g2, hijos[a], xa, yAeropuerto);
+            }
+        }
+        g2.setFont(Tema.PEQUENA);
+        g2.setColor(Tema.TEXTO_SUAVE);
+        g2.drawString("¿" + AEROPUERTOS_INICIO[paisBuscado][aeropuertoBuscado] + "?", x, y + 6);
+    }
+
+    /** x de un país: el centro del espacio de sus aeropuertos. */
+    private static int xPais(int x, double espacio, int primeraHoja, int cuantas) {
+        return (int) Math.round(x + (primeraHoja + cuantas / 2.0) * espacio);
     }
 
     // --- Asientos: la matriz gana una fila y la pierde (ciclo de 4 s) ---

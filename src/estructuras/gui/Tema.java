@@ -54,6 +54,15 @@ public final class Tema {
     /** Botón del modo historia al presionar. */
     public static final Color ACENTO_PRESIONADO = new Color(0x92400E);
 
+    /** Mapa de destinos: el mar. */
+    public static final Color MAPA_AGUA = new Color(0xDCEAF7);
+    /** Mapa de destinos: la tierra de fondo. */
+    public static final Color MAPA_TIERRA = new Color(0xF1F2EC);
+    /** Mapa de destinos: los países del catálogo. */
+    public static final Color MAPA_PAIS = new Color(0xE2E6DA);
+    /** Mapa de destinos: las costas y fronteras. */
+    public static final Color MAPA_BORDE = new Color(0xB9C2B0);
+
     /** Fondo del menú lateral. */
     public static final Color MENU_FONDO = new Color(0x111827);
     /** Botón del menú con el mouse encima. */
@@ -78,6 +87,8 @@ public final class Tema {
     public static final Font NEGRITA = BASE.deriveFont(Font.BOLD, 14f);
     /** Texto pequeño (12 pt): ayudas, textos largos dentro de cajas. */
     public static final Font PEQUENA = BASE.deriveFont(Font.PLAIN, 12f);
+    /** Texto pequeño en negrita (12 pt): códigos dentro de nodos chicos. */
+    public static final Font PEQUENA_NEGRITA = BASE.deriveFont(Font.BOLD, 12f);
 
     private Tema() {
     }
