@@ -1,38 +1,46 @@
 package estructuras.simulacion;
 
 import estructuras.datos.Arreglo;
+import estructuras.modelo.Destino;
 import estructuras.modelo.Expediente;
 import java.time.LocalDate;
 import java.util.Random;
 
 /**
  * Modo historia: tres jornadas seguidas en las que los módulos se encadenan.
- * Cada jornada (ver Jornada) pasa por cuatro etapas, en orden:
+ * Cada jornada (ver Jornada) pasa por cinco etapas, en orden:
  *
- * 1. Asientos: se elige el avión (modelo, filas y zonas) y se confirma.
- * 2. Migración: llega a la fila una muestra de los pasajeros del avión, del
- *    5 % de los asientos el primer día al 10 % el último.
- * 3. Abordaje: viajan los aprobados y, en cada zona, la misma proporción de
- *    aprobados se extiende al resto de los asientos.
- * 4. Balance: el resumen del día. Después sigue la próxima jornada y, tras la
- *    tercera, el final.
+ * 1. Destino: se elige a dónde va el vuelo, en el catálogo de destinos.
+ * 2. Asientos: se elige el avión (modelo, filas y zonas), el precio de cada
+ *    clase y el combustible, y se confirma. Los precios deciden cuántos
+ *    tiquetes se venden.
+ * 3. Migración: llega a la fila una muestra de los que compraron, del 5 % el
+ *    primer día al 10 % el último.
+ * 4. Abordaje: viajan los aprobados y la misma proporción del resto de lo
+ *    vendido, en asientos al azar de cualquier clase.
+ * 5. Balance: el resumen del día, con el combustible y el dinero. Después
+ *    sigue la próxima jornada y, tras la tercera, el final.
  *
  * La historia usa los mismos módulos que el modo libre: al empezar cada
  * jornada vacía la migración y el abordaje, y mientras dura no deja cambiar
- * el avión. Por ahora el final depende solo de los aciertos en migración;
- * cuando lleguen el dinero y los eventos, el final dependerá también de ellos.
+ * el avión, los precios ni el combustible. La aerolínea empieza con un
+ * capital (Economia.CAPITAL_INICIAL) y cada jornada le suma lo que se ganó.
+ * Por ahora el final depende solo de los aciertos en migración; cuando
+ * lleguen los eventos, dependerá también del dinero.
  */
 public class Historia {
 
     /** Cuántas jornadas tiene la historia. */
     public static final int JORNADAS = 3;
 
-    /** Qué porcentaje de los asientos pasa por migración en cada jornada (cada día hay más trabajo). */
+    /** Qué porcentaje de los tiquetes vendidos pasa por migración en cada jornada (cada día hay más trabajo). */
     private static final int[] PORCENTAJE_MUESTRA = {5, 7, 10};
 
     /** Las etapas de una jornada, en orden, y el final de la historia. */
     public enum Etapa {
-        /** Elegir el avión en Asientos y confirmarlo. */
+        /** Elegir el destino en Destinos. */
+        DESTINO("Destino"),
+        /** Elegir el avión, los precios y el combustible en Asientos, y confirmarlos. */
         ASIENTOS("Asientos"),
         /** Atender a la muestra de pasajeros en Migración. */
         MIGRACION("Migración"),
@@ -128,6 +136,7 @@ public class Historia {
         }
     }
 
+    private final ModuloDestinos destinos;
     private final ModuloAsientos asientos;
     private final ModuloMigracion migracion;
     private final ModuloAbordaje abordaje;
@@ -145,12 +154,13 @@ public class Historia {
     /**
      * Crea la historia sin empezar, sobre los módulos de la simulación.
      *
-     * @param asientos  el módulo de asientos (de ahí sale el avión de cada jornada)
+     * @param destinos  el módulo de destinos (de ahí sale el destino de cada jornada)
+     * @param asientos  el módulo de asientos (de ahí salen el avión, los precios y el combustible)
      * @param migracion el módulo de migración (sus probabilidades se usan para la muestra)
      * @param abordaje  el módulo de abordaje
      */
-    public Historia(ModuloAsientos asientos, ModuloMigracion migracion, ModuloAbordaje abordaje) {
-        this(asientos, migracion, abordaje, new GeneradorExpedientes(migracion.getConfiguracion()),
+    public Historia(ModuloDestinos destinos, ModuloAsientos asientos, ModuloMigracion migracion, ModuloAbordaje abordaje) {
+        this(destinos, asientos, migracion, abordaje, new GeneradorExpedientes(migracion.getConfiguracion()),
                 new GeneradorPasajeros(), new Random());
     }
 
@@ -158,18 +168,21 @@ public class Historia {
      * Crea una historia reproducible: con una semilla fija salen siempre las
      * mismas muestras y los mismos manifiestos (útil para probar).
      *
+     * @param destinos  el módulo de destinos
      * @param asientos  el módulo de asientos
      * @param migracion el módulo de migración
      * @param abordaje  el módulo de abordaje
      * @param semilla   la semilla de los generadores de números aleatorios
      */
-    public Historia(ModuloAsientos asientos, ModuloMigracion migracion, ModuloAbordaje abordaje, long semilla) {
-        this(asientos, migracion, abordaje, new GeneradorExpedientes(semilla, migracion.getConfiguracion()),
+    public Historia(ModuloDestinos destinos, ModuloAsientos asientos, ModuloMigracion migracion, ModuloAbordaje abordaje,
+            long semilla) {
+        this(destinos, asientos, migracion, abordaje, new GeneradorExpedientes(semilla, migracion.getConfiguracion()),
                 new GeneradorPasajeros(semilla + 3), new Random(semilla + 4));
     }
 
-    private Historia(ModuloAsientos asientos, ModuloMigracion migracion, ModuloAbordaje abordaje,
-            GeneradorExpedientes expedientes, GeneradorPasajeros pasajeros, Random azar) {
+    private Historia(ModuloDestinos destinos, ModuloAsientos asientos, ModuloMigracion migracion,
+            ModuloAbordaje abordaje, GeneradorExpedientes expedientes, GeneradorPasajeros pasajeros, Random azar) {
+        this.destinos = destinos;
         this.asientos = asientos;
         this.migracion = migracion;
         this.abordaje = abordaje;
@@ -190,7 +203,7 @@ public class Historia {
     }
 
     /**
-     * Empieza la historia (o la vuelve a empezar) en la etapa de asientos de
+     * Empieza la historia (o la vuelve a empezar) en la etapa de destino de
      * la primera jornada. Vacía la migración y el abordaje.
      */
     public void empezar() {
@@ -212,11 +225,29 @@ public class Historia {
     }
 
     /**
-     * Confirma el avión que está elegido en Asientos y empieza la migración:
-     * se arma la muestra de pasajeros de la jornada.
+     * Confirma el destino elegido en Destinos y pasa a la etapa de asientos.
+     * Los precios de cada clase quedan en los de referencia de ese destino
+     * (después se pueden cambiar en Asientos).
+     *
+     * @return el destino de la jornada
+     * @throws IllegalStateException si no es la etapa de destino
+     */
+    public Destino confirmarDestino() {
+        verificarEtapa(Etapa.DESTINO);
+        asientos.ponerPreciosDe(destinos.getDestino());
+        etapa = Etapa.ASIENTOS;
+        avisar();
+        return destinos.getDestino();
+    }
+
+    /**
+     * Confirma el avión, los precios y el combustible que están en Asientos, y
+     * empieza la migración: se venden los tiquetes y se arma la muestra.
      *
      * @return la jornada que empieza
-     * @throws IllegalStateException si no es la etapa de asientos, o si no hay un avión con asientos
+     * @throws IllegalStateException si no es la etapa de asientos, si no hay un avión con asientos, si
+     *                               no le cabe el combustible para llegar con los que compraron o si no
+     *                               tiene combustible
      */
     public Jornada confirmarAvion() {
         verificarEtapa(Etapa.ASIENTOS);
@@ -226,7 +257,18 @@ public class Historia {
         if (asientos.capacidad() == 0) {
             throw new IllegalStateException("El avión no tiene asientos: crea al menos una fila en Asientos");
         }
-        Jornada j = new Jornada(numero, fecha(), asientos, porcentajeMuestra(), expedientes, pasajeros, azar);
+        Destino destino = destinos.getDestino();
+        int necesarios = Economia.litrosNecesarios(asientos.getModelo(), destino, asientos.vendidos(destino),
+                asientos.capacidad());
+        if (necesarios > asientos.getModelo().tanque()) {
+            throw new IllegalStateException("El " + asientos.getModelo().nombre() + " no llega a " + destino.ciudad()
+                    + ": con los tiquetes vendidos necesita " + necesarios + " L y le caben "
+                    + asientos.getModelo().tanque() + ". Elige un avión más grande o sube los precios");
+        }
+        if (asientos.getLitros() == 0) {
+            throw new IllegalStateException("El avión no tiene combustible: cárgalo en Asientos");
+        }
+        Jornada j = new Jornada(numero, fecha(), asientos, destino, porcentajeMuestra(), expedientes, pasajeros, azar);
         jornadas.agregar(j);
         migracion.reiniciar(fecha());
         abordaje.vaciar();
@@ -432,7 +474,33 @@ public class Historia {
     }
 
     /**
-     * Devuelve qué hay que hacer ahora, por ejemplo "Elige el avión en Asientos y confírmalo en Historia".
+     * Devuelve true si ahora no se puede cambiar el destino del vuelo: en la
+     * historia, solo se elige en la etapa de destino.
+     *
+     * @return true si la historia está activa y no es la etapa de destino
+     */
+    public boolean destinoBloqueado() {
+        return activa && etapa != Etapa.DESTINO;
+    }
+
+    /**
+     * Devuelve con cuánta plata va la aerolínea: el capital inicial más lo que
+     * se ganó (o perdió) en las jornadas terminadas.
+     *
+     * @return la caja, en pesos
+     */
+    public long caja() {
+        long caja = Economia.CAPITAL_INICIAL;
+        for (int k = 0; k < jornadas.longitud(); k++) {
+            if (jornadas.obtener(k).isTerminada()) {
+                caja += jornadas.obtener(k).ganancia();
+            }
+        }
+        return caja;
+    }
+
+    /**
+     * Devuelve qué hay que hacer ahora, por ejemplo "Elige el avión en Asientos y pulsa «Confirmar y seguir»".
      *
      * @return qué hay que hacer ahora
      */
@@ -441,6 +509,7 @@ public class Historia {
             return "Empieza la historia en la sección Historia";
         }
         return switch (etapa) {
+            case DESTINO -> "Elige a dónde va el vuelo en Destinos y pulsa «Elegir y seguir»";
             case ASIENTOS -> asientos.hayModelo()
                     ? "Confirma el avión con «Confirmar y seguir», en Asientos"
                     : "Elige el avión en Asientos y pulsa «Confirmar y seguir»";
@@ -501,9 +570,9 @@ public class Historia {
 
     // --- Ayudantes ---
 
-    /** Empieza la jornada número {@code numero} en la etapa de asientos. */
+    /** Empieza la jornada número {@code numero} en la etapa de destino. */
     private void empezarJornada() {
-        etapa = Etapa.ASIENTOS;
+        etapa = Etapa.DESTINO;
         migracion.reiniciar(fecha());
         abordaje.vaciar();
         avisar();

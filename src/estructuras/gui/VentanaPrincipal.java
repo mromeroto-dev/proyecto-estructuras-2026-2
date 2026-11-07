@@ -5,6 +5,7 @@ import estructuras.gui.componentes.BotonMenu;
 import estructuras.gui.paneles.PanelAbordaje;
 import estructuras.gui.paneles.PanelAsientos;
 import estructuras.gui.paneles.PanelConfiguracion;
+import estructuras.gui.paneles.PanelDestinos;
 import estructuras.gui.paneles.PanelHistoria;
 import estructuras.gui.paneles.PanelInicio;
 import estructuras.gui.paneles.PanelMigracion;
@@ -63,6 +64,7 @@ public class VentanaPrincipal extends JFrame {
         construirMenu(simulador);
         agregarSeccion("Inicio", new PanelInicio(simulador));
         agregarSeccion("Historia", new PanelHistoria(simulador));
+        agregarSeccion("Destinos", new PanelDestinos(simulador));
         agregarSeccion("Asientos", new PanelAsientos(simulador));
         agregarSeccion("Migración", new PanelMigracion(simulador));
         agregarSeccion("Abordaje", new PanelAbordaje(simulador));
@@ -113,12 +115,16 @@ public class VentanaPrincipal extends JFrame {
         titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
         menu.add(titulo);
 
-        JLabel vuelo = new JLabel("<html>Vuelo " + simulador.getVuelo().getCodigo() + "<br>"
-                + simulador.getVuelo().getOrigen() + " → " + simulador.getVuelo().getDestino() + "</html>");
+        JLabel vuelo = new JLabel();
         vuelo.setFont(Tema.PEQUENA);
         vuelo.setForeground(Tema.MENU_TEXTO_SUAVE);
         vuelo.setBorder(BorderFactory.createEmptyBorder(4, 4, 0, 0));
         vuelo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        // La ruta cambia cuando se elige otro destino
+        Runnable escribirRuta = () -> vuelo.setText("<html>Vuelo " + simulador.getVuelo().getCodigo() + "<br>"
+                + simulador.getVuelo().getOrigen() + " → " + simulador.getVuelo().getDestino() + "</html>");
+        escribirRuta.run();
+        simulador.getDestinos().alCambiar(escribirRuta);
         menu.add(vuelo);
         menu.add(Box.createVerticalStrut(24));
     }

@@ -41,7 +41,7 @@ public class PanelHistoria extends PanelModulo {
                 mostrarMensaje("Terminaron las " + Historia.JORNADAS + " jornadas. Final: "
                         + historia.getFinal().getTitulo() + ".");
             } else {
-                irA("Asientos");
+                irA(seccionDe(historia.getEtapa()));
             }
         });
         agregarBotonHistoria("Volver al modo libre", this::salir);
@@ -57,6 +57,7 @@ public class PanelHistoria extends PanelModulo {
      */
     public static String seccionDe(Etapa etapa) {
         return switch (etapa) {
+            case DESTINO -> "Destinos";
             case ASIENTOS -> "Asientos";
             case MIGRACION -> "Migración";
             case ABORDAJE -> "Abordaje";
@@ -69,7 +70,7 @@ public class PanelHistoria extends PanelModulo {
             return;
         }
         historia.empezar();
-        irA("Asientos");
+        irA(seccionDe(historia.getEtapa()));
     }
 
     private void salir() {

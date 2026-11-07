@@ -36,9 +36,10 @@ public class ModuloMigracion {
      * @param acierto     true si la decisión fue correcta
      * @param explicacion el motivo, para mostrarlo en pantalla
      * @param reclamo     lo que dijo el pasajero por un objeto que quedó en la mesa, o null si no reclamó
+     * @param debiaPasar  true si el pasajero tenía todo en regla (o solo objetos leves que había que decomisar)
      */
     public record ResultadoDecision(Expediente expediente, boolean aprobado, boolean acierto, String explicacion,
-            String reclamo) {
+            String reclamo, boolean debiaPasar) {
     }
 
     private final GeneradorExpedientes generador;
@@ -49,6 +50,7 @@ public class ModuloMigracion {
     private Arreglo<ObjetoMaleta> decomisados = new Arreglo<>();
     private Arreglo<Expediente> aprobados = new Arreglo<>();
     private Arreglo<Expediente> rechazados = new Arreglo<>();
+    private Arreglo<ResultadoDecision> decisiones = new Arreglo<>(); // todas, en orden
 
     private Expediente enVentanilla;      // null si la ventanilla está libre
     private String frase;                 // lo que dijo el pasajero en ventanilla al llegar
@@ -90,6 +92,7 @@ public class ModuloMigracion {
         decomisados = new Arreglo<>();
         aprobados = new Arreglo<>();
         rechazados = new Arreglo<>();
+        decisiones = new Arreglo<>();
         enVentanilla = null;
         frase = null;
         respuestaCorrecta = null;
@@ -260,7 +263,9 @@ public class ModuloMigracion {
             errores++;
         }
 
-        ResultadoDecision resultado = new ResultadoDecision(enVentanilla, aprobar, acierto, explicacion, reclamo);
+        ResultadoDecision resultado = new ResultadoDecision(enVentanilla, aprobar, acierto, explicacion, reclamo,
+                respuestaCorrecta.aprobar());
+        decisiones.agregar(resultado);
         enVentanilla = null;
         frase = null;
         respuestaCorrecta = null;
@@ -420,6 +425,25 @@ public class ModuloMigracion {
      */
     public Expediente rechazado(int k) {
         return rechazados.obtener(k);
+    }
+
+    /**
+     * Devuelve cuántas decisiones se han tomado (aprobados más rechazados).
+     *
+     * @return cuántas decisiones se han tomado
+     */
+    public int cantidadDecisiones() {
+        return decisiones.longitud();
+    }
+
+    /**
+     * Devuelve una de las decisiones, con si fue acierto y si el pasajero debía pasar.
+     *
+     * @param k la posición, desde 0, en el orden en que se tomaron
+     * @return esa decisión
+     */
+    public ResultadoDecision decision(int k) {
+        return decisiones.obtener(k);
     }
 
     /**

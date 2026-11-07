@@ -1,39 +1,53 @@
 package estructuras.gui.paneles;
 
+import estructuras.gui.Dinero;
+import estructuras.gui.Tema;
+import estructuras.modelo.Destino;
 import estructuras.modelo.Grupo;
+import estructuras.simulacion.Economia;
 import estructuras.simulacion.Historia;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
+import estructuras.simulacion.ModuloDestinos;
 import estructuras.simulacion.Simulador;
-import java.util.Locale;
+import java.awt.GridLayout;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
 
 /**
  * Panel del módulo de asientos, basado en la parte de Hanna Mesa: elegir el
- * modelo de avión, crear o borrar filas, ajustar las zonas (cuántas filas son
- * de lujo y cuántas de asistencia) y calcular la venta de los tiquetes. En el
- * modo historia, aquí se elige el avión de cada jornada.
+ * modelo de avión y cuántas filas tiene cada clase (lujo, asistencia y
+ * económica), con el total de filas y de asientos en el mismo lugar. También
+ * se pone el precio del tiquete de cada clase (de eso depende cuántos se
+ * venden) y se carga el combustible. En el modo historia, aquí se prepara el
+ * avión de cada jornada.
  */
 public class PanelAsientos extends PanelModulo {
 
-    private static final Locale COLOMBIA = Locale.forLanguageTag("es-CO");
+    private static final int PASO_PRECIO = 100_000;
+    private static final Grupo[] ZONAS = {Grupo.LUJO, Grupo.ASISTENCIA, Grupo.ECONOMICA};
 
     /** El módulo de asientos al que llaman los botones. */
     private final ModuloAsientos asientos;
+    /** El catálogo de destinos: de ahí sale el destino del vuelo. */
+    private final ModuloDestinos destinos;
     /** El modo historia: mientras dura una jornada, su avión no se puede cambiar. */
     private final Historia historia;
 
     /**
      * Crea la pantalla de asientos con sus botones y su lienzo.
      *
-     * @param simulador la simulación (de ella sale el módulo de asientos)
+     * @param simulador la simulación (de ella salen los módulos de asientos y de destinos)
      */
     public PanelAsientos(Simulador simulador) {
         super(simulador, "Asientos",
                 "Arreglo dinámico: el mapa de asientos es una matriz a la que se le agregan o quitan filas.",
-                new LienzoAsientos(simulador.getAsientos()));
+                new LienzoAsientos(simulador.getAsientos(), simulador.getDestinos()));
 
         asientos = simulador.getAsientos();
+        destinos = simulador.getDestinos();
         historia = simulador.getHistoria();
 
         agregarTitulo("Modelo de avión");
@@ -42,42 +56,52 @@ public class PanelAsientos extends PanelModulo {
                 verificarAvionLibre();
                 asientos.elegirModelo(modelo);
                 mostrarMensaje(modelo.nombre() + ": " + modelo.filas() + " filas de " + modelo.columnas()
-                        + " asientos (" + asientos.capacidad() + " en total). Zonas: " + asientos.getFilasLujo()
-                        + " filas de lujo, " + asientos.getFilasAsistencia() + " de asistencia y el resto de económica."
-                        + (historia.isActiva() ? " Cuando esté listo, pulsa «Confirmar y seguir»." : ""));
+                        + " asientos (" + asientos.capacidad() + " en total) y llega hasta "
+                        + Dinero.numero(Economia.alcanceKm(modelo)) + " km. El tanque está vacío.");
             });
         }
 
-        agregarTitulo("Filas");
-        agregarBoton("Crear fila", () -> {
+        // Las filas, en un solo lugar: las de cada clase y el total (filas = asientos)
+        agregarTitulo("Filas por clase");
+        for (Grupo zona : ZONAS) {
+            agregarContador(nombre(zona), () -> conModelo(asientos.filasEn(zona)), v -> cambiarFilas(zona, v),
+                    () -> 1, v -> v + (v == 1 ? " fila" : " filas"));
+        }
+        agregarDato(() -> "<html>Total: <b>" + conModelo(asientos.filas()) + " filas</b> de " + asientos.columnas()
+                + "<br>= <b>" + asientos.capacidad() + " asientos</b></html>");
+
+        agregarTitulo("Precio del tiquete");
+        for (Grupo zona : ZONAS) {
+            agregarContador(nombre(zona), () -> asientos.getPrecio(zona), v -> {
+                verificarAvionLibre();
+                int quedo = asientos.cambiarPrecio(zona, v);
+                mostrarVenta();
+                return quedo;
+            }, () -> PASO_PRECIO, Dinero::pesos);
+        }
+        agregarBoton("Escribir precios", this::escribirPrecios);
+        agregarBoton("Precios de referencia", () -> {
             verificarAvionLibre();
-            asientos.agregarFila();
-            mostrarMensaje("Se creó la fila " + asientos.filas() + ". Ahora hay " + asientos.capacidad() + " asientos.");
-        });
-        agregarBoton("Borrar última fila", () -> {
-            verificarAvionLibre();
-            asientos.borrarFila();
-            mostrarMensaje("Se borró la última fila. Ahora hay " + asientos.filas() + " filas y "
-                    + asientos.capacidad() + " asientos.");
+            asientos.ponerPreciosDe(destinos.getDestino());
+            mostrarVenta();
         });
 
-        agregarTitulo("Zonas (filas)");
-        agregarContador("Lujo", () -> zona(asientos.getFilasLujo()), v -> {
+        agregarTitulo("Combustible");
+        agregarDato(() -> "1 litro = " + Dinero.pesos(Economia.PRECIO_LITRO));
+        agregarContador("Cargado", () -> conModelo(asientos.getLitros()), v -> {
             verificarAvionLibre();
-            int quedo = asientos.cambiarFilasLujo(v);
-            mostrarZonas();
+            int quedo = asientos.cargarCombustible(v);
+            mostrarCombustible();
             return quedo;
-        });
-        agregarContador("Asistencia", () -> zona(asientos.getFilasAsistencia()), v -> {
+        }, this::pasoCombustible, v -> Dinero.litros(v));
+        agregarBoton("Cargar lo justo", () -> {
             verificarAvionLibre();
-            int quedo = asientos.cambiarFilasAsistencia(v);
-            mostrarZonas();
-            return quedo;
-        });
-
-        soloEnModoLibre(() -> {
-            agregarTitulo("Venta");
-            agregarBoton("Calcular venta", this::calcularVenta);
+            int justo = litrosJustos();
+            if (justo > asientos.getModelo().tanque()) {
+                throw new IllegalStateException(noLlega(justo));
+            }
+            asientos.cargarCombustible(justo);
+            mostrarCombustible();
         });
 
         agregarBotonHistoria("Confirmar y seguir →", () -> {
@@ -86,10 +110,11 @@ public class PanelAsientos extends PanelModulo {
         });
         historia.alCambiar(() -> {
             if (historia.getEtapa() == Historia.Etapa.ASIENTOS) {
-                mostrarMensaje("Jornada " + historia.getNumero() + " de " + Historia.JORNADAS
-                        + ": elige el avión y sus zonas, y pulsa «Confirmar y seguir».");
+                mostrarMensaje("Jornada " + historia.getNumero() + " a " + destinos.getDestino().ciudad()
+                        + ": elige el avión, los precios y el combustible, y pulsa «Confirmar y seguir».");
             }
         });
+        destinos.alCambiar(lienzo::repaint);
     }
 
     /** En el modo historia, el avión no se cambia mientras dura su jornada. */
@@ -100,34 +125,112 @@ public class PanelAsientos extends PanelModulo {
         }
     }
 
-    private void mostrarZonas() {
-        mostrarMensaje("Zonas: " + asientos.getFilasLujo() + " filas de lujo, " + asientos.getFilasAsistencia()
-                + " de asistencia y " + asientos.filasEn(Grupo.ECONOMICA) + " de económica. "
-                + (historia.isActiva() ? "Cuando esté listo, pulsa «Confirmar y seguir»."
-                        : "En Abordaje, vuelve a llenar el avión para usarlas."));
+    /**
+     * − y + de las filas de una clase. La matriz crece o se achica siempre por
+     * el final, y el módulo corre el límite de las zonas (ver agregarFila(Grupo)).
+     */
+    private int cambiarFilas(Grupo zona, int quiere) {
+        verificarAvionLibre();
+        int antes = conModelo(asientos.filasEn(zona));
+        if (quiere > antes) {
+            asientos.agregarFila(zona);
+        } else if (quiere < antes) {
+            asientos.borrarFila(zona);
+        }
+        mostrarMensaje(nombre(zona) + ": " + asientos.filasEn(zona) + (asientos.filasEn(zona) == 1 ? " fila" : " filas")
+                + ". La matriz " + (quiere > antes ? "creció" : "se achicó") + " una fila al final y las zonas se"
+                + " corrieron: " + asientos.filas() + " filas = " + asientos.capacidad() + " asientos.");
+        return asientos.filasEn(zona);
     }
 
-    /** El valor de un contador de zonas; sin modelo no hay zonas (y el contador lo avisa). */
-    private int zona(int filas) {
+    /** Cuántos tiquetes se venden con los precios de ahora y cuánto entraría si viajan todos. */
+    private void mostrarVenta() {
+        Destino destino = destinos.getDestino();
+        if (!asientos.hayModelo()) {
+            mostrarMensaje("Precios: lujo " + Dinero.pesos(asientos.getPrecio(Grupo.LUJO)) + ", asistencia "
+                    + Dinero.pesos(asientos.getPrecio(Grupo.ASISTENCIA)) + " y económica "
+                    + Dinero.pesos(asientos.getPrecio(Grupo.ECONOMICA)) + ". Elige un avión para ver cuántos se venden.");
+            return;
+        }
+        long ingresos = 0;
+        for (Grupo zona : ZONAS) {
+            ingresos += (long) asientos.vendidos(zona, destino) * asientos.getPrecio(zona);
+        }
+        mostrarMensaje("Con estos precios se venden " + asientos.vendidos(destino) + " de " + asientos.capacidad()
+                + " tiquetes a " + destino.ciudad() + ": entrarían " + Dinero.corto(ingresos) + " si viajan todos.");
+    }
+
+    private void mostrarCombustible() {
+        int justo = litrosJustos();
+        int cargado = asientos.getLitros();
+        String como = cargado >= justo ? "alcanza, con la reserva"
+                : "no alcanza si viajan todos los que compraron (hacen falta " + Dinero.litros(justo) + ")";
+        mostrarMensaje("Combustible: " + Dinero.litros(cargado) + " (" + Dinero.corto((long) cargado * Economia.PRECIO_LITRO)
+                + "): " + como + ".");
+    }
+
+    /** Lo que hay que cargar para llegar con la reserva si viajan todos los que compraron. */
+    private int litrosJustos() {
         if (!asientos.hayModelo()) {
             throw new IllegalStateException("Primero elige un modelo de avión");
         }
-        return filas;
+        return Economia.litrosNecesarios(asientos.getModelo(), destinos.getDestino(),
+                asientos.vendidos(destinos.getDestino()), asientos.capacidad());
     }
 
-    /** Pide el precio por tiquete y muestra cuánto se recibe vendiendo todos los asientos. */
-    private void calcularVenta() {
-        if (!asientos.hayModelo()) {
-            throw new IllegalStateException("Primero elige un modelo de avión");
+    private String noLlega(int justo) {
+        return "El " + asientos.getModelo().nombre() + " no llega a " + destinos.getDestino().ciudad() + ": necesita "
+                + Dinero.litros(justo) + " y le caben " + Dinero.litros(asientos.getModelo().tanque())
+                + ". Elige un avión más grande o sube los precios";
+    }
+
+    /** − y + del combustible: un 2 % del tanque, redondeado a 100 litros. */
+    private int pasoCombustible() {
+        return asientos.hayModelo() ? Math.max(100, asientos.getModelo().tanque() / 5000 * 100) : 1000;
+    }
+
+    /** Pide los tres precios en un formulario y los pone. */
+    private void escribirPrecios() {
+        verificarAvionLibre();
+        JTextField[] campos = new JTextField[ZONAS.length];
+        JPanel formulario = new JPanel(new GridLayout(ZONAS.length, 2, 8, 6));
+        for (int i = 0; i < ZONAS.length; i++) {
+            JLabel etiqueta = new JLabel(nombre(ZONAS[i]) + ":");
+            etiqueta.setFont(Tema.NORMAL);
+            campos[i] = new JTextField(Dinero.pesos(asientos.getPrecio(ZONAS[i])), 12);
+            campos[i].setFont(Tema.NORMAL);
+            formulario.add(etiqueta);
+            formulario.add(campos[i]);
         }
-        String entrada = JOptionPane.showInputDialog(this, "Precio por tiquete:", "Calcular venta",
-                JOptionPane.QUESTION_MESSAGE);
-        if (entrada == null || entrada.isBlank()) {
+        int respuesta = JOptionPane.showConfirmDialog(this, formulario, "Precio del tiquete por clase",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (respuesta != JOptionPane.OK_OPTION) {
             return; // canceló
         }
-        double total = asientos.calcularVenta(leerPrecio(entrada));
-        mostrarMensaje(asientos.capacidad() + " tiquetes × " + pesos(asientos.getPrecioTiquete())
-                + " = " + pesos(total));
+        int[] leidos = new int[ZONAS.length];
+        for (int i = 0; i < ZONAS.length; i++) {
+            leidos[i] = (int) Math.min(Integer.MAX_VALUE, Math.round(leerPrecio(campos[i].getText())));
+        }
+        for (int i = 0; i < ZONAS.length; i++) {
+            asientos.cambiarPrecio(ZONAS[i], leidos[i]);
+        }
+        mostrarVenta();
+    }
+
+    /** Lanza un error (que el contador muestra como "-") si todavía no hay modelo. */
+    private int conModelo(int valor) {
+        if (!asientos.hayModelo()) {
+            throw new IllegalStateException("Primero elige un modelo de avión");
+        }
+        return valor;
+    }
+
+    private static String nombre(Grupo zona) {
+        return switch (zona) {
+            case LUJO -> "Lujo";
+            case ASISTENCIA -> "Asistencia";
+            case ECONOMICA -> "Económica";
+        };
     }
 
     /**
@@ -155,7 +258,6 @@ public class PanelAsientos extends PanelModulo {
      * @return el texto con el signo de pesos y los separadores de miles
      */
     static String pesos(double valor) {
-        boolean entero = valor == Math.rint(valor);
-        return String.format(COLOMBIA, entero ? "$%,.0f" : "$%,.2f", valor);
+        return Dinero.pesos(valor);
     }
 }

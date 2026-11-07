@@ -12,24 +12,34 @@ public class Simulador {
     /** El nombre de la aerolínea. */
     public static final String AEROLINEA = "奇迹祖国 Airlines";
 
-    private final Vuelo vuelo = new Vuelo("ED2026", "Bogotá (BOG)", "Madrid (MAD)");
     private final GeneradorPasajeros generador = new GeneradorPasajeros();
+    private final ModuloDestinos destinos = new ModuloDestinos();
     private final ModuloAsientos asientos = new ModuloAsientos();
     private final ModuloMigracion migracion = new ModuloMigracion();
     private final ModuloAbordaje abordaje = new ModuloAbordaje();
-    private final Historia historia = new Historia(asientos, migracion, abordaje);
+    private final Historia historia = new Historia(destinos, asientos, migracion, abordaje);
 
-    /** Crea la simulación con su vuelo y sus módulos vacíos. */
+    /** Crea la simulación con su vuelo (a Madrid, con sus precios de referencia) y sus módulos vacíos. */
     public Simulador() {
+        asientos.ponerPreciosDe(destinos.getDestino());
     }
 
     /**
-     * Devuelve el vuelo que se simula.
+     * Devuelve el vuelo que se simula (su destino se elige en el módulo de destinos).
      *
      * @return el vuelo que se simula
      */
     public Vuelo getVuelo() {
-        return vuelo;
+        return destinos.getVuelo();
+    }
+
+    /**
+     * Devuelve el módulo de destinos: el catálogo y el destino del vuelo.
+     *
+     * @return el módulo de destinos
+     */
+    public ModuloDestinos getDestinos() {
+        return destinos;
     }
 
     /**
