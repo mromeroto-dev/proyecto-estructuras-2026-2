@@ -2,6 +2,7 @@ package estructuras.simulacion;
 
 import estructuras.datos.Pila;
 import estructuras.modelo.Expediente;
+import estructuras.modelo.Grupo;
 import estructuras.modelo.ObjetoMaleta;
 import estructuras.modelo.Pasajero;
 import estructuras.modelo.Pasaporte;
@@ -28,7 +29,16 @@ public class GeneradorExpedientes {
 
     /** Crea un generador aleatorio con la configuración por defecto. */
     public GeneradorExpedientes() {
-        this(new Random(), new Random(), new GeneradorPasajeros(), new ConfiguracionMigracion());
+        this(new ConfiguracionMigracion());
+    }
+
+    /**
+     * Crea un generador aleatorio con una configuración dada.
+     *
+     * @param configuracion las probabilidades que se usan
+     */
+    public GeneradorExpedientes(ConfiguracionMigracion configuracion) {
+        this(new Random(), new Random(), new GeneradorPasajeros(), configuracion);
     }
 
     /**
@@ -76,7 +86,22 @@ public class GeneradorExpedientes {
      * @return el expediente nuevo
      */
     public Expediente generar(LocalDate fecha) {
-        Pasajero pasajero = pasajeros.generar();
+        return generar(fecha, pasajeros.generar());
+    }
+
+    /**
+     * Crea un expediente al azar para un pasajero cuyo tiquete es de un grupo
+     * dado (la zona de su asiento). Lo usa el modo historia.
+     *
+     * @param fecha la fecha del simulador, para decidir qué pasaportes están vencidos
+     * @param grupo la zona del asiento del pasajero
+     * @return el expediente nuevo
+     */
+    public Expediente generar(LocalDate fecha, Grupo grupo) {
+        return generar(fecha, pasajeros.generar(grupo));
+    }
+
+    private Expediente generar(LocalDate fecha, Pasajero pasajero) {
         String nombre = pasajero.getNombre();
         LocalDate vencimiento = fecha.plusDays(30 + azar.nextInt(3650));
         boolean tieneVisa = ReglasMigracion.necesitaVisa(pasajero.getNacionalidad());

@@ -1,8 +1,11 @@
-# Simulador de Aerolínea
+# 奇迹祖国 Airlines
 
-Proyecto de la asignatura Estructuras de Datos (2026-2), Universidad Nacional de Colombia.
-Aplicación en Java con interfaz gráfica en Swing que simula el recorrido de un pasajero:
-asientos y sobreventa, control de migración y abordaje.
+**Simulador de aerolínea.** Proyecto de la asignatura Estructuras de Datos (2026-2),
+Universidad Nacional de Colombia. Aplicación en Java con interfaz gráfica en Swing que simula
+el recorrido de un pasajero: asientos, control de migración y abordaje.
+
+Se puede usar en **modo libre** (cada sección por su cuenta) o en **modo historia**: tres
+jornadas en las que los módulos se encadenan y lo que decides en migración define quién viaja.
 
 El diseño, los módulos, el responsable de cada uno y las reglas del proyecto están en
 **[docs/DISENO.md](docs/DISENO.md)**. Léelo antes de empezar.
@@ -76,7 +79,7 @@ src/estructuras/
 ├── Main.java              punto de entrada
 ├── datos/                 estructuras de datos propias (Arreglo, Lista, Pila, Cola...)
 ├── modelo/                Pasajero, Asiento, Clase, Vuelo, Grupo, Figura
-├── simulacion/            lógica: Simulador y un módulo por etapa
+├── simulacion/            lógica: Simulador, un módulo por etapa e Historia/Jornada (modo historia)
 └── gui/
     ├── VentanaPrincipal   menú lateral + secciones
     ├── Tema               colores, fuentes y estilo (incluye el interruptor de pixel art)

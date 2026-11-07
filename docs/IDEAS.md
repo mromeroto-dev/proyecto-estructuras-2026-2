@@ -1,10 +1,29 @@
 # Banco de ideas
 
-Ideas sueltas para meter al simulador a medida que veamos más temas. Nada de esto está
-decidido: se discute en grupo antes de implementarlo. Cualquiera puede agregar ideas aquí.
+Ideas sueltas para meter al simulador a medida que veamos más temas. Salvo el plan de la
+entrega, nada de esto está decidido: se discute en grupo antes de implementarlo. Cualquiera
+puede agregar ideas aquí.
 
 Inspiración para el módulo de migración: **Papers, Please** (2013), un juego indie de pixel art
 en el que eres oficial de migración.
+
+## Plan para la segunda entrega (alrededor del 15 de noviembre)
+
+En esta entrega se cierran las estructuras del curso (menos grafos). Una rama y un PR por fase:
+
+1. ✅ **Retratos de los pasajeros:** el código está listo; faltan los 60 sprites de Hanna (ver
+   [recursos/LEEME.md](../recursos/LEEME.md)).
+2. ✅ **Base del modo historia:** tres jornadas que encadenan asientos, migración y abordaje, con
+   botones para pasar de una etapa a la otra, abordaje automático, balance y un final provisional,
+   y el árbol de la historia en Inicio (ver [DISENO.md](DISENO.md#modo-historia)).
+3. ⬜ **Catálogo de destinos (árbol binario de búsqueda) y combustible con dinero:** cada destino
+   con su distancia, precio y requisitos; el combustible depende del avión, la distancia y el peso
+   (pasajeros y maletas); la ganancia es tiquetes − combustible − costos fijos.
+4. ⬜ **Minijuego de vuelo** en falso 3D desde la cabina, con los obstáculos en una cola circular
+   y mensajes del copiloto; si no alcanza el tiempo, uno de tiempo de reacción.
+5. ⬜ **Árbol AVL** (el sistema se cae porque el catálogo quedó como una lista y hay que rotarlo) y
+   **árbol de segmentos** (congestión de la pista por franjas horarias, que causa retrasos).
+6. ⬜ **Eventos fijos y finales** que dependan del dinero y de las decisiones, y el manual al día.
 
 ## Migración
 
@@ -40,7 +59,8 @@ en el que eres oficial de migración.
 ## Abordaje
 
 - **Abordaje por zonas:** dentro de económica, que suban primero las filas de atrás.
-- **Conectar con migración:** que solo aborden los pasajeros que migración aprobó.
+- ~~**Conectar con migración:** que solo aborden los pasajeros que migración aprobó.~~ Hecho en
+  el modo historia (ver [DISENO.md](DISENO.md#modo-historia)).
 
 ## Por estructura (cuando veamos el tema)
 

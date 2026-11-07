@@ -22,8 +22,9 @@ import java.time.LocalDate;
  * y lleva la cuenta de aciertos y errores. Cada pasajero dice una frase al
  * llegar a la ventanilla (FrasesPasajero).
  *
- * Por ahora funciona solo: los aprobados se guardan aquí en vez de pasar
- * al módulo de abordaje.
+ * En el modo libre funciona solo: los aprobados se quedan aquí. En el modo
+ * historia (ver Historia), la fila es una muestra de los pasajeros del avión y
+ * lo que se decide con ella define quién aborda.
  */
 public class ModuloMigracion {
 
@@ -41,13 +42,13 @@ public class ModuloMigracion {
     }
 
     private final GeneradorExpedientes generador;
-    private final LocalDate fecha;
+    private LocalDate fecha;
 
-    private final Cola<Expediente> fila = new Cola<>();
-    private final Pila<ObjetoMaleta> mesa = new Pila<>();
-    private final Arreglo<ObjetoMaleta> decomisados = new Arreglo<>();
-    private final Arreglo<Expediente> aprobados = new Arreglo<>();
-    private final Arreglo<Expediente> rechazados = new Arreglo<>();
+    private Cola<Expediente> fila = new Cola<>();
+    private Pila<ObjetoMaleta> mesa = new Pila<>();
+    private Arreglo<ObjetoMaleta> decomisados = new Arreglo<>();
+    private Arreglo<Expediente> aprobados = new Arreglo<>();
+    private Arreglo<Expediente> rechazados = new Arreglo<>();
 
     private Expediente enVentanilla;      // null si la ventanilla está libre
     private String frase;                 // lo que dijo el pasajero en ventanilla al llegar
@@ -73,6 +74,27 @@ public class ModuloMigracion {
     public ModuloMigracion(GeneradorExpedientes generador, LocalDate fecha) {
         this.generador = generador;
         this.fecha = fecha;
+    }
+
+    /**
+     * Empieza de cero con otra fecha: vacía la fila, la ventanilla y la mesa, y
+     * borra los decomisos, las decisiones y la cuenta de aciertos y errores.
+     * Lo usa el modo historia al empezar cada jornada.
+     *
+     * @param fecha la fecha del nuevo día (define qué pasaportes están vencidos)
+     */
+    public void reiniciar(LocalDate fecha) {
+        this.fecha = fecha;
+        fila = new Cola<>();
+        mesa = new Pila<>();
+        decomisados = new Arreglo<>();
+        aprobados = new Arreglo<>();
+        rechazados = new Arreglo<>();
+        enVentanilla = null;
+        frase = null;
+        respuestaCorrecta = null;
+        aciertos = 0;
+        errores = 0;
     }
 
     /**
@@ -378,6 +400,26 @@ public class ModuloMigracion {
      */
     public int cantidadRechazados() {
         return rechazados.longitud();
+    }
+
+    /**
+     * Devuelve un pasajero aprobado.
+     *
+     * @param k la posición, desde 0, en el orden en que se aprobaron
+     * @return el expediente de ese pasajero
+     */
+    public Expediente aprobado(int k) {
+        return aprobados.obtener(k);
+    }
+
+    /**
+     * Devuelve un pasajero rechazado.
+     *
+     * @param k la posición, desde 0, en el orden en que se rechazaron
+     * @return el expediente de ese pasajero
+     */
+    public Expediente rechazado(int k) {
+        return rechazados.obtener(k);
     }
 
     /**
