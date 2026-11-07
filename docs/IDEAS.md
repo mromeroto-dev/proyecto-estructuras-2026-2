@@ -16,12 +16,17 @@ En esta entrega se cierran las estructuras del curso (menos grafos). Una rama y 
 2. ✅ **Base del modo historia:** tres jornadas que encadenan asientos, migración y abordaje, con
    botones para pasar de una etapa a la otra, abordaje automático, balance y un final provisional,
    y el árbol de la historia en Inicio (ver [DISENO.md](DISENO.md#modo-historia)).
-3. ⬜ **Catálogo de destinos (árbol binario de búsqueda) y combustible con dinero:** cada destino
-   con su distancia, precio y requisitos; el combustible depende del avión, la distancia y el peso
-   (pasajeros y maletas); la ganancia es tiquetes − combustible − costos fijos.
+3. ✅ **Catálogo de destinos (árbol n-ario sobre un mapa: mundo → países → aeropuertos, con un
+   árbol binario de búsqueda como índice por nombre), precios por clase, combustible y dinero:**
+   cada destino con su distancia y su precio de referencia; el precio de cada clase decide cuántos
+   tiquetes se venden; el combustible depende del avión, la distancia y los que viajan; la
+   ganancia es tiquetes − combustible − operación − multas (ver
+   [DISENO.md](DISENO.md#dinero-y-combustible)). Quedan para después: el peso de las maletas y
+   los requisitos de cada destino (visas).
 4. ⬜ **Minijuego de vuelo** en falso 3D desde la cabina, con los obstáculos en una cola circular
    y mensajes del copiloto; si no alcanza el tiempo, uno de tiempo de reacción.
-5. ⬜ **Árbol AVL** (el sistema se cae porque el catálogo quedó como una lista y hay que rotarlo) y
+5. ⬜ **Árbol AVL** (el sistema se cae porque el índice de destinos quedó como una lista y hay que
+   rotarlo) y
    **árbol de segmentos** (congestión de la pista por franjas horarias, que causa retrasos).
 6. ⬜ **Eventos fijos y finales** que dependan del dinero y de las decisiones, y el manual al día.
 
@@ -52,7 +57,8 @@ En esta entrega se cierran las estructuras del curso (menos grafos). Una rama y 
   Era parte del plan inicial; la versión integrada de asientos todavía no la tiene.
 - **Asientos ocupados:** hacer clic en un asiento para venderlo o asignarlo a un pasajero,
   con otro color para los ocupados.
-- **Precio por zona:** que la venta cobre distinto los tiquetes de lujo, asistencia y económica.
+- ~~**Precio por zona:** que la venta cobre distinto los tiquetes de lujo, asistencia y económica.~~
+  Hecho en la fase 3: cada clase tiene su precio y de él depende cuántos se venden.
 - **Filas de lujo más anchas:** 4 asientos por fila en lujo y 6 en económica. La matriz quedaría
   irregular (cada fila con su propio largo), algo que permite porque es un arreglo de arreglos.
 
