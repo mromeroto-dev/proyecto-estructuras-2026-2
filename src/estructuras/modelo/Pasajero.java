@@ -10,6 +10,7 @@ public class Pasajero {
     private final String nacionalidad;
     private final Clase clase;
     private final boolean asistenciaEspecial; // movilidad reducida, niños pequeños, etc.
+    private final Figura figura;              // el dibujo que lo representa
     private Asiento asiento;                  // null hasta que se le asigne uno
 
     /**
@@ -20,13 +21,16 @@ public class Pasajero {
      * @param nacionalidad       país de nacionalidad
      * @param clase              clase del tiquete
      * @param asistenciaEspecial true si necesita asistencia (movilidad reducida, niños pequeños...)
+     * @param figura             el dibujo que lo representa (su sexo y el número de figura), o null si no tiene
      */
-    public Pasajero(String nombre, String pasaporte, String nacionalidad, Clase clase, boolean asistenciaEspecial) {
+    public Pasajero(String nombre, String pasaporte, String nacionalidad, Clase clase, boolean asistenciaEspecial,
+            Figura figura) {
         this.nombre = nombre;
         this.pasaporte = pasaporte;
         this.nacionalidad = nacionalidad;
         this.clase = clase;
         this.asistenciaEspecial = asistenciaEspecial;
+        this.figura = figura;
     }
 
     /**
@@ -72,6 +76,15 @@ public class Pasajero {
      */
     public boolean isAsistenciaEspecial() {
         return asistenciaEspecial;
+    }
+
+    /**
+     * Devuelve el dibujo que lo representa: su sexo y el número de figura.
+     *
+     * @return el dibujo que lo representa
+     */
+    public Figura getFigura() {
+        return figura;
     }
 
     /**

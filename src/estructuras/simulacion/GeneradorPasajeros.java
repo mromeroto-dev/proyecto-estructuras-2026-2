@@ -1,7 +1,9 @@
 package estructuras.simulacion;
 
 import estructuras.modelo.Clase;
+import estructuras.modelo.Figura;
 import estructuras.modelo.Pasajero;
+import estructuras.modelo.Sexo;
 import java.util.Random;
 
 /**
@@ -9,6 +11,7 @@ import java.util.Random;
  */
 public class GeneradorPasajeros {
 
+    // Alternados: mujer, hombre, mujer, hombre... (de la posición sale el sexo del pasajero)
     private static final String[] NOMBRES = {
         "Ana", "Luis", "Camila", "Andrés", "Valentina", "Santiago", "Laura", "Mateo",
         "Sofía", "Juan", "Daniela", "Carlos", "Mariana", "Felipe", "Isabella", "Diego"
@@ -23,10 +26,11 @@ public class GeneradorPasajeros {
     };
 
     private final Random azar;
+    private final Random azarFiguras;   // aparte: así la figura no cambia los pasajeros de una semilla
 
     /** Crea un generador con pasajeros distintos en cada ejecución. */
     public GeneradorPasajeros() {
-        this(new Random());
+        this(new Random(), new Random());
     }
 
     /**
@@ -36,21 +40,25 @@ public class GeneradorPasajeros {
      * @param semilla la semilla del generador de números aleatorios
      */
     public GeneradorPasajeros(long semilla) {
-        this(new Random(semilla));
+        this(new Random(semilla), new Random(semilla + 1));
     }
 
-    private GeneradorPasajeros(Random azar) {
+    private GeneradorPasajeros(Random azar, Random azarFiguras) {
         this.azar = azar;
+        this.azarFiguras = azarFiguras;
     }
 
     /**
      * Crea un pasajero con nombre, pasaporte, nacionalidad y clase al azar
      * (10 % primera, 20 % ejecutiva, 70 % económica; 8 % con asistencia especial).
+     * Su figura es una de las de su sexo, también al azar.
      *
      * @return el pasajero nuevo
      */
     public Pasajero generar() {
-        String nombre = elegir(NOMBRES) + " " + elegir(APELLIDOS);
+        int i = azar.nextInt(NOMBRES.length);
+        Sexo sexo = i % 2 == 0 ? Sexo.FEMENINO : Sexo.MASCULINO;
+        String nombre = NOMBRES[i] + " " + elegir(APELLIDOS);
         String pasaporte = String.format("PA%07d", azar.nextInt(10_000_000));
 
         // 10 % primera, 20 % ejecutiva, 70 % económica
@@ -58,7 +66,8 @@ public class GeneradorPasajeros {
         Clase clase = p < 10 ? Clase.PRIMERA : p < 30 ? Clase.EJECUTIVA : Clase.ECONOMICA;
         boolean asistenciaEspecial = azar.nextInt(100) < 8;
 
-        return new Pasajero(nombre, pasaporte, elegir(NACIONALIDADES), clase, asistenciaEspecial);
+        Figura figura = new Figura(sexo, 1 + azarFiguras.nextInt(Figura.POR_SEXO));
+        return new Pasajero(nombre, pasaporte, elegir(NACIONALIDADES), clase, asistenciaEspecial, figura);
     }
 
     private String elegir(String[] opciones) {

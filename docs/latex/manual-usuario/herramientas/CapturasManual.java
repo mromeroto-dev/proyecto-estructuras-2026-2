@@ -11,8 +11,10 @@ import estructuras.gui.Tema;
 import estructuras.gui.VentanaPrincipal;
 import estructuras.modelo.Clase;
 import estructuras.modelo.Expediente;
+import estructuras.modelo.Figura;
 import estructuras.modelo.Grupo;
 import estructuras.modelo.Pasajero;
+import estructuras.modelo.Sexo;
 import java.time.LocalDate;
 import estructuras.modelo.ObjetoMaleta;
 import estructuras.modelo.Pasaporte;
@@ -127,8 +129,9 @@ public class CapturasManual {
     }
 
     /** Expediente armado a mano; los objetos van del fondo a la cima. "tijeras" es leve, el resto permitidos. */
-    static Expediente expediente(String nombre, String numero, String pais, Clase clase, LocalDate vence, String... objetos) {
-        Pasajero p = new Pasajero(nombre, numero, pais, clase, false);
+    static Expediente expediente(String nombre, Figura figura, String numero, String pais, Clase clase, LocalDate vence,
+            String... objetos) {
+        Pasajero p = new Pasajero(nombre, numero, pais, clase, false, figura);
         Pila<ObjetoMaleta> maleta = new Pila<>();
         for (String o : objetos) {
             maleta.apilar(new ObjetoMaleta(o, o.equals("tijeras") ? ObjetoMaleta.Tipo.PROHIBIDO_LEVE : ObjetoMaleta.Tipo.PERMITIDO));
@@ -313,10 +316,10 @@ public class CapturasManual {
 
             // 3. Dos pasajeros armados a mano (para que las capturas se entiendan) y otros al azar
             LocalDate hoy = m.getFecha();
-            m.llegarAFila(expediente("Isabella Jiménez", "PA5925427", "Francia", Clase.EJECUTIVA, hoy.plusYears(5),
-                    "cepillo de dientes", "zapatos", "tijeras", "libro", "ropa"));
-            m.llegarAFila(expediente("Mateo Rojas", "PA3017782", "Colombia", Clase.ECONOMICA, hoy.minusMonths(7),
-                    "portátil", "gafas de sol", "cargador"));
+            m.llegarAFila(expediente("Isabella Jiménez", new Figura(Sexo.FEMENINO, 4), "PA5925427", "Francia",
+                    Clase.EJECUTIVA, hoy.plusYears(5), "cepillo de dientes", "zapatos", "tijeras", "libro", "ropa"));
+            m.llegarAFila(expediente("Mateo Rojas", new Figura(Sexo.MASCULINO, 7), "PA3017782", "Colombia",
+                    Clase.ECONOMICA, hoy.minusMonths(7), "portátil", "gafas de sol", "cargador"));
             for (int i = 0; i < 6; i++) m.llegaPasajero();
             buscar(raiz, "Llamar siguiente").doClick();
         });

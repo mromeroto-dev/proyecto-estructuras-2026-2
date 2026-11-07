@@ -1,6 +1,7 @@
 package estructuras.gui.paneles;
 
 import estructuras.datos.Arreglo;
+import estructuras.gui.Retratos;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Expediente;
@@ -16,6 +17,7 @@ import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.Stroke;
 import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
 import java.time.format.DateTimeFormatter;
 import javax.swing.Timer;
 
@@ -43,9 +45,9 @@ class LienzoMigracion extends PanelLienzo {
     private static final int ALTO_ENCABEZADO = 24;   // de la tarjeta del pasaporte y del tiquete
     private static final int ALTO_LINEA = 19;
     private static final int ANCHO_PUESTO = 66;      // lo que ocupa cada persona de la fila
-    private static final int TAM_FILA = 34;          // diámetro del ícono en la fila
+    private static final int TAM_FILA = 36;          // diámetro del ícono en la fila (retrato de 32 px, x1)
     private static final int Y_FILA = 32;            // parte de arriba de los íconos de la fila
-    private static final int TAM_VENTANILLA = 56;    // diámetro del ícono del pasajero en ventanilla
+    private static final int TAM_VENTANILLA = 68;    // diámetro del ícono del pasajero en ventanilla (retrato x2)
     private static final int ALTO_OBJETO = 26;
     private static final int SEPARACION_OBJETO = 4;
     private static final int Y_SECCIONES = 104;
@@ -75,6 +77,7 @@ class LienzoMigracion extends PanelLienzo {
     LienzoMigracion(ModuloMigracion migracion) {
         super("");
         this.migracion = migracion;
+        Retratos.cargar();
         setToolTipText(""); // activa los tooltips; el texto sale de getToolTipText(MouseEvent)
     }
 
@@ -160,6 +163,10 @@ class LienzoMigracion extends PanelLienzo {
 
     private static Color colorDe(Expediente e) {
         return LienzoAbordaje.colorDe(Grupo.de(e.getPasajero()));
+    }
+
+    private static BufferedImage retrato(Expediente e) {
+        return Retratos.de(e.getPasajero().getFigura());
     }
 
     // --- Dibujo ---
@@ -251,7 +258,7 @@ class LienzoMigracion extends PanelLienzo {
             g2.drawOval(centroX - TAM_FILA / 2 - 3, centroY - TAM_FILA / 2 - 3, TAM_FILA + 6, TAM_FILA + 6);
             g2.setStroke(anterior);
         }
-        dibujarAvatar(g2, centroX, centroY, TAM_FILA, colorDe(e));
+        dibujarPasajero(g2, retrato(e), centroX, centroY, TAM_FILA, colorDe(e));
         g2.setFont(Tema.PEQUENA);
         g2.setColor(siguiente ? Tema.TEXTO : Tema.TEXTO_SUAVE);
         dibujarTextoCentrado(g2, primerNombre(e), centroX, Y_FILA + TAM_FILA + 10);
@@ -298,7 +305,8 @@ class LienzoMigracion extends PanelLienzo {
         double x1 = MARGEN + TAM_VENTANILLA / 2.0;
         double y1 = Y_SECCIONES + 10 + TAM_VENTANILLA / 2.0;
         int diametro = (int) Math.round(TAM_FILA + u * (TAM_VENTANILLA - TAM_FILA));
-        dibujarAvatar(g2, (int) Math.round(x0 + u * (x1 - x0)), (int) Math.round(y0 + u * (y1 - y0)), diametro, colorDe(llamado));
+        dibujarPasajero(g2, retrato(llamado), (int) Math.round(x0 + u * (x1 - x0)), (int) Math.round(y0 + u * (y1 - y0)),
+                diametro, colorDe(llamado));
     }
 
     // --- Ventanilla: el pasajero, el pasaporte y el tiquete ---
@@ -335,7 +343,7 @@ class LienzoMigracion extends PanelLienzo {
      * pasaporte (nombre, vencimiento, visa y nacionalidad) y su tiquete (nombre y prioridad).
      */
     private void dibujarAtencion(Graphics2D g2, Expediente e, int x, int yPasajero, String dice, boolean esReclamo) {
-        dibujarAvatar(g2, x + TAM_VENTANILLA / 2, yPasajero + TAM_VENTANILLA / 2, TAM_VENTANILLA, colorDe(e));
+        dibujarPasajero(g2, retrato(e), x + TAM_VENTANILLA / 2, yPasajero + TAM_VENTANILLA / 2, TAM_VENTANILLA, colorDe(e));
         if (dice != null) {
             dibujarGlobo(g2, x + TAM_VENTANILLA + 6, yPasajero + TAM_VENTANILLA / 2, ANCHO_TARJETA - TAM_VENTANILLA - 6,
                     dice, esReclamo ? Tema.ADVERTENCIA : Tema.BORDE);

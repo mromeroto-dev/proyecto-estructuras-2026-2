@@ -125,7 +125,8 @@ public class GeneradorExpedientes {
     }
 
     private static Pasajero conNacionalidad(Pasajero p, String nacionalidad) {
-        return new Pasajero(p.getNombre(), p.getPasaporte(), nacionalidad, p.getClase(), p.isAsistenciaEspecial());
+        return new Pasajero(p.getNombre(), p.getPasaporte(), nacionalidad, p.getClase(), p.isAsistenciaEspecial(),
+                p.getFigura());
     }
 
     private String cambiarApellido(String nombre) {

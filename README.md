@@ -75,12 +75,13 @@ Consejos: repartirse el trabajo por archivos o paquetes, mantener las ramas cort
 src/estructuras/
 ├── Main.java              punto de entrada
 ├── datos/                 estructuras de datos propias (Arreglo, Lista, Pila, Cola...)
-├── modelo/                Pasajero, Asiento, Clase, Vuelo
+├── modelo/                Pasajero, Asiento, Clase, Vuelo, Grupo, Figura
 ├── simulacion/            lógica: Simulador y un módulo por etapa
 └── gui/
     ├── VentanaPrincipal   menú lateral + secciones
     ├── Tema               colores, fuentes y estilo (incluye el interruptor de pixel art)
     ├── Recursos           carga de sprites y fuentes
+    ├── Retratos           los retratos de los pasajeros
     ├── componentes/       componentes dibujados a mano (botones, lienzo, encabezado)
     └── paneles/           una pantalla por módulo
 recursos/                  sprites PNG y fuente (ver recursos/LEEME.md)
