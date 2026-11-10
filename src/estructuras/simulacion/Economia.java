@@ -16,8 +16,15 @@ import estructuras.simulacion.ModuloAsientos.ModeloAvion;
  * - Demanda: al precio de referencia se vende el 75 % de una zona. Cada vez
  *   que el precio sube la mitad de la referencia, se vende un 25 % menos (y
  *   al revés), entre el 10 % y el 100 %.
+ * - Hora de salida: en las horas pico (de 7 a 9 y de 17 a 20) se vende hasta
+ *   un 15 % más, y al mediodía hasta un 15 % menos (ver factorHorario).
  * - Combustible: cada avión gasta unos litros por kilómetro vacío, y lleno
  *   gasta un 25 % más. Hay que llegar con una reserva de media hora de vuelo.
+ * - Retraso: si la pista está llena a la hora pedida, el avión espera en
+ *   tierra; cada minuto cuesta la mitad de lo que cuesta un minuto de vuelo y,
+ *   desde la hora de espera, a cada pasajero se le da una compensación.
+ * - Técnico del índice: si el índice de destinos se degenera y no se arregla
+ *   a mano, el técnico cobra por cada nivel de altura que le sobre.
  */
 public final class Economia {
 
@@ -39,6 +46,19 @@ public final class Economia {
     public static final int EMERGENCIA_FIJA = 60_000_000;
     /** Lo que se le paga a cada pasajero en un aterrizaje de emergencia (hotel y comida). */
     public static final int EMERGENCIA_POR_PASAJERO = 400_000;
+    /** Desde cuántos minutos de retraso se compensa a los pasajeros. */
+    public static final int RETRASO_CON_COMPENSACION = 60;
+    /** Lo que se le da a cada pasajero si el vuelo sale con una hora de retraso o más. */
+    public static final int COMPENSACION_RETRASO = 150_000;
+    /** Lo que cobra el técnico del índice por cada nivel de altura de más (en la tercera jornada, el doble). */
+    public static final int TECNICO_POR_NIVEL = 5_000_000;
+
+    /** Cuánto se vende en cada hora de salida comparado con lo normal, de las 6 a las 21. */
+    private static final double[] FACTOR_HORA = {
+        1.05, 1.15, 1.15, 1.05, 1.00, 0.95, 0.90, 0.85, 0.90, 0.95, 1.00, 1.10, 1.15, 1.10, 1.00, 0.90
+    };
+    /** La primera hora de FACTOR_HORA. */
+    private static final int PRIMERA_HORA = 6;
 
     private Economia() {
     }
@@ -77,7 +97,63 @@ public final class Economia {
      * @return cuántos se venden (0 si la zona no tiene asientos)
      */
     public static int vendidos(int asientos, int precio, int referencia) {
-        return (int) Math.round(asientos * demanda(precio, referencia));
+        return vendidos(asientos, precio, referencia, 1.0);
+    }
+
+    /**
+     * Devuelve cuántos tiquetes de una zona se venden a un precio, con la
+     * demanda de la hora de salida (nunca más que los asientos).
+     *
+     * @param asientos   cuántos asientos tiene la zona
+     * @param precio     el precio del tiquete
+     * @param referencia el precio de referencia de esa zona
+     * @param factorHora el factor de la hora de salida (ver factorHorario)
+     * @return cuántos se venden (0 si la zona no tiene asientos)
+     */
+    public static int vendidos(int asientos, int precio, int referencia, double factorHora) {
+        return (int) Math.round(asientos * Math.min(1.0, demanda(precio, referencia) * factorHora));
+    }
+
+    /**
+     * Devuelve cuánto se vende saliendo a una hora, comparado con lo normal:
+     * 1,15 en las horas pico (un 15 % más), 0,85 a las 13 (un 15 % menos).
+     *
+     * @param hora la hora de salida, de 0 a 23 (fuera de 6 a 21 se usa la más cercana)
+     * @return el factor de demanda
+     */
+    public static double factorHorario(int hora) {
+        int i = Math.max(0, Math.min(FACTOR_HORA.length - 1, hora - PRIMERA_HORA));
+        return FACTOR_HORA[i];
+    }
+
+    /**
+     * Devuelve lo que cuesta salir tarde: la espera en tierra (la mitad de lo
+     * que cuesta el mismo tiempo en el aire) y, desde la hora de retraso, la
+     * compensación de cada pasajero.
+     *
+     * @param modelo    el avión
+     * @param minutos   cuántos minutos esperó
+     * @param pasajeros cuántos iban a bordo
+     * @return el costo del retraso (0 si salió a tiempo)
+     */
+    public static long costoRetraso(ModeloAvion modelo, int minutos, int pasajeros) {
+        if (minutos <= 0) {
+            return 0;
+        }
+        long espera = Math.round(modelo.costoHora() * (minutos / 60.0) * 0.5);
+        long compensacion = minutos >= RETRASO_CON_COMPENSACION ? (long) COMPENSACION_RETRASO * pasajeros : 0;
+        return espera + compensacion;
+    }
+
+    /**
+     * Devuelve lo que cobra el técnico por equilibrar el índice de destinos.
+     *
+     * @param nivelesDeMas cuántos niveles de altura le sobran al índice (ver ModuloDestinos.nivelesDeMas)
+     * @param jornada      el número de la jornada (en la tercera cobra el doble)
+     * @return lo que cobra, en pesos
+     */
+    public static long costoTecnico(int nivelesDeMas, int jornada) {
+        return (long) Math.max(0, nivelesDeMas) * TECNICO_POR_NIVEL * (jornada >= 3 ? 2 : 1);
     }
 
     /**

@@ -14,10 +14,11 @@ public class Simulador {
 
     private final GeneradorPasajeros generador = new GeneradorPasajeros();
     private final ModuloDestinos destinos = new ModuloDestinos();
+    private final ModuloPista pista = new ModuloPista();
     private final ModuloAsientos asientos = new ModuloAsientos();
     private final ModuloMigracion migracion = new ModuloMigracion();
     private final ModuloAbordaje abordaje = new ModuloAbordaje();
-    private final Historia historia = new Historia(destinos, asientos, migracion, abordaje);
+    private final Historia historia = new Historia(destinos, pista, asientos, migracion, abordaje);
 
     /** Crea la simulación con su vuelo (a Madrid, con sus precios de referencia) y sus módulos vacíos. */
     public Simulador() {
@@ -40,6 +41,15 @@ public class Simulador {
      */
     public ModuloDestinos getDestinos() {
         return destinos;
+    }
+
+    /**
+     * Devuelve el módulo de la pista: el tráfico del día y la hora de salida.
+     *
+     * @return el módulo de la pista
+     */
+    public ModuloPista getPista() {
+        return pista;
     }
 
     /**

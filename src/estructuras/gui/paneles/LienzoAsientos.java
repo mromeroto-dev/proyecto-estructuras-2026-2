@@ -274,10 +274,19 @@ class LienzoAsientos extends LienzoAvion {
         Destino destino = destinos.getDestino();
         int xVendidos = x + ancho - 100; // borde derecho de la columna de vendidos
         etiqueta(g2, "TIQUETES", x, y + 14);
+        int finEtiqueta = x + g2.getFontMetrics().stringWidth("TIQUETES") + 8;
         g2.setFont(Tema.PEQUENA);
         g2.setColor(Tema.TEXTO_SUAVE);
         alaDerecha(g2, "vendidos", xVendidos, y + 14);
         alaDerecha(g2, "entran", x + ancho, y + 14);
+        // La hora de salida (en Pista) también cambia lo que se vende
+        double factor = asientos.factorDemanda();
+        String hora = LienzoPista.porcentaje(factor) + " por la hora";
+        if (Math.abs(factor - 1) > 0.001
+                && finEtiqueta + g2.getFontMetrics().stringWidth(hora) < xVendidos - g2.getFontMetrics().stringWidth("vendidos") - 8) {
+            g2.setColor(factor > 1 ? Tema.EXITO : Tema.PELIGRO);
+            g2.drawString(hora, finEtiqueta, y + 14);
+        }
 
         int linea = y + 26 + 15;
         long total = 0;

@@ -8,25 +8,37 @@ import java.util.Random;
 
 /**
  * Modo historia: tres jornadas seguidas en las que los módulos se encadenan.
- * Cada jornada (ver Jornada) pasa por cinco etapas, en orden:
+ * Cada jornada (ver Jornada) pasa por estas etapas, en orden:
  *
+ * 0. Índice (solo en la segunda y la tercera jornada): anoche se reinstaló el
+ *    sistema y una rama del índice de destinos se cargó sin equilibrio y en
+ *    un mal orden: en la segunda, de 5 a 7 destinos en orden alfabético o al
+ *    revés (bastan rotaciones simples); en la tercera, de 6 a 9 en zigzag,
+ *    saltando o en desorden (hacen falta rotaciones dobles). Hay que dejarlo
+ *    equilibrado: rotando a mano, gratis, o llamando al técnico, que cobra
+ *    por cada nivel de altura que le sobre.
  * 1. Destino: se elige a dónde va el vuelo, en el catálogo de destinos.
- * 2. Asientos: se elige el avión (modelo, filas y zonas), el precio de cada
- *    clase y el combustible, y se confirma. Los precios deciden cuántos
- *    tiquetes se venden.
- * 3. Migración: llega a la fila una muestra de los que compraron, del 5 % el
+ * 2. Pista: se elige la hora de salida. En las horas pico se venden más
+ *    tiquetes, pero si la franja está llena el avión espera.
+ * 3. Asientos: se elige el avión (modelo, filas y zonas), el precio de cada
+ *    clase y el combustible, y se confirma. Los precios y la hora deciden
+ *    cuántos tiquetes se venden.
+ * 4. Migración: llega a la fila una muestra de los que compraron, del 5 % el
  *    primer día al 10 % el último.
- * 4. Abordaje: viajan los aprobados y la misma proporción del resto de lo
- *    vendido, en asientos al azar de cualquier clase.
- * 5. Balance: el resumen del día, con el combustible y el dinero. Después
- *    sigue la próxima jornada y, tras la tercera, el final.
+ * 5. Abordaje: viajan los aprobados y la misma proporción del resto de lo
+ *    vendido, en asientos al azar de cualquier clase. Al terminar, el avión
+ *    sale a la pista (si llueve, aguanta la mitad) y despega en la primera
+ *    franja con cupo.
+ * 6. Balance: el resumen del día, con el combustible, el retraso y el dinero.
+ *    Después sigue la próxima jornada y, tras la tercera, el final.
  *
  * La historia usa los mismos módulos que el modo libre: al empezar cada
- * jornada vacía la migración y el abordaje, y mientras dura no deja cambiar
- * el avión, los precios ni el combustible. La aerolínea empieza con un
- * capital (Economia.CAPITAL_INICIAL) y cada jornada le suma lo que se ganó.
- * Por ahora el final depende solo de los aciertos en migración; cuando
- * lleguen los eventos, dependerá también del dinero.
+ * jornada vacía la migración y el abordaje y arma un día nuevo en la pista,
+ * y mientras dura no deja cambiar el avión, los precios ni el combustible.
+ * La aerolínea empieza con un capital (Economia.CAPITAL_INICIAL) y cada
+ * jornada le suma lo que se ganó. Por ahora el final depende solo de los
+ * aciertos en migración; cuando lleguen los eventos, dependerá también del
+ * dinero.
  */
 public class Historia {
 
@@ -38,8 +50,12 @@ public class Historia {
 
     /** Las etapas de una jornada, en orden, y el final de la historia. */
     public enum Etapa {
+        /** Arreglar el índice de destinos en Índice (solo en la segunda y la tercera jornada). */
+        INDICE("Índice"),
         /** Elegir el destino en Destinos. */
         DESTINO("Destino"),
+        /** Elegir la hora de salida en Pista. */
+        PISTA("Pista"),
         /** Elegir el avión, los precios y el combustible en Asientos, y confirmarlos. */
         ASIENTOS("Asientos"),
         /** Atender a la muestra de pasajeros en Migración. */
@@ -137,12 +153,15 @@ public class Historia {
     }
 
     private final ModuloDestinos destinos;
+    private final ModuloPista pista;
     private final ModuloAsientos asientos;
     private final ModuloMigracion migracion;
     private final ModuloAbordaje abordaje;
     private final GeneradorExpedientes expedientes;
     private final GeneradorPasajeros pasajeros;
     private final Random azar;
+    private final Random azarPista;                    // aparte, para que el resto salga igual con la misma semilla
+    private final Random azarIndice;                   // la rama que se avería y cómo
     private final LocalDate fechaInicial;
     private final Arreglo<Runnable> oyentes = new Arreglo<>();
 
@@ -151,45 +170,62 @@ public class Historia {
     private Etapa etapa;                               // null si no está activa
     private Arreglo<Jornada> jornadas = new Arreglo<>(); // las de esta historia, desde que se confirma su avión
 
+    // El arreglo del índice de la jornada actual (se le pasa a su Jornada al confirmar el avión)
+    private boolean indiceAveriado;  // si la jornada empezó con el índice averiado
+    private boolean tecnicoLlamado;
+    private int nivelesCobrados;     // los niveles de más que tenía el índice cuando se llamó al técnico
+    private long costoIndice;
+
     /**
-     * Crea la historia sin empezar, sobre los módulos de la simulación.
+     * Crea la historia sin empezar, sobre los módulos de la simulación. Conecta
+     * la pista con los asientos: la hora de salida cambia cuántos tiquetes se venden.
      *
-     * @param destinos  el módulo de destinos (de ahí sale el destino de cada jornada)
+     * @param destinos  el módulo de destinos (de ahí sale el destino de cada jornada, y su índice se avería)
+     * @param pista     el módulo de la pista (de ahí sale la hora de salida y el retraso)
      * @param asientos  el módulo de asientos (de ahí salen el avión, los precios y el combustible)
      * @param migracion el módulo de migración (sus probabilidades se usan para la muestra)
      * @param abordaje  el módulo de abordaje
      */
-    public Historia(ModuloDestinos destinos, ModuloAsientos asientos, ModuloMigracion migracion, ModuloAbordaje abordaje) {
-        this(destinos, asientos, migracion, abordaje, new GeneradorExpedientes(migracion.getConfiguracion()),
-                new GeneradorPasajeros(), new Random());
+    public Historia(ModuloDestinos destinos, ModuloPista pista, ModuloAsientos asientos, ModuloMigracion migracion,
+            ModuloAbordaje abordaje) {
+        this(destinos, pista, asientos, migracion, abordaje, new GeneradorExpedientes(migracion.getConfiguracion()),
+                new GeneradorPasajeros(), new Random(), new Random(), new Random());
     }
 
     /**
      * Crea una historia reproducible: con una semilla fija salen siempre las
-     * mismas muestras y los mismos manifiestos (útil para probar).
+     * mismas muestras, los mismos manifiestos y los mismos días en la pista
+     * (útil para probar).
      *
      * @param destinos  el módulo de destinos
+     * @param pista     el módulo de la pista
      * @param asientos  el módulo de asientos
      * @param migracion el módulo de migración
      * @param abordaje  el módulo de abordaje
      * @param semilla   la semilla de los generadores de números aleatorios
      */
-    public Historia(ModuloDestinos destinos, ModuloAsientos asientos, ModuloMigracion migracion, ModuloAbordaje abordaje,
-            long semilla) {
-        this(destinos, asientos, migracion, abordaje, new GeneradorExpedientes(semilla, migracion.getConfiguracion()),
-                new GeneradorPasajeros(semilla + 3), new Random(semilla + 4));
+    public Historia(ModuloDestinos destinos, ModuloPista pista, ModuloAsientos asientos, ModuloMigracion migracion,
+            ModuloAbordaje abordaje, long semilla) {
+        this(destinos, pista, asientos, migracion, abordaje, new GeneradorExpedientes(semilla, migracion.getConfiguracion()),
+                new GeneradorPasajeros(semilla + 3), new Random(semilla + 4), new Random(semilla + 5),
+                new Random(semilla + 6));
     }
 
-    private Historia(ModuloDestinos destinos, ModuloAsientos asientos, ModuloMigracion migracion,
-            ModuloAbordaje abordaje, GeneradorExpedientes expedientes, GeneradorPasajeros pasajeros, Random azar) {
+    private Historia(ModuloDestinos destinos, ModuloPista pista, ModuloAsientos asientos, ModuloMigracion migracion,
+            ModuloAbordaje abordaje, GeneradorExpedientes expedientes, GeneradorPasajeros pasajeros, Random azar,
+            Random azarPista, Random azarIndice) {
         this.destinos = destinos;
+        this.pista = pista;
         this.asientos = asientos;
         this.migracion = migracion;
         this.abordaje = abordaje;
         this.expedientes = expedientes;
         this.pasajeros = pasajeros;
         this.azar = azar;
+        this.azarPista = azarPista;
+        this.azarIndice = azarIndice;
         this.fechaInicial = migracion.getFecha();
+        asientos.setFactorDemanda(pista::factorDemanda);
     }
 
     /**
@@ -204,16 +240,21 @@ public class Historia {
 
     /**
      * Empieza la historia (o la vuelve a empezar) en la etapa de destino de
-     * la primera jornada. Vacía la migración y el abordaje.
+     * la primera jornada. Vacía la migración y el abordaje, y deja el índice
+     * de destinos equilibrado.
      */
     public void empezar() {
         activa = true;
         jornadas = new Arreglo<>();
         numero = 1;
+        destinos.recargarIndice();
         empezarJornada();
     }
 
-    /** Sale de la historia y vuelve al modo libre, con la migración y el abordaje vacíos. */
+    /**
+     * Sale de la historia y vuelve al modo libre, con la migración y el
+     * abordaje vacíos, la pista como al principio y el índice equilibrado.
+     */
     public void salir() {
         activa = false;
         jornadas = new Arreglo<>();
@@ -221,11 +262,36 @@ public class Historia {
         etapa = null;
         migracion.reiniciar(fechaInicial);
         abordaje.vaciar();
+        pista.reiniciar();
+        if (!destinos.getIndice().isAutomatico()) {
+            destinos.recargarIndice();
+        }
         avisar();
     }
 
     /**
-     * Confirma el destino elegido en Destinos y pasa a la etapa de asientos.
+     * Llama al técnico para que termine de equilibrar el índice. Cobra según
+     * los niveles de altura que le sobren al índice ahora (lo que ya se rotó a
+     * mano, se ahorra). Después, sus pasos se hacen con
+     * ModuloDestinos.pasoDelTecnico, y revisar pasa al destino cuando terminen.
+     *
+     * @return lo que cobra
+     * @throws IllegalStateException si no es la etapa del índice o ya se le llamó
+     */
+    public long llamarTecnico() {
+        verificarEtapa(Etapa.INDICE);
+        if (tecnicoLlamado) {
+            throw new IllegalStateException("El técnico ya está trabajando en el índice");
+        }
+        tecnicoLlamado = true;
+        nivelesCobrados = destinos.nivelesDeMas();
+        costoIndice = Economia.costoTecnico(nivelesCobrados, numero);
+        avisar();
+        return costoIndice;
+    }
+
+    /**
+     * Confirma el destino elegido en Destinos y pasa a la etapa de la pista.
      * Los precios de cada clase quedan en los de referencia de ese destino
      * (después se pueden cambiar en Asientos).
      *
@@ -235,9 +301,22 @@ public class Historia {
     public Destino confirmarDestino() {
         verificarEtapa(Etapa.DESTINO);
         asientos.ponerPreciosDe(destinos.getDestino());
-        etapa = Etapa.ASIENTOS;
+        etapa = Etapa.PISTA;
         avisar();
         return destinos.getDestino();
+    }
+
+    /**
+     * Confirma la hora de salida pedida en la Pista y pasa a la etapa de asientos.
+     *
+     * @return la franja pedida
+     * @throws IllegalStateException si no es la etapa de la pista
+     */
+    public int confirmarHorario() {
+        verificarEtapa(Etapa.PISTA);
+        etapa = Etapa.ASIENTOS;
+        avisar();
+        return pista.getPedida();
     }
 
     /**
@@ -269,6 +348,11 @@ public class Historia {
             throw new IllegalStateException("El avión no tiene combustible: cárgalo en Asientos");
         }
         Jornada j = new Jornada(numero, fecha(), asientos, destino, porcentajeMuestra(), expedientes, pasajeros, azar);
+        j.anotarHorario(pista.getPedida(), pista.factorDemanda());
+        if (indiceAveriado) {
+            j.anotarIndice(destinos.getAveria(), destinos.getRotacionesAMano(), destinos.getRotacionesDelTecnico(),
+                    nivelesCobrados, costoIndice);
+        }
         jornadas.agregar(j);
         migracion.reiniciar(fecha());
         abordaje.vaciar();
@@ -303,15 +387,22 @@ public class Historia {
 
     /**
      * Revisa si la etapa actual ya terminó y, si es así, pasa a la siguiente:
-     * de migración a abordaje cuando ya se decidió sobre toda la muestra, y de
-     * abordaje al balance cuando ya subieron todos. La GUI lo llama después de
-     * cada acción en esos módulos.
+     * del índice al destino cuando el índice quedó equilibrado (y se enciende
+     * su equilibrio automático), de migración a abordaje cuando ya se decidió
+     * sobre toda la muestra, y de abordaje al balance cuando ya subieron
+     * todos (entonces el avión despega). La GUI lo llama después de cada
+     * acción en esos módulos.
      *
      * @return true si cambió de etapa
      */
     public boolean revisar() {
         if (!activa) {
             return false;
+        }
+        if (etapa == Etapa.INDICE && destinos.encenderEquilibrio()) {
+            etapa = Etapa.DESTINO;
+            avisar();
+            return true;
         }
         Jornada j = getJornada();
         if (etapa == Etapa.MIGRACION && j.porLlegar() == 0 && migracion.personasEnFila() == 0
@@ -322,6 +413,7 @@ public class Historia {
             return true;
         }
         if (etapa == Etapa.ABORDAJE && abordaje.hayPasajeros() && abordaje.porLlegar() == 0 && abordaje.enEspera() == 0) {
+            j.despegar(pista, azarPista);
             j.terminar();
             etapa = Etapa.BALANCE;
             avisar();
@@ -484,6 +576,44 @@ public class Historia {
     }
 
     /**
+     * Devuelve true si ahora no se puede cambiar la hora de salida: en la
+     * historia, solo se elige en la etapa de la pista.
+     *
+     * @return true si la historia está activa y no es la etapa de la pista
+     */
+    public boolean horarioBloqueado() {
+        return activa && etapa != Etapa.PISTA;
+    }
+
+    /**
+     * Devuelve true si la jornada actual empezó con el índice averiado.
+     *
+     * @return true en la segunda y la tercera jornada
+     */
+    public boolean isIndiceAveriado() {
+        return activa && indiceAveriado;
+    }
+
+    /**
+     * Devuelve true si en esta jornada ya se llamó al técnico del índice.
+     *
+     * @return true si ya se le llamó
+     */
+    public boolean isTecnicoLlamado() {
+        return activa && tecnicoLlamado;
+    }
+
+    /**
+     * Devuelve lo que cobraría el técnico si se le llamara ahora (o lo que
+     * cobró, si ya se le llamó).
+     *
+     * @return el costo del técnico, en pesos
+     */
+    public long costoTecnico() {
+        return tecnicoLlamado ? costoIndice : Economia.costoTecnico(destinos.nivelesDeMas(), numero);
+    }
+
+    /**
      * Devuelve con cuánta plata va la aerolínea: el capital inicial más lo que
      * se ganó (o perdió) en las jornadas terminadas.
      *
@@ -509,7 +639,11 @@ public class Historia {
             return "Empieza la historia en la sección Historia";
         }
         return switch (etapa) {
+            case INDICE -> tecnicoLlamado
+                    ? "El técnico está equilibrando el índice de destinos"
+                    : "Arregla el índice de destinos en Índice: rótalo a mano o llama al técnico";
             case DESTINO -> "Elige a dónde va el vuelo en Destinos y pulsa «Elegir y seguir»";
+            case PISTA -> "Elige la hora de salida en Pista y pulsa «Confirmar y seguir»";
             case ASIENTOS -> asientos.hayModelo()
                     ? "Confirma el avión con «Confirmar y seguir», en Asientos"
                     : "Elige el avión en Asientos y pulsa «Confirmar y seguir»";
@@ -570,11 +704,34 @@ public class Historia {
 
     // --- Ayudantes ---
 
-    /** Empieza la jornada número {@code numero} en la etapa de destino. */
+    /**
+     * Empieza la jornada número {@code numero}: un día nuevo en la pista y, en
+     * la segunda y la tercera, el índice averiado (la primera empieza en el destino).
+     */
     private void empezarJornada() {
-        etapa = Etapa.DESTINO;
         migracion.reiniciar(fecha());
         abordaje.vaciar();
+        pista.nuevoDia(numero, azarPista);
+        tecnicoLlamado = false;
+        nivelesCobrados = 0;
+        costoIndice = 0;
+        indiceAveriado = numero >= 2;
+        if (indiceAveriado) {
+            // La segunda, una rama corta en línea recta; la tercera, más larga y con curvas (rotaciones dobles)
+            ModuloDestinos.Averia[] posibles = numero == 2
+                    ? new ModuloDestinos.Averia[] {ModuloDestinos.Averia.ALFABETICA, ModuloDestinos.Averia.INVERSA}
+                    : new ModuloDestinos.Averia[] {ModuloDestinos.Averia.ZIGZAG, ModuloDestinos.Averia.SALTEADA,
+                        ModuloDestinos.Averia.AL_AZAR};
+            ModuloDestinos.Averia tipo = posibles[azarIndice.nextInt(posibles.length)];
+            if (numero == 2) {
+                destinos.averiarIndice(tipo, 5, 7, azarIndice);
+            } else {
+                destinos.averiarIndice(tipo, 6, 9, azarIndice);
+            }
+            etapa = Etapa.INDICE;
+        } else {
+            etapa = Etapa.DESTINO;
+        }
         avisar();
     }
 

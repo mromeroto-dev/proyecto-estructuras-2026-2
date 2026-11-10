@@ -13,6 +13,7 @@ import estructuras.simulacion.Jornada;
 import estructuras.simulacion.ModuloAbordaje;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloDestinos;
+import estructuras.simulacion.ModuloPista;
 import estructuras.simulacion.Simulador;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -34,23 +35,28 @@ class LienzoHistoria extends PanelLienzo {
     private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private static final int MARGEN = 20;
-    private static final int ANCHO_ETAPA = 122;
+    private static final int ANCHO_ETAPA_MAXIMO = 122;
     private static final int ALTO_ETAPA = 40;
-    private static final int SEPARACION_ETAPAS = 30;  // con la flecha en medio
+    private static final int SEPARACION_ETAPAS = 22;  // con la flecha en medio
     private static final int ALTO_FILA = 26;          // de la tabla
     private static final int ANCHO_ZONA = 172;        // primera columna de la tabla
     private static final int ANCHO_COLUMNA = 88;      // las demás
     private static final int ANCHO_CUENTA = 520;      // de las líneas de dinero, hasta donde termina la cifra
     private static final int ANCHO_MAXIMO = 960;      // del contenido; si el lienzo es más ancho, se centra
 
-    /** Las etapas de una jornada, en orden (el final no es una etapa de la jornada). */
-    private static final Etapa[] ETAPAS = {Etapa.DESTINO, Etapa.ASIENTOS, Etapa.MIGRACION, Etapa.ABORDAJE, Etapa.BALANCE};
+    /** Las etapas de una jornada, en orden (el final no es una etapa de la jornada); el índice, solo desde la segunda. */
+    private static final Etapa[] ETAPAS = {Etapa.INDICE, Etapa.DESTINO, Etapa.PISTA, Etapa.ASIENTOS, Etapa.MIGRACION,
+        Etapa.ABORDAJE, Etapa.BALANCE};
+    /** Debajo de cada etapa, en la presentación: qué se hace en ella. */
+    private static final String[][] QUE = {{"arreglar el AVL", "(días 2 y 3)"}, {"a dónde va"}, {"a qué hora sale"},
+        {"avión, precios", "y combustible"}, {"atiendes", "una muestra"}, {"suben y", "despega"}, {"el resumen", "del día"}};
     private static final String[] COLUMNAS = {"Asientos", "Vendidos", "Muestra", "Aprobados", "Viajan", "Vacíos"};
     /** Las columnas que se saben desde el principio (las demás salen de las decisiones). */
     private static final int COLUMNAS_FIJAS = 3;
 
     private final Historia historia;
     private final ModuloDestinos destinos;
+    private final ModuloPista pista;
     private final ModuloAsientos asientos;
     private final ModuloAbordaje abordaje;
 
@@ -58,8 +64,20 @@ class LienzoHistoria extends PanelLienzo {
         super("");
         historia = simulador.getHistoria();
         destinos = simulador.getDestinos();
+        pista = simulador.getPista();
         asientos = simulador.getAsientos();
         abordaje = simulador.getAbordaje();
+    }
+
+    /** Desde dónde se dibujan las etapas: la jornada 1 no tiene la del índice. */
+    private int primeraEtapa() {
+        return historia.isActiva() && !historia.isIndiceAveriado() ? 1 : 0;
+    }
+
+    /** El ancho de cada etapa, para que quepan todas en una fila. */
+    private int anchoEtapa(int cuantas) {
+        int cabe = (ancho() - 2 * MARGEN - (cuantas - 1) * SEPARACION_ETAPAS) / cuantas;
+        return Math.min(ANCHO_ETAPA_MAXIMO, cabe);
     }
 
     @Override
@@ -105,26 +123,32 @@ class LienzoHistoria extends PanelLienzo {
         g2.setColor(Tema.TEXTO);
         g2.drawString("Bienvenido a " + Simulador.AEROLINEA, MARGEN, y);
         y = escribir(g2, y + 28, Tema.TEXTO_SUAVE,
-                "Trabajas " + Historia.JORNADAS + " jornadas en la aerolínea. Cada jornada es un vuelo completo, en cinco pasos:");
+                "Trabajas " + Historia.JORNADAS + " jornadas en la aerolínea. Cada jornada es un vuelo completo, de principio a fin:");
 
-        String[] que = {"a dónde va", "avión, precios, combustible", "atiendes una muestra", "suben los que viajan",
-            "el resumen del día"};
+        int ancho = anchoEtapa(ETAPAS.length);
         int x = MARGEN;
         for (int i = 0; i < ETAPAS.length; i++) {
-            dibujarEtapa(g2, x, y + 8, (i + 1) + ". " + ETAPAS[i], 0);
+            dibujarEtapa(g2, x, y + 8, ancho, i + ". " + ETAPAS[i], 0);
             g2.setFont(Tema.PEQUENA);
             g2.setColor(Tema.TEXTO_SUAVE);
-            dibujarTextoCentrado(g2, que[i], x + ANCHO_ETAPA / 2, y + 8 + ALTO_ETAPA + 14);
-            if (i < ETAPAS.length - 1) {
-                dibujarFlecha(g2, x + ANCHO_ETAPA + 6, y + 8 + ALTO_ETAPA / 2,
-                        x + ANCHO_ETAPA + SEPARACION_ETAPAS - 6, y + 8 + ALTO_ETAPA / 2);
+            for (int k = 0; k < QUE[i].length; k++) {
+                dibujarTextoCentrado(g2, QUE[i][k], x + ancho / 2, y + 8 + ALTO_ETAPA + 14 + k * 16);
             }
-            x += ANCHO_ETAPA + SEPARACION_ETAPAS;
+            if (i < ETAPAS.length - 1) {
+                dibujarFlecha(g2, x + ancho + 5, y + 8 + ALTO_ETAPA / 2, x + ancho + SEPARACION_ETAPAS - 5,
+                        y + 8 + ALTO_ETAPA / 2);
+            }
+            x += ancho + SEPARACION_ETAPAS;
         }
 
-        y = escribir(g2, y + ALTO_ETAPA + 64, Tema.TEXTO_SUAVE,
-                "Los precios de cada clase deciden cuántos tiquetes se venden, y con los que viajan se gasta más o menos",
-                "combustible: si cargas de menos, el vuelo no llega; si cargas de más, lo pagas igual.",
+        y = escribir(g2, y + ALTO_ETAPA + 80, Tema.TEXTO_SUAVE,
+                "Los precios de cada clase y la hora de salida deciden cuántos tiquetes se venden: en las horas pico se",
+                "vende más, pero la pista de El Dorado está llena y el avión puede esperar en tierra (y esperar cuesta).",
+                "Con los que viajan se gasta más o menos combustible: si cargas de menos, el vuelo no llega; si cargas de",
+                "más, lo pagas igual.",
+                "",
+                "Desde la segunda jornada, el índice de destinos amanece desequilibrado: hay que rotarlo hasta que vuelva a",
+                "ser un AVL. A mano es gratis; el técnico cobra por cada nivel de altura que le sobre.",
                 "",
                 "Migración no atiende a todos los que compraron, sino a una muestra: del 5 % el primer día al 10 % el",
                 "último. Lo que decides con ella se extiende a todo el vuelo: si de 10 pasajeros apruebas a 9, viaja",
@@ -161,52 +185,89 @@ class LienzoHistoria extends PanelLienzo {
     private int dibujarEtapas(Graphics2D g2, int y) {
         Etapa actual = historia.getEtapa();
         Jornada j = historia.getJornada();
+        int primera = primeraEtapa();
+        int ancho = anchoEtapa(ETAPAS.length - primera);
         int x = MARGEN;
-        for (int i = 0; i < ETAPAS.length; i++) {
+        for (int i = primera; i < ETAPAS.length; i++) {
             Etapa e = ETAPAS[i];
             // 2: terminada, 1: la actual, 0: por hacer
             int estado = actual == Etapa.FINAL || e.ordinal() < actual.ordinal() ? 2 : e == actual ? 1 : 0;
-            dibujarEtapa(g2, x, y, (i + 1) + ". " + e, estado);
+            dibujarEtapa(g2, x, y, ancho, (i - primera + 1) + ". " + e, estado);
             String[] avance = avance(e, j);
             g2.setFont(Tema.PEQUENA);
             g2.setColor(estado == 0 ? Tema.TEXTO_SUAVE : Tema.TEXTO);
             for (int k = 0; k < avance.length; k++) {
-                dibujarTextoCentrado(g2, avance[k], x + ANCHO_ETAPA / 2, y + ALTO_ETAPA + 14 + k * 16);
+                dibujarTextoCentrado(g2, recortar(g2, avance[k], ancho + SEPARACION_ETAPAS - 4), x + ancho / 2,
+                        y + ALTO_ETAPA + 14 + k * 16);
             }
             if (i < ETAPAS.length - 1) {
-                dibujarFlecha(g2, x + ANCHO_ETAPA + 6, y + ALTO_ETAPA / 2, x + ANCHO_ETAPA + SEPARACION_ETAPAS - 6,
-                        y + ALTO_ETAPA / 2);
+                dibujarFlecha(g2, x + ancho + 5, y + ALTO_ETAPA / 2, x + ancho + SEPARACION_ETAPAS - 5, y + ALTO_ETAPA / 2);
             }
-            x += ANCHO_ETAPA + SEPARACION_ETAPAS;
+            x += ancho + SEPARACION_ETAPAS;
         }
         return y + ALTO_ETAPA + 58;
     }
 
     /** Una etapa: en verde si terminó (2), en azul si es la actual (1) y en blanco si falta (0). */
-    private void dibujarEtapa(Graphics2D g2, int x, int y, String texto, int estado) {
+    private void dibujarEtapa(Graphics2D g2, int x, int y, int ancho, String texto, int estado) {
+        java.awt.Font fuente = ancho < 112 ? Tema.PEQUENA_NEGRITA : Tema.NEGRITA;
         if (estado > 0) {
-            dibujarCaja(g2, x, y, ANCHO_ETAPA, ALTO_ETAPA, texto, estado == 2 ? Tema.EXITO : Tema.PRIMARIO);
+            dibujarCaja(g2, x, y, ancho, ALTO_ETAPA, texto, estado == 2 ? Tema.EXITO : Tema.PRIMARIO, fuente);
             return;
         }
         g2.setColor(Tema.PANEL);
-        g2.fillRoundRect(x, y, ANCHO_ETAPA, ALTO_ETAPA, 10, 10);
+        g2.fillRoundRect(x, y, ancho, ALTO_ETAPA, 10, 10);
         g2.setColor(Tema.BORDE);
-        g2.drawRoundRect(x, y, ANCHO_ETAPA, ALTO_ETAPA, 10, 10);
-        g2.setFont(Tema.NEGRITA);
+        g2.drawRoundRect(x, y, ancho, ALTO_ETAPA, 10, 10);
+        g2.setFont(fuente);
         g2.setColor(Tema.TEXTO_SUAVE);
-        dibujarTextoCentrado(g2, texto, x + ANCHO_ETAPA / 2, y + ALTO_ETAPA / 2);
+        dibujarTextoCentrado(g2, texto, x + ancho / 2, y + ALTO_ETAPA / 2);
+    }
+
+    /** El texto, cortado con «…» si no cabe en el ancho. */
+    private static String recortar(Graphics2D g2, String texto, int ancho) {
+        FontMetrics fm = g2.getFontMetrics();
+        if (fm.stringWidth(texto) <= ancho) {
+            return texto;
+        }
+        String corto = texto;
+        while (corto.length() > 1 && fm.stringWidth(corto + "…") > ancho) {
+            corto = corto.substring(0, corto.length() - 1);
+        }
+        return corto.trim() + "…";
     }
 
     /** Las líneas que van debajo de cada etapa: cómo va. */
     private String[] avance(Etapa e, Jornada j) {
         return switch (e) {
+            case INDICE -> {
+                if (historia.getEtapa() == Etapa.INDICE) {
+                    yield new String[] {"altura " + destinos.getIndice().altura(),
+                        historia.isTecnicoLlamado() ? "técnico: " + Dinero.corto(historia.costoTecnico())
+                                : destinos.getRotacionesAMano() + " a mano"};
+                }
+                int aMano = j != null ? j.getRotacionesAMano() : destinos.getRotacionesAMano();
+                long tecnico = j != null ? j.getCostoIndice() : historia.isTecnicoLlamado() ? historia.costoTecnico() : 0;
+                yield new String[] {aMano + " a mano", tecnico > 0 ? "técnico: " + Dinero.corto(tecnico) : "sin técnico"};
+            }
+            case PISTA -> {
+                if (j != null) {
+                    ModuloPista.Despegue d = j.getDespegue();
+                    yield new String[] {"pidió las " + ModuloPista.hora(j.getFranjaPedida()),
+                        d == null ? "demanda " + LienzoPista.porcentaje(j.getFactorDemanda())
+                                : d.retraso() == 0 ? "salió a tiempo" : "salió " + d.retraso() + " min tarde"};
+                }
+                yield new String[] {"salida " + ModuloPista.hora(pista.getPedida())
+                    + (historia.getEtapa() == Etapa.PISTA ? ", sin confirmar" : ""),
+                    "demanda " + LienzoPista.porcentaje(pista.factorDemanda())};
+            }
             case DESTINO -> {
                 Destino destino = j != null ? j.getDestino() : destinos.getDestino();
                 yield new String[] {destino.toString(), Dinero.numero(destino.distanciaKm()) + " km"
                     + (historia.getEtapa() == Etapa.DESTINO ? ", sin confirmar" : "")};
             }
             case ASIENTOS -> j != null
-                    ? new String[] {j.getModelo(), j.totalVendidos() + " de " + j.capacidad() + " vendidos"}
+                    ? new String[] {j.getModelo(), "vendió " + j.totalVendidos() + " de " + j.capacidad()}
                     : asientos.hayModelo() && historia.getEtapa() == Etapa.ASIENTOS
                             ? new String[] {asientos.getModelo().nombre(), "sin confirmar"}
                             : new String[0];
@@ -217,7 +278,7 @@ class LienzoHistoria extends PanelLienzo {
                 if (!j.migracionCerrada()) {
                     yield new String[] {"faltan " + historia.faltanEnMigracion() + " de " + j.tamanoMuestra()};
                 }
-                yield new String[] {"aprobaste a " + j.totalAprobados() + " de " + j.tamanoMuestra()};
+                yield new String[] {"aprobó " + j.totalAprobados() + " de " + j.tamanoMuestra()};
             }
             case ABORDAJE -> {
                 if (j == null || !j.migracionCerrada()) {
@@ -308,6 +369,15 @@ class LienzoHistoria extends PanelLienzo {
         y = cuenta(g2, y, "Combustible (" + Dinero.litros(j.getLitros()) + " cargados)", -j.costoCombustible(), false);
         y = cuenta(g2, y, "Operación (" + Dinero.decimal(j.getDestino().horasDeVuelo()) + " h de vuelo)",
                 -j.costoOperacion(), false);
+        ModuloPista.Despegue despegue = j.getDespegue();
+        if (despegue != null && despegue.retraso() > 0) {
+            y = cuenta(g2, y, "Espera en la pista (" + despegue.retraso() + " min" + (despegue.llovio() ? ", llovió" : "")
+                    + (despegue.retraso() >= Economia.RETRASO_CON_COMPENSACION ? ", con compensación" : "") + ")",
+                    -j.getCostoRetraso(), false);
+        }
+        if (j.getCostoIndice() > 0) {
+            y = cuenta(g2, y, "Técnico del índice (" + j.getNivelesCobrados() + " niveles de más)", -j.getCostoIndice(), false);
+        }
         if (j.getMultas() > 0) {
             String porque = j.totalIndebidos() > 0 && j.getErroresDeProcedimiento() > 0
                     ? j.totalIndebidos() + " no debían pasar y " + j.getErroresDeProcedimiento() + " de procedimiento"
@@ -327,8 +397,22 @@ class LienzoHistoria extends PanelLienzo {
         String combustible = j.getLlegada() + ": se gastaron " + Dinero.litros(j.getLitrosGastados())
                 + (sobran >= 0 ? " y sobraron " + Dinero.litros(sobran) + " (la reserva era de " + Dinero.litros(j.getLitrosReserva()) + ")"
                         : " de los que había, y faltaron " + Dinero.litros(-sobran));
-        return escribir(g2, y + 6, j.getLlegada() == Jornada.Llegada.CON_RESERVA ? Tema.TEXTO_SUAVE : Tema.PELIGRO,
-                combustible) + 12;
+        y = escribir(g2, y + 6, j.getLlegada() == Jornada.Llegada.CON_RESERVA ? Tema.TEXTO_SUAVE : Tema.PELIGRO,
+                combustible);
+
+        // La pista y el índice, en una línea cada uno
+        if (despegue != null) {
+            y = escribir(g2, y, Tema.TEXTO_SUAVE, "Pista: pidió salir a las " + ModuloPista.hora(despegue.pedida())
+                    + " (demanda " + LienzoPista.porcentaje(j.getFactorDemanda()) + ") y salió "
+                    + (despegue.salida() >= ModuloPista.FRANJAS ? "al cierre" : "a las " + ModuloPista.hora(despegue.salida()))
+                    + (despegue.retraso() == 0 ? ", a tiempo" : "") + (despegue.llovio() ? "; llovió en la pista." : "."));
+        }
+        if (j.getAveriaIndice() != null) {
+            y = escribir(g2, y, Tema.TEXTO_SUAVE, "Índice (una rama cargada " + j.getAveriaIndice() + "): " + j.getRotacionesAMano()
+                    + " rotaciones a mano" + (j.getCostoIndice() > 0 || j.getRotacionesDelTecnico() > 0
+                            ? " y " + j.getRotacionesDelTecnico() + " del técnico." : ", sin técnico."));
+        }
+        return y + 12;
     }
 
     /** Una línea de dinero: el concepto a la izquierda y la cifra (verde si suma, roja si resta) a la derecha. */

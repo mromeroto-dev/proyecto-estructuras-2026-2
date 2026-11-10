@@ -8,7 +8,9 @@ import estructuras.modelo.Expediente;
 import estructuras.modelo.Grupo;
 import estructuras.modelo.Pasajero;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
+import estructuras.simulacion.ModuloDestinos.Averia;
 import estructuras.simulacion.ModuloMigracion.ResultadoDecision;
+import estructuras.simulacion.ModuloPista.Despegue;
 import java.time.LocalDate;
 import java.util.Random;
 
@@ -30,7 +32,8 @@ import java.util.Random;
  *   al único de lujo de la muestra no deja vacía la clase de lujo). Los
  *   asientos de los rechazados quedan vacíos (y se les devuelve el tiquete).
  * - Vuelo y dinero: con los que viajan se sabe cuánto combustible se gastó y
- *   si alcanzó, y con eso, cuánto se ganó o se perdió.
+ *   si alcanzó. Al despegar se sabe cuánto esperó en la pista. Con eso (y lo
+ *   que cobró el técnico del índice, si se le llamó), cuánto se ganó o se perdió.
  */
 public class Jornada {
 
@@ -103,6 +106,19 @@ public class Jornada {
     private int litrosReserva;
     private Llegada llegada;
     private long costoLlegada;   // la multa sin reserva o el aterrizaje de emergencia
+
+    // La pista: la hora pedida y, al terminar el abordaje, el despegue
+    private int franjaPedida = ModuloPista.FRANJA_INICIAL;
+    private double factorDemanda = 1.0;
+    private Despegue despegue;   // null hasta que despega
+    private long costoRetraso;
+
+    // El índice, si la jornada empezó con él averiado (averia null si no)
+    private Averia averiaIndice;
+    private int rotacionesAMano;
+    private int rotacionesDelTecnico;
+    private int nivelesCobrados;
+    private long costoIndice;
 
     /**
      * Crea la jornada: vende los tiquetes y arma la muestra de pasajeros para migración.
@@ -311,6 +327,33 @@ public class Jornada {
     /** Marca la jornada como terminada (ya abordaron todos los del manifiesto). */
     void terminar() {
         terminada = true;
+    }
+
+    /** Anota la hora de salida pedida y su factor de demanda (con él se vendió). */
+    void anotarHorario(int franja, double factor) {
+        franjaPedida = franja;
+        factorDemanda = factor;
+    }
+
+    /** Anota cómo se arregló el índice averiado y lo que cobró el técnico. */
+    void anotarIndice(Averia averia, int aMano, int delTecnico, int niveles, long costo) {
+        averiaIndice = averia;
+        rotacionesAMano = aMano;
+        rotacionesDelTecnico = delTecnico;
+        nivelesCobrados = niveles;
+        costoIndice = costo;
+    }
+
+    /**
+     * El avión despega: sale en la primera franja con cupo desde la pedida
+     * (si llueve, la pista aguanta la mitad), y el retraso se cobra.
+     *
+     * @param pista la pista del día
+     * @param azar  de dónde sale si llueve o no
+     */
+    void despegar(ModuloPista pista, Random azar) {
+        despegue = pista.despegar(azar);
+        costoRetraso = Economia.costoRetraso(modelo, despegue.retraso(), totalABordo());
     }
 
     // --- Consultas: el vuelo ---
@@ -681,7 +724,92 @@ public class Jornada {
      * @return los ingresos menos todos los costos, en pesos
      */
     public long ganancia() {
-        return ingresos - costoCombustible() - costoOperacion() - multas - costoLlegada;
+        return ingresos - costoCombustible() - costoOperacion() - multas - costoLlegada - costoRetraso - costoIndice;
+    }
+
+    // --- Consultas: la pista ---
+
+    /**
+     * Devuelve la franja de salida que se pidió.
+     *
+     * @return la franja pedida (ver ModuloPista.hora)
+     */
+    public int getFranjaPedida() {
+        return franjaPedida;
+    }
+
+    /**
+     * Devuelve el factor de demanda de la hora pedida, con el que se vendieron los tiquetes.
+     *
+     * @return el factor (1 = normal)
+     */
+    public double getFactorDemanda() {
+        return factorDemanda;
+    }
+
+    /**
+     * Devuelve cómo despegó el vuelo, o null si todavía no despega.
+     *
+     * @return el despegue, o null
+     */
+    public Despegue getDespegue() {
+        return despegue;
+    }
+
+    /**
+     * Devuelve lo que costó el retraso en la pista.
+     *
+     * @return el costo, en pesos (0 si salió a tiempo o no ha despegado)
+     */
+    public long getCostoRetraso() {
+        return costoRetraso;
+    }
+
+    // --- Consultas: el índice ---
+
+    /**
+     * Devuelve en qué mal orden quedó la rama averiada del índice al empezar la jornada.
+     *
+     * @return la avería, o null si la jornada empezó con el índice bien
+     */
+    public Averia getAveriaIndice() {
+        return averiaIndice;
+    }
+
+    /**
+     * Devuelve cuántas rotaciones se hicieron a mano para arreglar el índice.
+     *
+     * @return las rotaciones a mano
+     */
+    public int getRotacionesAMano() {
+        return rotacionesAMano;
+    }
+
+    /**
+     * Devuelve cuántas rotaciones simples hizo el técnico (una doble cuenta dos).
+     *
+     * @return las rotaciones del técnico (0 si no se le llamó)
+     */
+    public int getRotacionesDelTecnico() {
+        return rotacionesDelTecnico;
+    }
+
+    /**
+     * Devuelve cuántos niveles de más tenía el índice cuando se llamó al técnico.
+     *
+     * @return los niveles que cobró el técnico
+     */
+    public int getNivelesCobrados() {
+        return nivelesCobrados;
+    }
+
+    /**
+     * Devuelve lo que cobró el técnico del índice.
+     *
+     * @return el costo, en pesos (0 si se arregló a mano)
+     */
+    public long getCostoIndice() {
+        return costoIndice;
     }
 
     // --- Ayudantes ---

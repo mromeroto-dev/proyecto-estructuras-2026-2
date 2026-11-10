@@ -78,7 +78,7 @@ public class PanelDestinos extends PanelModulo {
 
         agregarBotonHistoria("Elegir y seguir →", () -> {
             historia.confirmarDestino();
-            irA("Asientos");
+            irA("Pista");
         });
         dibujo.alHacerClic(
                 p -> mostrarMensaje(p.nombre() + " tiene " + destinos.aeropuertosDe(p).longitud()
