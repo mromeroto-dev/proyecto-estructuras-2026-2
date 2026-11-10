@@ -1,5 +1,7 @@
 package estructuras.gui.paneles;
 
+import estructuras.datos.ArbolSegmentos;
+import estructuras.datos.Arreglo;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Grupo;
@@ -20,10 +22,16 @@ import javax.swing.Timer;
 /**
  * Dibujo de la pantalla de inicio: una infografía animada, con muy poco texto.
  *
- * Arriba, las cuatro etapas del recorrido, cada una con su estructura de
- * datos en movimiento (si las tarjetas son angostas, la animación se achica):
+ * Arriba, en dos filas, las seis secciones del recorrido, cada una con su
+ * estructura de datos en movimiento (si las tarjetas son chicas, la animación
+ * se achica):
  * - Destinos: en el árbol n-ario, el mundo tiene países y cada país sus
  *   aeropuertos; cada búsqueda baja del mundo al país y del país al aeropuerto.
+ * - Índice: en el AVL, tres destinos que llegan en orden alfabético forman
+ *   una lista, y una rotación a la izquierda la equilibra (los nodos no
+ *   cambian de columna: la rotación conserva el orden).
+ * - Pista: en el árbol de segmentos de los cupos libres, la búsqueda de la
+ *   primera franja con cupo baja de la raíz hasta su hoja.
  * - Asientos: la matriz del avión gana una fila al final y después la pierde.
  * - Migración: la fila (una cola) avanza hacia la ventanilla, y los objetos
  *   pasan de la maleta a la mesa y de vuelta (dos pilas: el último que entra
@@ -45,8 +53,11 @@ class LienzoInicio extends PanelLienzo {
 
     private static final int MARGEN = 20;
     private static final int SEPARACION = 28;       // entre una tarjeta y la siguiente, con la flecha
-    private static final int ALTO_TARJETA = 214;
-    private static final int ALTO_ARBOL = 240;      // como mínimo
+    private static final int ALTO_TARJETA = 190;
+    private static final int ENTRE_FILAS = 14;
+    private static final int POR_FILA = 3;          // las seis tarjetas van en dos filas de tres
+    private static final int ALTO_ARBOL = 230;      // como mínimo
+    private static final int ALTO_ANIMACION = 134;  // el alto para el que están pensadas las animaciones
     private static final int ANCHO_FINAL = 172;
     private static final int ALTO_FINAL = 44;
     private static final int RADIO_JORNADA = 24;
@@ -55,8 +66,16 @@ class LienzoInicio extends PanelLienzo {
     private static final double ESCALA_MAXIMA = 1.6;   // ...y en pantallas grandes crece hasta esto
     private static final int ANCHO_MAXIMO = 1300;      // si aun así sobra ancho, se centra
 
-    private static final String[] ETAPAS = {"Destinos", "Asientos", "Migración", "Abordaje"};
-    private static final String[] ESTRUCTURAS = {"Árbol n-ario", "Matriz dinámica", "Cola + pila", "Cola con prioridad"};
+    private static final String[] ETAPAS = {"Destinos", "Índice", "Pista", "Asientos", "Migración", "Abordaje"};
+    private static final String[] ESTRUCTURAS = {"Árbol n-ario", "Árbol AVL", "Árbol de segmentos", "Matriz dinámica",
+        "Cola + pila", "Cola con prioridad"};
+
+    /** Los cupos libres de las ocho franjas de la animación de la pista (0 = llena)... */
+    private static final int[] CUPOS_INICIO = {2, 0, 0, 1, 0, 4, 0, 3};
+    /** ...el árbol de máximos sobre ellos (el de verdad)... */
+    private static final ArbolSegmentos ARBOL_INICIO = ArbolSegmentos.deMaximos(CUPOS_INICIO);
+    /** ...y desde qué franja se pide salir en cada vuelta (todas llenas: hay que buscar el primer cupo). */
+    private static final int[] PEDIDAS_INICIO = {1, 4, 6, 2};
     /** El ancho para el que están pensadas las animaciones (en tarjetas más angostas se achican). */
     private static final int ANCHO_ANIMACION = 210;
 
@@ -90,8 +109,13 @@ class LienzoInicio extends PanelLienzo {
 
     @Override
     public Dimension getPreferredSize() {
-        return new Dimension(2 * MARGEN + ETAPAS.length * 160 + (ETAPAS.length - 1) * SEPARACION,
-                2 * MARGEN + ALTO_TARJETA + 26 + ALTO_ARBOL);
+        return new Dimension(2 * MARGEN + POR_FILA * 260 + (POR_FILA - 1) * SEPARACION, yArbol() + ALTO_ARBOL + MARGEN);
+    }
+
+    /** Dónde empieza el árbol de la historia: debajo de las dos filas de tarjetas. */
+    private static int yArbol() {
+        int filas = (ETAPAS.length + POR_FILA - 1) / POR_FILA;
+        return MARGEN + filas * ALTO_TARJETA + (filas - 1) * ENTRE_FILAS + 18;
     }
 
     /** Cuánto se agranda todo en una pantalla grande: nada hasta ANCHO_BASE × ALTO_BASE, y como mucho ESCALA_MAXIMA. */
@@ -112,34 +136,35 @@ class LienzoInicio extends PanelLienzo {
         g2.scale(f, f);
         g2.translate((getWidth() / f - anchoEscena()) / 2, 0);
         int altoEscena = (int) (getHeight() / f);
-        int n = ETAPAS.length;
-        int ancho = (anchoEscena() - 2 * MARGEN - (n - 1) * SEPARACION) / n;
-        for (int i = 0; i < n; i++) {
-            int x = MARGEN + i * (ancho + SEPARACION);
-            dibujarTarjeta(g2, x, MARGEN, ancho, ALTO_TARJETA, i + 1, ETAPAS[i], ESTRUCTURAS[i]);
-            // Cada animación está pensada para ANCHO_ANIMACION de ancho: si la tarjeta es más angosta, se achica
+        int ancho = (anchoEscena() - 2 * MARGEN - (POR_FILA - 1) * SEPARACION) / POR_FILA;
+        for (int i = 0; i < ETAPAS.length; i++) {
+            int x = MARGEN + (i % POR_FILA) * (ancho + SEPARACION);
+            int yTarjeta = MARGEN + (i / POR_FILA) * (ALTO_TARJETA + ENTRE_FILAS);
+            dibujarTarjeta(g2, x, yTarjeta, ancho, ALTO_TARJETA, i + 1, ETAPAS[i], ESTRUCTURAS[i]);
+            // Cada animación está pensada para ANCHO_ANIMACION × ALTO_ANIMACION: si no cabe, se achica
             int aw = ancho - 28;
             int ah = ALTO_TARJETA - 46 - 34;
-            double escala = Math.min(1.0, aw / (double) ANCHO_ANIMACION);
+            double escala = Math.min(1.0, Math.min(aw / (double) ANCHO_ANIMACION, ah / (double) ALTO_ANIMACION));
             AffineTransform antes = g2.getTransform();
-            g2.translate(x + 14, MARGEN + 46);
+            g2.translate(x + 14, yTarjeta + 46);
             g2.scale(escala, escala);
             int w = (int) Math.round(aw / escala);
             int h = (int) Math.round(ah / escala);
             switch (i) {
                 case 0 -> animarDestinos(g2, 0, 0, w, h, t);
-                case 1 -> animarAsientos(g2, 0, 0, w, h, t);
-                case 2 -> animarMigracion(g2, 0, 0, w, h, t);
+                case 1 -> animarIndice(g2, 0, 0, w, h, t);
+                case 2 -> animarPista(g2, 0, 0, w, h, t);
+                case 3 -> animarAsientos(g2, 0, 0, w, h, t);
+                case 4 -> animarMigracion(g2, 0, 0, w, h, t);
                 default -> animarAbordaje(g2, 0, 0, w, h, t);
             }
             g2.setTransform(antes);
-            if (i < ETAPAS.length - 1) {
-                int y = MARGEN + ALTO_TARJETA / 2;
+            if (i % POR_FILA < POR_FILA - 1 && i < ETAPAS.length - 1) {
+                int y = yTarjeta + ALTO_TARJETA / 2;
                 dibujarFlecha(g2, x + ancho + 5, y, x + ancho + SEPARACION - 5, y);
             }
         }
-        int yArbol = MARGEN + ALTO_TARJETA + 26;
-        dibujarArbol(g2, MARGEN, yArbol, anchoEscena() - 2 * MARGEN, Math.max(ALTO_ARBOL, altoEscena - yArbol - MARGEN), t);
+        dibujarArbol(g2, MARGEN, yArbol(), anchoEscena() - 2 * MARGEN, Math.max(ALTO_ARBOL, altoEscena - yArbol() - MARGEN), t);
     }
 
     /** Tarjeta blanca con el número y el nombre de la etapa arriba y su estructura abajo. */
@@ -242,6 +267,133 @@ class LienzoInicio extends PanelLienzo {
     /** x de un país: el centro del espacio de sus aeropuertos. */
     private static int xPais(int x, double espacio, int primeraHoja, int cuantas) {
         return (int) Math.round(x + (primeraHoja + cuantas / 2.0) * espacio);
+    }
+
+    // --- Índice: AVL; tres destinos en orden forman una lista y una rotación la equilibra (6 s) ---
+
+    private void animarIndice(Graphics2D g2, int x, int y, int w, int h, long t) {
+        String[] codigos = {"BCN", "CLO", "LIM"};
+        long p = t % 6000;
+        int visibles = p < 900 ? 1 : p < 1800 ? 2 : 3;
+        double u = suave(entre0y1((p - 3000) / 700.0));   // la rotación: de la lista al árbol equilibrado
+        boolean rotado = u >= 0.5;
+        double alfa = p > 5600 ? 1 - (p - 5600) / 400.0 : 1;
+        // Cada uno va en su columna (el orden alfabético, que la rotación no cambia) y solo cambia de nivel
+        int[] nivelLista = {0, 1, 2};
+        int[] nivelEquilibrado = {1, 0, 1};
+        int columna = 58;
+        int x0 = x + w / 2 - columna;
+        int y0 = y + 22;
+        int nivel = 40;
+        double[] cx = new double[3];
+        double[] cy = new double[3];
+        for (int i = 0; i < 3; i++) {
+            cx[i] = x0 + i * columna;
+            cy[i] = y0 + (nivelLista[i] + u * (nivelEquilibrado[i] - nivelLista[i])) * nivel;
+        }
+        int[] factores = visibles < 3 ? new int[] {-(visibles - 1), 0, 0} : rotado ? new int[] {0, 0, 0} : new int[] {-2, -1, 0};
+
+        Composite antes = g2.getComposite();
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.max(0, alfa)));
+        Stroke anterior = g2.getStroke();
+        g2.setStroke(new BasicStroke(2f));
+        g2.setColor(Tema.TEXTO_SUAVE);
+        // Antes de rotar: BCN → CLO → LIM; después, CLO es el padre de los dos
+        int[][] ramas = rotado ? new int[][] {{1, 0}, {1, 2}} : new int[][] {{0, 1}, {1, 2}};
+        for (int[] r : ramas) {
+            if (r[0] < visibles && r[1] < visibles) {
+                g2.drawLine((int) cx[r[0]], (int) cy[r[0]], (int) cx[r[1]], (int) cy[r[1]]);
+            }
+        }
+        g2.setStroke(anterior);
+        for (int i = 0; i < visibles; i++) {
+            boolean malo = Math.abs(factores[i]) > 1;
+            int r = 15;
+            g2.setColor(malo ? Tema.PELIGRO : rotado ? Tema.EXITO : Tema.PANEL);
+            g2.fillOval((int) cx[i] - r, (int) cy[i] - r, 2 * r, 2 * r);
+            g2.setColor(malo ? Tema.PELIGRO : rotado ? Tema.EXITO : Tema.PRIMARIO);
+            g2.setStroke(new BasicStroke(2f));
+            g2.drawOval((int) cx[i] - r, (int) cy[i] - r, 2 * r, 2 * r);
+            g2.setStroke(anterior);
+            g2.setFont(Tema.PEQUENA_NEGRITA);
+            g2.setColor(malo || rotado ? Color.WHITE : Tema.TEXTO);
+            dibujarTextoCentrado(g2, codigos[i], (int) cx[i], (int) cy[i]);
+            g2.setFont(Tema.DIMINUTA);
+            g2.setColor(malo ? Tema.PELIGRO : Tema.TEXTO_SUAVE);
+            g2.drawString(String.valueOf(factores[i]), (int) cx[i] + r - 2, (int) cy[i] - r + 2);
+        }
+        g2.setFont(Tema.PEQUENA);
+        g2.setColor(Tema.TEXTO_SUAVE);
+        String texto = visibles < 3 ? "llegan en orden alfabético..."
+                : p < 3000 ? "...y queda como una lista: −2"
+                : p < 3700 ? "rotación simple a la izquierda" : "equilibrado: altura 2";
+        dibujarTextoCentrado(g2, texto, x + w / 2, y + h - 10);
+        g2.setComposite(antes);
+    }
+
+    // --- Pista: árbol de segmentos; la primera franja con cupo, bajando de la raíz (5 s) ---
+
+    private void animarPista(Graphics2D g2, int x, int y, int w, int h, long t) {
+        int vuelta = (int) ((t / 5000) % PEDIDAS_INICIO.length);
+        long p = t % 5000;
+        int pedida = PEDIDAS_INICIO[vuelta];
+        int salida = ARBOL_INICIO.primeroDesde(pedida, libres -> libres > 0);
+        Arreglo<Integer> camino = ARBOL_INICIO.caminoDe(salida);
+        int vistos = (int) Math.min(camino.longitud(), Math.max(0, (p - 600) / 380 + 1));
+        boolean llego = p >= 600 + camino.longitud() * 380L;
+
+        int n = CUPOS_INICIO.length;
+        int anchoTotal = Math.min(w - 10, 8 * 34);
+        int x0 = x + (w - anchoTotal) / 2;
+        double franja = anchoTotal / (double) n;
+        int base = y + 50;
+        // Las barras: lo ocupado de cada franja (en rojo las llenas)
+        for (int i = 0; i < n; i++) {
+            int ocupado = 4 - Math.min(4, CUPOS_INICIO[i]);
+            int alto = 8 + ocupado * 8;
+            int bx = (int) Math.round(x0 + i * franja) + 2;
+            g2.setColor(CUPOS_INICIO[i] == 0 ? Tema.PELIGRO : Tema.PRIMARIO);
+            g2.fillRect(bx, base - alto, (int) franja - 4, alto);
+        }
+        g2.setColor(Tema.TEXTO);
+        g2.drawLine(x0, base, x0 + anchoTotal, base);
+        // La hora pedida y, al terminar la búsqueda, la de salida
+        int xPedida = (int) Math.round(x0 + (pedida + 0.5) * franja);
+        g2.setColor(Tema.ADVERTENCIA);
+        g2.fillPolygon(new int[] {xPedida - 5, xPedida + 5, xPedida}, new int[] {base + 10, base + 10, base + 3}, 3);
+        if (llego) {
+            int xSalida = (int) Math.round(x0 + (salida + 0.5) * franja);
+            g2.setColor(Tema.EXITO);
+            g2.fillPolygon(new int[] {xSalida - 5, xSalida + 5, xSalida}, new int[] {base + 10, base + 10, base + 3}, 3);
+        }
+        // El árbol: cada nodo, una caja tan ancha como su rango, con el mayor cupo libre
+        int alto = 15;
+        int yArbol = base + 16;
+        for (int k = 1; k < 2 * n; k++) {
+            int nivel = 31 - Integer.numberOfLeadingZeros(k);
+            int bx = (int) Math.round(x0 + ARBOL_INICIO.desdeDe(k) * franja);
+            int bw = (int) Math.round((ARBOL_INICIO.hastaDe(k) - ARBOL_INICIO.desdeDe(k) + 1) * franja);
+            int by = yArbol + nivel * (alto + 3);
+            boolean enCamino = posicion(camino, k) >= 0 && posicion(camino, k) < vistos;
+            int valor = ARBOL_INICIO.valorDe(k);
+            Color fondo = enCamino ? Tema.EXITO : valor == 0 ? Tema.PELIGRO : Tema.PANEL;
+            g2.setColor(fondo);
+            g2.fillRoundRect(bx + 1, by, bw - 2, alto, 5, 5);
+            g2.setColor(enCamino ? Tema.EXITO : Tema.BORDE);
+            g2.drawRoundRect(bx + 1, by, bw - 2, alto, 5, 5);
+            g2.setFont(Tema.DIMINUTA);
+            g2.setColor(fondo == Tema.PANEL ? Tema.TEXTO : Color.WHITE);
+            dibujarTextoCentrado(g2, String.valueOf(valor), bx + bw / 2, by + alto / 2);
+        }
+    }
+
+    private static int posicion(Arreglo<Integer> lista, int k) {
+        for (int i = 0; i < lista.longitud(); i++) {
+            if (lista.obtener(i) == k) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     // --- Asientos: la matriz gana una fila y la pierde (ciclo de 4 s) ---

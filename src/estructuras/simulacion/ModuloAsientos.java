@@ -5,6 +5,7 @@ import estructuras.modelo.Asiento;
 import estructuras.modelo.Clase;
 import estructuras.modelo.Destino;
 import estructuras.modelo.Grupo;
+import java.util.function.DoubleSupplier;
 
 /**
  * Módulo 1: asientos. Estructura principal: arreglo dinámico (una Matriz).
@@ -60,6 +61,7 @@ public class ModuloAsientos {
     private int filasAsistencia;   // las siguientes filasAsistencia filas; el resto es económica
     private final int[] precios = new int[Grupo.values().length]; // por zona (índice: grupo.ordinal())
     private int litros;            // combustible cargado
+    private DoubleSupplier factorDemanda = () -> 1.0; // por la hora de salida (lo pone Simulador)
 
     /** Crea el módulo sin ningún avión elegido, con precios de un millón (y de 3,5 millones en lujo). */
     public ModuloAsientos() {
@@ -382,7 +384,28 @@ public class ModuloAsientos {
      * @return cuántos se venden (ver Economia.vendidos)
      */
     public int vendidos(Grupo zona, Destino destino) {
-        return Economia.vendidos(asientosEn(zona), getPrecio(zona), Economia.precioReferencia(destino, zona));
+        return Economia.vendidos(asientosEn(zona), getPrecio(zona), Economia.precioReferencia(destino, zona),
+                factorDemanda());
+    }
+
+    /**
+     * Dice de dónde sale el factor de demanda por la hora de salida (lo pone
+     * Simulador: sale de la pista). Sin esto, el factor es 1.
+     *
+     * @param factor de dónde se lee el factor (1 = normal, 1,15 = un 15 % más)
+     */
+    public void setFactorDemanda(DoubleSupplier factor) {
+        this.factorDemanda = factor;
+    }
+
+    /**
+     * Devuelve el factor de demanda por la hora de salida: en las horas pico se
+     * venden más tiquetes (ver Economia.factorHorario).
+     *
+     * @return el factor (1 = normal)
+     */
+    public double factorDemanda() {
+        return factorDemanda.getAsDouble();
     }
 
     /**

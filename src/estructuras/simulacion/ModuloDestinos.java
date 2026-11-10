@@ -1,6 +1,7 @@
 package estructuras.simulacion;
 
-import estructuras.datos.ArbolBinarioBusqueda;
+import estructuras.datos.ArbolAVL;
+import estructuras.datos.ArbolAVL.Rotacion;
 import estructuras.datos.ArbolNario;
 import estructuras.datos.Arreglo;
 import estructuras.modelo.Destino;
@@ -8,6 +9,7 @@ import estructuras.modelo.Lugar;
 import estructuras.modelo.Mundo;
 import estructuras.modelo.Pais;
 import estructuras.modelo.Vuelo;
+import java.util.Random;
 
 /**
  * Módulo de destinos. Estructura principal: árbol n-ario.
@@ -17,14 +19,50 @@ import estructuras.modelo.Vuelo;
  * país tiene los aeropuertos que necesite (por eso el árbol es n-ario: un
  * nodo puede tener cualquier cantidad de hijos).
  *
- * Además hay un índice por nombre de ciudad, que es un árbol binario de
- * búsqueda: buscar una ciudad por su nombre en el árbol n-ario obliga a
- * recorrerlo todo (O(n)), y en el índice baja por un solo camino (O(log n),
- * porque los destinos se insertan por medianas y queda equilibrado).
+ * Además hay un índice por nombre de ciudad, que es un árbol AVL: buscar
+ * una ciudad por su nombre en el árbol n-ario obliga a recorrerlo todo
+ * (O(n)), y en el índice baja por un solo camino (O(log n), porque el AVL se
+ * mantiene equilibrado aunque los destinos se carguen en orden alfabético).
+ *
+ * El índice se puede «averiar»: una rama de 5 a 9 destinos (un subárbol) se
+ * vuelve a cargar con el equilibrio automático apagado y en un mal orden
+ * (ver Averia), y queda desequilibrada; el resto del índice queda igual. Se
+ * arregla rotando a mano o con los pasos del técnico (ver ArbolAVL); en cuanto
+ * queda equilibrado, se vuelve a encender el equilibrio.
  *
  * El vuelo sale de Bogotá hacia el destino elegido.
  */
 public class ModuloDestinos {
+
+    /** En qué mal orden se vuelve a cargar la rama averiada del índice (sin equilibrio). */
+    public enum Averia {
+        /** Cada uno es el mayor y queda a la derecha del anterior: una lista hacia la derecha. */
+        ALFABETICA("en orden alfabético"),
+        /** Cada uno es el menor: una lista hacia la izquierda. */
+        INVERSA("al revés del alfabeto"),
+        /** El menor, el mayor, el segundo menor...: una lista que va y vuelve (pide rotaciones dobles). */
+        ZIGZAG("en zigzag"),
+        /** Cada vez el menor o el mayor de los que faltan, al azar: una lista con curvas al azar. */
+        SALTEADA("saltando de punta a punta"),
+        /** En un orden al azar que la deja bien desequilibrada: no queda una lista, pero casi. */
+        AL_AZAR("en desorden");
+
+        private final String descripcion;
+
+        Averia(String descripcion) {
+            this.descripcion = descripcion;
+        }
+
+        /**
+         * Devuelve cómo quedó cargada la rama, para mostrarlo en pantalla.
+         *
+         * @return por ejemplo "en orden alfabético"
+         */
+        @Override
+        public String toString() {
+            return descripcion;
+        }
+    }
 
     /** Los países, en orden alfabético, con la posición de su nodo en el mapa. */
     private static final Pais[] PAISES = {
@@ -79,7 +117,11 @@ public class ModuloDestinos {
 
     private final Mundo mundo = new Mundo();
     private final ArbolNario<Lugar> catalogo = new ArbolNario<>(mundo);
-    private final ArbolBinarioBusqueda<Destino> indice = new ArbolBinarioBusqueda<>();
+    private ArbolAVL<Destino> indice = new ArbolAVL<>();
+    private Averia averia;                          // null si el índice se cargó equilibrado
+    private Arreglo<Destino> zona = new Arreglo<>(); // los destinos de la rama averiada
+    private int rotacionesAMano;      // desde la última carga
+    private int rotacionesDelTecnico; // simples (una doble cuenta dos), desde la última carga
     private final Vuelo vuelo;
     private final Arreglo<Runnable> oyentes = new Arreglo<>();
 
@@ -90,20 +132,9 @@ public class ModuloDestinos {
         }
         for (Destino d : DESTINOS) {
             catalogo.agregar(buscarPais(d.pais()), d);
+            indice.insertar(d); // en orden alfabético: el AVL lo mantiene equilibrado
         }
-        indexarPorMedianas(0, DESTINOS.length - 1);
         vuelo = new Vuelo("ED2026", "Bogotá (BOG)", buscar(DESTINO_INICIAL));
-    }
-
-    /** Mete en el índice primero el destino del medio y luego, igual, cada mitad: así queda equilibrado. */
-    private void indexarPorMedianas(int desde, int hasta) {
-        if (desde > hasta) {
-            return;
-        }
-        int medio = (desde + hasta) / 2;
-        indice.insertar(DESTINOS[medio]);
-        indexarPorMedianas(desde, medio - 1);
-        indexarPorMedianas(medio + 1, hasta);
     }
 
     /**
@@ -284,12 +315,307 @@ public class ModuloDestinos {
     }
 
     /**
-     * Devuelve el índice por nombre de ciudad, para consultarlo.
+     * Devuelve el índice por nombre de ciudad, para consultarlo y dibujarlo
+     * (los cambios se hacen con recargarIndice, rotar y pasoDelTecnico).
      *
-     * @return el árbol binario de búsqueda de los destinos
+     * @return el árbol AVL de los destinos
      */
-    public ArbolBinarioBusqueda<Destino> getIndice() {
+    public ArbolAVL<Destino> getIndice() {
         return indice;
+    }
+
+    // --- La avería del índice y su arreglo ---
+
+    /**
+     * Vuelve a cargar el índice equilibrado: los destinos del catálogo en orden
+     * alfabético, con el equilibrio automático encendido (el AVL rota mientras tanto).
+     */
+    public void recargarIndice() {
+        indice = nuevoIndiceEquilibrado();
+        averia = null;
+        zona = new Arreglo<>();
+        rotacionesAMano = 0;
+        rotacionesDelTecnico = 0;
+        avisar();
+    }
+
+    private ArbolAVL<Destino> nuevoIndiceEquilibrado() {
+        Arreglo<Destino> enOrden = indice.inorden();
+        ArbolAVL<Destino> nuevo = new ArbolAVL<>();
+        for (int k = 0; k < enOrden.longitud(); k++) {
+            nuevo.insertar(enOrden.obtener(k));
+        }
+        return nuevo;
+    }
+
+    /**
+     * Avería una rama del índice: parte del índice equilibrado, elige al azar
+     * un subárbol de {@code minimo} a {@code maximo} destinos y lo vuelve a
+     * cargar en un mal orden, con el equilibrio automático apagado. El resto
+     * del índice queda igual.
+     *
+     * Se arma insertando los destinos en preorden (así sale el mismo árbol),
+     * pero con los de la rama, que en el preorden van seguidos, en el mal orden.
+     *
+     * @param tipo   en qué mal orden se carga la rama
+     * @param minimo cuántos destinos tiene la rama, como mínimo
+     * @param maximo cuántos destinos tiene la rama, como máximo
+     * @param azar   de dónde salen la rama y, si hace falta, el orden
+     */
+    public void averiarIndice(Averia tipo, int minimo, int maximo, Random azar) {
+        ArbolAVL<Destino> sano = nuevoIndiceEquilibrado();
+        Arreglo<Destino> pre = sano.preorden();
+        // Las ramas que sirven: las que tienen de minimo a maximo destinos (si no hay, la más cercana)
+        Arreglo<Destino> sirven = new Arreglo<>();
+        Destino cercana = sano.getRaiz();
+        int mejor = Integer.MAX_VALUE;
+        for (int k = 0; k < pre.longitud(); k++) {
+            int t = tamanoDe(sano, pre.obtener(k));
+            if (t >= minimo && t <= maximo) {
+                sirven.agregar(pre.obtener(k));
+            }
+            int distancia = t < minimo ? minimo - t : t - maximo;
+            if (distancia < mejor) {
+                mejor = distancia;
+                cercana = pre.obtener(k);
+            }
+        }
+        Destino raizRama = sirven.esVacio() ? cercana : sirven.obtener(azar.nextInt(sirven.longitud()));
+        int desde = 0;
+        while (!pre.obtener(desde).equals(raizRama)) {
+            desde++;
+        }
+        int tamano = tamanoDe(sano, raizRama);
+
+        // Los de la rama, en orden alfabético, y luego en el mal orden
+        Arreglo<Destino> enOrden = new Arreglo<>();
+        for (int k = desde; k < desde + tamano; k++) {
+            enOrden.agregar(pre.obtener(k));
+        }
+        ordenar(enOrden);
+        Arreglo<Destino> malOrden = desordenar(tipo, enOrden, azar);
+
+        ArbolAVL<Destino> nuevo = new ArbolAVL<>();
+        nuevo.setAutomatico(false);
+        for (int k = 0; k < desde; k++) {
+            nuevo.insertar(pre.obtener(k));
+        }
+        for (int k = 0; k < malOrden.longitud(); k++) {
+            nuevo.insertar(malOrden.obtener(k));
+        }
+        for (int k = desde + tamano; k < pre.longitud(); k++) {
+            nuevo.insertar(pre.obtener(k));
+        }
+        indice = nuevo;
+        averia = tipo;
+        zona = enOrden;
+        rotacionesAMano = 0;
+        rotacionesDelTecnico = 0;
+        avisar();
+    }
+
+    /** Cuántos destinos tiene el subárbol de un destino. */
+    private static int tamanoDe(ArbolAVL<Destino> arbol, Destino d) {
+        return d == null ? 0 : 1 + tamanoDe(arbol, arbol.izquierdo(d)) + tamanoDe(arbol, arbol.derecho(d));
+    }
+
+    /** Ordena por inserción (son pocos). */
+    private static void ordenar(Arreglo<Destino> a) {
+        for (int i = 1; i < a.longitud(); i++) {
+            Destino d = a.obtener(i);
+            int j = i - 1;
+            while (j >= 0 && a.obtener(j).compareTo(d) > 0) {
+                a.asignar(j + 1, a.obtener(j));
+                j--;
+            }
+            a.asignar(j + 1, d);
+        }
+    }
+
+    /** Los destinos (en orden alfabético) en el mal orden de la avería. */
+    private static Arreglo<Destino> desordenar(Averia tipo, Arreglo<Destino> enOrden, Random azar) {
+        int n = enOrden.longitud();
+        Arreglo<Destino> salida = new Arreglo<>();
+        switch (tipo) {
+            case ALFABETICA -> {
+                for (int k = 0; k < n; k++) {
+                    salida.agregar(enOrden.obtener(k));
+                }
+            }
+            case INVERSA -> {
+                for (int k = n - 1; k >= 0; k--) {
+                    salida.agregar(enOrden.obtener(k));
+                }
+            }
+            case ZIGZAG, SALTEADA -> {
+                // Cada vez, el menor o el mayor de los que faltan: alternando, o al azar
+                int bajo = 0;
+                int alto = n - 1;
+                for (int k = 0; k < n; k++) {
+                    boolean elMenor = tipo == Averia.ZIGZAG ? k % 2 == 0 : azar.nextBoolean();
+                    salida.agregar(enOrden.obtener(elMenor ? bajo++ : alto--));
+                }
+            }
+            case AL_AZAR -> {
+                // Órdenes al azar hasta que uno deje la rama bien desequilibrada (si no, saltando)
+                for (int intento = 0; intento < 300; intento++) {
+                    Arreglo<Destino> prueba = new Arreglo<>();
+                    for (int k = 0; k < n; k++) {
+                        prueba.agregar(enOrden.obtener(k));
+                    }
+                    for (int i = n - 1; i > 0; i--) { // Fisher-Yates
+                        int j = azar.nextInt(i + 1);
+                        Destino aux = prueba.obtener(i);
+                        prueba.asignar(i, prueba.obtener(j));
+                        prueba.asignar(j, aux);
+                    }
+                    ArbolAVL<Destino> rama = new ArbolAVL<>();
+                    rama.setAutomatico(false);
+                    for (int k = 0; k < n; k++) {
+                        rama.insertar(prueba.obtener(k));
+                    }
+                    if (!rama.estaEquilibrado() && rama.altura() >= n - 2 && rama.altura() < n) {
+                        return prueba;
+                    }
+                }
+                return desordenar(Averia.SALTEADA, enOrden, azar);
+            }
+        }
+        return salida;
+    }
+
+    /**
+     * Rota a mano el índice en el nodo de una ciudad. Si el equilibrio
+     * automático estaba encendido, se apaga (rotar a mano lo puede desequilibrar).
+     *
+     * @param ciudad       la ciudad del nodo
+     * @param aLaIzquierda true para subir su hijo derecho, false para subir el izquierdo
+     * @return la rotación que se hizo
+     * @throws IllegalArgumentException si la ciudad no está o no tiene el hijo que tendría que subir
+     */
+    public Rotacion<Destino> rotar(String ciudad, boolean aLaIzquierda) {
+        Destino d = buscar(ciudad);
+        if (d == null) {
+            throw new IllegalArgumentException("«" + ciudad + "» no está en el índice");
+        }
+        Destino sube = aLaIzquierda ? indice.derecho(d) : indice.izquierdo(d);
+        if (sube == null) {
+            throw new IllegalArgumentException(d.ciudad() + " no tiene hijo " + (aLaIzquierda ? "derecho" : "izquierdo")
+                    + ": no hay quién suba, no se puede rotar a la " + (aLaIzquierda ? "izquierda" : "derecha"));
+        }
+        indice.setAutomatico(false);
+        if (aLaIzquierda) {
+            indice.rotarIzquierda(d);
+        } else {
+            indice.rotarDerecha(d);
+        }
+        rotacionesAMano++;
+        avisar();
+        return indice.getUltimasRotaciones().obtener(0);
+    }
+
+    /**
+     * El técnico hace una de las rotaciones que faltan (simple o doble, en el
+     * nodo desequilibrado más profundo). Cuando ya no falta ninguna, enciende
+     * el equilibrio automático.
+     *
+     * @return la rotación que hizo, o null si el índice ya estaba equilibrado
+     */
+    public Rotacion<Destino> pasoDelTecnico() {
+        Rotacion<Destino> r = indice.equilibrarUnPaso();
+        if (r == null) {
+            indice.setAutomatico(true);
+        } else {
+            rotacionesDelTecnico += r.tipo().rotaciones();
+        }
+        avisar();
+        return r;
+    }
+
+    /**
+     * Si el índice ya quedó equilibrado (por ejemplo, rotando a mano), enciende
+     * el equilibrio automático.
+     *
+     * @return true si el índice está equilibrado (y el equilibrio, encendido)
+     */
+    public boolean encenderEquilibrio() {
+        if (!indice.estaEquilibrado()) {
+            return false;
+        }
+        if (!indice.isAutomatico()) {
+            indice.setAutomatico(true);
+            avisar();
+        }
+        return true;
+    }
+
+    /**
+     * Devuelve true si el índice está equilibrado como un AVL.
+     *
+     * @return true si ningún nodo tiene factor de equilibrio de más de 1 (o de menos de −1)
+     */
+    public boolean indiceEquilibrado() {
+        return indice.estaEquilibrado();
+    }
+
+    /**
+     * Devuelve la altura más baja que puede tener el índice con sus destinos:
+     * la de un árbol completo, ⌈log₂(n + 1)⌉.
+     *
+     * @return la altura mínima (5 con 27 destinos)
+     */
+    public int alturaMinima() {
+        int h = 0;
+        while ((1 << h) - 1 < indice.tamano()) {
+            h++;
+        }
+        return h;
+    }
+
+    /**
+     * Devuelve cuántos niveles de altura le sobran al índice comparado con la altura mínima.
+     *
+     * @return la altura menos la mínima (0 si es lo más bajo posible)
+     */
+    public int nivelesDeMas() {
+        return Math.max(0, indice.altura() - alturaMinima());
+    }
+
+    /**
+     * Devuelve en qué mal orden se cargó la rama averiada del índice.
+     *
+     * @return la avería, o null si el índice se cargó equilibrado
+     */
+    public Averia getAveria() {
+        return averia;
+    }
+
+    /**
+     * Devuelve los destinos de la rama averiada, en orden alfabético (para
+     * acercarse a ella en el dibujo).
+     *
+     * @return los destinos de la rama, vacío si el índice se cargó equilibrado
+     */
+    public Arreglo<Destino> getZonaAveriada() {
+        return zona;
+    }
+
+    /**
+     * Devuelve cuántas rotaciones se han hecho a mano desde la última carga.
+     *
+     * @return las rotaciones a mano
+     */
+    public int getRotacionesAMano() {
+        return rotacionesAMano;
+    }
+
+    /**
+     * Devuelve cuántas rotaciones simples hizo el técnico desde la última carga (una doble cuenta dos).
+     *
+     * @return las rotaciones del técnico
+     */
+    public int getRotacionesDelTecnico() {
+        return rotacionesDelTecnico;
     }
 
     /**

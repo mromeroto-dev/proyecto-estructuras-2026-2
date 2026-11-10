@@ -89,6 +89,8 @@ public final class Tema {
     public static final Font PEQUENA = BASE.deriveFont(Font.PLAIN, 12f);
     /** Texto pequeño en negrita (12 pt): códigos dentro de nodos chicos. */
     public static final Font PEQUENA_NEGRITA = BASE.deriveFont(Font.BOLD, 12f);
+    /** Texto diminuto en negrita (10 pt): factores de equilibrio y códigos en nodos muy chicos. */
+    public static final Font DIMINUTA = BASE.deriveFont(Font.BOLD, 10f);
 
     private Tema() {
     }

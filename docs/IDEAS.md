@@ -24,10 +24,14 @@ En esta entrega se cierran las estructuras del curso (menos grafos). Una rama y 
    [DISENO.md](DISENO.md#dinero-y-combustible)). Quedan para después: el peso de las maletas y
    los requisitos de cada destino (visas).
 4. ⬜ **Minijuego de vuelo** en falso 3D desde la cabina, con los obstáculos en una cola circular
-   y mensajes del copiloto; si no alcanza el tiempo, uno de tiempo de reacción.
-5. ⬜ **Árbol AVL** (el sistema se cae porque el índice de destinos quedó como una lista y hay que
-   rotarlo) y
-   **árbol de segmentos** (congestión de la pista por franjas horarias, que causa retrasos).
+   y mensajes del copiloto; si no alcanza el tiempo, uno de tiempo de reacción. Quedó para después
+   de la fase 5.
+5. ✅ **Árbol AVL y árbol de segmentos:** el índice de destinos es un AVL; en la segunda y la
+   tercera jornada una rama de 5 a 9 destinos amanece desequilibrada (cinco maneras de
+   desordenarla, más difíciles en la tercera) y hay que rotarla a mano, de cerca, o pagarle al
+   técnico. La pista de El Dorado lleva sus franjas de media hora en un árbol de segmentos de
+   máximos (los cupos libres): la hora de salida cambia cuánto se vende y cuánto se espera (ver
+   [DISENO.md](DISENO.md#modo-historia)).
 6. ⬜ **Eventos fijos y finales** que dependan del dinero y de las decisiones, y el manual al día.
 
 ## Migración

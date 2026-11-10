@@ -8,6 +8,11 @@ package estructuras.datos;
  *
  * No guarda datos repetidos. El orden lo da compareTo de los datos.
  *
+ * Cada nodo guarda su altura. Al volver de la recursión de insertar y de
+ * borrar, cada nodo del camino (de abajo hacia arriba) pasa por ajustar, que
+ * aquí solo recalcula su altura. El árbol AVL (ArbolAVL) cambia ajustar para
+ * que, además, equilibre el nodo con rotaciones.
+ *
  * @param <T> el tipo de los datos, que se puedan comparar entre sí
  */
 public class ArbolBinarioBusqueda<T extends Comparable<T>> {
@@ -47,8 +52,10 @@ public class ArbolBinarioBusqueda<T extends Comparable<T>> {
             nodo.izq = insertar(nodo.izq, d);
         } else if (c > 0) {
             nodo.der = insertar(nodo.der, d);
+        } else {
+            return nodo; // si es igual, no se inserta (y nada cambió)
         }
-        return nodo; // si es igual, no se inserta
+        return ajustar(nodo);
     }
 
     /**
@@ -114,11 +121,11 @@ public class ArbolBinarioBusqueda<T extends Comparable<T>> {
         int c = clave.compareTo(nodo.dato);
         if (c < 0) {
             nodo.izq = borrar(nodo.izq, clave);
-            return nodo;
+            return ajustar(nodo);
         }
         if (c > 0) {
             nodo.der = borrar(nodo.der, clave);
-            return nodo;
+            return ajustar(nodo);
         }
         // Es este nodo. Con uno o ningún hijo, ese hijo toma su lugar
         if (nodo.izq == null) {
@@ -136,7 +143,50 @@ public class ArbolBinarioBusqueda<T extends Comparable<T>> {
         }
         nodo.dato = sucesor.dato;
         nodo.der = borrar(nodo.der, sucesor.dato);
+        return ajustar(nodo);
+    }
+
+    /**
+     * Se llama con cada nodo del camino de insertar y de borrar, de abajo
+     * hacia arriba, cuando ya se arreglaron sus hijos. Aquí solo recalcula su
+     * altura; el AVL lo cambia para equilibrar el nodo si hace falta.
+     *
+     * @param nodo un nodo del camino (no null)
+     * @return el nodo que queda en su lugar (aquí, el mismo)
+     */
+    protected NodoArbol<T> ajustar(NodoArbol<T> nodo) {
+        actualizarAltura(nodo);
         return nodo;
+    }
+
+    /**
+     * Recalcula la altura de un nodo a partir de la de sus hijos. O(1).
+     *
+     * @param nodo el nodo (no null)
+     */
+    protected static void actualizarAltura(NodoArbol<?> nodo) {
+        nodo.altura = 1 + Math.max(altura(nodo.izq), altura(nodo.der));
+    }
+
+    /**
+     * Devuelve la altura de un subárbol: 0 si está vacío.
+     *
+     * @param nodo la raíz del subárbol, o null
+     * @return su altura
+     */
+    protected static int altura(NodoArbol<?> nodo) {
+        return nodo == null ? 0 : nodo.altura;
+    }
+
+    /**
+     * Devuelve el factor de equilibrio de un nodo: la altura de su subárbol
+     * izquierdo menos la del derecho.
+     *
+     * @param nodo el nodo (no null)
+     * @return positivo si pesa más la izquierda, negativo si pesa más la derecha
+     */
+    protected static int factor(NodoArbol<?> nodo) {
+        return altura(nodo.izq) - altura(nodo.der);
     }
 
     // --- Recorridos ---
@@ -246,7 +296,8 @@ public class ArbolBinarioBusqueda<T extends Comparable<T>> {
     }
 
     /**
-     * Devuelve la altura: cuántos niveles tiene (0 si está vacío, 1 si solo tiene la raíz).
+     * Devuelve la altura: cuántos niveles tiene (0 si está vacío, 1 si solo
+     * tiene la raíz). Es O(1), porque cada nodo guarda la suya.
      *
      * @return la altura del árbol
      */
@@ -254,8 +305,52 @@ public class ArbolBinarioBusqueda<T extends Comparable<T>> {
         return altura(raiz);
     }
 
-    private int altura(NodoArbol<T> nodo) {
-        return nodo == null ? 0 : 1 + Math.max(altura(nodo.izq), altura(nodo.der));
+    /**
+     * Devuelve el hijo izquierdo de un dato.
+     *
+     * @param clave el dato
+     * @return el dato de su hijo izquierdo, o null si no tiene o si la clave no está
+     */
+    public T izquierdo(T clave) {
+        NodoArbol<T> nodo = nodoDe(clave);
+        return nodo == null || nodo.izq == null ? null : nodo.izq.dato;
+    }
+
+    /**
+     * Devuelve el hijo derecho de un dato.
+     *
+     * @param clave el dato
+     * @return el dato de su hijo derecho, o null si no tiene o si la clave no está
+     */
+    public T derecho(T clave) {
+        NodoArbol<T> nodo = nodoDe(clave);
+        return nodo == null || nodo.der == null ? null : nodo.der.dato;
+    }
+
+    /**
+     * Devuelve el factor de equilibrio de un dato: la altura de su subárbol
+     * izquierdo menos la del derecho. En un árbol equilibrado es −1, 0 o 1.
+     *
+     * @param clave el dato
+     * @return el factor de equilibrio (0 si la clave no está)
+     */
+    public int factorEquilibrio(T clave) {
+        NodoArbol<T> nodo = nodoDe(clave);
+        return nodo == null ? 0 : factor(nodo);
+    }
+
+    /**
+     * Indica si el árbol está equilibrado como un AVL: en cada nodo, las
+     * alturas de sus dos subárboles difieren a lo más en 1. O(n).
+     *
+     * @return true si ningún nodo tiene factor de equilibrio 2 o más (o −2 o menos)
+     */
+    public boolean estaEquilibrado() {
+        return equilibrado(raiz);
+    }
+
+    private boolean equilibrado(NodoArbol<T> nodo) {
+        return nodo == null || (Math.abs(factor(nodo)) <= 1 && equilibrado(nodo.izq) && equilibrado(nodo.der));
     }
 
     /**
