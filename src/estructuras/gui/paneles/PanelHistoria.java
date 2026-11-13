@@ -63,6 +63,7 @@ public class PanelHistoria extends PanelModulo {
             case ASIENTOS -> "Asientos";
             case MIGRACION -> "Migración";
             case ABORDAJE -> "Abordaje";
+            case VUELO -> "Vuelo";
             case BALANCE, FINAL -> "Historia";
         };
     }

@@ -29,7 +29,12 @@ import java.util.Random;
  *    vendido, en asientos al azar de cualquier clase. Al terminar, el avión
  *    sale a la pista (si llueve, aguanta la mitad) y despega en la primera
  *    franja con cupo.
- * 6. Balance: el resumen del día, con el combustible, el retraso y el dinero.
+ * 6. Vuelo: el minijuego (ver ModuloVuelo). Hay que esquivar los obstáculos
+ *    que detecta el radar; cada jornada hay menos tiempo para reaccionar y
+ *    vienen más. Cada obstáculo que tiene que esquivar el copiloto gasta
+ *    combustible, y con eso se puede perder la reserva o no llegar; y cada
+ *    maniobra sin alerta se multa.
+ * 7. Balance: el resumen del día, con el combustible, el retraso y el dinero.
  *    Después sigue la próxima jornada y, tras la tercera, el final.
  *
  * La historia usa los mismos módulos que el modo libre: al empezar cada
@@ -62,6 +67,8 @@ public class Historia {
         MIGRACION("Migración"),
         /** Subir a los que viajan en Abordaje. */
         ABORDAJE("Abordaje"),
+        /** Volar hasta el destino esquivando obstáculos, en Vuelo. */
+        VUELO("Vuelo"),
         /** El resumen de la jornada. */
         BALANCE("Balance"),
         /** Terminaron las tres jornadas. */
@@ -157,11 +164,13 @@ public class Historia {
     private final ModuloAsientos asientos;
     private final ModuloMigracion migracion;
     private final ModuloAbordaje abordaje;
+    private final ModuloVuelo vuelo;
     private final GeneradorExpedientes expedientes;
     private final GeneradorPasajeros pasajeros;
     private final Random azar;
     private final Random azarPista;                    // aparte, para que el resto salga igual con la misma semilla
     private final Random azarIndice;                   // la rama que se avería y cómo
+    private final Random azarVuelo;                    // los obstáculos del vuelo
     private final LocalDate fechaInicial;
     private final Arreglo<Runnable> oyentes = new Arreglo<>();
 
@@ -185,11 +194,13 @@ public class Historia {
      * @param asientos  el módulo de asientos (de ahí salen el avión, los precios y el combustible)
      * @param migracion el módulo de migración (sus probabilidades se usan para la muestra)
      * @param abordaje  el módulo de abordaje
+     * @param vuelo     el módulo del vuelo (el minijuego, después del abordaje)
      */
     public Historia(ModuloDestinos destinos, ModuloPista pista, ModuloAsientos asientos, ModuloMigracion migracion,
-            ModuloAbordaje abordaje) {
-        this(destinos, pista, asientos, migracion, abordaje, new GeneradorExpedientes(migracion.getConfiguracion()),
-                new GeneradorPasajeros(), new Random(), new Random(), new Random());
+            ModuloAbordaje abordaje, ModuloVuelo vuelo) {
+        this(destinos, pista, asientos, migracion, abordaje, vuelo,
+                new GeneradorExpedientes(migracion.getConfiguracion()), new GeneradorPasajeros(), new Random(),
+                new Random(), new Random(), new Random());
     }
 
     /**
@@ -202,28 +213,31 @@ public class Historia {
      * @param asientos  el módulo de asientos
      * @param migracion el módulo de migración
      * @param abordaje  el módulo de abordaje
+     * @param vuelo     el módulo del vuelo
      * @param semilla   la semilla de los generadores de números aleatorios
      */
     public Historia(ModuloDestinos destinos, ModuloPista pista, ModuloAsientos asientos, ModuloMigracion migracion,
-            ModuloAbordaje abordaje, long semilla) {
-        this(destinos, pista, asientos, migracion, abordaje, new GeneradorExpedientes(semilla, migracion.getConfiguracion()),
-                new GeneradorPasajeros(semilla + 3), new Random(semilla + 4), new Random(semilla + 5),
-                new Random(semilla + 6));
+            ModuloAbordaje abordaje, ModuloVuelo vuelo, long semilla) {
+        this(destinos, pista, asientos, migracion, abordaje, vuelo,
+                new GeneradorExpedientes(semilla, migracion.getConfiguracion()), new GeneradorPasajeros(semilla + 3),
+                new Random(semilla + 4), new Random(semilla + 5), new Random(semilla + 6), new Random(semilla + 7));
     }
 
     private Historia(ModuloDestinos destinos, ModuloPista pista, ModuloAsientos asientos, ModuloMigracion migracion,
-            ModuloAbordaje abordaje, GeneradorExpedientes expedientes, GeneradorPasajeros pasajeros, Random azar,
-            Random azarPista, Random azarIndice) {
+            ModuloAbordaje abordaje, ModuloVuelo vuelo, GeneradorExpedientes expedientes, GeneradorPasajeros pasajeros,
+            Random azar, Random azarPista, Random azarIndice, Random azarVuelo) {
         this.destinos = destinos;
         this.pista = pista;
         this.asientos = asientos;
         this.migracion = migracion;
         this.abordaje = abordaje;
+        this.vuelo = vuelo;
         this.expedientes = expedientes;
         this.pasajeros = pasajeros;
         this.azar = azar;
         this.azarPista = azarPista;
         this.azarIndice = azarIndice;
+        this.azarVuelo = azarVuelo;
         this.fechaInicial = migracion.getFecha();
         asientos.setFactorDemanda(pista::factorDemanda);
     }
@@ -262,6 +276,7 @@ public class Historia {
         etapa = null;
         migracion.reiniciar(fechaInicial);
         abordaje.vaciar();
+        vuelo.cancelar();
         pista.reiniciar();
         if (!destinos.getIndice().isAutomatico()) {
             destinos.recargarIndice();
@@ -389,9 +404,9 @@ public class Historia {
      * Revisa si la etapa actual ya terminó y, si es así, pasa a la siguiente:
      * del índice al destino cuando el índice quedó equilibrado (y se enciende
      * su equilibrio automático), de migración a abordaje cuando ya se decidió
-     * sobre toda la muestra, y de abordaje al balance cuando ya subieron
-     * todos (entonces el avión despega). La GUI lo llama después de cada
-     * acción en esos módulos.
+     * sobre toda la muestra, de abordaje al vuelo cuando ya subieron todos
+     * (entonces el avión despega) y del vuelo al balance cuando llega. La GUI
+     * lo llama después de cada acción en esos módulos.
      *
      * @return true si cambió de etapa
      */
@@ -414,6 +429,13 @@ public class Historia {
         }
         if (etapa == Etapa.ABORDAJE && abordaje.hayPasajeros() && abordaje.porLlegar() == 0 && abordaje.enEspera() == 0) {
             j.despegar(pista, azarPista);
+            j.volar(vuelo, azarVuelo);
+            etapa = Etapa.VUELO;
+            avisar();
+            return true;
+        }
+        if (etapa == Etapa.VUELO && vuelo.isTerminado()) {
+            j.aterrizar(vuelo);
             j.terminar();
             etapa = Etapa.BALANCE;
             avisar();
@@ -562,7 +584,7 @@ public class Historia {
      * @return true durante la migración y el abordaje de una jornada
      */
     public boolean avionBloqueado() {
-        return activa && (etapa == Etapa.MIGRACION || etapa == Etapa.ABORDAJE);
+        return activa && (etapa == Etapa.MIGRACION || etapa == Etapa.ABORDAJE || etapa == Etapa.VUELO);
     }
 
     /**
@@ -652,6 +674,7 @@ public class Historia {
             case ABORDAJE -> abordaje.hayPasajeros()
                     ? "Los pasajeros están subiendo en Abordaje"
                     : "Ve a Abordaje: los pasajeros llegan y suben solos";
+            case VUELO -> "Vuela hasta " + getJornada().getDestino().ciudad() + " en Vuelo: esquiva lo que detecte el radar";
             case BALANCE -> numero == JORNADAS
                     ? "La última jornada terminó: mira el balance y pasa al final"
                     : "La jornada terminó: mira el balance y pasa a la siguiente";
@@ -711,6 +734,7 @@ public class Historia {
     private void empezarJornada() {
         migracion.reiniciar(fecha());
         abordaje.vaciar();
+        vuelo.cancelar();
         pista.nuevoDia(numero, azarPista);
         tecnicoLlamado = false;
         nivelesCobrados = 0;

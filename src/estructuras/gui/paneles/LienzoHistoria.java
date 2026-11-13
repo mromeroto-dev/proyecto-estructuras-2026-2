@@ -14,6 +14,7 @@ import estructuras.simulacion.ModuloAbordaje;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloDestinos;
 import estructuras.simulacion.ModuloPista;
+import estructuras.simulacion.ModuloVuelo;
 import estructuras.simulacion.Simulador;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -37,7 +38,7 @@ class LienzoHistoria extends PanelLienzo {
     private static final int MARGEN = 20;
     private static final int ANCHO_ETAPA_MAXIMO = 122;
     private static final int ALTO_ETAPA = 40;
-    private static final int SEPARACION_ETAPAS = 22;  // con la flecha en medio
+    private static final int SEPARACION_ETAPAS = 16;  // con la flecha en medio
     private static final int ALTO_FILA = 26;          // de la tabla
     private static final int ANCHO_ZONA = 172;        // primera columna de la tabla
     private static final int ANCHO_COLUMNA = 88;      // las demás
@@ -46,10 +47,11 @@ class LienzoHistoria extends PanelLienzo {
 
     /** Las etapas de una jornada, en orden (el final no es una etapa de la jornada); el índice, solo desde la segunda. */
     private static final Etapa[] ETAPAS = {Etapa.INDICE, Etapa.DESTINO, Etapa.PISTA, Etapa.ASIENTOS, Etapa.MIGRACION,
-        Etapa.ABORDAJE, Etapa.BALANCE};
+        Etapa.ABORDAJE, Etapa.VUELO, Etapa.BALANCE};
     /** Debajo de cada etapa, en la presentación: qué se hace en ella. */
     private static final String[][] QUE = {{"arreglar el AVL", "(días 2 y 3)"}, {"a dónde va"}, {"a qué hora sale"},
-        {"avión, precios", "y combustible"}, {"atiendes", "una muestra"}, {"suben y", "despega"}, {"el resumen", "del día"}};
+        {"avión, precios", "y combustible"}, {"atiendes", "una muestra"}, {"suben y", "despega"},
+        {"esquivas los", "obstáculos"}, {"el resumen", "del día"}};
     private static final String[] COLUMNAS = {"Asientos", "Vendidos", "Muestra", "Aprobados", "Viajan", "Vacíos"};
     /** Las columnas que se saben desde el principio (las demás salen de las decisiones). */
     private static final int COLUMNAS_FIJAS = 3;
@@ -59,6 +61,7 @@ class LienzoHistoria extends PanelLienzo {
     private final ModuloPista pista;
     private final ModuloAsientos asientos;
     private final ModuloAbordaje abordaje;
+    private final ModuloVuelo vuelo;
 
     LienzoHistoria(Simulador simulador) {
         super("");
@@ -67,6 +70,7 @@ class LienzoHistoria extends PanelLienzo {
         pista = simulador.getPista();
         asientos = simulador.getAsientos();
         abordaje = simulador.getAbordaje();
+        vuelo = simulador.getModuloVuelo();
     }
 
     /** Desde dónde se dibujan las etapas: la jornada 1 no tiene la del índice. */
@@ -154,6 +158,10 @@ class LienzoHistoria extends PanelLienzo {
                 "último. Lo que decides con ella se extiende a todo el vuelo: si de 10 pasajeros apruebas a 9, viaja",
                 "el 90 % de los que compraron, en asientos al azar de cualquier clase. A los rechazados se les devuelve",
                 "el tiquete, y por cada uno que dejes pasar sin papeles en regla hay multa.",
+                "",
+                "Después del abordaje, tú vuelas: el radar avisa lo que viene y hay que esquivarlo a tiempo. Si no, lo",
+                "esquiva el copiloto, pero su maniobra gasta combustible (y se puede acabar la reserva). Y no vale",
+                "maniobrar a lo loco: cada maniobra sin alerta se multa.",
                 "",
                 "Al terminar la tercera jornada, la aerolínea decide tu futuro según tus aciertos.");
         escribir(g2, y + 16, Tema.TEXTO,
@@ -243,19 +251,19 @@ class LienzoHistoria extends PanelLienzo {
             case INDICE -> {
                 if (historia.getEtapa() == Etapa.INDICE) {
                     yield new String[] {"altura " + destinos.getIndice().altura(),
-                        historia.isTecnicoLlamado() ? "técnico: " + Dinero.corto(historia.costoTecnico())
+                        historia.isTecnicoLlamado() ? "con el técnico"
                                 : destinos.getRotacionesAMano() + " a mano"};
                 }
                 int aMano = j != null ? j.getRotacionesAMano() : destinos.getRotacionesAMano();
                 long tecnico = j != null ? j.getCostoIndice() : historia.isTecnicoLlamado() ? historia.costoTecnico() : 0;
-                yield new String[] {aMano + " a mano", tecnico > 0 ? "técnico: " + Dinero.corto(tecnico) : "sin técnico"};
+                yield new String[] {aMano + " a mano", tecnico > 0 ? "y el técnico" : "sin técnico"};
             }
             case PISTA -> {
                 if (j != null) {
                     ModuloPista.Despegue d = j.getDespegue();
                     yield new String[] {"pidió las " + ModuloPista.hora(j.getFranjaPedida()),
                         d == null ? "demanda " + LienzoPista.porcentaje(j.getFactorDemanda())
-                                : d.retraso() == 0 ? "salió a tiempo" : "salió " + d.retraso() + " min tarde"};
+                                : d.retraso() == 0 ? "salió a tiempo" : d.retraso() + " min tarde"};
                 }
                 yield new String[] {"salida " + ModuloPista.hora(pista.getPedida())
                     + (historia.getEtapa() == Etapa.PISTA ? ", sin confirmar" : ""),
@@ -267,7 +275,7 @@ class LienzoHistoria extends PanelLienzo {
                     + (historia.getEtapa() == Etapa.DESTINO ? ", sin confirmar" : "")};
             }
             case ASIENTOS -> j != null
-                    ? new String[] {j.getModelo(), "vendió " + j.totalVendidos() + " de " + j.capacidad()}
+                    ? new String[] {j.getModelo(), "vendió " + j.totalVendidos() + "/" + j.capacidad()}
                     : asientos.hayModelo() && historia.getEtapa() == Etapa.ASIENTOS
                             ? new String[] {asientos.getModelo().nombre(), "sin confirmar"}
                             : new String[0];
@@ -276,21 +284,32 @@ class LienzoHistoria extends PanelLienzo {
                     yield new String[] {"muestra del " + historia.porcentajeMuestra() + " %"};
                 }
                 if (!j.migracionCerrada()) {
-                    yield new String[] {"faltan " + historia.faltanEnMigracion() + " de " + j.tamanoMuestra()};
+                    yield new String[] {"faltan " + historia.faltanEnMigracion() + "/" + j.tamanoMuestra()};
                 }
-                yield new String[] {"aprobó " + j.totalAprobados() + " de " + j.tamanoMuestra()};
+                yield new String[] {"aprobó " + j.totalAprobados() + "/" + j.tamanoMuestra()};
             }
             case ABORDAJE -> {
                 if (j == null || !j.migracionCerrada()) {
                     yield new String[0];
                 }
                 if (historia.getEtapa() == Etapa.ABORDAJE && abordaje.hayPasajeros()) {
-                    yield new String[] {"a bordo " + abordaje.cantidadAbordados() + " de " + abordaje.total()};
+                    yield new String[] {"a bordo " + abordaje.cantidadAbordados() + "/" + abordaje.total()};
                 }
-                yield new String[] {"viajan " + j.totalABordo() + " de " + j.capacidad()};
+                yield new String[] {"viajan " + j.totalABordo() + "/" + j.capacidad()};
+            }
+            case VUELO -> {
+                if (j != null && j.yaVolo()) {
+                    yield new String[] {"esquivó " + j.getEsquivados() + "/" + j.getObstaculos(),
+                        j.getIntervenciones() == 0 ? "sin el copiloto" : "copiloto: " + j.getIntervenciones()};
+                }
+                if (historia.getEtapa() == Etapa.VUELO) {
+                    yield new String[] {"en vuelo: " + Math.round(vuelo.progreso() * 100) + " %",
+                        "copiloto: " + vuelo.getIntervenciones()};
+                }
+                yield new String[0];
             }
             case BALANCE -> j != null && j.isTerminada()
-                    ? new String[] {(j.ganancia() >= 0 ? "ganó " : "perdió ") + Dinero.corto(Math.abs(j.ganancia()))}
+                    ? new String[] {j.ganancia() >= 0 ? "ganó" : "perdió", Dinero.corto(Math.abs(j.ganancia()))}
                     : new String[0];
             case FINAL -> new String[0];
         };
@@ -385,6 +404,10 @@ class LienzoHistoria extends PanelLienzo {
                     : j.getErroresDeProcedimiento() + " de procedimiento";
             y = cuenta(g2, y, "Multas de migración (" + porque + ")", -j.getMultas(), false);
         }
+        if (j.getMultasVuelo() > 0) {
+            y = cuenta(g2, y, "Multas del vuelo (" + j.getManiobrasSinAlerta() + " maniobras sin alerta)", -j.getMultasVuelo(),
+                    false);
+        }
         if (j.getLlegada() != Jornada.Llegada.CON_RESERVA) {
             y = cuenta(g2, y, j.getLlegada().toString(), -j.getCostoLlegada(), false);
         }
@@ -400,7 +423,16 @@ class LienzoHistoria extends PanelLienzo {
         y = escribir(g2, y + 6, j.getLlegada() == Jornada.Llegada.CON_RESERVA ? Tema.TEXTO_SUAVE : Tema.PELIGRO,
                 combustible);
 
-        // La pista y el índice, en una línea cada uno
+        // El vuelo, la pista y el índice, en una línea cada uno
+        if (j.yaVolo()) {
+            y = escribir(g2, y, j.getIntervenciones() == 0 && j.getManiobrasSinAlerta() == 0 ? Tema.TEXTO_SUAVE : Tema.TEXTO,
+                    "Vuelo: esquivaste " + j.getEsquivados() + " de " + j.getObstaculos() + " obstáculos"
+                    + (j.getIntervenciones() == 0 ? ", sin ayuda del copiloto"
+                            : "; el copiloto intervino " + j.getIntervenciones() + (j.getIntervenciones() == 1 ? " vez" : " veces")
+                                    + " y gastó " + Dinero.litros(j.getLitrosManiobras()) + " (ya contados arriba)")
+                    + (j.getManiobrasSinAlerta() == 0 ? "." : "; maniobraste " + j.getManiobrasSinAlerta()
+                            + (j.getManiobrasSinAlerta() == 1 ? " vez" : " veces") + " sin alerta (multas)."));
+        }
         if (despegue != null) {
             y = escribir(g2, y, Tema.TEXTO_SUAVE, "Pista: pidió salir a las " + ModuloPista.hora(despegue.pedida())
                     + " (demanda " + LienzoPista.porcentaje(j.getFactorDemanda()) + ") y salió "

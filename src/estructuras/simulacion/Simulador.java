@@ -18,7 +18,8 @@ public class Simulador {
     private final ModuloAsientos asientos = new ModuloAsientos();
     private final ModuloMigracion migracion = new ModuloMigracion();
     private final ModuloAbordaje abordaje = new ModuloAbordaje();
-    private final Historia historia = new Historia(destinos, pista, asientos, migracion, abordaje);
+    private final ModuloVuelo vuelo = new ModuloVuelo();
+    private final Historia historia = new Historia(destinos, pista, asientos, migracion, abordaje, vuelo);
 
     /** Crea la simulación con su vuelo (a Madrid, con sus precios de referencia) y sus módulos vacíos. */
     public Simulador() {
@@ -86,6 +87,15 @@ public class Simulador {
      */
     public ModuloAbordaje getAbordaje() {
         return abordaje;
+    }
+
+    /**
+     * Devuelve el módulo del vuelo (el minijuego de esquivar obstáculos).
+     *
+     * @return el módulo del vuelo
+     */
+    public ModuloVuelo getModuloVuelo() {
+        return vuelo;
     }
 
     /**

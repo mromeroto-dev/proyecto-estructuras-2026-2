@@ -12,6 +12,7 @@ import estructuras.gui.paneles.PanelInicio;
 import estructuras.gui.paneles.PanelMigracion;
 import estructuras.gui.paneles.PanelModulo;
 import estructuras.gui.paneles.PanelPista;
+import estructuras.gui.paneles.PanelVuelo;
 import estructuras.simulacion.Historia;
 import estructuras.simulacion.Simulador;
 import java.awt.BorderLayout;
@@ -72,6 +73,7 @@ public class VentanaPrincipal extends JFrame {
         agregarSeccion("Asientos", new PanelAsientos(simulador));
         agregarSeccion("Migración", new PanelMigracion(simulador));
         agregarSeccion("Abordaje", new PanelAbordaje(simulador));
+        agregarSeccion("Vuelo", new PanelVuelo(simulador));
         menu.add(Box.createVerticalGlue()); // Configuración queda abajo del todo
         agregarSeccion("Configuración", new PanelConfiguracion(simulador));
 
