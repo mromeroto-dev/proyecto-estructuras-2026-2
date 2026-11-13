@@ -1,12 +1,6 @@
 package estructuras.simulacion;
 
 import estructuras.datos.Arreglo;
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.Random;
 
 /**
@@ -117,7 +111,7 @@ public final class DialogosCopiloto {
             lineas.agregar(new Arreglo<>());
             ultima[m] = -1;
         }
-        leer(new File(ruta));
+        leidoDeArchivo = ArchivoDeTextos.leer(ruta, this::seccion);
         for (Momento m : momentos) {
             Arreglo<String> suyas = lineas.obtener(m.ordinal());
             if (suyas.esVacio()) {
@@ -125,29 +119,6 @@ public final class DialogosCopiloto {
                     suyas.agregar(linea);
                 }
             }
-        }
-    }
-
-    private void leer(File archivo) {
-        if (!archivo.isFile()) {
-            return;
-        }
-        try (BufferedReader lector = new BufferedReader(
-                new InputStreamReader(new FileInputStream(archivo), StandardCharsets.UTF_8))) {
-            Arreglo<String> actual = null;
-            String renglon = lector.readLine();
-            while (renglon != null) {
-                String texto = renglon.replace("﻿", "").trim(); // el bloc de notas a veces pone esa marca al principio
-                if (texto.startsWith("[") && texto.endsWith("]")) {
-                    actual = seccion(texto.substring(1, texto.length() - 1).trim());
-                } else if (!texto.isEmpty() && !texto.startsWith("#") && actual != null) {
-                    actual.agregar(texto);
-                }
-                renglon = lector.readLine();
-            }
-            leidoDeArchivo = true;
-        } catch (IOException e) {
-            System.err.println("No se pudo leer " + archivo + ": " + e.getMessage());
         }
     }
 

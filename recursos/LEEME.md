@@ -8,8 +8,13 @@ recursos/
 ├── sprites/   pixel art en PNG (los retratos de los pasajeros, en sprites/pasajeros/; el copiloto, en sprites/copiloto/)
 ├── imagenes/  fotos e ilustraciones que no son pixel art (por ejemplo avion.png, de Hanna)
 ├── fuentes/   fuente principal (principal.ttf)
-└── textos/    textos que se pueden cambiar sin tocar el código (copiloto.txt: lo que dice el copiloto)
+└── textos/    textos que se pueden cambiar sin tocar el código (copiloto.txt: lo que dice el copiloto;
+               pasajeros.txt: lo que dicen los pasajeros en migración)
 ```
+
+En el programa, la sección **Configuración** tiene una tarjeta, «Personalizar sin programar», con
+todo lo que se puede cambiar aquí, dónde va cada archivo y cuántos hay ahora, y un botón para
+abrir esta carpeta.
 
 Las imágenes de `imagenes/` se cargan con `Recursos.cargarImagen("avion.png")` y se dibujan
 suavizadas, a diferencia de los sprites.
@@ -88,6 +93,18 @@ recompilar: basta volver a abrir la aplicación. Cada sección (`[saludo]`, `[al
 el juego elige una al azar. Las instrucciones y los comodines (`{destino}`, `{obstaculo}`,
 `{litros}`...) están al principio del mismo archivo. Si el archivo falta, o una sección queda
 vacía, se usan las líneas de respaldo de `simulacion/DialogosCopiloto`.
+
+## Lo que dicen los pasajeros (`textos/pasajeros.txt`)
+
+En la ventanilla de migración, cada pasajero dice algo al llegar y, a veces, reclama si se va y
+dejó algo en la mesa. Se edita igual que el del copiloto (bloc de notas, UTF-8, sin recompilar):
+
+- `[al llegar]`: una frase por renglón. Mejor que no digan el género de quien habla (nada de
+  «estoy nervioso»), porque cualquiera le puede tocar a cualquier pasajero.
+- `[reclamos]`: un reclamo por renglón; `{objeto}` se cambia por lo que quedó en la mesa.
+
+Si el archivo falta, o una sección queda vacía, se usan las de respaldo de
+`simulacion/FrasesPasajero`.
 
 ## Fuente (`fuentes/`)
 

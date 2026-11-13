@@ -1,17 +1,29 @@
 package estructuras.simulacion;
 
+import estructuras.datos.Arreglo;
+
 /**
  * Lo que dicen los pasajeros en la ventanilla de migración: una frase al
  * llegar (unas típicas y serias, otras con humor) y, a veces, un reclamo
- * cuando dejan algo en la mesa. Para agregar frases basta con sumarlas aquí.
+ * cuando dejan algo en la mesa.
+ *
+ * Las frases salen del archivo recursos/textos/pasajeros.txt (ver
+ * ArchivoDeTextos), para cambiarlas sin tocar el código: la sección
+ * [al llegar] tiene las frases y la sección [reclamos] los reclamos, en los
+ * que {objeto} se cambia por lo que quedó en la mesa. Se leen al abrir el
+ * programa; si el archivo no existe, o una sección queda vacía, se usan las
+ * de respaldo que están aquí.
  *
  * Las frases no dicen el género de quien habla (nada de "estoy nervioso"),
  * porque cualquiera de ellas le puede tocar a cualquier pasajero.
  */
 public final class FrasesPasajero {
 
-    /** Frases al llegar a la ventanilla. */
-    public static final String[] FRASES = {
+    /** Dónde está el archivo de las frases, desde la carpeta del proyecto. */
+    public static final String ARCHIVO = "recursos/textos/pasajeros.txt";
+
+    /** Las frases de respaldo, por si falta el archivo. */
+    private static final String[] RESPALDO_FRASES = {
         // Típicas
         "Buenos días.",
         "Buenas tardes, aquí tiene mi pasaporte.",
@@ -53,8 +65,8 @@ public final class FrasesPasajero {
         "¿Es normal que me suden las manos en migración?",
     };
 
-    /** Reclamos por un objeto que quedó en la mesa; %s es el nombre del objeto. */
-    public static final String[] RECLAMOS = {
+    /** Los reclamos de respaldo; %s es el nombre del objeto. */
+    private static final String[] RESPALDO_RECLAMOS = {
         "¡Espere! Se me quedó algo en la mesa: %s.",
         "¡Oiga, oiga! Eso es mío: %s.",
         "¡Casi me voy sin esto! (%s)",
@@ -65,6 +77,45 @@ public final class FrasesPasajero {
         "¿Me iba a dejar ir sin esto? (%s)",
     };
 
+    /** Frases al llegar a la ventanilla. */
+    public static final String[] FRASES;
+    /** Reclamos por un objeto que quedó en la mesa, listos para String.format: %1$s es el nombre del objeto. */
+    public static final String[] RECLAMOS;
+    /** true si las frases se leyeron del archivo. */
+    private static final boolean LEIDO_DE_ARCHIVO;
+
+    static {
+        Arreglo<String> alLlegar = new Arreglo<>();
+        Arreglo<String> reclamos = new Arreglo<>();
+        LEIDO_DE_ARCHIVO = ArchivoDeTextos.leer(ARCHIVO, nombre -> nombre.equalsIgnoreCase("al llegar") ? alLlegar
+                : nombre.equalsIgnoreCase("reclamos") ? reclamos : null);
+        FRASES = alLlegar.esVacio() ? RESPALDO_FRASES : comoArreglo(alLlegar, false);
+        RECLAMOS = reclamos.esVacio() ? RESPALDO_RECLAMOS : comoArreglo(reclamos, true);
+    }
+
     private FrasesPasajero() {
+    }
+
+    /**
+     * Indica si las frases se leyeron del archivo (si no, son las de respaldo).
+     *
+     * @return true si el archivo existía y se pudo leer
+     */
+    public static boolean isLeidoDeArchivo() {
+        return LEIDO_DE_ARCHIVO;
+    }
+
+    /**
+     * Pasa las líneas del archivo a un arreglo. Los reclamos se preparan para
+     * String.format: un % suelto se escribe %% y {objeto} pasa a ser %1$s (así
+     * puede ir varias veces, o ninguna).
+     */
+    private static String[] comoArreglo(Arreglo<String> lineas, boolean reclamo) {
+        String[] arreglo = new String[lineas.longitud()];
+        for (int k = 0; k < arreglo.length; k++) {
+            String linea = lineas.obtener(k);
+            arreglo[k] = reclamo ? linea.replace("%", "%%").replace("{objeto}", "%1$s") : linea;
+        }
+        return arreglo;
     }
 }

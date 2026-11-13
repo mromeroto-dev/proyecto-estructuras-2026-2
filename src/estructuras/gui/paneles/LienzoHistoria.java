@@ -154,7 +154,8 @@ class LienzoHistoria extends PanelLienzo {
                 "Desde la segunda jornada, el índice de destinos amanece desequilibrado: hay que rotarlo hasta que vuelva a",
                 "ser un AVL. A mano es gratis; el técnico cobra por cada nivel de altura que le sobre.",
                 "",
-                "Migración no atiende a todos los que compraron, sino a una muestra: del 5 % el primer día al 10 % el",
+                "Migración no atiende a todos los que compraron, sino a una muestra: del " + historia.porcentajeMuestra(1)
+                        + " % el primer día al " + historia.porcentajeMuestra(Historia.JORNADAS) + " % el",
                 "último. Lo que decides con ella se extiende a todo el vuelo: si de 10 pasajeros apruebas a 9, viaja",
                 "el 90 % de los que compraron, en asientos al azar de cualquier clase. A los rechazados se les devuelve",
                 "el tiquete, y por cada uno que dejes pasar sin papeles en regla hay multa.",

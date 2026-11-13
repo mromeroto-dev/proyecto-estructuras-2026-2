@@ -80,7 +80,8 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
   × precio del litro). La sobreventa quedó como idea para más adelante (ver [IDEAS.md](IDEAS.md)).
 - **Migración:** los pasajeros hacen fila (cola, en orden de llegada), cada uno con el color de
   su prioridad (la misma del abordaje, aunque aquí no cambia el orden) y una frase al llegar a la
-  ventanilla. El jugador, como oficial, revisa el pasaporte y, si hay maleta, la desempaca objeto
+  ventanilla (de `recursos/textos/pasajeros.txt`, que se edita sin tocar el código; las lee
+  `simulacion/FrasesPasajero`). El jugador, como oficial, revisa el pasaporte y, si hay maleta, la desempaca objeto
   por objeto (pila). Después aprueba o rechaza. Detalle en [MIGRACION.md](MIGRACION.md).
 - **Abordaje:** se llena el avión elegido en Asientos con un pasajero por asiento, y el grupo
   de cada uno es la zona de su asiento. Después los pasajeros llegan a la sala en desorden (el
@@ -135,6 +136,10 @@ historia sobran se esconden mientras se juega (`PanelModulo.soloEnModoLibre`): v
 índice y el técnico gratis en Índice, agregar y borrar aeropuertos en Destinos, el tráfico de la
 Pista, las llegadas de Migración, todos los de Abordaje y el vuelo libre de Vuelo.
 
+Los números de dificultad que siguen (la rama del índice y el técnico, la lluvia y el tráfico, la
+muestra, el vuelo) son los de por defecto: se ajustan en **Configuración** (ver
+[Configuración](#configuración)).
+
 0. **Índice** (solo en la segunda y la tercera jornada): «anoche reinstalaron el sistema» y una
    rama del índice de destinos se cargó con el equilibrio automático apagado y en un mal orden: en
    la jornada 2, de 5 a 7 destinos en orden alfabético o al revés (bastan rotaciones simples); en
@@ -169,7 +174,7 @@ Pista, las llegadas de Migración, todos los de Abordaje y el vuelo libre de Vue
    suben todos, el avión **despega**: si el pronóstico lo dice, llueve, y sale en la primera franja
    con cupo desde la hora pedida (`ModuloPista.despegar`).
 6. **Vuelo:** el minijuego, con el avión, el destino, los pasajeros y el combustible de la jornada.
-   Cada jornada es más difícil (`ModuloVuelo.Dificultad`):
+   Cada jornada es más difícil (`ModuloVuelo.Dificultad.porDefecto`; se ajusta en `ConfiguracionVuelo`):
 
    | | Jornada 1 | Jornada 2 | Jornada 3 |
    |---|---|---|---|
@@ -202,11 +207,13 @@ aproximadas, en pesos colombianos, y sirven para el juego.
 - **Precio de referencia** (lo que la gente espera pagar): económica, 120.000 más 400 por
   kilómetro; lujo, 3,5 veces eso; asistencia, lo mismo que económica.
 - **Venta:** al precio de referencia se vende el 75 % de la zona. Cada vez que el precio sube la
-  mitad de la referencia se vende un 25 % menos, y al bajar, más (entre el 10 % y el 100 %).
+  mitad de la referencia se vende un 25 % menos, y al bajar, más (entre el 10 % y el 100 %). Los
+  dos números se ajustan en Configuración (`ConfiguracionVentas`, de `ModuloAsientos`).
 - **Hora de salida:** lo vendido se multiplica por el factor de la hora (`Economia.factorHorario`):
   1,15 de 7 a 9 y a las 18 (un 15 % más), 1 a las 10 y a las 16, 0,85 a las 13 (sin pasar del 100 %
-  de la zona). La hora se pide en la Pista (`ModuloAsientos.setFactorDemanda`, que conecta
-  `Historia`).
+  de la zona). Cuánto pesa la hora también se ajusta (`ConfiguracionPista.getEfectoHora`: con 0 %
+  todas las horas venden igual). La hora se pide en la Pista (`ModuloAsientos.setFactorDemanda`,
+  que conecta `Historia`).
 - **Combustible:** cada modelo gasta unos litros por kilómetro vacío (`ModeloAvion.consumo`) y
   lleno gasta un 25 % más. Hay que llegar con la reserva de media hora de vuelo. Lo que cabe en
   el tanque define el alcance: los de un pasillo no llegan a Europa. «Cargar lo justo» carga lo
@@ -239,6 +246,32 @@ Asientos, Migración, Abordaje y Vuelo). Se dibuja con los datos de `Historia` (
 `porcentajeMuestra(k)` y los valores de `Historia.Final`, cada uno con su mínimo de aciertos), así
 que al agregar jornadas o finales el árbol cambia solo. Mientras se juega marca el camino: lo
 jugado en verde, la jornada actual en azul y, con borde punteado, el final al que va el jugador.
+
+## Configuración
+
+La sección **Configuración** (`gui/paneles/PanelConfiguracion`) tiene dos tarjetas, lado a lado
+si caben y si no, una debajo de la otra:
+
+- **La dificultad.** Cada módulo tiene su clase de configuración, con los valores por defecto,
+  `restaurar()` y métodos `cambiar...` que ajustan el valor para que tenga sentido y devuelven el
+  que quedó. Lo que cambia de una jornada a otra se elige con un selector de jornada
+  (`gui/componentes/Selector`). Cada módulo dice desde cuándo aplica.
+
+  | Módulo | Clase (de quién es) | Qué se ajusta | Desde cuándo |
+  |---|---|---|---|
+  | Migración | `ConfiguracionMigracion` (`ModuloMigracion`) | problemas del pasaporte, la maleta y sus objetos, los reclamos | los pasajeros que lleguen después |
+  | Modo historia | `ConfiguracionHistoria` (`Historia`) | la muestra de cada jornada; la rama averiada del índice (mínimo y máximo de destinos) y lo que cobra el técnico, en las jornadas 2 y 3 | la próxima jornada |
+  | Venta de tiquetes | `ConfiguracionVentas` (`ModuloAsientos`) | cuánto se vende al precio de referencia y cuánto cae cada vez que sube la mitad; el peso de la hora de salida (`ConfiguracionPista`) | enseguida |
+  | Pista | `ConfiguracionPista` (`ModuloPista`) | por jornada: el tráfico de las demás aerolíneas y la lluvia (probabilidad, entre qué horas puede empezar y cuánto dura) | el próximo día de la pista |
+  | Vuelo | `ConfiguracionVuelo` (`ModuloVuelo`) | por jornada: todo lo de la tabla de la etapa Vuelo | el próximo despegue |
+
+  Los ajustes viven en memoria: al cerrar el programa vuelven a los valores por defecto.
+- **Personalizar sin programar.** Qué archivos de `recursos/` se pueden cambiar, dónde están, qué
+  son y cuántos hay ahora (se vuelven a contar cada vez que se abre la sección): las líneas del
+  copiloto (`textos/copiloto.txt`), las frases de los pasajeros (`textos/pasajeros.txt`), los
+  retratos de los pasajeros y del copiloto, la foto del avión y la letra. Tiene un botón para
+  abrir la carpeta. Los textos los lee `simulacion/ArchivoDeTextos` (secciones entre corchetes y
+  una línea por renglón), y si falta un archivo se usan los de respaldo del código.
 
 ## Estructuras de datos (`src/estructuras/datos/`)
 
@@ -275,7 +308,9 @@ sale abajo el mensaje "Pendiente de implementar: Clase.metodo", y así se sabe q
    (ver [recursos/LEEME.md](../recursos/LEEME.md)).
 5. **Para agregar botones a un panel,** se usan `agregarTitulo` y `agregarBoton` de `PanelModulo`.
 6. **Los ajustes de cada módulo** (probabilidades, cantidades...) van en la sección
-   **Configuración** (`PanelConfiguracion`), que ya tiene las de migración y abordaje como ejemplo.
+   **Configuración** (`PanelConfiguracion`), con su clase `Configuracion...` en `simulacion/`
+   (ver [Configuración](#configuración)): las de migración, la historia, las ventas, la pista y el
+   vuelo sirven de ejemplo.
 
 ## Ideas para más adelante
 

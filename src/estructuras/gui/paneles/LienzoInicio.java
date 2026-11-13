@@ -64,8 +64,7 @@ class LienzoInicio extends PanelLienzo {
     private static final int ANCHO_FINAL = 172;
     private static final int ALTO_FINAL = 44;
     private static final int RADIO_JORNADA = 24;
-    private static final int ANCHO_BASE = 1100;        // todo está pensado para este tamaño...
-    private static final int ALTO_BASE = 640;
+    private static final int ANCHO_BASE = 1100;        // todo está pensado para este ancho...
     private static final double ESCALA_MAXIMA = 1.6;   // ...y en pantallas grandes crece hasta esto
     private static final int ANCHO_MAXIMO = 1300;      // si aun así sobra ancho, se centra
 
@@ -116,7 +115,7 @@ class LienzoInicio extends PanelLienzo {
 
     @Override
     public Dimension getPreferredSize() {
-        return new Dimension(2 * MARGEN + POR_FILA * 190 + (POR_FILA - 1) * SEPARACION, yArbol() + ALTO_ARBOL + MARGEN);
+        return new Dimension(2 * MARGEN + POR_FILA * 190 + (POR_FILA - 1) * SEPARACION, altoContenido());
     }
 
     /** Dónde empieza el árbol de la historia: debajo de las dos filas de tarjetas. */
@@ -125,10 +124,22 @@ class LienzoInicio extends PanelLienzo {
         return MARGEN + filas * ALTO_TARJETA + (filas - 1) * ENTRE_FILAS + 18;
     }
 
-    /** Cuánto se agranda todo en una pantalla grande: nada hasta ANCHO_BASE × ALTO_BASE, y como mucho ESCALA_MAXIMA. */
+    /** El alto de todo lo que se dibuja (las tarjetas y el árbol), sin agrandar. */
+    private static int altoContenido() {
+        return yArbol() + ALTO_ARBOL + MARGEN;
+    }
+
+    /**
+     * Cuánto se agranda (o se achica) todo para que quepa entero, porque la
+     * pantalla de inicio no tiene barras de desplazamiento: crece con el ancho
+     * desde ANCHO_BASE hasta ESCALA_MAXIMA, pero nunca más de lo que cabe a lo
+     * alto (en una pantalla ancha y baja, el alto es el que manda), y si el
+     * lienzo es más bajo que el contenido, se achica.
+     */
     private double escala() {
-        double cabe = Math.min(getWidth() / (double) ANCHO_BASE, getHeight() / (double) ALTO_BASE);
-        return Math.max(1, Math.min(ESCALA_MAXIMA, cabe));
+        double porAncho = Math.max(1, getWidth() / (double) ANCHO_BASE);
+        double porAlto = getHeight() / (double) altoContenido();
+        return Math.max(0.5, Math.min(ESCALA_MAXIMA, Math.min(porAncho, porAlto)));
     }
 
     /** Ancho de lo que se dibuja, ya agrandado: el del lienzo, sin pasar de ANCHO_MAXIMO (si sobra, se centra). */
@@ -797,7 +808,7 @@ class LienzoInicio extends PanelLienzo {
         g2.setColor(Tema.TEXTO);
         dibujarTextoCentrado(g2, "Jornada " + k, cx, cy + r + 14);
         g2.setColor(Tema.TEXTO_SUAVE);
-        dibujarTextoCentrado(g2, "muestra " + Historia.porcentajeMuestra(k) + " %", cx, cy + r + 29);
+        dibujarTextoCentrado(g2, "muestra " + historia.porcentajeMuestra(k) + " %", cx, cy + r + 29);
         if (estado == 1) {
             g2.setFont(Tema.NEGRITA);
             g2.setColor(Tema.PRIMARIO);

@@ -65,6 +65,25 @@ public final class Recursos {
         }
     }
 
+    /**
+     * Indica si un archivo de la carpeta recursos/ existe (para contar cuántos sprites hay, por ejemplo).
+     *
+     * @param ruta la ruta dentro de recursos/, por ejemplo "sprites/copiloto/copiloto_normal.png"
+     * @return true si el archivo existe
+     */
+    public static boolean existe(String ruta) {
+        return new File(CARPETA + "/" + ruta).isFile();
+    }
+
+    /**
+     * Devuelve la carpeta recursos/ (para abrirla desde la aplicación).
+     *
+     * @return la carpeta, desde donde se abrió el programa
+     */
+    public static File carpeta() {
+        return new File(CARPETA).getAbsoluteFile();
+    }
+
     private static BufferedImage leerImagen(File archivo) {
         if (!archivo.isFile()) {
             return null;

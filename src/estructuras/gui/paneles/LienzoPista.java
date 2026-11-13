@@ -191,11 +191,6 @@ class LienzoPista extends PanelLienzo {
         g2.setFont(Tema.SUBTITULO);
         g2.setColor(Tema.TEXTO);
         g2.drawString("Pista de El Dorado · jornada " + pista.getJornada(), MARGEN, 30);
-        g2.setFont(Tema.NEGRITA);
-        g2.setColor(Tema.ADVERTENCIA);
-        String etiqueta = "ÁRBOL DE SEGMENTOS";
-        int derecha = Math.max(ANCHO_MINIMO, getWidth()) - MARGEN;
-        g2.drawString(etiqueta, derecha - g2.getFontMetrics().stringWidth(etiqueta), 30);
         g2.setFont(Tema.PEQUENA);
         g2.setColor(Tema.TEXTO_SUAVE);
         g2.drawString(ModuloPista.FRANJAS + " franjas de " + ModuloPista.MINUTOS_FRANJA + " min, de "
@@ -327,7 +322,7 @@ class LienzoPista extends PanelLienzo {
             g2.setFont(Tema.PEQUENA);
             g2.setColor(Tema.TEXTO);
             dibujarTextoCentrado(g2, h + ":00", centro, base + 14);
-            double factor = Economia.factorHorario(h);
+            double factor = pista.factorDe(f);
             g2.setFont(Tema.DIMINUTA);
             g2.setColor(factor > 1.0001 ? Tema.EXITO : factor < 0.9999 ? Tema.PELIGRO : Tema.TEXTO_SUAVE);
             dibujarTextoCentrado(g2, porcentaje(factor), centro, base + 29);
@@ -428,7 +423,7 @@ class LienzoPista extends PanelLienzo {
         if (f >= 0) {
             return ModuloPista.hora(f) + " a " + ModuloPista.hora(f + 1) + " · " + pista.operaciones(f) + " de "
                     + pista.capacidad(f) + " operaciones" + (pista.libres(f) == 0 ? " (llena)" : "") + " · demanda "
-                    + porcentaje(Economia.factorHorario(ModuloPista.horaDe(f)));
+                    + porcentaje(pista.factorDe(f));
         }
         ArbolSegmentos arbol = pista.getCupos();
         int nivel = (e.getY() - yArbol()) / (ALTO_CAJA + SEPARACION_NIVELES);

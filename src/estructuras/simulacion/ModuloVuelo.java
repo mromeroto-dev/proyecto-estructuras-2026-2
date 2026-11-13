@@ -29,7 +29,7 @@ import java.util.Random;
  * maniobra sin motivo, y la Aerocivil la multa: así no sirve apretar las
  * flechas a lo loco. Lo que cambia de una jornada a otra (el tiempo para
  * reaccionar, cada cuánto viene un obstáculo, lo que gasta el copiloto y la
- * multa) está en Dificultad.
+ * multa) está en Dificultad, y se ajusta en ConfiguracionVuelo.
  *
  * El módulo no sabe de pantallas: avanza con el tiempo que le pasan (ver
  * avanzar), y con la misma semilla salen los mismos obstáculos.
@@ -73,12 +73,13 @@ public class ModuloVuelo {
         };
 
         /**
-         * Devuelve la dificultad de una jornada.
+         * Devuelve la dificultad de una jornada con los valores por defecto (los
+         * que se usan se ajustan en ConfiguracionVuelo).
          *
          * @param nivel la jornada, de 1 a NIVELES (fuera de ese rango se usa la más cercana)
-         * @return su dificultad
+         * @return su dificultad por defecto
          */
-        public static Dificultad deNivel(int nivel) {
+        public static Dificultad porDefecto(int nivel) {
             return POR_DEFECTO[Math.max(1, Math.min(NIVELES, nivel)) - 1];
         }
     }
@@ -277,13 +278,14 @@ public class ModuloVuelo {
     }
 
     private final DialogosCopiloto dialogos;
+    private final ConfiguracionVuelo configuracion = new ConfiguracionVuelo();
     private final Arreglo<Runnable> oyentes = new Arreglo<>();
 
     private Estado estado = Estado.EN_TIERRA;
     private ColaCircular<Obstaculo> radar = new ColaCircular<>(CAPACIDAD_RADAR);
     private Random azar = new Random();
     private int nivel = 1;
-    private Dificultad dificultad = Dificultad.deNivel(1);
+    private Dificultad dificultad = Dificultad.porDefecto(1);
     private String destino = "";
     private double duracion;          // segundos que dura el vuelo
     private double t;                 // segundos que lleva
@@ -346,9 +348,28 @@ public class ModuloVuelo {
     // --- Despegar, volar y maniobrar ---
 
     /**
+     * Devuelve la dificultad de cada jornada, que se ajusta en Configuración
+     * (aplica desde el próximo despegue).
+     *
+     * @return la configuración del vuelo
+     */
+    public ConfiguracionVuelo getConfiguracion() {
+        return configuracion;
+    }
+
+    /**
+     * Devuelve las líneas del copiloto (para saber si se leyeron de su archivo).
+     *
+     * @return lo que dice el copiloto
+     */
+    public DialogosCopiloto getDialogos() {
+        return dialogos;
+    }
+
+    /**
      * Despega: el vuelo dura de 30 a 60 segundos según la distancia, y cada
      * maniobra del copiloto gasta lo que el avión gasta en los kilómetros de
-     * la dificultad de la jornada (ver Dificultad).
+     * la dificultad de la jornada (ver Dificultad y ConfiguracionVuelo).
      *
      * @param nivel          la dificultad, de 1 a NIVELES (la jornada): menos tiempo para reaccionar y más obstáculos
      * @param destino        a dónde va
@@ -361,7 +382,7 @@ public class ModuloVuelo {
     public void empezar(int nivel, Destino destino, ModeloAvion modelo, int pasajeros, int capacidad, int litrosCargados,
             Random azar) {
         this.nivel = Math.max(1, Math.min(NIVELES, nivel));
-        dificultad = Dificultad.deNivel(this.nivel);
+        dificultad = configuracion.dificultad(this.nivel);
         this.destino = destino.ciudad();
         this.azar = azar;
         this.litrosCargados = litrosCargados;

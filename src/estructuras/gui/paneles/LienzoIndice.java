@@ -561,10 +561,6 @@ class LienzoIndice extends PanelLienzo {
         g2.setFont(Tema.SUBTITULO);
         g2.setColor(Tema.TEXTO);
         g2.drawString("Índice de destinos", MARGEN, 30);
-        g2.setFont(Tema.NEGRITA);
-        g2.setColor(Tema.ADVERTENCIA);
-        String etiqueta = "ÁRBOL AVL";
-        g2.drawString(etiqueta, getWidth() - MARGEN - g2.getFontMetrics().stringWidth(etiqueta), 30);
         g2.setFont(Tema.PEQUENA);
         g2.setColor(Tema.TEXTO_SUAVE);
         g2.drawString(indice.tamano() + " destinos por nombre de ciudad · altura " + indice.altura() + " (lo mínimo con "

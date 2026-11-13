@@ -50,9 +50,6 @@ public class Historia {
     /** Cuántas jornadas tiene la historia. */
     public static final int JORNADAS = 3;
 
-    /** Qué porcentaje de los tiquetes vendidos pasa por migración en cada jornada (cada día hay más trabajo). */
-    private static final int[] PORCENTAJE_MUESTRA = {5, 7, 10};
-
     /** Las etapas de una jornada, en orden, y el final de la historia. */
     public enum Etapa {
         /** Arreglar el índice de destinos en Índice (solo en la segunda y la tercera jornada). */
@@ -172,6 +169,7 @@ public class Historia {
     private final Random azarIndice;                   // la rama que se avería y cómo
     private final Random azarVuelo;                    // los obstáculos del vuelo
     private final LocalDate fechaInicial;
+    private final ConfiguracionHistoria configuracion = new ConfiguracionHistoria();
     private final Arreglo<Runnable> oyentes = new Arreglo<>();
 
     private boolean activa;
@@ -300,7 +298,7 @@ public class Historia {
         }
         tecnicoLlamado = true;
         nivelesCobrados = destinos.nivelesDeMas();
-        costoIndice = Economia.costoTecnico(nivelesCobrados, numero);
+        costoIndice = Economia.costoTecnicoConTarifa(nivelesCobrados, tecnicoPorNivel());
         avisar();
         return costoIndice;
     }
@@ -514,8 +512,27 @@ public class Historia {
      * @param jornada el número de la jornada, de 1 a JORNADAS (fuera de ese rango se usa el más cercano)
      * @return el porcentaje de la muestra de esa jornada
      */
-    public static int porcentajeMuestra(int jornada) {
-        return PORCENTAJE_MUESTRA[Math.max(0, Math.min(jornada, JORNADAS) - 1)];
+    public int porcentajeMuestra(int jornada) {
+        return configuracion.getMuestra(jornada);
+    }
+
+    /**
+     * Devuelve lo que cobra el técnico del índice por cada nivel de altura de más en la jornada actual.
+     *
+     * @return en pesos (ver ConfiguracionHistoria)
+     */
+    public long tecnicoPorNivel() {
+        return configuracion.getTecnico(numero);
+    }
+
+    /**
+     * Devuelve la dificultad de cada jornada (la muestra de migración y el
+     * índice averiado), que se ajusta en Configuración y aplica desde la próxima jornada.
+     *
+     * @return la configuración de la historia
+     */
+    public ConfiguracionHistoria getConfiguracion() {
+        return configuracion;
     }
 
     /**
@@ -632,7 +649,7 @@ public class Historia {
      * @return el costo del técnico, en pesos
      */
     public long costoTecnico() {
-        return tecnicoLlamado ? costoIndice : Economia.costoTecnico(destinos.nivelesDeMas(), numero);
+        return tecnicoLlamado ? costoIndice : Economia.costoTecnicoConTarifa(destinos.nivelesDeMas(), tecnicoPorNivel());
     }
 
     /**
@@ -739,7 +756,7 @@ public class Historia {
         tecnicoLlamado = false;
         nivelesCobrados = 0;
         costoIndice = 0;
-        indiceAveriado = numero >= 2;
+        indiceAveriado = numero >= ConfiguracionHistoria.PRIMERA_CON_INDICE;
         if (indiceAveriado) {
             // La segunda, una rama corta en línea recta; la tercera, más larga y con curvas (rotaciones dobles)
             ModuloDestinos.Averia[] posibles = numero == 2
@@ -747,11 +764,7 @@ public class Historia {
                     : new ModuloDestinos.Averia[] {ModuloDestinos.Averia.ZIGZAG, ModuloDestinos.Averia.SALTEADA,
                         ModuloDestinos.Averia.AL_AZAR};
             ModuloDestinos.Averia tipo = posibles[azarIndice.nextInt(posibles.length)];
-            if (numero == 2) {
-                destinos.averiarIndice(tipo, 5, 7, azarIndice);
-            } else {
-                destinos.averiarIndice(tipo, 6, 9, azarIndice);
-            }
+            destinos.averiarIndice(tipo, configuracion.getRamaMinima(numero), configuracion.getRamaMaxima(numero), azarIndice);
             etapa = Etapa.INDICE;
         } else {
             etapa = Etapa.DESTINO;

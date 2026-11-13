@@ -62,12 +62,22 @@ public class ModuloAsientos {
     private final int[] precios = new int[Grupo.values().length]; // por zona (índice: grupo.ordinal())
     private int litros;            // combustible cargado
     private DoubleSupplier factorDemanda = () -> 1.0; // por la hora de salida (lo pone Simulador)
+    private final ConfiguracionVentas ventas = new ConfiguracionVentas();
 
     /** Crea el módulo sin ningún avión elegido, con precios de un millón (y de 3,5 millones en lujo). */
     public ModuloAsientos() {
         for (Grupo zona : Grupo.values()) {
             precios[zona.ordinal()] = zona == Grupo.LUJO ? 3_500_000 : 1_000_000;
         }
+    }
+
+    /**
+     * Devuelve qué tanto se venden los tiquetes, que se ajusta en Configuración (aplica enseguida).
+     *
+     * @return la configuración de las ventas
+     */
+    public ConfiguracionVentas getVentas() {
+        return ventas;
     }
 
     /**
@@ -385,7 +395,7 @@ public class ModuloAsientos {
      */
     public int vendidos(Grupo zona, Destino destino) {
         return Economia.vendidos(asientosEn(zona), getPrecio(zona), Economia.precioReferencia(destino, zona),
-                factorDemanda());
+                factorDemanda(), ventas.getAlReferencia(), ventas.getCaidaPorMitad());
     }
 
     /**
