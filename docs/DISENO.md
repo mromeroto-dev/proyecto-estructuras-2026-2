@@ -4,8 +4,8 @@ El simulador sigue el recorrido de un pasajero por el aeropuerto. Cada etapa
 es un módulo, y cada módulo usa una estructura de datos distinta de las vistas en clase.
 
 ```
-  Destinos e índice   →       Pista        →     Asientos      →  Control de migración  →  Abordaje
-(árbol n-ario + AVL)   (árbol de segmentos)   (arreglo dinámico)      (cola + pila)       (cola con prioridad)
+  Destinos e índice   →       Pista        →     Asientos      →  Control de migración  →  Abordaje            →  Vuelo
+(árbol n-ario + AVL)   (árbol de segmentos)   (arreglo dinámico)      (cola + pila)       (cola con prioridad)   (cola circular)
 ```
 
 La aerolínea se llama **奇迹祖国 Airlines** (`Simulador.AEROLINEA`). Hay dos formas de usar el
@@ -22,6 +22,7 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
 | Asientos | `Matriz` (sobre `Arreglo`) | `simulacion/ModuloAsientos` | `gui/paneles/PanelAsientos` | HannaMesa |
 | Control de migración | `Cola` + `Pila` | `simulacion/ModuloMigracion` | `gui/paneles/PanelMigracion` | mromeroto |
 | Abordaje | `ColaPrioridad` | `simulacion/ModuloAbordaje` | `gui/paneles/PanelAbordaje` | mromeroto |
+| Vuelo (minijuego) | `ColaCircular` | `simulacion/ModuloVuelo` | `gui/paneles/PanelVuelo` | mromeroto |
 
 - **Destinos:** el catálogo es un **árbol n-ario** de tres niveles: la raíz es el mundo
   (`modelo/Mundo`), sus hijos son 13 países (`modelo/Pais`) y los hijos de cada país son sus
@@ -89,6 +90,30 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
   cada asiento. El lienzo dibuja la cola con prioridad junto al avión y anima cada llegada (el
   pasajero sube hasta su puesto) y cada abordaje (el del frente cruza la pasarela y camina
   hasta su asiento).
+- **Vuelo (el minijuego):** el vuelo se ve desde la cabina en falso 3D y dura de 30 a 60 segundos,
+  según la distancia. El **radar** detecta los obstáculos que vienen (aves, tormentas, turbulencia,
+  otro avión, un globo) y los guarda en una **cola circular** de 6 casillas (`datos/ColaCircular`:
+  un arreglo fijo en el que el frente y el final dan la vuelta): el primero que se detecta es el
+  primero en llegar, así que sale por el frente, y el nuevo entra por el final, en una casilla que
+  dejó libre otro. Si el radar está lleno, el siguiente no aparece hasta que pase el del frente. En
+  el tablero, el radar se dibuja como un anillo con sus casillas, el frente y el final. Cada
+  obstáculo viene por un carril y se esquiva con la **maniobra contraria** (si viene por la
+  izquierda, girar a la derecha; de frente, subir), con las flechas del teclado, con A, W y D o
+  con un clic. Solo se puede maniobrar cuando el del frente entra en la **distancia de reacción**:
+  ahí se encienden las flechas y corre una barra con el tiempo que queda. Si se acaba, o la
+  maniobra es la equivocada, **interviene el copiloto** y esquiva él, pero su maniobra gasta el
+  combustible de 80 a 120 km de vuelo, según la jornada. Maniobrar cuando no hay alerta es una
+  **maniobra sin alerta** y se **multa** (así no sirve apretar las flechas a lo loco); solo no
+  cuenta en los 0,3 s después de resolver un obstáculo (`ModuloVuelo.GRACIA`), para no cobrar un
+  doble clic, y dejar una tecla apretada es una sola maniobra. El tablero tiene además la barra de
+  progreso, la del combustible con la reserva marcada, las alertas (obstáculo, radar lleno,
+  reserva, sin combustible) y la cuenta de esquivados, intervenciones y multas. El
+  **copiloto** tiene su retrato (cuatro sprites, uno por gesto; mientras no existan, se dibuja) y
+  sus líneas de diálogo en `recursos/textos/copiloto.txt`, que se editan sin tocar el código (ver
+  [recursos/LEEME.md](../recursos/LEEME.md)); las lee `simulacion/DialogosCopiloto`. El vuelo
+  solo corre mientras se ve la sección: al salir de ella queda en pausa. `ModuloVuelo` no sabe de
+  pantallas: avanza con el tiempo que le pasa el lienzo, y con la misma semilla salen los mismos
+  obstáculos.
 - **Grupos:** `modelo/Grupo` (asistencia, lujo y económica, con su prioridad) es la zona del
   asiento, el grupo de abordaje y la prioridad que muestra el tiquete en migración.
 - **Retratos:** cada pasajero tiene una `modelo/Figura` (su `Sexo` y un número de 1 a 30), que
@@ -98,16 +123,17 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
 ## Modo historia
 
 Tres jornadas seguidas (`simulacion/Historia`), cada una con su vuelo (`simulacion/Jornada`) y
-seis etapas (siete desde la segunda jornada). La sección **Historia** (`gui/paneles/PanelHistoria`)
+siete etapas (ocho desde la segunda jornada). La sección **Historia** (`gui/paneles/PanelHistoria`)
 muestra la etapa actual, qué hay que hacer, el balance y la caja de la aerolínea, y el menú marca
 con un punto la sección donde sigue la jornada. Para no tener que ir al menú, cada sección tiene
 arriba, en naranja y solo en el modo historia, el botón que lleva a la siguiente etapa
 (`PanelModulo.agregarBotonHistoria`): «Llamar al técnico» y «Seguir a Destinos» en Índice,
 «Elegir y seguir» en Destinos, «Confirmar y seguir» en Pista y en Asientos, «Pasar a abordaje» en
-Migración, «Ver el balance» en Abordaje y «Siguiente jornada» en Historia. Los botones que en la
+Migración, «Despegar» en Abordaje, «Dejar al copiloto» y «Ver el balance» en Vuelo y «Siguiente jornada»
+en Historia. Los botones que en la
 historia sobran se esconden mientras se juega (`PanelModulo.soloEnModoLibre`): volver a cargar el
 índice y el técnico gratis en Índice, agregar y borrar aeropuertos en Destinos, el tráfico de la
-Pista, las llegadas de Migración y todos los de Abordaje.
+Pista, las llegadas de Migración, todos los de Abordaje y el vuelo libre de Vuelo.
 
 0. **Índice** (solo en la segunda y la tercera jornada): «anoche reinstalaron el sistema» y una
    rama del índice de destinos se cargó con el equilibrio automático apagado y en un mal orden: en
@@ -139,10 +165,28 @@ Pista, las llegadas de Migración y todos los de Abordaje.
    rechazados y los no vendidos quedan vacíos. El avión se llena con ese **manifiesto**
    (`ModuloAbordaje.llenarAvion(asientos, manifiesto)`). Aquí no hay que pulsar nada: al abrir la
    sección, los pasajeros llegan a la sala y suben por prioridad solos, en unos 13 segundos sea
-   cual sea el avión, y «Ver el balance» lo termina de una vez si no se quiere esperar. Cuando
+   cual sea el avión, y «Despegar» lo termina de una vez si no se quiere esperar. Cuando
    suben todos, el avión **despega**: si el pronóstico lo dice, llueve, y sale en la primera franja
    con cupo desde la hora pedida (`ModuloPista.despegar`).
-6. **Balance:** por zona, cuántos asientos hay, cuántos se vendieron, cuántos pasaron por
+6. **Vuelo:** el minijuego, con el avión, el destino, los pasajeros y el combustible de la jornada.
+   Cada jornada es más difícil (`ModuloVuelo.Dificultad`):
+
+   | | Jornada 1 | Jornada 2 | Jornada 3 |
+   |---|---|---|---|
+   | Tiempo para reaccionar | 1,6 s | 1,2 s | 0,9 s |
+   | Entre un obstáculo y otro | 3,2 a 4,8 s | 2,5 a 3,6 s | 1,7 a 2,6 s |
+   | Se ve venir desde | 4,5 s antes | 4,0 s | 3,5 s |
+   | El copiloto avisa | siempre | 60 % | 30 % |
+   | Maniobra del copiloto | 80 km de combustible | 100 km | 120 km |
+   | Multa por maniobra sin alerta | $500.000 | $1.000.000 | $2.000.000 |
+
+   Con un vuelo a Miami salen, en promedio, 7, 9 y 13 obstáculos. El intervalo más corto siempre es mayor que
+   la ventana más la gracia, así que nunca hay dos obstáculos en reacción a la vez. «Dejar al
+   copiloto» termina el vuelo de una vez: él esquiva todo lo que falta, gastando combustible (a él
+   no lo multan). Al aterrizar se vuelven a hacer las cuentas del combustible con lo que gastaron
+   sus maniobras (`Jornada.aterrizar`): con unas tres a cinco (menos en cada jornada) se va la
+   reserva, y con más puede no alcanzar. Las multas se restan en el balance.
+7. **Balance:** por zona, cuántos asientos hay, cuántos se vendieron, cuántos pasaron por
    migración, cuántos se aprobaron, cuántos viajan y cuántos asientos van vacíos; el dinero de la
    jornada, cómo llegó el vuelo con su combustible, a qué hora salió y cómo se arregló el índice.
 
@@ -178,6 +222,9 @@ aproximadas, en pesos colombianos, y sirven para el juego.
   - **Espera en la pista:** cada minuto de retraso cuesta la mitad de un minuto de vuelo del avión
     y, desde la hora, a cada pasajero se le dan 150.000 de compensación (`Economia.costoRetraso`).
   - **Técnico del índice:** lo que cobró, si se le llamó (`Economia.costoTecnico`).
+  - **Maniobras del copiloto:** no se cobran aparte, pero gastan combustible (lo de 80 a 120 km
+    cada una, según la jornada): si se comen la reserva o no alcanza, se paga en la llegada.
+  - **Multas del vuelo:** cada maniobra sin alerta, de $500.000 a $2.000.000 según la jornada.
 - **Caja:** la aerolínea empieza con 300 millones y cada jornada le suma lo que ganó o perdió.
 
 Cada jornada vacía la migración (`ModuloMigracion.reiniciar`, con la fecha un día después) y el
@@ -187,8 +234,8 @@ igual). Al salir de la historia, la pista vuelve al día del modo libre y el ín
 equilibrado. Las demás secciones siguen funcionando igual en el modo libre.
 
 **El árbol de la historia** está en la pantalla de **Inicio** (`gui/paneles/LienzoInicio`), debajo de
-la infografía animada de las seis secciones (dos filas de tres tarjetas: Destinos, Índice, Pista,
-Asientos, Migración y Abordaje). Se dibuja con los datos de `Historia` (`JORNADAS`,
+la infografía animada de las siete secciones (dos filas de tarjetas: Destinos, Índice, Pista,
+Asientos, Migración, Abordaje y Vuelo). Se dibuja con los datos de `Historia` (`JORNADAS`,
 `porcentajeMuestra(k)` y los valores de `Historia.Final`, cada uno con su mínimo de aciertos), así
 que al agregar jornadas o finales el árbol cambia solo. Mientras se juega marca el camino: lo
 jugado en verde, la jornada actual en azul y, con borde punteado, el final al que va el jugador.
@@ -203,6 +250,7 @@ jugado en verde, la jornada actual en azul y, con borde punteado, el final al qu
 | `Pila` | ✅ lista (sobre `Lista`) | módulo de migración |
 | `Cola` | ✅ lista (sobre `Lista`) | módulo de migración |
 | `ColaPrioridad` | ✅ lista (una `Cola` por nivel de prioridad: encolar O(1), desencolar O(k)) | módulo de abordaje |
+| `ColaCircular` | ✅ lista (un arreglo fijo con el frente y el final que dan la vuelta: encolar y desencolar O(1), sin pedir memoria) | radar del vuelo |
 | `ArbolNario` | ✅ lista (cada nodo con un `Arreglo` de hijos; agregar, borrar con su subárbol, camino, niveles y recorridos) | módulo de destinos (el catálogo) |
 | `ArbolBinarioBusqueda` | ✅ lista (nodos con dos hijos y su altura; insertar, buscar y borrar en O(h); cuatro recorridos; factor de equilibrio) | la base del AVL |
 | `ArbolAVL` | ✅ lista (el ABB, equilibrando al volver de la recursión con rotaciones simples y dobles; se puede apagar el equilibrio, rotar a mano y equilibrar de a un paso) | índice de destinos |
