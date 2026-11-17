@@ -2,6 +2,7 @@ package estructuras.gui.paneles;
 
 import estructuras.datos.ArbolSegmentos;
 import estructuras.datos.Arreglo;
+import estructuras.datos.ColaCircular;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Grupo;
@@ -22,7 +23,7 @@ import javax.swing.Timer;
 /**
  * Dibujo de la pantalla de inicio: una infografía animada, con muy poco texto.
  *
- * Arriba, en dos filas, las seis secciones del recorrido, cada una con su
+ * Arriba, en dos filas, las siete secciones del recorrido, cada una con su
  * estructura de datos en movimiento (si las tarjetas son chicas, la animación
  * se achica):
  * - Destinos: en el árbol n-ario, el mundo tiene países y cada país sus
@@ -38,6 +39,8 @@ import javax.swing.Timer;
  *   es el primero que sale).
  * - Abordaje: cada pasajero entra a la cola de su prioridad, y siempre sale el
  *   del frente de la cola más prioritaria que tenga a alguien.
+ * - Vuelo: en la cola circular del radar, los obstáculos entran por el final y
+ *   salen por el frente, y los dos van dando la vuelta al arreglo.
  *
  * Abajo, el árbol de la historia: las jornadas una detrás de otra y los
  * finales en que termina. Se arma con los datos de Historia (cuántas jornadas
@@ -55,7 +58,7 @@ class LienzoInicio extends PanelLienzo {
     private static final int SEPARACION = 28;       // entre una tarjeta y la siguiente, con la flecha
     private static final int ALTO_TARJETA = 190;
     private static final int ENTRE_FILAS = 14;
-    private static final int POR_FILA = 3;          // las seis tarjetas van en dos filas de tres
+    private static final int POR_FILA = 4;          // las siete tarjetas van en dos filas: cuatro y tres
     private static final int ALTO_ARBOL = 230;      // como mínimo
     private static final int ALTO_ANIMACION = 134;  // el alto para el que están pensadas las animaciones
     private static final int ANCHO_FINAL = 172;
@@ -66,9 +69,13 @@ class LienzoInicio extends PanelLienzo {
     private static final double ESCALA_MAXIMA = 1.6;   // ...y en pantallas grandes crece hasta esto
     private static final int ANCHO_MAXIMO = 1300;      // si aun así sobra ancho, se centra
 
-    private static final String[] ETAPAS = {"Destinos", "Índice", "Pista", "Asientos", "Migración", "Abordaje"};
+    private static final String[] ETAPAS = {"Destinos", "Índice", "Pista", "Asientos", "Migración", "Abordaje", "Vuelo"};
     private static final String[] ESTRUCTURAS = {"Árbol n-ario", "Árbol AVL", "Árbol de segmentos", "Matriz dinámica",
-        "Cola + pila", "Cola con prioridad"};
+        "Cola + pila", "Cola con prioridad", "Cola circular"};
+
+    /** El guion de la cola circular del vuelo: true entra uno por el final, false sale el del frente. */
+    private static final boolean[] EVENTOS_VUELO = {true, true, true, false, true, true, false, false, true, true, true,
+        false, false, false, true, false, false, false};
 
     /** Los cupos libres de las ocho franjas de la animación de la pista (0 = llena)... */
     private static final int[] CUPOS_INICIO = {2, 0, 0, 1, 0, 4, 0, 3};
@@ -109,7 +116,7 @@ class LienzoInicio extends PanelLienzo {
 
     @Override
     public Dimension getPreferredSize() {
-        return new Dimension(2 * MARGEN + POR_FILA * 260 + (POR_FILA - 1) * SEPARACION, yArbol() + ALTO_ARBOL + MARGEN);
+        return new Dimension(2 * MARGEN + POR_FILA * 190 + (POR_FILA - 1) * SEPARACION, yArbol() + ALTO_ARBOL + MARGEN);
     }
 
     /** Dónde empieza el árbol de la historia: debajo de las dos filas de tarjetas. */
@@ -138,7 +145,10 @@ class LienzoInicio extends PanelLienzo {
         int altoEscena = (int) (getHeight() / f);
         int ancho = (anchoEscena() - 2 * MARGEN - (POR_FILA - 1) * SEPARACION) / POR_FILA;
         for (int i = 0; i < ETAPAS.length; i++) {
-            int x = MARGEN + (i % POR_FILA) * (ancho + SEPARACION);
+            // La última fila puede tener menos tarjetas: va centrada
+            int enSuFila = Math.min(POR_FILA, ETAPAS.length - (i / POR_FILA) * POR_FILA);
+            int sangria = (POR_FILA - enSuFila) * (ancho + SEPARACION) / 2;
+            int x = MARGEN + sangria + (i % POR_FILA) * (ancho + SEPARACION);
             int yTarjeta = MARGEN + (i / POR_FILA) * (ALTO_TARJETA + ENTRE_FILAS);
             dibujarTarjeta(g2, x, yTarjeta, ancho, ALTO_TARJETA, i + 1, ETAPAS[i], ESTRUCTURAS[i]);
             // Cada animación está pensada para ANCHO_ANIMACION × ALTO_ANIMACION: si no cabe, se achica
@@ -156,7 +166,8 @@ class LienzoInicio extends PanelLienzo {
                 case 2 -> animarPista(g2, 0, 0, w, h, t);
                 case 3 -> animarAsientos(g2, 0, 0, w, h, t);
                 case 4 -> animarMigracion(g2, 0, 0, w, h, t);
-                default -> animarAbordaje(g2, 0, 0, w, h, t);
+                case 5 -> animarAbordaje(g2, 0, 0, w, h, t);
+                default -> animarVuelo(g2, 0, 0, w, h, t);
             }
             g2.setTransform(antes);
             if (i % POR_FILA < POR_FILA - 1 && i < ETAPAS.length - 1) {
@@ -394,6 +405,66 @@ class LienzoInicio extends PanelLienzo {
             }
         }
         return -1;
+    }
+
+    // --- Vuelo: cola circular; entran por el final y salen por el frente, dando la vuelta (un paso cada 0,6 s) ---
+
+    private void animarVuelo(Graphics2D g2, int x, int y, int w, int h, long t) {
+        int capacidad = 6;
+        int paso = (int) ((t / 600) % (EVENTOS_VUELO.length + 2));   // dos pasos de pausa al final, con la cola vacía
+        // Se repite el guion hasta este paso sobre una cola circular de verdad
+        ColaCircular<Integer> cola = new ColaCircular<>(capacidad);
+        int numero = 0;
+        for (int k = 0; k < Math.min(paso, EVENTOS_VUELO.length); k++) {
+            if (EVENTOS_VUELO[k]) {
+                cola.encolar(++numero);
+            } else {
+                cola.desencolar();
+            }
+        }
+        int cx = x + w / 2;
+        int cy = y + h / 2 - 16;
+        int radio = 36;
+        Stroke anterior = g2.getStroke();
+        g2.setStroke(new BasicStroke(2f));
+        g2.setColor(Tema.BORDE);
+        g2.drawOval(cx - radio, cy - radio, 2 * radio, 2 * radio);
+        g2.setStroke(anterior);
+        for (int k = 0; k < capacidad; k++) {
+            double angulo = -Math.PI / 2 + k * 2 * Math.PI / capacidad;
+            int nx = cx + (int) Math.round(radio * Math.cos(angulo));
+            int ny = cy + (int) Math.round(radio * Math.sin(angulo));
+            Integer dato = cola.enCasilla(k);
+            boolean esFrente = dato != null && k == cola.casillaFrente();
+            g2.setColor(dato == null ? Tema.CUADRICULA : esFrente ? Tema.ADVERTENCIA : Tema.PRIMARIO);
+            g2.fillOval(nx - 12, ny - 12, 24, 24);
+            g2.setColor(Tema.BORDE);
+            g2.drawOval(nx - 12, ny - 12, 24, 24);
+            if (dato != null) {
+                g2.setFont(Tema.PEQUENA_NEGRITA);
+                g2.setColor(Color.WHITE);
+                dibujarTextoCentrado(g2, String.valueOf(dato), nx, ny);
+            }
+            boolean frente = k == cola.casillaFrente();
+            boolean fin = k == cola.casillaFinal();
+            if (frente || fin) {
+                int ex = cx + (int) Math.round((radio + 30) * Math.cos(angulo));
+                int ey = cy + (int) Math.round((radio + 20) * Math.sin(angulo));
+                g2.setFont(Tema.DIMINUTA);
+                g2.setColor(frente ? Tema.ADVERTENCIA : Tema.EXITO);
+                dibujarTextoCentrado(g2, frente && fin ? (cola.esVacia() ? "frente = final" : "llena") : frente ? "frente" : "final",
+                        ex, ey);
+            }
+        }
+        g2.setFont(Tema.PEQUENA_NEGRITA);
+        g2.setColor(Tema.TEXTO);
+        dibujarTextoCentrado(g2, cola.longitud() + "/" + capacidad, cx, cy);
+        g2.setFont(Tema.PEQUENA);
+        g2.setColor(Tema.TEXTO_SUAVE);
+        boolean entra = paso >= 1 && paso <= EVENTOS_VUELO.length && EVENTOS_VUELO[paso - 1];
+        String texto = paso == 0 || paso > EVENTOS_VUELO.length ? "el radar del vuelo"
+                : entra ? "entra por el final" : "sale por el frente";
+        dibujarTextoCentrado(g2, texto, x + w / 2, y + h - 2);
     }
 
     // --- Asientos: la matriz gana una fila y la pierde (ciclo de 4 s) ---

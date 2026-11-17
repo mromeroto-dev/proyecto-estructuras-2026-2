@@ -5,9 +5,10 @@ si falta un sprite se dibuja una caja en su lugar, y si falta la fuente se usa S
 
 ```
 recursos/
-├── sprites/   pixel art en PNG (los retratos de los pasajeros, en sprites/pasajeros/)
+├── sprites/   pixel art en PNG (los retratos de los pasajeros, en sprites/pasajeros/; el copiloto, en sprites/copiloto/)
 ├── imagenes/  fotos e ilustraciones que no son pixel art (por ejemplo avion.png, de Hanna)
-└── fuentes/   fuente principal (principal.ttf)
+├── fuentes/   fuente principal (principal.ttf)
+└── textos/    textos que se pueden cambiar sin tocar el código (copiloto.txt: lo que dice el copiloto)
 ```
 
 Las imágenes de `imagenes/` se cargan con `Recursos.cargarImagen("avion.png")` y se dibujan
@@ -60,6 +61,33 @@ retrato coincide con el sexo de su nombre.
 
 En el código, `Retratos.de(pasajero.getFigura())` da el sprite (o null), y
 `dibujarPasajero` de `PanelLienzo` lo dibuja en el círculo.
+
+## El copiloto (`sprites/copiloto/` y `textos/copiloto.txt`)
+
+Sale en el tablero del minijuego de vuelo (sección Vuelo), con un globo de texto al lado.
+
+**Su retrato.** Cuatro sprites, uno por gesto. Mientras no existan, el programa dibuja un
+copiloto sencillo (gorra, audífonos y uniforme):
+
+| Archivo | Cuándo se ve |
+|---|---|
+| `copiloto_normal.png` | callado |
+| `copiloto_habla.png` | diciendo algo (el saludo, un comentario, la llegada) |
+| `copiloto_alerta.png` | avisando de un obstáculo, del radar lleno o del combustible, o regañando por una maniobra sin alerta |
+| `copiloto_interviene.png` | cuando toma el control porque el capitán no esquivó |
+
+- **Tamaño:** 32 × 32 px, con fondo transparente. En pantalla se ve a ×3 (96 px), dentro de un
+  cuadro con las esquinas redondeadas: lo importante tiene que quedar lejos de las esquinas.
+- **Encuadre:** de frente, cabeza y hombros, como los retratos de los pasajeros.
+- **El aro lo pone el programa,** con un color por gesto (gris, azul, naranja o rojo).
+- **Se pueden agregar de a poco.** Si falta el de un gesto, se usa `copiloto_normal.png`.
+
+**Lo que dice.** Está en `textos/copiloto.txt`, que se edita con el bloc de notas y no hay que
+recompilar: basta volver a abrir la aplicación. Cada sección (`[saludo]`, `[al azar]`,
+`[aviso]`, `[interviene tarde]`...) es un momento del vuelo y cada renglón, una línea posible;
+el juego elige una al azar. Las instrucciones y los comodines (`{destino}`, `{obstaculo}`,
+`{litros}`...) están al principio del mismo archivo. Si el archivo falta, o una sección queda
+vacía, se usan las líneas de respaldo de `simulacion/DialogosCopiloto`.
 
 ## Fuente (`fuentes/`)
 

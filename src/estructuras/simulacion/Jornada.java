@@ -113,6 +113,16 @@ public class Jornada {
     private Despegue despegue;   // null hasta que despega
     private long costoRetraso;
 
+    // El vuelo (el minijuego): se sabe al aterrizar
+    private boolean volo;
+    private int obstaculos;
+    private int esquivados;
+    private int intervenciones;
+    private int litrosManiobras;
+    private double mejorReaccion;
+    private int maniobrasSinAlerta;
+    private long multasVuelo;
+
     // El índice, si la jornada empezó con él averiado (averia null si no)
     private Averia averiaIndice;
     private int rotacionesAMano;
@@ -306,11 +316,15 @@ public class Jornada {
         return muestra.longitud() == 0 ? 0 : Math.round((float) totalVendidos() * deLaMuestra / muestra.longitud());
     }
 
-    /** El combustible que se gasta con los que viajan, si alcanzó, y lo que cuesta si no. */
+    /**
+     * El combustible que se gasta con los que viajan (más el de las maniobras
+     * del copiloto, cuando ya se voló), si alcanzó, y lo que cuesta si no.
+     */
     private void calcularVuelo() {
         int viajan = totalABordo();
-        litrosGastados = Economia.litrosQueSeGastan(modelo, destino.distanciaKm(), viajan, capacidad);
-        litrosReserva = Economia.litrosNecesarios(modelo, destino, viajan, capacidad) - litrosGastados;
+        int delViaje = Economia.litrosQueSeGastan(modelo, destino.distanciaKm(), viajan, capacidad);
+        litrosReserva = Economia.litrosNecesarios(modelo, destino, viajan, capacidad) - delViaje;
+        litrosGastados = delViaje + litrosManiobras;
         int sobran = litros - litrosGastados;
         if (sobran < 0) {
             llegada = Llegada.EMERGENCIA;
@@ -354,6 +368,37 @@ public class Jornada {
     void despegar(ModuloPista pista, Random azar) {
         despegue = pista.despegar(azar);
         costoRetraso = Economia.costoRetraso(modelo, despegue.retraso(), totalABordo());
+    }
+
+    /**
+     * Empieza el vuelo de la jornada (el minijuego) con su avión, su destino,
+     * los que viajan y el combustible cargado. La dificultad es el número de la jornada.
+     *
+     * @param vuelo el módulo del vuelo
+     * @param azar  de dónde salen los obstáculos
+     */
+    void volar(ModuloVuelo vuelo, Random azar) {
+        vuelo.empezar(numero, destino, modelo, totalABordo(), capacidad, litros, azar);
+    }
+
+    /**
+     * El vuelo llegó: anota los obstáculos esquivados, las intervenciones del
+     * copiloto y las multas por maniobrar sin alerta, y vuelve a hacer las
+     * cuentas del combustible con lo que gastaron las maniobras del copiloto
+     * (puede comerse la reserva, o no alcanzar).
+     *
+     * @param vuelo el módulo del vuelo, ya terminado
+     */
+    void aterrizar(ModuloVuelo vuelo) {
+        volo = true;
+        obstaculos = vuelo.getResueltos();
+        esquivados = vuelo.getEsquivados();
+        intervenciones = vuelo.getIntervenciones();
+        litrosManiobras = vuelo.getLitrosDeManiobras();
+        mejorReaccion = vuelo.getMejorReaccion();
+        maniobrasSinAlerta = vuelo.getManiobrasSinAlerta();
+        multasVuelo = vuelo.getMultas();
+        calcularVuelo();
     }
 
     // --- Consultas: el vuelo ---
@@ -724,7 +769,8 @@ public class Jornada {
      * @return los ingresos menos todos los costos, en pesos
      */
     public long ganancia() {
-        return ingresos - costoCombustible() - costoOperacion() - multas - costoLlegada - costoRetraso - costoIndice;
+        return ingresos - costoCombustible() - costoOperacion() - multas - costoLlegada - costoRetraso - costoIndice
+                - multasVuelo;
     }
 
     // --- Consultas: la pista ---
@@ -763,6 +809,80 @@ public class Jornada {
      */
     public long getCostoRetraso() {
         return costoRetraso;
+    }
+
+    // --- Consultas: el vuelo (el minijuego) ---
+
+    /**
+     * Indica si el vuelo ya llegó (ya se jugó el minijuego).
+     *
+     * @return true si ya aterrizó
+     */
+    public boolean yaVolo() {
+        return volo;
+    }
+
+    /**
+     * Devuelve cuántos obstáculos hubo en el vuelo.
+     *
+     * @return los obstáculos del vuelo (0 si no ha volado)
+     */
+    public int getObstaculos() {
+        return obstaculos;
+    }
+
+    /**
+     * Devuelve cuántos obstáculos esquivó el capitán.
+     *
+     * @return los esquivados
+     */
+    public int getEsquivados() {
+        return esquivados;
+    }
+
+    /**
+     * Devuelve cuántas veces tuvo que intervenir el copiloto.
+     *
+     * @return las intervenciones
+     */
+    public int getIntervenciones() {
+        return intervenciones;
+    }
+
+    /**
+     * Devuelve los litros que gastaron las maniobras del copiloto.
+     *
+     * @return los litros de más (ya están contados en getLitrosGastados)
+     */
+    public int getLitrosManiobras() {
+        return litrosManiobras;
+    }
+
+    /**
+     * Devuelve la reacción más rápida del capitán en el vuelo.
+     *
+     * @return los segundos de la mejor reacción (0 si no esquivó ninguno)
+     */
+    public double getMejorReaccion() {
+        return mejorReaccion;
+    }
+
+    /**
+     * Devuelve cuántas veces maniobró el capitán sin alerta en el vuelo.
+     *
+     * @return las maniobras multadas
+     */
+    public int getManiobrasSinAlerta() {
+        return maniobrasSinAlerta;
+    }
+
+    /**
+     * Devuelve las multas del vuelo: por maniobrar sin alerta.
+     *
+     * @return las multas, en pesos (0 si no hubo)
+     */
+    public long getMultasVuelo() {
+        return multasVuelo;
     }
 
     // --- Consultas: el índice ---

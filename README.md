@@ -3,7 +3,7 @@
 **Simulador de aerolínea.** Proyecto de la asignatura Estructuras de Datos (2026-2),
 Universidad Nacional de Colombia. Aplicación en Java con interfaz gráfica en Swing que simula
 el recorrido de un pasajero: destino (con su índice), hora de salida en la pista, asientos,
-control de migración y abordaje.
+control de migración, abordaje y el vuelo (un minijuego de esquivar obstáculos).
 
 Se puede usar en **modo libre** (cada sección por su cuenta) o en **modo historia**: tres
 jornadas en las que los módulos se encadenan y lo que decides en migración define quién viaja.
@@ -78,7 +78,7 @@ Consejos: repartirse el trabajo por archivos o paquetes, mantener las ramas cort
 ```
 src/estructuras/
 ├── Main.java              punto de entrada
-├── datos/                 estructuras de datos propias (Arreglo, Lista, Pila, Cola, árboles: n-ario, ABB, AVL y de segmentos...)
+├── datos/                 estructuras de datos propias (Arreglo, Lista, Pila, Cola, ColaCircular, árboles: n-ario, ABB, AVL y de segmentos...)
 ├── modelo/                Pasajero, Asiento, Clase, Vuelo, Destino, País, Grupo, Figura
 ├── simulacion/            lógica: Simulador, un módulo por etapa, Economia e Historia/Jornada (modo historia)
 └── gui/
@@ -88,7 +88,7 @@ src/estructuras/
     ├── Retratos           los retratos de los pasajeros
     ├── componentes/       componentes dibujados a mano (botones, lienzo, encabezado)
     └── paneles/           una pantalla por módulo
-recursos/                  sprites PNG y fuente (ver recursos/LEEME.md)
+recursos/                  sprites PNG, fuente y textos del copiloto (ver recursos/LEEME.md)
 docs/DISENO.md             diseño del proyecto y reglas
 docs/IDEAS.md              banco de ideas para más adelante
 ```

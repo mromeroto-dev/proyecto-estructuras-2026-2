@@ -23,9 +23,11 @@ En esta entrega se cierran las estructuras del curso (menos grafos). Una rama y 
    ganancia es tiquetes − combustible − operación − multas (ver
    [DISENO.md](DISENO.md#dinero-y-combustible)). Quedan para después: el peso de las maletas y
    los requisitos de cada destino (visas).
-4. ⬜ **Minijuego de vuelo** en falso 3D desde la cabina, con los obstáculos en una cola circular
-   y mensajes del copiloto; si no alcanza el tiempo, uno de tiempo de reacción. Quedó para después
-   de la fase 5.
+4. ✅ **Minijuego de vuelo** en falso 3D desde la cabina: el radar guarda los obstáculos en una
+   cola circular y hay que esquivarlos a tiempo con la maniobra contraria (es de reacción, y cada
+   jornada hay menos tiempo y más obstáculos). Si no, interviene el copiloto y gasta combustible,
+   y maniobrar sin alerta se multa. El copiloto tiene su retrato y sus líneas en
+   `recursos/textos/copiloto.txt`.
 5. ✅ **Árbol AVL y árbol de segmentos:** el índice de destinos es un AVL; en la segunda y la
    tercera jornada una rama de 5 a 9 destinos amanece desequilibrada (cinco maneras de
    desordenarla, más difíciles en la tercera) y hay que rotarla a mano, de cerca, o pagarle al

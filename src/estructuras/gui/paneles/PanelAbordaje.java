@@ -18,7 +18,7 @@ import javax.swing.Timer;
  *
  * En el modo historia no hay que pulsar nada: al abrir la sección, el avión
  * se llena con los que viajan en la jornada, y llegan y suben solos en unos
- * 13 segundos. "Ver el balance" lo termina de una vez si no se quiere esperar.
+ * 13 segundos. "Despegar" lo termina de una vez si no se quiere esperar, y lleva al vuelo.
  *
  * "Llegan 10" y "Subir 10" se hacen de a uno, con un momento entre uno y
  * otro, para que se vea cada movimiento en el lienzo. Si se pulsa otro botón
@@ -101,14 +101,14 @@ public class PanelAbordaje extends PanelModulo {
             agregarBoton("Subir 10 pasajeros", () -> empezar(false, 10));
         });
 
-        agregarBotonHistoria("Ver el balance →", () -> {
+        agregarBotonHistoria("Despegar →", () -> {
             if (historia.getEtapa().ordinal() < Historia.Etapa.ABORDAJE.ordinal()) {
                 throw new IllegalStateException("Ahora no: " + minuscula(historia.pendiente()));
             }
             if (historia.getEtapa() == Historia.Etapa.ABORDAJE) {
                 terminarAutomatico(); // si no quiere esperar a que suban todos
             }
-            irA("Historia");
+            irA(PanelHistoria.seccionDe(historia.getEtapa())); // al vuelo (o al balance, si ya voló)
         });
         historia.alCambiar(this::alCambiarHistoria);
         // En el modo historia, al abrir la sección los pasajeros llegan y suben solos
@@ -154,7 +154,7 @@ public class PanelAbordaje extends PanelModulo {
         lienzo.revalidate(); // el avión lleno cambia el tamaño del dibujo
         lienzo.repaint();
         if (historia.revisar()) {
-            mostrarMensaje("Migración no aprobó a nadie: el avión sale vacío. Pulsa «Ver el balance».");
+            mostrarMensaje("Migración no aprobó a nadie: el avión sale vacío. Pulsa «Despegar».");
             return;
         }
         mostrarMensaje("Viajan " + total + " pasajeros (" + porGrupo() + "): los que aprobaste en migración y la"
@@ -187,7 +187,7 @@ public class PanelAbordaje extends PanelModulo {
         } else {
             automatico.stop();
             if (historia.revisar()) {
-                mostrarMensaje("¡Todos a bordo! Terminó la jornada " + historia.getNumero() + ". Pulsa «Ver el balance».");
+                mostrarMensaje("¡Todos a bordo! El avión ya salió a la pista. Pulsa «Despegar»: ahora vuelas tú.");
             }
         }
         lienzo.repaint();

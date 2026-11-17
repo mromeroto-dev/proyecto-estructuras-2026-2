@@ -63,6 +63,17 @@ public final class Tema {
     /** Mapa de destinos: las costas y fronteras. */
     public static final Color MAPA_BORDE = new Color(0xB9C2B0);
 
+    /** El cielo del vuelo, arriba (azul). */
+    public static final Color CIELO_ALTO = new Color(0x3B82C4);
+    /** El cielo del vuelo, cerca del horizonte (casi blanco). */
+    public static final Color CIELO_BAJO = new Color(0xCFE6F7);
+    /** La tierra del vuelo, lejos (en el horizonte). */
+    public static final Color TIERRA_LEJOS = new Color(0xA7C4A0);
+    /** La tierra del vuelo, cerca. */
+    public static final Color TIERRA_CERCA = new Color(0x5F8F68);
+    /** Las nubes de tormenta del vuelo. */
+    public static final Color TORMENTA = new Color(0x475569);
+
     /** Fondo del menú lateral. */
     public static final Color MENU_FONDO = new Color(0x111827);
     /** Botón del menú con el mouse encima. */

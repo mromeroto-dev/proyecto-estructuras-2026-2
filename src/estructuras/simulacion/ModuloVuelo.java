@@ -1,0 +1,1015 @@
+package estructuras.simulacion;
+
+import estructuras.datos.Arreglo;
+import estructuras.datos.ColaCircular;
+import estructuras.modelo.Destino;
+import estructuras.simulacion.DialogosCopiloto.Momento;
+import estructuras.simulacion.ModuloAsientos.ModeloAvion;
+import java.util.Random;
+
+/**
+ * Módulo del vuelo (el minijuego). Estructura principal: cola circular.
+ *
+ * El radar del avión detecta los obstáculos que vienen (aves, tormentas,
+ * turbulencia, otro avión, un globo) y los guarda en una cola circular de
+ * CAPACIDAD_RADAR casillas: el que se detecta primero es el primero en llegar,
+ * así que sale por el frente; el nuevo entra por el final, en la casilla que
+ * dejó libre uno anterior. Si el radar está lleno, el siguiente obstáculo no
+ * aparece hasta que pase el del frente.
+ *
+ * Cada obstáculo viene por un carril (izquierda, centro o derecha) y hay que
+ * esquivarlo con la maniobra contraria: si viene por la izquierda, girar a la
+ * derecha; si viene por la derecha, girar a la izquierda; si viene de frente,
+ * subir. Solo se puede maniobrar cuando el obstáculo del frente ya está en la
+ * distancia de reacción: desde ahí corre un tiempo (la ventana), más corto en
+ * cada jornada. Si el tiempo se acaba, o la maniobra es la equivocada, el
+ * copiloto interviene y esquiva él, pero su maniobra gasta combustible.
+ *
+ * Maniobrar cuando no hay alerta (nada en la distancia de reacción) es una
+ * maniobra sin motivo, y la Aerocivil la multa: así no sirve apretar las
+ * flechas a lo loco. Lo que cambia de una jornada a otra (el tiempo para
+ * reaccionar, cada cuánto viene un obstáculo, lo que gasta el copiloto y la
+ * multa) está en Dificultad.
+ *
+ * El módulo no sabe de pantallas: avanza con el tiempo que le pasan (ver
+ * avanzar), y con la misma semilla salen los mismos obstáculos.
+ */
+public class ModuloVuelo {
+
+    /** Cuántos obstáculos caben en el radar (la cola circular). */
+    public static final int CAPACIDAD_RADAR = 6;
+    /** A cuántos segundos de distancia detecta el radar un obstáculo. */
+    public static final double ALCANCE_RADAR = 10.0;
+    /** Cuántos niveles de dificultad hay: uno por jornada. */
+    public static final int NIVELES = 3;
+    /**
+     * Segundos después de resolver un obstáculo en que las maniobras no
+     * cuentan (ni se multan): el avión todavía está maniobrando, y así un
+     * doble clic o una tecla un pelo tarde no cuestan plata.
+     */
+    public static final double GRACIA = 0.3;
+
+    /**
+     * Lo que cambia de una jornada a otra en el vuelo: cada jornada hay menos
+     * tiempo para reaccionar, los obstáculos vienen más seguido y se ven más
+     * tarde, el copiloto avisa menos, y fallar cuesta más.
+     *
+     * @param ventana           segundos para reaccionar desde que el obstáculo entra en la distancia de reacción
+     * @param intervaloMinimo   segundos entre un obstáculo y el siguiente, como mínimo
+     * @param intervaloMaximo   segundos entre un obstáculo y el siguiente, como máximo
+     * @param segundosALaVista  a cuántos segundos de distancia ya se ve un obstáculo por la ventana
+     * @param probabilidadAviso con qué probabilidad avisa el copiloto cada obstáculo, de 0 a 1
+     * @param kmPorManiobra     cada maniobra del copiloto gasta lo que el avión gasta en estos kilómetros
+     * @param multaSinAlerta    la multa por cada maniobra sin alerta, en pesos
+     */
+    public record Dificultad(double ventana, double intervaloMinimo, double intervaloMaximo, double segundosALaVista,
+            double probabilidadAviso, int kmPorManiobra, int multaSinAlerta) {
+
+        /** La de cada jornada (1, 2 y 3). */
+        private static final Dificultad[] POR_DEFECTO = {
+            new Dificultad(1.6, 3.2, 4.8, 4.5, 1.0, 80, 500_000),
+            new Dificultad(1.2, 2.5, 3.6, 4.0, 0.6, 100, 1_000_000),
+            new Dificultad(0.9, 1.7, 2.6, 3.5, 0.3, 120, 2_000_000)
+        };
+
+        /**
+         * Devuelve la dificultad de una jornada.
+         *
+         * @param nivel la jornada, de 1 a NIVELES (fuera de ese rango se usa la más cercana)
+         * @return su dificultad
+         */
+        public static Dificultad deNivel(int nivel) {
+            return POR_DEFECTO[Math.max(1, Math.min(NIVELES, nivel)) - 1];
+        }
+    }
+
+    /** Lo que puede venir. */
+    public enum Tipo {
+        /** Una bandada de aves. */
+        AVES("una bandada de aves"),
+        /** Una nube de tormenta. */
+        TORMENTA("una tormenta"),
+        /** Una zona de turbulencia. */
+        TURBULENCIA("turbulencia"),
+        /** Otro avión. */
+        TRAFICO("otro avión"),
+        /** Un globo aerostático. */
+        GLOBO("un globo");
+
+        private final String nombre;
+
+        Tipo(String nombre) {
+            this.nombre = nombre;
+        }
+
+        /**
+         * Devuelve el nombre para una frase, por ejemplo "una tormenta".
+         *
+         * @return el nombre del obstáculo
+         */
+        @Override
+        public String toString() {
+            return nombre;
+        }
+    }
+
+    /** Por dónde viene un obstáculo. */
+    public enum Carril {
+        /** Por la izquierda: hay que girar a la derecha. */
+        IZQUIERDA("a la izquierda"),
+        /** De frente: hay que subir. */
+        CENTRO("al frente"),
+        /** Por la derecha: hay que girar a la izquierda. */
+        DERECHA("a la derecha");
+
+        private final String nombre;
+
+        Carril(String nombre) {
+            this.nombre = nombre;
+        }
+
+        /**
+         * Devuelve el lado para una frase, por ejemplo "a la izquierda".
+         *
+         * @return por dónde viene
+         */
+        @Override
+        public String toString() {
+            return nombre;
+        }
+    }
+
+    /** Lo que puede hacer el capitán. */
+    public enum Maniobra {
+        /** Girar a la izquierda (esquiva lo que viene por la derecha). */
+        IZQUIERDA("girar a la izquierda"),
+        /** Subir (esquiva lo que viene de frente). */
+        SUBIR("subir"),
+        /** Girar a la derecha (esquiva lo que viene por la izquierda). */
+        DERECHA("girar a la derecha");
+
+        private final String nombre;
+
+        Maniobra(String nombre) {
+            this.nombre = nombre;
+        }
+
+        /**
+         * Devuelve la maniobra que esquiva lo que viene por un carril: la contraria.
+         *
+         * @param carril por dónde viene el obstáculo
+         * @return la maniobra correcta
+         */
+        public static Maniobra para(Carril carril) {
+            return switch (carril) {
+                case IZQUIERDA -> DERECHA;
+                case CENTRO -> SUBIR;
+                case DERECHA -> IZQUIERDA;
+            };
+        }
+
+        /**
+         * Devuelve la maniobra en una frase, por ejemplo "girar a la derecha".
+         *
+         * @return el nombre de la maniobra
+         */
+        @Override
+        public String toString() {
+            return nombre;
+        }
+    }
+
+    /** En qué va el vuelo. */
+    public enum Estado {
+        /** Todavía no despega (o se canceló). */
+        EN_TIERRA,
+        /** En el aire: el tiempo corre mientras se llame a avanzar. */
+        VOLANDO,
+        /** Ya llegó. */
+        TERMINADO
+    }
+
+    /** Cómo se resolvió un obstáculo. */
+    public enum Resultado {
+        /** El capitán hizo la maniobra correcta a tiempo. */
+        ESQUIVADO,
+        /** Se acabó el tiempo: esquivó el copiloto. */
+        TARDE,
+        /** El capitán maniobró hacia donde no era: corrigió el copiloto. */
+        EQUIVOCADA
+    }
+
+    /** La cara del copiloto, para elegir su retrato. */
+    public enum Gesto {
+        /** Callado. */
+        NORMAL,
+        /** Diciendo algo. */
+        HABLA,
+        /** Avisando de un obstáculo o de una alerta. */
+        ALERTA,
+        /** Con el control del avión. */
+        INTERVIENE
+    }
+
+    /** Un obstáculo en el radar. */
+    public static final class Obstaculo {
+
+        private final int numero;
+        private final Tipo tipo;
+        private final Carril carril;
+        private double tiempo;   // segundos que faltan para que llegue al avión
+        private boolean avisado;
+
+        private Obstaculo(int numero, Tipo tipo, Carril carril, double tiempo) {
+            this.numero = numero;
+            this.tipo = tipo;
+            this.carril = carril;
+            this.tiempo = tiempo;
+        }
+
+        /**
+         * Devuelve el número del obstáculo en el vuelo, desde 1.
+         *
+         * @return su número
+         */
+        public int getNumero() {
+            return numero;
+        }
+
+        /**
+         * Devuelve qué es.
+         *
+         * @return el tipo de obstáculo
+         */
+        public Tipo getTipo() {
+            return tipo;
+        }
+
+        /**
+         * Devuelve por dónde viene.
+         *
+         * @return su carril
+         */
+        public Carril getCarril() {
+            return carril;
+        }
+
+        /**
+         * Devuelve cuántos segundos faltan para que llegue al avión.
+         *
+         * @return los segundos que faltan (0 o menos si ya llegó)
+         */
+        public double getTiempo() {
+            return tiempo;
+        }
+    }
+
+    /**
+     * Lo último que pasó con un obstáculo.
+     *
+     * @param resultado cómo se resolvió
+     * @param obstaculo el obstáculo
+     * @param hecha     la maniobra que hizo el capitán, o null si no hizo ninguna
+     * @param reaccion  cuánto tardó en reaccionar desde que se abrió la ventana, en segundos
+     * @param cuando    en qué segundo del vuelo pasó
+     */
+    public record Suceso(Resultado resultado, Obstaculo obstaculo, Maniobra hecha, double reaccion, double cuando) {
+    }
+
+    private final DialogosCopiloto dialogos;
+    private final Arreglo<Runnable> oyentes = new Arreglo<>();
+
+    private Estado estado = Estado.EN_TIERRA;
+    private ColaCircular<Obstaculo> radar = new ColaCircular<>(CAPACIDAD_RADAR);
+    private Random azar = new Random();
+    private int nivel = 1;
+    private Dificultad dificultad = Dificultad.deNivel(1);
+    private String destino = "";
+    private double duracion;          // segundos que dura el vuelo
+    private double t;                 // segundos que lleva
+    private double paraElProximo;     // segundos que faltan para detectar otro obstáculo
+    private int generados;
+    private int esquivados;
+    private int tardes;
+    private int equivocadas;
+    private double mejorReaccion;     // la más rápida de las esquivadas (0 si no hay)
+    private double sumaReacciones;
+    private Suceso ultimoSuceso;
+    private Maniobra ultimaManiobra;  // la última que pulsó el capitán (sirva o no), para ladear el avión
+    private double cuandoManiobra = -10;
+    private boolean automatico;       // el capitán le dejó el vuelo al copiloto
+    private int sinAlerta;            // maniobras sin nada a qué reaccionar (multadas)
+    private long multas;              // lo que suman sus multas, en pesos
+    private double cuandoMulta = -10;
+
+    // Combustible (en litros)
+    private int litrosCargados;
+    private int litrosDelViaje;       // lo que gasta el viaje sin maniobras
+    private int litrosDeReserva;
+    private int litrosPorManiobra;
+    private int litrosDeManiobras;
+    private boolean avisoReserva;
+    private boolean avisoSinCombustible;
+    private boolean avisoRadarLleno;
+
+    // El copiloto
+    private String mensaje = "";
+    private double mensajeHasta;
+    private Gesto gesto = Gesto.NORMAL;
+    private double proximaCharla;
+    private double protegidoHasta;     // hasta cuándo no se tapa lo que dice (una intervención o una alerta)
+    private Momento alertaPendiente;   // la alerta de combustible que falta decir, o null
+
+    /** Crea el módulo con el avión en tierra y las líneas del copiloto leídas de su archivo. */
+    public ModuloVuelo() {
+        this(new DialogosCopiloto());
+    }
+
+    /**
+     * Crea el módulo con unas líneas del copiloto dadas (para probar).
+     *
+     * @param dialogos lo que dice el copiloto
+     */
+    public ModuloVuelo(DialogosCopiloto dialogos) {
+        this.dialogos = dialogos;
+    }
+
+    /**
+     * Registra una acción que se ejecuta cuando el vuelo empieza, termina o se resuelve un obstáculo.
+     *
+     * @param oyente lo que se ejecuta
+     */
+    public void alCambiar(Runnable oyente) {
+        oyentes.agregar(oyente);
+    }
+
+    // --- Despegar, volar y maniobrar ---
+
+    /**
+     * Despega: el vuelo dura de 30 a 60 segundos según la distancia, y cada
+     * maniobra del copiloto gasta lo que el avión gasta en los kilómetros de
+     * la dificultad de la jornada (ver Dificultad).
+     *
+     * @param nivel          la dificultad, de 1 a NIVELES (la jornada): menos tiempo para reaccionar y más obstáculos
+     * @param destino        a dónde va
+     * @param modelo         el avión
+     * @param pasajeros      cuántos van a bordo
+     * @param capacidad      cuántos asientos tiene el avión
+     * @param litrosCargados el combustible que se cargó
+     * @param azar           de dónde salen los obstáculos
+     */
+    public void empezar(int nivel, Destino destino, ModeloAvion modelo, int pasajeros, int capacidad, int litrosCargados,
+            Random azar) {
+        this.nivel = Math.max(1, Math.min(NIVELES, nivel));
+        dificultad = Dificultad.deNivel(this.nivel);
+        this.destino = destino.ciudad();
+        this.azar = azar;
+        this.litrosCargados = litrosCargados;
+        litrosDelViaje = Economia.litrosQueSeGastan(modelo, destino.distanciaKm(), pasajeros, capacidad);
+        litrosDeReserva = Economia.litrosNecesarios(modelo, destino, pasajeros, capacidad) - litrosDelViaje;
+        litrosPorManiobra = Economia.litrosQueSeGastan(modelo, dificultad.kmPorManiobra(), pasajeros, capacidad);
+        duracion = Math.max(30, Math.min(60, 28 + destino.distanciaKm() / 280.0));
+        radar = new ColaCircular<>(CAPACIDAD_RADAR);
+        t = 0;
+        paraElProximo = 0.4;
+        generados = 0;
+        esquivados = 0;
+        tardes = 0;
+        equivocadas = 0;
+        mejorReaccion = 0;
+        sumaReacciones = 0;
+        ultimoSuceso = null;
+        ultimaManiobra = null;
+        cuandoManiobra = -10;
+        automatico = false;
+        sinAlerta = 0;
+        multas = 0;
+        cuandoMulta = -10;
+        litrosDeManiobras = 0;
+        avisoReserva = false;
+        avisoSinCombustible = false;
+        avisoRadarLleno = false;
+        protegidoHasta = 0;
+        alertaPendiente = null;
+        estado = Estado.VOLANDO;
+        decir(Momento.SALUDO, Gesto.HABLA);
+        proximaCharla = 7 + azar.nextDouble() * 4;
+        avisar();
+    }
+
+    /** Vuelve a dejar el avión en tierra, sin vuelo (por ejemplo, al empezar otra jornada). */
+    public void cancelar() {
+        estado = Estado.EN_TIERRA;
+        radar = new ColaCircular<>(CAPACIDAD_RADAR);
+        cuandoMulta = -10;
+        mensaje = "";
+        gesto = Gesto.NORMAL;
+        ultimoSuceso = null;
+        ultimaManiobra = null;
+        avisar();
+    }
+
+    /**
+     * Hace pasar el tiempo del vuelo: los obstáculos se acercan, el radar
+     * detecta los nuevos (si le caben) y, si al del frente se le acaba el
+     * tiempo, el copiloto interviene. Lo llama la pantalla en cada cuadro.
+     *
+     * @param segundos cuánto tiempo pasó desde la última vez (si es mucho, se toma un cuarto de segundo)
+     */
+    public void avanzar(double segundos) {
+        if (estado != Estado.VOLANDO) {
+            return;
+        }
+        double dt = Math.max(0, Math.min(0.25, segundos));
+        t += dt;
+        for (int k = 0; k < radar.longitud(); k++) {
+            radar.obtener(k).tiempo -= dt;
+        }
+        // Al del frente se le acabó el tiempo: esquiva el copiloto
+        while (!radar.esVacia() && radar.frente().tiempo <= 0) {
+            resolver(Resultado.TARDE, null);
+        }
+        // El radar detecta otro, si ya toca y le cabe (los últimos segundos del vuelo ya no)
+        if (t < duracion - ALCANCE_RADAR) {
+            paraElProximo -= dt;
+            if (paraElProximo <= 0) {
+                if (radar.esLlena()) {
+                    if (!avisoRadarLleno) {
+                        avisoRadarLleno = true;
+                        decir(Momento.RADAR_LLENO, Gesto.ALERTA);
+                    }
+                } else {
+                    detectar();
+                }
+            }
+        }
+        if (!radar.esLlena()) {
+            avisoRadarLleno = false;
+        }
+        // Una alerta de combustible que quedó esperando a que el copiloto terminara de hablar
+        if (alertaPendiente != null && t >= protegidoHasta) {
+            Momento alerta = alertaPendiente;
+            alertaPendiente = null;
+            decir(alerta, Gesto.ALERTA);
+            protegidoHasta = t + 2.0;
+        }
+        // El copiloto avisa cuando el del frente ya se ve (si no está diciendo algo más importante)
+        if (!radar.esVacia()) {
+            Obstaculo o = radar.frente();
+            if (!o.avisado && o.tiempo <= segundosALaVista()) {
+                if (t >= protegidoHasta) {
+                    o.avisado = true;
+                    if (!automatico && azar.nextDouble() < dificultad.probabilidadAviso()) {
+                        decir(Momento.AVISO, Gesto.ALERTA, "obstaculo", o.tipo.toString(), "lado", o.carril.toString(),
+                                "maniobra", Maniobra.para(o.carril).toString());
+                    }
+                } else if (o.tiempo <= ventana()) {
+                    o.avisado = true; // ya es tarde para avisarlo
+                }
+            }
+        }
+        // Y cada tanto, si no pasa nada, dice cualquier cosa
+        if (t >= proximaCharla) {
+            proximaCharla = t + 7 + azar.nextDouble() * 5;
+            boolean tranquilo = radar.esVacia() || radar.frente().tiempo > segundosALaVista() + 1;
+            if (tranquilo && t >= mensajeHasta && !automatico) {
+                decir(Momento.AL_AZAR, Gesto.HABLA);
+            }
+        }
+        if (t >= mensajeHasta) {
+            gesto = Gesto.NORMAL;
+        }
+        if (t >= duracion && radar.esVacia()) {
+            aterrizar();
+        }
+    }
+
+    /** El radar detecta un obstáculo nuevo: entra por el final de la cola circular. */
+    private void detectar() {
+        Tipo tipo = Tipo.values()[azar.nextInt(Tipo.values().length)];
+        Carril carril = Carril.values()[azar.nextInt(Carril.values().length)];
+        radar.encolar(new Obstaculo(++generados, tipo, carril, ALCANCE_RADAR));
+        paraElProximo = dificultad.intervaloMinimo()
+                + azar.nextDouble() * (dificultad.intervaloMaximo() - dificultad.intervaloMinimo());
+        avisar();
+    }
+
+    /**
+     * El capitán maniobra. Si el obstáculo del frente ya está en la distancia
+     * de reacción (hay alerta), la maniobra lo resuelve: si es la contraria a
+     * su carril, lo esquiva; si no, el copiloto corrige (y gasta combustible).
+     * Si no hay alerta, es una maniobra sin motivo y se multa (ver
+     * getMultaSinAlerta), salvo en los GRACIA segundos después de resolver
+     * un obstáculo, en que no cuenta.
+     *
+     * @param maniobra lo que hace el capitán
+     * @return cómo se resolvió el obstáculo, o null si no había a qué reaccionar (multada o no: ver getManiobrasSinAlerta)
+     */
+    public Resultado maniobrar(Maniobra maniobra) {
+        if (estado != Estado.VOLANDO || automatico) {
+            return null;
+        }
+        if (!enReaccion()) {
+            if (ultimoSuceso != null && t - ultimoSuceso.cuando() < GRACIA) {
+                return null; // el avión todavía está en la maniobra anterior
+            }
+            ultimaManiobra = maniobra;
+            cuandoManiobra = t;
+            multarSinAlerta();
+            return null;
+        }
+        ultimaManiobra = maniobra;
+        cuandoManiobra = t;
+        Resultado r = maniobra == Maniobra.para(radar.frente().carril) ? Resultado.ESQUIVADO : Resultado.EQUIVOCADA;
+        resolver(r, maniobra);
+        return r;
+    }
+
+    /** Una maniobra sin alerta: la multa y, si no está diciendo algo más importante, el regaño del copiloto. */
+    private void multarSinAlerta() {
+        sinAlerta++;
+        multas += dificultad.multaSinAlerta();
+        cuandoMulta = t;
+        if (t >= protegidoHasta) {
+            decir(Momento.SIN_ALERTA, Gesto.ALERTA);
+            protegidoHasta = t + 1.2;
+        }
+        avisar();
+    }
+
+    /** Saca al del frente de la cola circular y anota cómo se resolvió. */
+    private void resolver(Resultado resultado, Maniobra hecha) {
+        Obstaculo o = radar.desencolar();
+        double reaccion = Math.max(0, ventana() - Math.max(0, o.tiempo));
+        ultimoSuceso = new Suceso(resultado, o, hecha, reaccion, t);
+        if (resultado == Resultado.ESQUIVADO) {
+            esquivados++;
+            sumaReacciones += reaccion;
+            mejorReaccion = esquivados == 1 ? reaccion : Math.min(mejorReaccion, reaccion);
+            if (azar.nextInt(3) == 0 && t >= protegidoHasta) {
+                decir(Momento.ESQUIVADO, Gesto.HABLA);
+            }
+        } else {
+            if (resultado == Resultado.TARDE) {
+                tardes++;
+            } else {
+                equivocadas++;
+            }
+            litrosDeManiobras += litrosPorManiobra;
+            // El avión se mueve como lo mueve el copiloto
+            ultimaManiobra = Maniobra.para(o.carril);
+            cuandoManiobra = t;
+            if (!automatico) {
+                decir(resultado == Resultado.TARDE ? Momento.TARDE : Momento.EQUIVOCADA, Gesto.INTERVIENE,
+                        "obstaculo", o.tipo.toString(), "lado", o.carril.toString(),
+                        "maniobra", Maniobra.para(o.carril).toString(), "litros", numero(litrosPorManiobra));
+                protegidoHasta = t + 1.8; // que alcance a leerse antes del aviso del siguiente
+            }
+            avisarDelCombustible();
+        }
+        avisar();
+    }
+
+    /**
+     * La primera vez que las maniobras se comen la reserva, y la primera vez
+     * que ya no alcanza, el copiloto lo dice (cuando termine la frase de la intervención).
+     */
+    private void avisarDelCombustible() {
+        if (!avisoSinCombustible && litrosAlLlegar() < 0) {
+            avisoSinCombustible = true;
+            avisoReserva = true;
+            alertaPendiente = Momento.SIN_COMBUSTIBLE;
+        } else if (!avisoReserva && litrosAlLlegar() < litrosDeReserva) {
+            avisoReserva = true;
+            alertaPendiente = Momento.RESERVA;
+        }
+    }
+
+    /**
+     * El capitán le deja el resto del vuelo al copiloto: el vuelo termina de
+     * una vez, y cada obstáculo que faltaba lo esquiva él (gastando combustible).
+     */
+    public void dejarAlCopiloto() {
+        if (estado != Estado.VOLANDO) {
+            return;
+        }
+        automatico = true;
+        while (estado == Estado.VOLANDO) {
+            avanzar(0.05);
+        }
+    }
+
+    private void aterrizar() {
+        estado = Estado.TERMINADO;
+        String antes = "";
+        if (automatico) {
+            decir(Momento.PILOTO_AUTOMATICO, Gesto.HABLA);
+            antes = mensaje + " ";
+        }
+        decir(getIntervenciones() == 0 ? Momento.LLEGADA_BIEN : Momento.LLEGADA_REGULAR, Gesto.HABLA);
+        antes = antes + mensaje;
+        if (sinAlerta > 0) {
+            decir(Momento.MULTAS_AL_LLEGAR, Gesto.HABLA);
+            antes = antes + " " + mensaje;
+        }
+        mensaje = antes;
+        mensajeHasta = Double.MAX_VALUE; // la última línea se queda
+        avisar();
+    }
+
+    private void decir(Momento momento, Gesto cara, String... reemplazos) {
+        String[] generales = {
+            "destino", destino,
+            "intervenciones", String.valueOf(getIntervenciones()),
+            "litros", numero(litrosDeManiobras),
+            "multa", "$" + numero(dificultad.multaSinAlerta()),
+            "multas", "$" + numero(multas),
+            "multadas", String.valueOf(sinAlerta)
+        };
+        // Estos sirven en cualquier línea (si la línea trae sus propios litros, esos van primero)
+        String[] todos = new String[reemplazos.length + generales.length];
+        System.arraycopy(reemplazos, 0, todos, 0, reemplazos.length);
+        System.arraycopy(generales, 0, todos, reemplazos.length, generales.length);
+        mensaje = dialogos.decir(momento, azar, todos);
+        mensajeHasta = t + 2.4 + mensaje.length() * 0.035;
+        gesto = cara;
+    }
+
+    private static String numero(long n) {
+        return String.format("%,d", n).replace(',', '.');
+    }
+
+    // --- Consultas: el vuelo ---
+
+    /**
+     * Devuelve en qué va el vuelo.
+     *
+     * @return el estado
+     */
+    public Estado getEstado() {
+        return estado;
+    }
+
+    /**
+     * Devuelve true si el vuelo ya llegó.
+     *
+     * @return true si el vuelo terminó
+     */
+    public boolean isTerminado() {
+        return estado == Estado.TERMINADO;
+    }
+
+    /**
+     * Devuelve la dificultad del vuelo.
+     *
+     * @return de 1 a NIVELES
+     */
+    public int getNivel() {
+        return nivel;
+    }
+
+    /**
+     * Devuelve a qué ciudad va el vuelo.
+     *
+     * @return la ciudad de destino ("" si nunca ha despegado)
+     */
+    public String getDestino() {
+        return destino;
+    }
+
+    /**
+     * Devuelve qué parte del vuelo va.
+     *
+     * @return de 0 (recién despega) a 1 (llegó)
+     */
+    public double progreso() {
+        return duracion <= 0 ? 0 : Math.max(0, Math.min(1, t / duracion));
+    }
+
+    /**
+     * Devuelve cuántos segundos lleva el vuelo.
+     *
+     * @return los segundos de vuelo
+     */
+    public double getTiempo() {
+        return t;
+    }
+
+    /**
+     * Devuelve cuántos segundos dura el vuelo.
+     *
+     * @return de 30 a 60, según la distancia
+     */
+    public double getDuracion() {
+        return duracion;
+    }
+
+    /**
+     * Devuelve el radar: la cola circular de los obstáculos detectados, con el próximo en llegar al frente.
+     *
+     * @return el radar
+     */
+    public ColaCircular<Obstaculo> getRadar() {
+        return radar;
+    }
+
+    /**
+     * Devuelve cuántos segundos hay para reaccionar a cada obstáculo en este nivel.
+     *
+     * @return la ventana de reacción, en segundos
+     */
+    public double ventana() {
+        return dificultad.ventana();
+    }
+
+    /**
+     * Devuelve a cuántos segundos de distancia ya se ve un obstáculo por la ventana.
+     *
+     * @return los segundos a la vista de este nivel
+     */
+    public double segundosALaVista() {
+        return dificultad.segundosALaVista();
+    }
+
+    /**
+     * Devuelve todo lo que depende de la jornada en este vuelo.
+     *
+     * @return la dificultad del vuelo
+     */
+    public Dificultad getDificultad() {
+        return dificultad;
+    }
+
+    /**
+     * Indica si el obstáculo del frente ya está en la distancia de reacción (ya se puede maniobrar).
+     *
+     * @return true si le quedan menos segundos que la ventana
+     */
+    public boolean enReaccion() {
+        return estado == Estado.VOLANDO && !radar.esVacia() && radar.frente().tiempo <= ventana();
+    }
+
+    /**
+     * Devuelve qué parte de la ventana de reacción queda.
+     *
+     * @return de 1 (se acaba de abrir) a 0 (se acabó); 0 si no hay a qué reaccionar
+     */
+    public double ventanaRestante() {
+        return enReaccion() ? Math.max(0, radar.frente().tiempo / ventana()) : 0;
+    }
+
+    /**
+     * Devuelve cuántos obstáculos ha detectado el radar en este vuelo.
+     *
+     * @return los detectados, contando los que siguen en el radar
+     */
+    public int getDetectados() {
+        return generados;
+    }
+
+    /**
+     * Devuelve cuántos obstáculos ya pasaron (esquivados o no).
+     *
+     * @return los resueltos
+     */
+    public int getResueltos() {
+        return esquivados + tardes + equivocadas;
+    }
+
+    /**
+     * Devuelve cuántos esquivó el capitán.
+     *
+     * @return los esquivados
+     */
+    public int getEsquivados() {
+        return esquivados;
+    }
+
+    /**
+     * Devuelve cuántas veces intervino el copiloto.
+     *
+     * @return las intervenciones: por tardar y por maniobrar mal
+     */
+    public int getIntervenciones() {
+        return tardes + equivocadas;
+    }
+
+    /**
+     * Devuelve cuántas veces intervino el copiloto porque el capitán no reaccionó a tiempo.
+     *
+     * @return las intervenciones por tardar
+     */
+    public int getTardes() {
+        return tardes;
+    }
+
+    /**
+     * Devuelve cuántas veces intervino el copiloto porque el capitán maniobró hacia donde no era.
+     *
+     * @return las intervenciones por equivocarse
+     */
+    public int getEquivocadas() {
+        return equivocadas;
+    }
+
+    /**
+     * Devuelve la reacción más rápida de las esquivadas.
+     *
+     * @return los segundos de la mejor reacción (0 si no ha esquivado ninguno)
+     */
+    public double getMejorReaccion() {
+        return mejorReaccion;
+    }
+
+    /**
+     * Devuelve el promedio de las reacciones de las esquivadas.
+     *
+     * @return los segundos promedio (0 si no ha esquivado ninguno)
+     */
+    public double getReaccionPromedio() {
+        return esquivados == 0 ? 0 : sumaReacciones / esquivados;
+    }
+
+    /**
+     * Devuelve lo último que pasó con un obstáculo.
+     *
+     * @return el último suceso, o null si todavía no pasa ninguno
+     */
+    public Suceso getUltimoSuceso() {
+        return ultimoSuceso;
+    }
+
+    /**
+     * Devuelve la última maniobra del avión (del capitán o del copiloto), para ladearlo en el dibujo.
+     *
+     * @return la maniobra, o null si no ha habido
+     */
+    public Maniobra getUltimaManiobra() {
+        return ultimaManiobra;
+    }
+
+    /**
+     * Devuelve en qué segundo del vuelo fue la última maniobra.
+     *
+     * @return el segundo de la última maniobra
+     */
+    public double getCuandoManiobra() {
+        return cuandoManiobra;
+    }
+
+    /**
+     * Indica si el capitán le dejó el vuelo al copiloto.
+     *
+     * @return true si se usó dejarAlCopiloto
+     */
+    public boolean isAutomatico() {
+        return automatico;
+    }
+
+    // --- Consultas: las multas ---
+
+    /**
+     * Devuelve cuántas veces maniobró el capitán sin alerta (cada una con su multa).
+     *
+     * @return las maniobras multadas
+     */
+    public int getManiobrasSinAlerta() {
+        return sinAlerta;
+    }
+
+    /**
+     * Devuelve lo que suman las multas por maniobrar sin alerta en este vuelo.
+     *
+     * @return las multas, en pesos
+     */
+    public long getMultas() {
+        return multas;
+    }
+
+    /**
+     * Devuelve la multa por cada maniobra sin alerta en este vuelo (depende de la jornada).
+     *
+     * @return la multa, en pesos
+     */
+    public int getMultaSinAlerta() {
+        return dificultad.multaSinAlerta();
+    }
+
+    /**
+     * Devuelve en qué segundo del vuelo fue la última multa, para mostrarla un momento.
+     *
+     * @return el segundo de la última multa (negativo si no ha habido)
+     */
+    public double getCuandoMulta() {
+        return cuandoMulta;
+    }
+
+    // --- Consultas: el combustible y las alertas ---
+
+    /**
+     * Devuelve los litros que quedan en el tanque ahora.
+     *
+     * @return lo cargado menos lo que ya gastó el viaje y las maniobras (nunca negativo)
+     */
+    public int litrosAhora() {
+        return (int) Math.max(0, Math.round(litrosCargados - litrosDelViaje * progreso() - litrosDeManiobras));
+    }
+
+    /**
+     * Devuelve los litros con que llegaría, como va.
+     *
+     * @return lo cargado menos todo el viaje y las maniobras hasta ahora (negativo si no alcanza)
+     */
+    public int litrosAlLlegar() {
+        return litrosCargados - litrosDelViaje - litrosDeManiobras;
+    }
+
+    /**
+     * Devuelve el combustible que se cargó.
+     *
+     * @return los litros cargados
+     */
+    public int getLitrosCargados() {
+        return litrosCargados;
+    }
+
+    /**
+     * Devuelve la reserva con que hay que llegar.
+     *
+     * @return los litros de la reserva de media hora
+     */
+    public int getLitrosDeReserva() {
+        return litrosDeReserva;
+    }
+
+    /**
+     * Devuelve lo que gasta cada maniobra del copiloto.
+     *
+     * @return los litros por intervención
+     */
+    public int getLitrosPorManiobra() {
+        return litrosPorManiobra;
+    }
+
+    /**
+     * Devuelve lo que han gastado las maniobras del copiloto en este vuelo.
+     *
+     * @return los litros de más
+     */
+    public int getLitrosDeManiobras() {
+        return litrosDeManiobras;
+    }
+
+    /**
+     * Alerta de reserva: como va, llegaría gastando parte de la reserva.
+     *
+     * @return true si llegaría con menos que la reserva
+     */
+    public boolean alertaReserva() {
+        return estado != Estado.EN_TIERRA && litrosAlLlegar() < litrosDeReserva;
+    }
+
+    /**
+     * Alerta de combustible: como va, no alcanza para llegar.
+     *
+     * @return true si llegaría con menos de cero
+     */
+    public boolean alertaCombustible() {
+        return estado != Estado.EN_TIERRA && litrosAlLlegar() < 0;
+    }
+
+    /**
+     * Alerta del radar: está lleno y hay un obstáculo esperando a que le quepa.
+     *
+     * @return true si el radar no deja entrar al siguiente
+     */
+    public boolean alertaRadarLleno() {
+        return estado == Estado.VOLANDO && radar.esLlena();
+    }
+
+    // --- Consultas: el copiloto ---
+
+    /**
+     * Devuelve lo que está diciendo el copiloto.
+     *
+     * @return la línea, o "" si está callado
+     */
+    public String getMensaje() {
+        return t < mensajeHasta ? mensaje : "";
+    }
+
+    /**
+     * Devuelve la cara del copiloto ahora.
+     *
+     * @return el gesto
+     */
+    public Gesto getGesto() {
+        return t < mensajeHasta ? gesto : Gesto.NORMAL;
+    }
+
+    private void avisar() {
+        for (int k = 0; k < oyentes.longitud(); k++) {
+            oyentes.obtener(k).run();
+        }
+    }
+}
