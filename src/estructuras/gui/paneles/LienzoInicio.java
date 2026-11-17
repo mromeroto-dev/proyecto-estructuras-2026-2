@@ -26,8 +26,8 @@ import javax.swing.Timer;
  * Arriba, en dos filas, las siete secciones del recorrido, cada una con su
  * estructura de datos en movimiento (si las tarjetas son chicas, la animación
  * se achica):
- * - Destinos: en el árbol n-ario, el mundo tiene países y cada país sus
- *   aeropuertos; cada búsqueda baja del mundo al país y del país al aeropuerto.
+ * - Destinos: en el árbol n-ario, la raíz («Destinos») tiene países y cada
+ *   país sus aeropuertos; cada búsqueda baja de la raíz al país y del país al aeropuerto.
  * - Índice: en el AVL, tres destinos que llegan en orden alfabético forman
  *   una lista, y una rotación a la izquierda la equilibra (los nodos no
  *   cambian de columna: la rotación conserva el orden).
@@ -85,7 +85,7 @@ class LienzoInicio extends PanelLienzo {
     /** El ancho para el que están pensadas las animaciones (en tarjetas más angostas se achican). */
     private static final int ANCHO_ANIMACION = 210;
 
-    /** El árbol de la animación de destinos: el mundo tiene estos países... */
+    /** El árbol de la animación de destinos: la raíz tiene estos países... */
     private static final String[] PAISES_INICIO = {"Colombia", "México", "España"};
     /** ...y cada país, estos aeropuertos (cada uno tiene los que necesite: el árbol es n-ario). */
     private static final String[][] AEROPUERTOS_INICIO = {{"MDE", "CTG", "CLO"}, {"MEX", "CUN"}, {"MAD", "BCN"}};
@@ -208,7 +208,7 @@ class LienzoInicio extends PanelLienzo {
         dibujarTextoCentrado(g2, estructura, x + ancho / 2, y + alto - 18);
     }
 
-    // --- Destinos: árbol n-ario; cada búsqueda baja del mundo al país y del país al aeropuerto (2,6 s) ---
+    // --- Destinos: árbol n-ario; cada búsqueda baja de la raíz al país y del país al aeropuerto (2,6 s) ---
 
     private void animarDestinos(Graphics2D g2, int x, int y, int w, int h, long t) {
         long ciclo = 2600;
@@ -217,13 +217,13 @@ class LienzoInicio extends PanelLienzo {
         int paisBuscado = BUSCADOS[vuelta][0];
         int aeropuertoBuscado = BUSCADOS[vuelta][1];
         long enCiclo = t % ciclo;
-        int vistos = (int) Math.min(3, enCiclo / paso + 1);   // del camino mundo → país → aeropuerto
+        int vistos = (int) Math.min(3, enCiclo / paso + 1);   // del camino raíz → país → aeropuerto
         boolean llego = enCiclo >= 3 * paso;
 
-        // El mundo arriba, los países debajo y, debajo de cada país, sus aeropuertos: cada aeropuerto
+        // La raíz arriba, los países debajo y, debajo de cada país, sus aeropuertos: cada aeropuerto
         // tiene el mismo espacio, y cada país va centrado sobre los suyos
-        int xMundo = x + w / 2;
-        int yMundo = y + 16;
+        int xRaiz = x + w / 2;
+        int yRaiz = y + 16;
         int yPais = y + 60;
         int yAeropuerto = y + 108;
         int hojas = 0;
@@ -241,7 +241,7 @@ class LienzoInicio extends PanelLienzo {
             boolean ramaVista = p == paisBuscado && vistos >= 2;
             g2.setStroke(new BasicStroke(ramaVista ? 3f : 1.5f));
             g2.setColor(ramaVista ? Tema.ADVERTENCIA : Tema.BORDE);
-            g2.drawLine(xMundo, yMundo, xPais, yPais);
+            g2.drawLine(xRaiz, yRaiz, xPais, yPais);
             String[] hijos = AEROPUERTOS_INICIO[p];
             for (int a = 0; a < hijos.length; a++) {
                 int xa = (int) Math.round(x + (primeraHoja[p] + a + 0.5) * espacio);
@@ -254,8 +254,8 @@ class LienzoInicio extends PanelLienzo {
         g2.setStroke(anterior);
 
         // La raíz
-        boolean mundoActual = vistos == 1;
-        dibujarCaja(g2, xMundo - 28, yMundo - 10, 56, 20, "Mundo", mundoActual ? Tema.ADVERTENCIA : Tema.MENU_FONDO,
+        boolean raizActual = vistos == 1;
+        dibujarCaja(g2, xRaiz - 32, yRaiz - 10, 64, 20, "Destinos", raizActual ? Tema.ADVERTENCIA : Tema.MENU_FONDO,
                 Tema.PEQUENA_NEGRITA);
         // Los países y sus aeropuertos
         for (int p = 0; p < PAISES_INICIO.length; p++) {

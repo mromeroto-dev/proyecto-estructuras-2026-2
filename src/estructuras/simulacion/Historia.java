@@ -31,9 +31,9 @@ import java.util.Random;
  *    franja con cupo.
  * 6. Vuelo: el minijuego (ver ModuloVuelo). Hay que esquivar los obstáculos
  *    que detecta el radar; cada jornada hay menos tiempo para reaccionar y
- *    vienen más. Cada obstáculo que tiene que esquivar el copiloto gasta
- *    combustible, y con eso se puede perder la reserva o no llegar; y cada
- *    maniobra sin alerta se multa.
+ *    vienen más. Cada obstáculo que tiene que esquivar el copiloto se cobra,
+ *    y cada maniobra sin alerta gasta combustible: con eso se puede perder la
+ *    reserva o no llegar.
  * 7. Balance: el resumen del día, con el combustible, el retraso y el dinero.
  *    Después sigue la próxima jornada y, tras la tercera, el final.
  *

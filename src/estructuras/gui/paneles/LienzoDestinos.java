@@ -34,11 +34,11 @@ import javax.swing.Timer;
 /**
  * Dibujo del catálogo de destinos: el árbol n-ario sobre un mapa del mundo.
  *
- * Desde lejos se ve el mundo (la raíz) con un nodo por país (sus hijos), que
+ * Desde lejos se ve el mapa con la raíz («Destinos») y un nodo por país (sus hijos), que
  * lleva cuántos aeropuertos tiene. Al hacer clic en un país, el mapa se
  * acerca hasta él y aparecen sus aeropuertos (los hijos del país), unidos a
  * él. Al hacer clic en un aeropuerto, se elige como destino del vuelo. «←
- * Mundo», o un clic en el mar, vuelve a alejarse.
+ * Países», o un clic en el mar, vuelve a alejarse.
  *
  * A la derecha está el mismo árbol como lista con sangría (la raíz, los
  * países y, abiertos, los aeropuertos del país que se ve), y abajo los datos
@@ -74,15 +74,15 @@ class LienzoDestinos extends PanelLienzo {
     }
 
     /** Desde lejos se ve de Alaska a Europa y de la Patagonia a Groenlandia: ahí están los destinos. */
-    private static final Vista MUNDO = new Vista(-54, 3, 152);
+    private static final Vista MAPA_ENTERO = new Vista(-54, 3, 152);
 
     private final ModuloDestinos destinos;
     private final Timer reloj = new Timer(30, e -> avanzar());
 
-    private Pais abierto;           // el país que se ve de cerca, o null si se ve el mundo
+    private Pais abierto;           // el país que se ve de cerca, o null si se ven todos
     private Pais capa;              // el país cuyos aeropuertos se dibujan (el abierto, o el que se está dejando)
-    private Vista desde = MUNDO;
-    private Vista hasta = MUNDO;
+    private Vista desde = MAPA_ENTERO;
+    private Vista hasta = MAPA_ENTERO;
     private long inicioZoom;
     private Destino resaltado;      // el que encontró la última búsqueda, o null
     private long inicioResaltado;
@@ -91,7 +91,7 @@ class LienzoDestinos extends PanelLienzo {
 
     private Consumer<Pais> alAbrirPais = p -> { };
     private Consumer<Destino> alElegirAeropuerto = d -> { };
-    private Runnable alVolverAlMundo = () -> { };
+    private Runnable alVolverATodos = () -> { };
 
     LienzoDestinos(ModuloDestinos destinos) {
         super("");
@@ -107,11 +107,11 @@ class LienzoDestinos extends PanelLienzo {
 
     // --- Lo que llama PanelDestinos ---
 
-    /** Qué hacer cuando el usuario abre un país, elige un aeropuerto o vuelve al mundo. */
-    void alHacerClic(Consumer<Pais> alAbrirPais, Consumer<Destino> alElegirAeropuerto, Runnable alVolverAlMundo) {
+    /** Qué hacer cuando el usuario abre un país, elige un aeropuerto o vuelve a ver todos los países. */
+    void alHacerClic(Consumer<Pais> alAbrirPais, Consumer<Destino> alElegirAeropuerto, Runnable alVolverATodos) {
         this.alAbrirPais = alAbrirPais;
         this.alElegirAeropuerto = alElegirAeropuerto;
-        this.alVolverAlMundo = alVolverAlMundo;
+        this.alVolverATodos = alVolverATodos;
     }
 
     /** Se acerca al país de un destino, lo resalta e ilumina su camino en el árbol (para una búsqueda). */
@@ -129,13 +129,13 @@ class LienzoDestinos extends PanelLienzo {
         reloj.start();
     }
 
-    /** Vuelve a ver el mundo entero. */
-    void volverAlMundo() {
+    /** Vuelve a ver todos los países (el mapa entero). */
+    void volverATodos() {
         if (abierto == null) {
             return;
         }
         desde = vistaActual(ahora());
-        hasta = MUNDO;
+        hasta = MAPA_ENTERO;
         capa = abierto;
         abierto = null;
         inicioZoom = ahora();
@@ -290,7 +290,7 @@ class LienzoDestinos extends PanelLienzo {
         long t = ahora();
         Vista v = vistaActual(t);
         double u = progreso(t);
-        double alfaMundo = abierto != null ? 1 - u : capa != null ? u : 1;
+        double alfaPaises = abierto != null ? 1 - u : capa != null ? u : 1;
         double alfaPais = abierto != null ? u : capa != null ? 1 - u : 0;
 
         dibujarEncabezado(g2);
@@ -320,8 +320,8 @@ class LienzoDestinos extends PanelLienzo {
             g2.setColor(Tema.MAPA_BORDE);
             g2.draw(forma);
         }
-        if (alfaMundo > 0.01) {
-            conAlfa(g2, alfaMundo, () -> dibujarPaises(g2, v));
+        if (alfaPaises > 0.01) {
+            conAlfa(g2, alfaPaises, () -> dibujarPaises(g2, v));
         }
         if (capa != null && alfaPais > 0.01) {
             conAlfa(g2, alfaPais, () -> dibujarAeropuertos(g2, v, capa, t));
@@ -330,7 +330,7 @@ class LienzoDestinos extends PanelLienzo {
         g2.setColor(Tema.BORDE);
         g2.draw(marco);
         if (abierto != null) {
-            dibujarCaja(g2, xMapa() + 10, Y_MAPA + 10, 86, 26, "← Mundo", Tema.MENU_FONDO, Tema.PEQUENA_NEGRITA);
+            dibujarCaja(g2, xMapa() + 10, Y_MAPA + 10, 86, 26, "← Países", Tema.MENU_FONDO, Tema.PEQUENA_NEGRITA);
         }
 
         dibujarArbol(g2, t);
@@ -344,24 +344,25 @@ class LienzoDestinos extends PanelLienzo {
         g2.setFont(Tema.PEQUENA);
         g2.setColor(Tema.TEXTO_SUAVE);
         String texto = abierto == null
-                ? "Mundo: " + destinos.paises().longitud() + " países (nivel 1). Haz clic en uno para acercarte."
-                : "Mundo › " + abierto.nombre() + ": " + destinos.aeropuertosDe(abierto).longitud()
+                ? "Destinos: " + destinos.paises().longitud() + " países disponibles (nivel 1). Haz clic en uno para acercarte."
+                : "Destinos › " + abierto.nombre() + ": " + destinos.aeropuertosDe(abierto).longitud()
                         + " aeropuertos (nivel 2). Haz clic en uno para volar allá.";
         g2.drawString(texto, xMapa(), 50);
     }
 
-    /** Desde lejos: el mundo, unido a cada país, y cada país con cuántos aeropuertos tiene. */
+    /** Desde lejos: la raíz («Destinos»), unida a cada país, y cada país con cuántos aeropuertos tiene. */
     private void dibujarPaises(Graphics2D g2, Vista v) {
         Arreglo<Pais> paises = destinos.paises();
         Point2D.Double[] posiciones = posicionesPaises(v);
-        Point2D.Double raiz = punto(v, -121, -45);
+        Point2D.Double raiz = punto(v, -112, -45);
         g2.setColor(Tema.TEXTO_SUAVE);
         conAlfa(g2, 0.3, () -> {
             for (Point2D.Double p : posiciones) {
                 g2.drawLine((int) raiz.x, (int) raiz.y, (int) p.x, (int) p.y);
             }
         });
-        dibujarCaja(g2, (int) raiz.x - 32, (int) raiz.y - 13, 64, 26, "Mundo", Tema.MENU_FONDO, Tema.PEQUENA_NEGRITA);
+        dibujarCaja(g2, (int) raiz.x - 38, (int) raiz.y - 13, 76, 26, destinos.getRaiz().nombre(), Tema.MENU_FONDO,
+                Tema.PEQUENA_NEGRITA);
 
         Pais delVuelo = destinos.paisDe(destinos.getDestino());
         Stroke anterior = g2.getStroke();
@@ -572,7 +573,7 @@ class LienzoDestinos extends PanelLienzo {
     /** Las filas que se ven: la raíz, los países y, si hay uno abierto, sus aeropuertos. */
     private Arreglo<Fila> filas() {
         Arreglo<Fila> filas = new Arreglo<>();
-        filas.agregar(new Fila(destinos.getMundo(), 0));
+        filas.agregar(new Fila(destinos.getRaiz(), 0));
         Arreglo<Pais> paises = destinos.paises();
         for (int i = 0; i < paises.longitud(); i++) {
             filas.agregar(new Fila(paises.obtener(i), 1));
@@ -596,12 +597,9 @@ class LienzoDestinos extends PanelLienzo {
         int alto = Math.max(altoMapa(), yFila(filas.longitud()) - Y_MAPA + 10);
         g2.setColor(Tema.MENU_FONDO);
         g2.fillRoundRect(x, Y_MAPA, ANCHO_ARBOL, alto, 12, 12);
-        g2.setFont(Tema.NEGRITA);
-        g2.setColor(Tema.ADVERTENCIA);
-        g2.drawString("ÁRBOL N-ARIO", x + 14, Y_MAPA + 22);
         g2.setFont(Tema.PEQUENA);
         g2.setColor(Tema.MENU_TEXTO_SUAVE);
-        g2.drawString("mundo → países → aeropuertos", x + 14, Y_MAPA + 38);
+        g2.drawString("destinos → países → aeropuertos", x + 14, Y_MAPA + 28);
 
         // Cuántos niveles del camino de la búsqueda ya se iluminaron
         int vistos = camino == null ? 0 : (int) Math.min(camino.longitud(), (t - inicioCamino) / PASO_CAMINO + 1);
@@ -665,7 +663,7 @@ class LienzoDestinos extends PanelLienzo {
         g2.setFont(Tema.NORMAL);
         g2.setColor(Tema.TEXTO);
         g2.drawString(d.pais() + " · " + Dinero.numero(d.distanciaKm()) + " km · " + Dinero.decimal(d.horasDeVuelo())
-                + " h de vuelo · en el árbol: Mundo → " + d.pais() + " → " + d.ciudad(), xMapa(), y + 22);
+                + " h de vuelo · en el árbol: Destinos → " + d.pais() + " → " + d.ciudad(), xMapa(), y + 22);
         g2.setColor(Tema.TEXTO_SUAVE);
         g2.drawString("Tiquete de referencia: económica " + Dinero.pesos(Economia.precioReferencia(d, Grupo.ECONOMICA))
                 + " · lujo " + Dinero.pesos(Economia.precioReferencia(d, Grupo.LUJO)), xMapa(), y + 42);
@@ -692,7 +690,7 @@ class LienzoDestinos extends PanelLienzo {
                     } else if (l instanceof Destino d) {
                         alElegirAeropuerto.accept(d);
                     } else {
-                        irAlMundo();
+                        irATodos();
                     }
                     return;
                 }
@@ -703,7 +701,7 @@ class LienzoDestinos extends PanelLienzo {
             return; // fuera del mapa
         }
         if (abierto != null && x <= xMapa() + 96 && y <= Y_MAPA + 36) {
-            irAlMundo(); // «← Mundo»
+            irATodos(); // «← Países»
             return;
         }
         Lugar l = lugarEn(x, y);
@@ -712,7 +710,7 @@ class LienzoDestinos extends PanelLienzo {
         } else if (l instanceof Pais p && !p.equals(abierto)) {
             abrir(p);
         } else if (l == null && abierto != null) {
-            irAlMundo(); // clic en el mar
+            irATodos(); // clic en el mar
         }
     }
 
@@ -723,12 +721,12 @@ class LienzoDestinos extends PanelLienzo {
         alAbrirPais.accept(p);
     }
 
-    private void irAlMundo() {
+    private void irATodos() {
         if (abierto != null) {
             camino = null;
             resaltado = null;
-            volverAlMundo();
-            alVolverAlMundo.run();
+            volverATodos();
+            alVolverATodos.run();
         }
     }
 

@@ -135,7 +135,7 @@ class LienzoVuelo extends PanelLienzo {
     /**
      * Asocia una tecla a una maniobra, tenga el foco el lienzo o cualquier
      * otra cosa de la ventana. Dejarla apretada es una sola maniobra: las
-     * repeticiones del teclado no cuentan (si contaran, se multarían).
+     * repeticiones del teclado no cuentan (si contaran, cada una gastaría combustible).
      */
     private void tecla(int codigo, Maniobra maniobra) {
         String apretar = "maniobra-" + codigo;
@@ -234,11 +234,11 @@ class LienzoVuelo extends PanelLienzo {
                             + " s de " + Dinero.decimal(vuelo.ventana()) + " s).");
             String copiloto = vuelo.getIntervenciones() == 0 ? "El copiloto no tuvo que intervenir."
                     : "El copiloto intervino " + vuelo.getIntervenciones() + (vuelo.getIntervenciones() == 1 ? " vez" : " veces")
-                            + ": " + Dinero.litros(vuelo.getLitrosDeManiobras()) + " de más.";
-            String multas = vuelo.getManiobrasSinAlerta() == 0 ? ""
-                    : "Multas por maniobrar sin alerta: " + vuelo.getManiobrasSinAlerta() + " (" + Dinero.corto(vuelo.getMultas())
-                            + ").";
-            dibujarCartel(g2, w, h, "Aterrizaste en " + vuelo.getDestino(), esquivados, copiloto, multas);
+                            + " y cobró " + Dinero.corto(vuelo.getCobrado()) + ".";
+            String sinAlerta = vuelo.getManiobrasSinAlerta() == 0 ? ""
+                    : "Maniobras sin alerta: " + vuelo.getManiobrasSinAlerta() + " (" + Dinero.litros(vuelo.getLitrosDeManiobras())
+                            + " de combustible).";
+            dibujarCartel(g2, w, h, "Aterrizaste en " + vuelo.getDestino(), esquivados, copiloto, sinAlerta);
         }
     }
 
@@ -472,12 +472,12 @@ class LienzoVuelo extends PanelLienzo {
         g2.setColor(Color.WHITE);
         dibujarTextoCentrado(g2, regla, w / 2, 28);
 
-        // Lo que acaba de pasar: esquivado (con el tiempo de reacción), el copiloto al mando o una multa
+        // Lo que acaba de pasar: esquivado (con el tiempo de reacción), el copiloto al mando o una maniobra sin alerta
         Suceso s = vuelo.getUltimoSuceso();
         double desde = s == null ? 99 : vuelo.getTiempo() - s.cuando();
-        double desdeMulta = vuelo.getTiempo() - vuelo.getCuandoMulta();
-        if (desdeMulta < DURACION_AVISO && desdeMulta <= desde) {
-            String texto = "Maniobra sin alerta: multa de " + Dinero.corto(vuelo.getMultaSinAlerta());
+        double desdeSinAlerta = vuelo.getTiempo() - vuelo.getCuandoSinAlerta();
+        if (desdeSinAlerta < DURACION_AVISO && desdeSinAlerta <= desde) {
+            String texto = "Maniobra sin alerta: " + Dinero.litros(vuelo.getLitrosPorManiobra()) + " de combustible";
             g2.setFont(Tema.SUBTITULO);
             int anchoTexto = g2.getFontMetrics().stringWidth(texto) + 32;
             g2.setColor(Tema.ADVERTENCIA);
@@ -493,7 +493,7 @@ class LienzoVuelo extends PanelLienzo {
                 });
             }
             String texto = bien ? "¡Esquivado! Reacción: " + Dinero.decimal(s.reaccion()) + " s"
-                    : s.resultado() == Resultado.TARDE ? "¡Tarde! El copiloto toma el control"
+                    : s.resultado() == Resultado.TARDE ? "¡Tarde! El copiloto toma el control (" + Dinero.corto(vuelo.getCobroPorIntervencion()) + ")"
                     : "¡Por ahí no! Era " + Maniobra.para(s.obstaculo().getCarril()) + ": corrige el copiloto";
             g2.setFont(Tema.SUBTITULO);
             int anchoTexto = g2.getFontMetrics().stringWidth(texto) + 32;
@@ -525,8 +525,8 @@ class LienzoVuelo extends PanelLienzo {
                     fondo = Tema.PELIGRO;
                 }
             }
-            // Y en naranja la que se pulsó sin alerta (la multada)
-            if (vuelo.getTiempo() - vuelo.getCuandoMulta() < 0.5 && m == vuelo.getUltimaManiobra()) {
+            // Y en naranja la que se pulsó sin alerta
+            if (vuelo.getTiempo() - vuelo.getCuandoSinAlerta() < 0.5 && m == vuelo.getUltimaManiobra()) {
                 fondo = Tema.ADVERTENCIA;
             }
             Color color = fondo;
@@ -560,7 +560,7 @@ class LienzoVuelo extends PanelLienzo {
             g2.fillRoundRect(primero.x, y + 14, (int) (total * queda), 10, 8, 8);
             texto = "¡ESQUIVA!";
         } else if (!vuelo.getRadar().esVacia() && vuelo.getRadar().frente().getTiempo() <= vuelo.segundosALaVista()) {
-            texto = "Se acerca: espera a que se enciendan las flechas (antes se multa)";
+            texto = "Se acerca: espera a que se enciendan las flechas (antes gasta combustible)";
         } else {
             texto = "";
         }
@@ -631,7 +631,7 @@ class LienzoVuelo extends PanelLienzo {
             dibujarTextoCentrado(g2, "...", xGlobo + anchoGlobo / 2, y + RETRATO / 2);
             return;
         }
-        // Si no cabe en cinco renglones (por ejemplo, al llegar con multas), va en letra más pequeña
+        // Si no cabe en cinco renglones (por ejemplo, al llegar con maniobras sin alerta), va en letra más pequeña
         g2.setFont(Tema.PEQUENA);
         Arreglo<String> lineas = envolver(mensaje, g2.getFontMetrics(), anchoGlobo - 24);
         int entre = 16;
@@ -825,12 +825,12 @@ class LienzoVuelo extends PanelLienzo {
         String cuenta = enTierra ? "Esquivados: –  ·  Copiloto: –"
                 : "Esquivados: " + vuelo.getEsquivados() + " de " + vuelo.getResueltos() + "  ·  Copiloto: "
                         + vuelo.getIntervenciones() + (vuelo.getIntervenciones() > 0
-                                ? " (" + Dinero.litros(vuelo.getLitrosDeManiobras()) + ")" : "");
+                                ? " (" + Dinero.corto(vuelo.getCobrado()) + ")" : "");
         g2.drawString(cuenta, x, y + 147);
         g2.setColor(!enTierra && vuelo.getManiobrasSinAlerta() > 0 ? Tema.ADVERTENCIA : Tema.MENU_TEXTO_SUAVE);
-        g2.drawString(enTierra ? "Multas sin alerta: –"
-                : "Multas sin alerta: " + vuelo.getManiobrasSinAlerta()
-                        + (vuelo.getManiobrasSinAlerta() > 0 ? " (" + Dinero.corto(vuelo.getMultas()) + ")" : ""), x, y + 163);
+        g2.drawString(enTierra ? "Sin alerta: –"
+                : "Sin alerta: " + vuelo.getManiobrasSinAlerta()
+                        + (vuelo.getManiobrasSinAlerta() > 0 ? " (" + Dinero.litros(vuelo.getLitrosDeManiobras()) + ")" : ""), x, y + 163);
     }
 
     /** Una luz del tablero: apagada (color null) o encendida de un color. */
@@ -877,7 +877,7 @@ class LienzoVuelo extends PanelLienzo {
         int yLinea = y + 62;
         for (String linea : lineas) {
             if (!linea.isEmpty()) {
-                g2.setColor(linea.startsWith("Multas") ? Tema.ADVERTENCIA : Tema.MENU_TEXTO);
+                g2.setColor(linea.startsWith("Maniobras sin alerta") ? Tema.ADVERTENCIA : Tema.MENU_TEXTO);
                 dibujarTextoCentrado(g2, linea, w / 2, yLinea);
                 yLinea += 24;
             }

@@ -20,6 +20,8 @@ public class Simulador {
     private final ModuloAbordaje abordaje = new ModuloAbordaje();
     private final ModuloVuelo vuelo = new ModuloVuelo();
     private final Historia historia = new Historia(destinos, pista, asientos, migracion, abordaje, vuelo);
+    private final AjustesGuardados ajustes = new AjustesGuardados(migracion.getConfiguracion(), historia.getConfiguracion(),
+            asientos.getVentas(), pista.getConfiguracion(), vuelo.getConfiguracion());
 
     /** Crea la simulación con su vuelo (a Madrid, con sus precios de referencia) y sus módulos vacíos. */
     public Simulador() {
@@ -96,6 +98,15 @@ public class Simulador {
      */
     public ModuloVuelo getModuloVuelo() {
         return vuelo;
+    }
+
+    /**
+     * Devuelve los ajustes de Configuración, para guardarlos y cargarlos (lo hace Main, al cerrar y al abrir).
+     *
+     * @return los ajustes de todas las configuraciones
+     */
+    public AjustesGuardados getAjustesGuardados() {
+        return ajustes;
     }
 
     /**

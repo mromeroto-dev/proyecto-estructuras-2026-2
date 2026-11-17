@@ -39,7 +39,7 @@ public class PanelDestinos extends PanelModulo {
      */
     public PanelDestinos(Simulador simulador) {
         super(simulador, "Destinos",
-                "Árbol n-ario: el mundo tiene países y cada país sus aeropuertos. Haz clic en un país para acercarte.",
+                "Árbol n-ario: los destinos se dividen en países y cada país tiene sus aeropuertos. Haz clic en un país para acercarte.",
                 new LienzoDestinos(simulador.getDestinos()));
 
         destinos = simulador.getDestinos();
@@ -54,9 +54,9 @@ public class PanelDestinos extends PanelModulo {
                 buscar(ciudad.trim());
             }
         });
-        agregarBoton("Ver el mundo", () -> {
-            dibujo.volverAlMundo();
-            mostrarMundo();
+        agregarBoton("Ver todos los países", () -> {
+            dibujo.volverATodos();
+            mostrarPaises();
         });
 
         soloEnModoLibre(() -> {
@@ -84,7 +84,7 @@ public class PanelDestinos extends PanelModulo {
                 p -> mostrarMensaje(p.nombre() + " tiene " + destinos.aeropuertosDe(p).longitud()
                         + " aeropuertos: son sus hijos en el árbol. Haz clic en uno para volar allá."),
                 d -> ejecutar(() -> elegir(d, "")),
-                this::mostrarMundo);
+                this::mostrarPaises);
         historia.alCambiar(() -> {
             if (historia.getEtapa() == Historia.Etapa.DESTINO) {
                 dibujo.limpiar();
@@ -94,9 +94,9 @@ public class PanelDestinos extends PanelModulo {
         });
     }
 
-    private void mostrarMundo() {
-        mostrarMensaje("El mundo es la raíz del árbol: sus hijos son " + destinos.paises().longitud()
-                + " países, y de cada país cuelgan sus aeropuertos.");
+    private void mostrarPaises() {
+        mostrarMensaje("«Destinos» es la raíz del árbol: sus hijos son los " + destinos.paises().longitud()
+                + " países disponibles, y de cada país cuelgan sus aeropuertos.");
     }
 
     /** Busca una ciudad por su nombre (en el índice) y la muestra en el mapa y en el árbol. */
@@ -120,7 +120,7 @@ public class PanelDestinos extends PanelModulo {
         }
         destinos.elegirDestino(d.ciudad());
         simulador.getAsientos().ponerPreciosDe(d);
-        mostrarMensaje(antes + d + " (Mundo → " + d.pais() + " → " + d.ciudad() + ") es ahora el destino del vuelo,"
+        mostrarMensaje(antes + d + " (Destinos → " + d.pais() + " → " + d.ciudad() + ") es ahora el destino del vuelo,"
                 + " con sus precios de referencia.");
     }
 

@@ -161,8 +161,8 @@ class LienzoHistoria extends PanelLienzo {
                 "el tiquete, y por cada uno que dejes pasar sin papeles en regla hay multa.",
                 "",
                 "Después del abordaje, tú vuelas: el radar avisa lo que viene y hay que esquivarlo a tiempo. Si no, lo",
-                "esquiva el copiloto, pero su maniobra gasta combustible (y se puede acabar la reserva). Y no vale",
-                "maniobrar a lo loco: cada maniobra sin alerta se multa.",
+                "esquiva el copiloto, pero cobra por cada intervención. Y no vale maniobrar a lo loco: cada maniobra",
+                "sin alerta gasta combustible (y se puede acabar la reserva).",
                 "",
                 "Al terminar la tercera jornada, la aerolínea decide tu futuro según tus aciertos.");
         escribir(g2, y + 16, Tema.TEXTO,
@@ -405,9 +405,9 @@ class LienzoHistoria extends PanelLienzo {
                     : j.getErroresDeProcedimiento() + " de procedimiento";
             y = cuenta(g2, y, "Multas de migración (" + porque + ")", -j.getMultas(), false);
         }
-        if (j.getMultasVuelo() > 0) {
-            y = cuenta(g2, y, "Multas del vuelo (" + j.getManiobrasSinAlerta() + " maniobras sin alerta)", -j.getMultasVuelo(),
-                    false);
+        if (j.getCobroCopiloto() > 0) {
+            y = cuenta(g2, y, "El copiloto (" + j.getIntervenciones() + (j.getIntervenciones() == 1 ? " intervención)" : " intervenciones)"),
+                    -j.getCobroCopiloto(), false);
         }
         if (j.getLlegada() != Jornada.Llegada.CON_RESERVA) {
             y = cuenta(g2, y, j.getLlegada().toString(), -j.getCostoLlegada(), false);
@@ -430,9 +430,10 @@ class LienzoHistoria extends PanelLienzo {
                     "Vuelo: esquivaste " + j.getEsquivados() + " de " + j.getObstaculos() + " obstáculos"
                     + (j.getIntervenciones() == 0 ? ", sin ayuda del copiloto"
                             : "; el copiloto intervino " + j.getIntervenciones() + (j.getIntervenciones() == 1 ? " vez" : " veces")
-                                    + " y gastó " + Dinero.litros(j.getLitrosManiobras()) + " (ya contados arriba)")
+                                    + " (cobró " + Dinero.corto(j.getCobroCopiloto()) + ")")
                     + (j.getManiobrasSinAlerta() == 0 ? "." : "; maniobraste " + j.getManiobrasSinAlerta()
-                            + (j.getManiobrasSinAlerta() == 1 ? " vez" : " veces") + " sin alerta (multas)."));
+                            + (j.getManiobrasSinAlerta() == 1 ? " vez" : " veces") + " sin alerta y gastaste "
+                            + Dinero.litros(j.getLitrosManiobras()) + " (ya contados arriba)."));
         }
         if (despegue != null) {
             y = escribir(g2, y, Tema.TEXTO_SUAVE, "Pista: pidió salir a las " + ModuloPista.hora(despegue.pedida())

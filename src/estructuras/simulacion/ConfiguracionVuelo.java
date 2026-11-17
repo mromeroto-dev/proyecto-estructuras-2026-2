@@ -28,10 +28,10 @@ public class ConfiguracionVuelo {
     public static final int INTERVALO_MAXIMO = 150;
     /** Lo más lejos que se ve un obstáculo: lo que alcanza el radar, en décimas de segundo. */
     public static final int A_LA_VISTA_MAXIMA = (int) Math.round(ModuloVuelo.ALCANCE_RADAR * 10);
-    /** Lo más que puede gastar una maniobra del copiloto, en km de vuelo. */
+    /** Lo más que puede gastar una maniobra sin alerta, en km de vuelo. */
     public static final int KM_MAXIMOS = 500;
-    /** La multa más alta por una maniobra sin alerta, en pesos. */
-    public static final int MULTA_MAXIMA = 10_000_000;
+    /** Lo más que puede cobrar el copiloto por una intervención, en pesos. */
+    public static final int COBRO_MAXIMO = 10_000_000;
 
     private static final int GRACIA = (int) Math.round(ModuloVuelo.GRACIA * 10);
 
@@ -40,8 +40,8 @@ public class ConfiguracionVuelo {
     private final int[] intervaloMaximo = new int[JORNADAS];
     private final int[] aLaVista = new int[JORNADAS];
     private final int[] aviso = new int[JORNADAS];
-    private final int[] kmPorManiobra = new int[JORNADAS];
-    private final int[] multaSinAlerta = new int[JORNADAS];
+    private final int[] cobroCopiloto = new int[JORNADAS];
+    private final int[] kmSinAlerta = new int[JORNADAS];
 
     /** Crea la configuración con los valores por defecto (ver ModuloVuelo.Dificultad.porDefecto). */
     public ConfiguracionVuelo() {
@@ -58,8 +58,8 @@ public class ConfiguracionVuelo {
             intervaloMaximo[k] = decimas(d.intervaloMaximo());
             aLaVista[k] = decimas(d.segundosALaVista());
             aviso[k] = (int) Math.round(d.probabilidadAviso() * 100);
-            kmPorManiobra[k] = d.kmPorManiobra();
-            multaSinAlerta[k] = d.multaSinAlerta();
+            cobroCopiloto[k] = d.cobroCopiloto();
+            kmSinAlerta[k] = d.kmSinAlerta();
         }
     }
 
@@ -72,7 +72,7 @@ public class ConfiguracionVuelo {
     public Dificultad dificultad(int jornada) {
         int k = indice(jornada);
         return new Dificultad(ventana[k] / 10.0, intervaloMinimo[k] / 10.0, intervaloMaximo[k] / 10.0, aLaVista[k] / 10.0,
-                aviso[k] / 100.0, kmPorManiobra[k], multaSinAlerta[k]);
+                aviso[k] / 100.0, cobroCopiloto[k], kmSinAlerta[k]);
     }
 
     // --- Cambiar ---
@@ -147,29 +147,29 @@ public class ConfiguracionVuelo {
     }
 
     /**
-     * Cambia lo que gasta cada maniobra del copiloto.
+     * Cambia lo que gasta cada maniobra sin alerta.
      *
      * @param jornada de 1 a JORNADAS
      * @param km      los kilómetros de vuelo que gasta, de 0 a KM_MAXIMOS
      * @return los que quedaron
      */
-    public int cambiarKmPorManiobra(int jornada, int km) {
+    public int cambiarKmSinAlerta(int jornada, int km) {
         int k = indice(jornada);
-        kmPorManiobra[k] = limitar(km, 0, KM_MAXIMOS);
-        return kmPorManiobra[k];
+        kmSinAlerta[k] = limitar(km, 0, KM_MAXIMOS);
+        return kmSinAlerta[k];
     }
 
     /**
-     * Cambia la multa por cada maniobra sin alerta.
+     * Cambia lo que cobra el copiloto por cada intervención.
      *
      * @param jornada de 1 a JORNADAS
-     * @param pesos   la multa, de 0 a MULTA_MAXIMA
-     * @return la que quedó
+     * @param pesos   el cobro, de 0 a COBRO_MAXIMO
+     * @return el que quedó
      */
-    public int cambiarMultaSinAlerta(int jornada, int pesos) {
+    public int cambiarCobroCopiloto(int jornada, int pesos) {
         int k = indice(jornada);
-        multaSinAlerta[k] = limitar(pesos, 0, MULTA_MAXIMA);
-        return multaSinAlerta[k];
+        cobroCopiloto[k] = limitar(pesos, 0, COBRO_MAXIMO);
+        return cobroCopiloto[k];
     }
 
     // --- Consultar ---
@@ -225,23 +225,23 @@ public class ConfiguracionVuelo {
     }
 
     /**
-     * Devuelve lo que gasta cada maniobra del copiloto.
+     * Devuelve lo que gasta cada maniobra sin alerta.
      *
      * @param jornada de 1 a JORNADAS
      * @return en kilómetros de vuelo
      */
-    public int getKmPorManiobra(int jornada) {
-        return kmPorManiobra[indice(jornada)];
+    public int getKmSinAlerta(int jornada) {
+        return kmSinAlerta[indice(jornada)];
     }
 
     /**
-     * Devuelve la multa por cada maniobra sin alerta.
+     * Devuelve lo que cobra el copiloto por cada intervención.
      *
      * @param jornada de 1 a JORNADAS
      * @return en pesos
      */
-    public int getMultaSinAlerta(int jornada) {
-        return multaSinAlerta[indice(jornada)];
+    public int getCobroCopiloto(int jornada) {
+        return cobroCopiloto[indice(jornada)];
     }
 
     /**

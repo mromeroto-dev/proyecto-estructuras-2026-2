@@ -25,8 +25,8 @@ import estructuras.simulacion.ModuloAsientos.ModeloAvion;
  *   desde la hora de espera, a cada pasajero se le da una compensación.
  * - Técnico del índice: si el índice de destinos se degenera y no se arregla
  *   a mano, el técnico cobra por cada nivel de altura que le sobre.
- * - Vuelo: cada maniobra del copiloto gasta combustible y cada maniobra sin
- *   alerta se multa; cuánto, depende de la jornada (ver ModuloVuelo.Dificultad).
+ * - Vuelo: el copiloto cobra por cada intervención y cada maniobra sin alerta
+ *   gasta combustible; cuánto, depende de la jornada (ver ModuloVuelo.Dificultad).
  */
 public final class Economia {
 

@@ -10,11 +10,11 @@
 #     {obstaculo}       lo que viene: "una bandada de aves", "una tormenta"...
 #     {lado}            por dónde viene: "a la izquierda", "al frente", "a la derecha"
 #     {maniobra}        lo que había que hacer: "girar a la derecha", "subir"...
-#     {litros}          los litros que gastó la maniobra del copiloto (o todas, al llegar)
 #     {intervenciones}  cuántas veces intervino el copiloto en el vuelo
-#     {multa}           la multa por cada maniobra sin alerta: "$1.000.000"
-#     {multas}          lo que suman las multas del vuelo
-#     {multadas}        cuántas maniobras sin alerta van
+#     {cobro}           lo que cobra el copiloto por cada intervención: "$1.000.000"
+#     {cobrado}         lo que lleva cobrado el copiloto en el vuelo
+#     {litros}          los litros que gastó la maniobra sin alerta (o todas, al llegar)
+#     {sinalerta}       cuántas maniobras sin alerta van
 # - Guarda el archivo en UTF-8 (el bloc de notas lo hace solo) para que salgan las tildes.
 # - Mejor líneas cortas: en el tablero caben unas tres líneas de texto.
 
@@ -51,24 +51,26 @@ Así se hace.
 Eso fue de manual.
 Perfecto. Ni me despeiné.
 
+# Cuando el capitán no reacciona a tiempo y el copiloto toma el control (y cobra)
 [interviene tarde]
-¡Mío! Tomo el control... Listo. Gastamos {litros} L en la maniobra.
-Se nos venía encima: maniobré yo. {litros} L menos.
-¿Se durmió, capitán? Esquivé yo: {litros} L.
-Tuve que meter mano. Esa maniobra costó {litros} L.
+¡Mío! Tomo el control... Listo. Eso son {cobro}, capitán.
+Se nos venía encima: maniobré yo. Le cobro {cobro}.
+¿Se durmió, capitán? Esquivé yo: {cobro}.
+Tuve que meter mano. Esa maniobra cuesta {cobro}.
 
+# Cuando el capitán gira hacia donde no era y el copiloto corrige (y cobra)
 [interviene equivocada]
-¡Por ahí no! Había que {maniobra}. Corrijo yo: {litros} L de más.
-Hacia el otro lado, capitán. Ya corregí: {litros} L.
-Casi. Era {maniobra}. Lo arreglé, pero gastamos {litros} L.
+¡Por ahí no! Había que {maniobra}. Corrijo yo: {cobro}.
+Hacia el otro lado, capitán. Ya corregí, y eso se cobra: {cobro}.
+Casi. Era {maniobra}. Lo arreglé, pero son {cobro}.
 
-# Cuando el capitán maniobra sin que haya alerta (la Aerocivil lo multa)
+# Cuando el capitán maniobra sin que haya alerta (gasta combustible)
 [sin alerta]
-¿Y eso? No había nada. La Aerocivil nos multa: {multa}.
-Capitán, maniobrar sin motivo cuesta {multa} de multa.
+¿Y eso? No había nada. Esa maniobra gastó {litros} L.
+Capitán, maniobrar sin motivo gasta combustible: {litros} L.
 Tranquilo, capitán: espere a que se enciendan las flechas.
-Eso es una multa, capitán: ya van {multas}.
-Los pasajeros se están mareando... y la torre nos multó.
+Otra maniobra sin motivo: {litros} L menos en el tanque.
+Los pasajeros se están mareando... y el combustible bajando.
 
 [radar lleno]
 El radar está lleno: no cabe uno más hasta que pasemos alguno.
@@ -78,15 +80,15 @@ Cola llena: el próximo obstáculo espera a que salga el del frente.
 [reserva]
 Capitán, con estas maniobras vamos a llegar tocando la reserva.
 Ojo con el combustible: ya vamos por la reserva.
-Si sigo esquivando yo, llegamos con la reserva comida.
+Si sigue maniobrando sin motivo, llegamos con la reserva comida.
 
 [sin combustible]
 Capitán... con lo que queda no llegamos. Voy buscando dónde aterrizar.
 No alcanza el combustible: nos toca un aterrizaje de emergencia.
 
 [lo deja volar]
-Entendido, yo lo llevo. Eso sí: mis maniobras gastan combustible.
-Mío el avión. Descanse, capitán.
+Entendido, yo lo llevo. Eso sí: cada maniobra mía se cobra.
+Mío el avión. Descanse, capitán... y prepare la billetera.
 
 [llegada bien]
 Aterrizamos en {destino} sin que yo tocara nada. Vuelo perfecto.
@@ -94,12 +96,12 @@ Aterrizamos en {destino} sin que yo tocara nada. Vuelo perfecto.
 Bienvenidos a {destino}. Hoy no me dejó hacer nada, capitán.
 
 [llegada regular]
-Llegamos a {destino}. Intervine {intervenciones} veces: {litros} L de más.
-{destino}. Me debe {intervenciones} maniobras, capitán.
-Aterrizamos en {destino}. Mis {intervenciones} maniobras costaron {litros} L.
+Llegamos a {destino}. Mis intervenciones suman {cobrado}.
+{destino}. Le paso la cuenta de mis maniobras, capitán: {cobrado}.
+Aterrizamos en {destino}. Por mis servicios de hoy: {cobrado}.
 
-# Va después de la línea de llegada, solo si hubo multas
-[multas al llegar]
-Y llegan {multadas} multas por maniobrar sin motivo: {multas}.
-La Aerocivil ya mandó la cuenta: {multas}.
-Ah, y la torre nos multó {multadas} veces. Total: {multas}.
+# Va después de la línea de llegada, solo si hubo maniobras sin alerta
+[sin alerta al llegar]
+Y las maniobras sin motivo gastaron {litros} L.
+Ojo con las maniobras sin motivo: se fueron {litros} L en eso.
+Ah, y maniobrar sin alerta nos costó {litros} L de combustible.

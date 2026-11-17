@@ -8,6 +8,7 @@ import estructuras.gui.componentes.BotonRedondeado;
 import estructuras.gui.componentes.Deslizador;
 import estructuras.gui.componentes.Encabezado;
 import estructuras.gui.componentes.Selector;
+import estructuras.simulacion.AjustesGuardados;
 import estructuras.simulacion.ConfiguracionHistoria;
 import estructuras.simulacion.ConfiguracionMigracion;
 import estructuras.simulacion.ConfiguracionPista;
@@ -50,8 +51,8 @@ import javax.swing.SwingConstants;
  * - La dificultad de cada parte del juego: migración, la historia (la muestra
  *   y el índice averiado), la venta de tiquetes, la pista y el vuelo. Lo que
  *   cambia de una jornada a otra se ajusta con un selector de jornada, y cada
- *   módulo dice desde cuándo aplican sus cambios. Los ajustes no se guardan:
- *   al cerrar el programa vuelven a los valores por defecto.
+ *   módulo dice desde cuándo aplican sus cambios. Los ajustes se guardan al
+ *   cerrar el programa y se cargan al abrirlo (ver AjustesGuardados).
  * - Lo que se puede personalizar sin programar (los textos del copiloto y de
  *   los pasajeros, los sprites, la foto del avión y la letra), con dónde está
  *   cada archivo y cuántos hay ahora.
@@ -71,7 +72,7 @@ public class PanelConfiguracion extends JPanel {
     private static final int ANCHO_PERSONALIZAR = 340;
     private static final int ENTRE_TARJETAS = 16;
     /** Los deslizadores de plata se mueven de a tanto. */
-    private static final int PASO_MULTA = 100_000;
+    private static final int PASO_COBRO = 100_000;
     private static final int PASO_TECNICO = 500_000;
 
     /** Tarjeta blanca de los ajustes. */
@@ -275,13 +276,13 @@ public class PanelConfiguracion extends JPanel {
                 () -> vuelo.getALaVista(jornadaVuelo), v -> vuelo.cambiarALaVista(jornadaVuelo, v));
         agregarDeslizador("El copiloto avisa", 0, 100, " %",
                 () -> vuelo.getAviso(jornadaVuelo), v -> vuelo.cambiarAviso(jornadaVuelo, v));
-        agregarGrupo("Lo que cuesta fallar", "Si no esquivas, el copiloto maniobra y gasta combustible; maniobrar sin "
-                + "alerta se multa.");
-        agregarDeslizador("Cada maniobra del copiloto gasta", 0, ConfiguracionVuelo.KM_MAXIMOS, v -> v + " km",
-                () -> vuelo.getKmPorManiobra(jornadaVuelo), v -> vuelo.cambiarKmPorManiobra(jornadaVuelo, v));
-        agregarDeslizador("Multa por maniobra sin alerta", 0, ConfiguracionVuelo.MULTA_MAXIMA / PASO_MULTA,
-                v -> Dinero.pesos((long) v * PASO_MULTA), () -> vuelo.getMultaSinAlerta(jornadaVuelo) / PASO_MULTA,
-                v -> vuelo.cambiarMultaSinAlerta(jornadaVuelo, v * PASO_MULTA) / PASO_MULTA);
+        agregarGrupo("Lo que cuesta fallar", "Si no esquivas, el copiloto toma el control y cobra; maniobrar sin "
+                + "alerta gasta combustible (y se puede ir la reserva).");
+        agregarDeslizador("El copiloto cobra por intervención", 0, ConfiguracionVuelo.COBRO_MAXIMO / PASO_COBRO,
+                v -> Dinero.pesos((long) v * PASO_COBRO), () -> vuelo.getCobroCopiloto(jornadaVuelo) / PASO_COBRO,
+                v -> vuelo.cambiarCobroCopiloto(jornadaVuelo, v * PASO_COBRO) / PASO_COBRO);
+        agregarDeslizador("Cada maniobra sin alerta gasta", 0, ConfiguracionVuelo.KM_MAXIMOS, v -> v + " km",
+                () -> vuelo.getKmSinAlerta(jornadaVuelo), v -> vuelo.cambiarKmSinAlerta(jornadaVuelo, v));
         agregarResumen(() -> "Con esto, un vuelo corto (30 s) trae unos " + vuelo.obstaculosEsperados(jornadaVuelo, 30)
                 + " obstáculos y uno largo (60 s), unos " + vuelo.obstaculosEsperados(jornadaVuelo, 60) + ".");
     }
@@ -301,7 +302,9 @@ public class PanelConfiguracion extends JPanel {
             refrescar();
         });
         tarjeta.add(restaurar);
-        agregarTexto(tarjeta, "Los ajustes no se guardan: al cerrar el programa vuelven a los valores por defecto.",
+        agregarTexto(tarjeta, "Los ajustes se guardan al cerrar el programa, en <b>" + AjustesGuardados.ARCHIVO + "</b> (en la "
+                + "carpeta del proyecto; cada quien tiene los suyos y ese archivo no se sube a GitHub). Si se borra, todo "
+                + "vuelve a los valores por defecto.",
                 Tema.TEXTO_SUAVE, ANCHO_FILA);
     }
 
@@ -320,7 +323,7 @@ public class PanelConfiguracion extends JPanel {
         DialogosCopiloto copiloto = simulador.getModuloVuelo().getDialogos();
         agregarRecurso("Lo que dice el copiloto", "textos/copiloto.txt",
                 "Una sección por momento del vuelo ([saludo], [aviso], [sin alerta]...) y una línea por renglón. "
-                        + "Comodines como {destino}, {litros} o {multa}.",
+                        + "Comodines como {destino}, {cobro} o {litros}.",
                 () -> copiloto.isLeidoDeArchivo() ? "leído: " + lineasDelCopiloto(copiloto) + " líneas"
                         : "no está: se usan las líneas de respaldo",
                 copiloto::isLeidoDeArchivo);

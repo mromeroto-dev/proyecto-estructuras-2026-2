@@ -24,8 +24,8 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
 | Abordaje | `ColaPrioridad` | `simulacion/ModuloAbordaje` | `gui/paneles/PanelAbordaje` | mromeroto |
 | Vuelo (minijuego) | `ColaCircular` | `simulacion/ModuloVuelo` | `gui/paneles/PanelVuelo` | mromeroto |
 
-- **Destinos:** el catálogo es un **árbol n-ario** de tres niveles: la raíz es el mundo
-  (`modelo/Mundo`), sus hijos son 13 países (`modelo/Pais`) y los hijos de cada país son sus
+- **Destinos:** el catálogo es un **árbol n-ario** de tres niveles: la raíz es «Destinos»
+  (`modelo/Catalogo`), sus hijos son los 13 países disponibles (`modelo/Pais`) y los hijos de cada país son sus
   aeropuertos (`modelo/Destino`), 27 en total: cada país tiene los que necesite (Colombia 5,
   Panamá 1). Se ve sobre un **mapa del mundo** (`gui/paneles/Mapa` tiene los contornos): cada
   país es un nodo con cuántos aeropuertos tiene; al hacer clic en uno, el mapa se acerca con zoom
@@ -102,13 +102,14 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
   izquierda, girar a la derecha; de frente, subir), con las flechas del teclado, con A, W y D o
   con un clic. Solo se puede maniobrar cuando el del frente entra en la **distancia de reacción**:
   ahí se encienden las flechas y corre una barra con el tiempo que queda. Si se acaba, o la
-  maniobra es la equivocada, **interviene el copiloto** y esquiva él, pero su maniobra gasta el
-  combustible de 80 a 120 km de vuelo, según la jornada. Maniobrar cuando no hay alerta es una
-  **maniobra sin alerta** y se **multa** (así no sirve apretar las flechas a lo loco); solo no
-  cuenta en los 0,3 s después de resolver un obstáculo (`ModuloVuelo.GRACIA`), para no cobrar un
-  doble clic, y dejar una tecla apretada es una sola maniobra. El tablero tiene además la barra de
-  progreso, la del combustible con la reserva marcada, las alertas (obstáculo, radar lleno,
-  reserva, sin combustible) y la cuenta de esquivados, intervenciones y multas. El
+  maniobra es la equivocada, **interviene el copiloto** y esquiva él, pero **cobra** por cada
+  intervención (de $1 a $3 millones, según la jornada). Maniobrar cuando no hay alerta es una
+  **maniobra sin alerta** y **gasta combustible** (lo de 80 a 120 km de vuelo; así no sirve
+  apretar las flechas a lo loco, y con varias se va la reserva); solo no cuenta en los 0,3 s
+  después de resolver un obstáculo (`ModuloVuelo.GRACIA`), para no cobrar un doble clic, y dejar
+  una tecla apretada es una sola maniobra. El tablero tiene además la barra de progreso, la del
+  combustible con la reserva marcada, las alertas (obstáculo, radar lleno, reserva, sin
+  combustible) y la cuenta de esquivados, intervenciones (con lo cobrado) y maniobras sin alerta. El
   **copiloto** tiene su retrato (cuatro sprites, uno por gesto; mientras no existan, se dibuja) y
   sus líneas de diálogo en `recursos/textos/copiloto.txt`, que se editan sin tocar el código (ver
   [recursos/LEEME.md](../recursos/LEEME.md)); las lee `simulacion/DialogosCopiloto`. El vuelo
@@ -182,15 +183,15 @@ muestra, el vuelo) son los de por defecto: se ajustan en **Configuración** (ver
    | Entre un obstáculo y otro | 3,2 a 4,8 s | 2,5 a 3,6 s | 1,7 a 2,6 s |
    | Se ve venir desde | 4,5 s antes | 4,0 s | 3,5 s |
    | El copiloto avisa | siempre | 60 % | 30 % |
-   | Maniobra del copiloto | 80 km de combustible | 100 km | 120 km |
-   | Multa por maniobra sin alerta | $500.000 | $1.000.000 | $2.000.000 |
+   | El copiloto cobra por intervención | $1.000.000 | $2.000.000 | $3.000.000 |
+   | Maniobra sin alerta | 80 km de combustible | 100 km | 120 km |
 
    Con un vuelo a Miami salen, en promedio, 7, 9 y 13 obstáculos. El intervalo más corto siempre es mayor que
    la ventana más la gracia, así que nunca hay dos obstáculos en reacción a la vez. «Dejar al
-   copiloto» termina el vuelo de una vez: él esquiva todo lo que falta, gastando combustible (a él
-   no lo multan). Al aterrizar se vuelven a hacer las cuentas del combustible con lo que gastaron
-   sus maniobras (`Jornada.aterrizar`): con unas tres a cinco (menos en cada jornada) se va la
-   reserva, y con más puede no alcanzar. Las multas se restan en el balance.
+   copiloto» termina el vuelo de una vez: él esquiva todo lo que falta y cobra cada obstáculo. Al
+   aterrizar se vuelven a hacer las cuentas del combustible con lo que gastaron las maniobras sin
+   alerta (`Jornada.aterrizar`): con unas tres a cinco (menos en cada jornada) se va la reserva, y
+   con más puede no alcanzar. Lo que cobró el copiloto se resta en el balance.
 7. **Balance:** por zona, cuántos asientos hay, cuántos se vendieron, cuántos pasaron por
    migración, cuántos se aprobaron, cuántos viajan y cuántos asientos van vacíos; el dinero de la
    jornada, cómo llegó el vuelo con su combustible, a qué hora salió y cómo se arregló el índice.
@@ -229,9 +230,9 @@ aproximadas, en pesos colombianos, y sirven para el juego.
   - **Espera en la pista:** cada minuto de retraso cuesta la mitad de un minuto de vuelo del avión
     y, desde la hora, a cada pasajero se le dan 150.000 de compensación (`Economia.costoRetraso`).
   - **Técnico del índice:** lo que cobró, si se le llamó (`Economia.costoTecnico`).
-  - **Maniobras del copiloto:** no se cobran aparte, pero gastan combustible (lo de 80 a 120 km
+  - **El copiloto:** cobra cada intervención, de $1 a $3 millones según la jornada.
+  - **Maniobras sin alerta:** no se cobran aparte, pero gastan combustible (lo de 80 a 120 km
     cada una, según la jornada): si se comen la reserva o no alcanza, se paga en la llegada.
-  - **Multas del vuelo:** cada maniobra sin alerta, de $500.000 a $2.000.000 según la jornada.
 - **Caja:** la aerolínea empieza con 300 millones y cada jornada le suma lo que ganó o perdió.
 
 Cada jornada vacía la migración (`ModuloMigracion.reiniciar`, con la fecha un día después) y el
@@ -265,7 +266,9 @@ si caben y si no, una debajo de la otra:
   | Pista | `ConfiguracionPista` (`ModuloPista`) | por jornada: el tráfico de las demás aerolíneas y la lluvia (probabilidad, entre qué horas puede empezar y cuánto dura) | el próximo día de la pista |
   | Vuelo | `ConfiguracionVuelo` (`ModuloVuelo`) | por jornada: todo lo de la tabla de la etapa Vuelo | el próximo despegue |
 
-  Los ajustes viven en memoria: al cerrar el programa vuelven a los valores por defecto.
+  Los ajustes se guardan al cerrar el programa y se cargan al abrirlo (`simulacion/AjustesGuardados`,
+  que llama `Main`), en `ajustes-guardados.txt`: un renglón «clave = valor» por ajuste. Ese archivo
+  es de cada quien y está en `.gitignore`; si se borra, todo vuelve a los valores por defecto.
 - **Personalizar sin programar.** Qué archivos de `recursos/` se pueden cambiar, dónde están, qué
   son y cuántos hay ahora (se vuelven a contar cada vez que se abre la sección): las líneas del
   copiloto (`textos/copiloto.txt`), las frases de los pasajeros (`textos/pasajeros.txt`), los

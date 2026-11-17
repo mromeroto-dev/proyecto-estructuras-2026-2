@@ -6,7 +6,7 @@ import estructuras.datos.ArbolNario;
 import estructuras.datos.Arreglo;
 import estructuras.modelo.Destino;
 import estructuras.modelo.Lugar;
-import estructuras.modelo.Mundo;
+import estructuras.modelo.Catalogo;
 import estructuras.modelo.Pais;
 import estructuras.modelo.Vuelo;
 import java.util.Random;
@@ -14,8 +14,8 @@ import java.util.Random;
 /**
  * Módulo de destinos. Estructura principal: árbol n-ario.
  *
- * El catálogo es una jerarquía de tres niveles: la raíz es el mundo, sus
- * hijos son los países y los hijos de cada país son sus aeropuertos. Cada
+ * El catálogo es una jerarquía de tres niveles: la raíz («Destinos») tiene
+ * por hijos los países disponibles, y los hijos de cada país son sus aeropuertos. Cada
  * país tiene los aeropuertos que necesite (por eso el árbol es n-ario: un
  * nodo puede tener cualquier cantidad de hijos).
  *
@@ -115,8 +115,8 @@ public class ModuloDestinos {
     /** El destino con el que arranca el vuelo. */
     public static final String DESTINO_INICIAL = "Madrid";
 
-    private final Mundo mundo = new Mundo();
-    private final ArbolNario<Lugar> catalogo = new ArbolNario<>(mundo);
+    private final Catalogo raiz = new Catalogo();
+    private final ArbolNario<Lugar> catalogo = new ArbolNario<>(raiz);
     private ArbolAVL<Destino> indice = new ArbolAVL<>();
     private Averia averia;                          // null si el índice se cargó equilibrado
     private Arreglo<Destino> zona = new Arreglo<>(); // los destinos de la rama averiada
@@ -128,7 +128,7 @@ public class ModuloDestinos {
     /** Crea el catálogo con los países y aeropuertos de siempre, y el vuelo ED2026 de Bogotá a Madrid. */
     public ModuloDestinos() {
         for (Pais p : PAISES) {
-            catalogo.agregar(mundo, p);
+            catalogo.agregar(raiz, p);
         }
         for (Destino d : DESTINOS) {
             catalogo.agregar(buscarPais(d.pais()), d);
@@ -151,19 +151,19 @@ public class ModuloDestinos {
     /**
      * Devuelve la raíz del catálogo.
      *
-     * @return el mundo
+     * @return la raíz («Destinos»)
      */
-    public Mundo getMundo() {
-        return mundo;
+    public Catalogo getRaiz() {
+        return raiz;
     }
 
     /**
-     * Devuelve los países: los hijos del mundo.
+     * Devuelve los países: los hijos de la raíz (los países disponibles).
      *
      * @return los países, en orden alfabético
      */
     public Arreglo<Pais> paises() {
-        Arreglo<Lugar> hijos = catalogo.hijos(mundo);
+        Arreglo<Lugar> hijos = catalogo.hijos(raiz);
         Arreglo<Pais> paises = new Arreglo<>();
         for (int i = 0; i < hijos.longitud(); i++) {
             paises.agregar((Pais) hijos.obtener(i));
@@ -187,7 +187,7 @@ public class ModuloDestinos {
     }
 
     /**
-     * Busca un país por su nombre, bajando un nivel desde el mundo.
+     * Busca un país por su nombre, bajando un nivel desde la raíz.
      *
      * @param nombre el nombre del país (con o sin tildes)
      * @return el país, o null si no está
@@ -214,7 +214,7 @@ public class ModuloDestinos {
     }
 
     /**
-     * Devuelve el camino del catálogo hasta un aeropuerto: el mundo, su país y él.
+     * Devuelve el camino del catálogo hasta un aeropuerto: la raíz («Destinos»), su país y él.
      *
      * @param d el aeropuerto
      * @return el camino desde la raíz (vacío si no está)
@@ -308,7 +308,7 @@ public class ModuloDestinos {
     /**
      * Devuelve el catálogo, para recorrerlo y dibujarlo (los cambios se hacen con agregar y borrar).
      *
-     * @return el árbol n-ario: mundo, países y aeropuertos
+     * @return el árbol n-ario: destinos, países y aeropuertos
      */
     public ArbolNario<Lugar> getCatalogo() {
         return catalogo;

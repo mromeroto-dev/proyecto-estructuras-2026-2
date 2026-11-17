@@ -3,7 +3,7 @@ package estructuras.datos;
 /**
  * Árbol n-ario (o árbol general): cada nodo puede tener cualquier cantidad
  * de hijos, guardados en un Arreglo en el orden en que se agregaron. Sirve
- * para jerarquías, como el mundo, que tiene países, que tienen aeropuertos.
+ * para jerarquías, como los destinos, que se dividen en países, que tienen aeropuertos.
  *
  * El árbol siempre tiene una raíz y no guarda datos repetidos (se comparan
  * con equals). Para encontrar un dato hay que recorrer el árbol: O(n).

@@ -23,13 +23,14 @@ import java.util.Random;
  * subir. Solo se puede maniobrar cuando el obstáculo del frente ya está en la
  * distancia de reacción: desde ahí corre un tiempo (la ventana), más corto en
  * cada jornada. Si el tiempo se acaba, o la maniobra es la equivocada, el
- * copiloto interviene y esquiva él, pero su maniobra gasta combustible.
+ * copiloto interviene y esquiva él, pero cobra por cada intervención.
  *
  * Maniobrar cuando no hay alerta (nada en la distancia de reacción) es una
- * maniobra sin motivo, y la Aerocivil la multa: así no sirve apretar las
- * flechas a lo loco. Lo que cambia de una jornada a otra (el tiempo para
- * reaccionar, cada cuánto viene un obstáculo, lo que gasta el copiloto y la
- * multa) está en Dificultad, y se ajusta en ConfiguracionVuelo.
+ * maniobra sin motivo y gasta combustible: así no sirve apretar las flechas
+ * a lo loco, y con varias se puede ir la reserva. Lo que cambia de una
+ * jornada a otra (el tiempo para reaccionar, cada cuánto viene un obstáculo,
+ * lo que cobra el copiloto y lo que gasta una maniobra sin alerta) está en
+ * Dificultad, y se ajusta en ConfiguracionVuelo.
  *
  * El módulo no sabe de pantallas: avanza con el tiempo que le pasan (ver
  * avanzar), y con la misma semilla salen los mismos obstáculos.
@@ -44,8 +45,8 @@ public class ModuloVuelo {
     public static final int NIVELES = 3;
     /**
      * Segundos después de resolver un obstáculo en que las maniobras no
-     * cuentan (ni se multan): el avión todavía está maniobrando, y así un
-     * doble clic o una tecla un pelo tarde no cuestan plata.
+     * cuentan (ni gastan): el avión todavía está maniobrando, y así un doble
+     * clic o una tecla un pelo tarde no cuestan combustible.
      */
     public static final double GRACIA = 0.3;
 
@@ -59,17 +60,17 @@ public class ModuloVuelo {
      * @param intervaloMaximo   segundos entre un obstáculo y el siguiente, como máximo
      * @param segundosALaVista  a cuántos segundos de distancia ya se ve un obstáculo por la ventana
      * @param probabilidadAviso con qué probabilidad avisa el copiloto cada obstáculo, de 0 a 1
-     * @param kmPorManiobra     cada maniobra del copiloto gasta lo que el avión gasta en estos kilómetros
-     * @param multaSinAlerta    la multa por cada maniobra sin alerta, en pesos
+     * @param cobroCopiloto     lo que cobra el copiloto por cada intervención, en pesos
+     * @param kmSinAlerta       cada maniobra sin alerta gasta lo que el avión gasta en estos kilómetros
      */
     public record Dificultad(double ventana, double intervaloMinimo, double intervaloMaximo, double segundosALaVista,
-            double probabilidadAviso, int kmPorManiobra, int multaSinAlerta) {
+            double probabilidadAviso, int cobroCopiloto, int kmSinAlerta) {
 
         /** La de cada jornada (1, 2 y 3). */
         private static final Dificultad[] POR_DEFECTO = {
-            new Dificultad(1.6, 3.2, 4.8, 4.5, 1.0, 80, 500_000),
-            new Dificultad(1.2, 2.5, 3.6, 4.0, 0.6, 100, 1_000_000),
-            new Dificultad(0.9, 1.7, 2.6, 3.5, 0.3, 120, 2_000_000)
+            new Dificultad(1.6, 3.2, 4.8, 4.5, 1.0, 1_000_000, 80),
+            new Dificultad(1.2, 2.5, 3.6, 4.0, 0.6, 2_000_000, 100),
+            new Dificultad(0.9, 1.7, 2.6, 3.5, 0.3, 3_000_000, 120)
         };
 
         /**
@@ -300,16 +301,16 @@ public class ModuloVuelo {
     private Maniobra ultimaManiobra;  // la última que pulsó el capitán (sirva o no), para ladear el avión
     private double cuandoManiobra = -10;
     private boolean automatico;       // el capitán le dejó el vuelo al copiloto
-    private int sinAlerta;            // maniobras sin nada a qué reaccionar (multadas)
-    private long multas;              // lo que suman sus multas, en pesos
-    private double cuandoMulta = -10;
+    private int sinAlerta;            // maniobras sin nada a qué reaccionar (cada una gasta combustible)
+    private double cuandoSinAlerta = -10;
+    private long cobrado;             // lo que lleva cobrado el copiloto por sus intervenciones, en pesos
 
     // Combustible (en litros)
     private int litrosCargados;
     private int litrosDelViaje;       // lo que gasta el viaje sin maniobras
     private int litrosDeReserva;
-    private int litrosPorManiobra;
-    private int litrosDeManiobras;
+    private int litrosPorManiobra;    // lo que gasta cada maniobra sin alerta
+    private int litrosDeManiobras;    // lo que llevan gastado las maniobras sin alerta
     private boolean avisoReserva;
     private boolean avisoSinCombustible;
     private boolean avisoRadarLleno;
@@ -367,9 +368,10 @@ public class ModuloVuelo {
     }
 
     /**
-     * Despega: el vuelo dura de 30 a 60 segundos según la distancia, y cada
-     * maniobra del copiloto gasta lo que el avión gasta en los kilómetros de
-     * la dificultad de la jornada (ver Dificultad y ConfiguracionVuelo).
+     * Despega: el vuelo dura de 30 a 60 segundos según la distancia; cada
+     * maniobra sin alerta gasta lo que el avión gasta en los kilómetros de la
+     * dificultad de la jornada, y cada intervención del copiloto se cobra (ver
+     * Dificultad y ConfiguracionVuelo).
      *
      * @param nivel          la dificultad, de 1 a NIVELES (la jornada): menos tiempo para reaccionar y más obstáculos
      * @param destino        a dónde va
@@ -388,7 +390,7 @@ public class ModuloVuelo {
         this.litrosCargados = litrosCargados;
         litrosDelViaje = Economia.litrosQueSeGastan(modelo, destino.distanciaKm(), pasajeros, capacidad);
         litrosDeReserva = Economia.litrosNecesarios(modelo, destino, pasajeros, capacidad) - litrosDelViaje;
-        litrosPorManiobra = Economia.litrosQueSeGastan(modelo, dificultad.kmPorManiobra(), pasajeros, capacidad);
+        litrosPorManiobra = Economia.litrosQueSeGastan(modelo, dificultad.kmSinAlerta(), pasajeros, capacidad);
         duracion = Math.max(30, Math.min(60, 28 + destino.distanciaKm() / 280.0));
         radar = new ColaCircular<>(CAPACIDAD_RADAR);
         t = 0;
@@ -404,8 +406,8 @@ public class ModuloVuelo {
         cuandoManiobra = -10;
         automatico = false;
         sinAlerta = 0;
-        multas = 0;
-        cuandoMulta = -10;
+        cuandoSinAlerta = -10;
+        cobrado = 0;
         litrosDeManiobras = 0;
         avisoReserva = false;
         avisoSinCombustible = false;
@@ -422,7 +424,7 @@ public class ModuloVuelo {
     public void cancelar() {
         estado = Estado.EN_TIERRA;
         radar = new ColaCircular<>(CAPACIDAD_RADAR);
-        cuandoMulta = -10;
+        cuandoSinAlerta = -10;
         mensaje = "";
         gesto = Gesto.NORMAL;
         ultimoSuceso = null;
@@ -518,13 +520,13 @@ public class ModuloVuelo {
     /**
      * El capitán maniobra. Si el obstáculo del frente ya está en la distancia
      * de reacción (hay alerta), la maniobra lo resuelve: si es la contraria a
-     * su carril, lo esquiva; si no, el copiloto corrige (y gasta combustible).
-     * Si no hay alerta, es una maniobra sin motivo y se multa (ver
-     * getMultaSinAlerta), salvo en los GRACIA segundos después de resolver
+     * su carril, lo esquiva; si no, el copiloto corrige (y cobra). Si no hay
+     * alerta, es una maniobra sin motivo y gasta combustible (ver
+     * getLitrosPorManiobra), salvo en los GRACIA segundos después de resolver
      * un obstáculo, en que no cuenta.
      *
      * @param maniobra lo que hace el capitán
-     * @return cómo se resolvió el obstáculo, o null si no había a qué reaccionar (multada o no: ver getManiobrasSinAlerta)
+     * @return cómo se resolvió el obstáculo, o null si no había a qué reaccionar (sin alerta o no: ver getManiobrasSinAlerta)
      */
     public Resultado maniobrar(Maniobra maniobra) {
         if (estado != Estado.VOLANDO || automatico) {
@@ -536,7 +538,7 @@ public class ModuloVuelo {
             }
             ultimaManiobra = maniobra;
             cuandoManiobra = t;
-            multarSinAlerta();
+            maniobraSinAlerta();
             return null;
         }
         ultimaManiobra = maniobra;
@@ -546,15 +548,19 @@ public class ModuloVuelo {
         return r;
     }
 
-    /** Una maniobra sin alerta: la multa y, si no está diciendo algo más importante, el regaño del copiloto. */
-    private void multarSinAlerta() {
+    /**
+     * Una maniobra sin alerta: gasta combustible y, si no está diciendo algo
+     * más importante, el copiloto regaña (y avisa si ya se come la reserva).
+     */
+    private void maniobraSinAlerta() {
         sinAlerta++;
-        multas += dificultad.multaSinAlerta();
-        cuandoMulta = t;
+        litrosDeManiobras += litrosPorManiobra;
+        cuandoSinAlerta = t;
         if (t >= protegidoHasta) {
-            decir(Momento.SIN_ALERTA, Gesto.ALERTA);
+            decir(Momento.SIN_ALERTA, Gesto.ALERTA, "litros", numero(litrosPorManiobra));
             protegidoHasta = t + 1.2;
         }
+        avisarDelCombustible();
         avisar();
     }
 
@@ -576,24 +582,23 @@ public class ModuloVuelo {
             } else {
                 equivocadas++;
             }
-            litrosDeManiobras += litrosPorManiobra;
+            cobrado += dificultad.cobroCopiloto();
             // El avión se mueve como lo mueve el copiloto
             ultimaManiobra = Maniobra.para(o.carril);
             cuandoManiobra = t;
             if (!automatico) {
                 decir(resultado == Resultado.TARDE ? Momento.TARDE : Momento.EQUIVOCADA, Gesto.INTERVIENE,
                         "obstaculo", o.tipo.toString(), "lado", o.carril.toString(),
-                        "maniobra", Maniobra.para(o.carril).toString(), "litros", numero(litrosPorManiobra));
+                        "maniobra", Maniobra.para(o.carril).toString());
                 protegidoHasta = t + 1.8; // que alcance a leerse antes del aviso del siguiente
             }
-            avisarDelCombustible();
         }
         avisar();
     }
 
     /**
-     * La primera vez que las maniobras se comen la reserva, y la primera vez
-     * que ya no alcanza, el copiloto lo dice (cuando termine la frase de la intervención).
+     * La primera vez que las maniobras sin alerta se comen la reserva, y la
+     * primera vez que ya no alcanza, el copiloto lo dice (cuando termine la frase que está diciendo).
      */
     private void avisarDelCombustible() {
         if (!avisoSinCombustible && litrosAlLlegar() < 0) {
@@ -608,7 +613,7 @@ public class ModuloVuelo {
 
     /**
      * El capitán le deja el resto del vuelo al copiloto: el vuelo termina de
-     * una vez, y cada obstáculo que faltaba lo esquiva él (gastando combustible).
+     * una vez, y cada obstáculo que faltaba lo esquiva él (y cobra cada uno).
      */
     public void dejarAlCopiloto() {
         if (estado != Estado.VOLANDO) {
@@ -630,7 +635,7 @@ public class ModuloVuelo {
         decir(getIntervenciones() == 0 ? Momento.LLEGADA_BIEN : Momento.LLEGADA_REGULAR, Gesto.HABLA);
         antes = antes + mensaje;
         if (sinAlerta > 0) {
-            decir(Momento.MULTAS_AL_LLEGAR, Gesto.HABLA);
+            decir(Momento.SIN_ALERTA_AL_LLEGAR, Gesto.HABLA);
             antes = antes + " " + mensaje;
         }
         mensaje = antes;
@@ -643,9 +648,9 @@ public class ModuloVuelo {
             "destino", destino,
             "intervenciones", String.valueOf(getIntervenciones()),
             "litros", numero(litrosDeManiobras),
-            "multa", "$" + numero(dificultad.multaSinAlerta()),
-            "multas", "$" + numero(multas),
-            "multadas", String.valueOf(sinAlerta)
+            "cobro", "$" + numero(dificultad.cobroCopiloto()),
+            "cobrado", "$" + numero(cobrado),
+            "sinalerta", String.valueOf(sinAlerta)
         };
         // Estos sirven en cualquier línea (si la línea trae sus propios litros, esos van primero)
         String[] todos = new String[reemplazos.length + generales.length];
@@ -887,42 +892,42 @@ public class ModuloVuelo {
         return automatico;
     }
 
-    // --- Consultas: las multas ---
+    // --- Consultas: lo que cobra el copiloto y las maniobras sin alerta ---
 
     /**
-     * Devuelve cuántas veces maniobró el capitán sin alerta (cada una con su multa).
+     * Devuelve cuántas veces maniobró el capitán sin alerta (cada una gastó combustible).
      *
-     * @return las maniobras multadas
+     * @return las maniobras sin alerta
      */
     public int getManiobrasSinAlerta() {
         return sinAlerta;
     }
 
     /**
-     * Devuelve lo que suman las multas por maniobrar sin alerta en este vuelo.
+     * Devuelve lo que lleva cobrado el copiloto por sus intervenciones en este vuelo.
      *
-     * @return las multas, en pesos
+     * @return lo cobrado, en pesos
      */
-    public long getMultas() {
-        return multas;
+    public long getCobrado() {
+        return cobrado;
     }
 
     /**
-     * Devuelve la multa por cada maniobra sin alerta en este vuelo (depende de la jornada).
+     * Devuelve lo que cobra el copiloto por cada intervención en este vuelo (depende de la jornada).
      *
-     * @return la multa, en pesos
+     * @return el cobro, en pesos
      */
-    public int getMultaSinAlerta() {
-        return dificultad.multaSinAlerta();
+    public int getCobroPorIntervencion() {
+        return dificultad.cobroCopiloto();
     }
 
     /**
-     * Devuelve en qué segundo del vuelo fue la última multa, para mostrarla un momento.
+     * Devuelve en qué segundo del vuelo fue la última maniobra sin alerta, para mostrarla un momento.
      *
-     * @return el segundo de la última multa (negativo si no ha habido)
+     * @return ese segundo (negativo si no ha habido)
      */
-    public double getCuandoMulta() {
-        return cuandoMulta;
+    public double getCuandoSinAlerta() {
+        return cuandoSinAlerta;
     }
 
     // --- Consultas: el combustible y las alertas ---
@@ -964,16 +969,16 @@ public class ModuloVuelo {
     }
 
     /**
-     * Devuelve lo que gasta cada maniobra del copiloto.
+     * Devuelve lo que gasta cada maniobra sin alerta.
      *
-     * @return los litros por intervención
+     * @return los litros por maniobra
      */
     public int getLitrosPorManiobra() {
         return litrosPorManiobra;
     }
 
     /**
-     * Devuelve lo que han gastado las maniobras del copiloto en este vuelo.
+     * Devuelve lo que han gastado las maniobras sin alerta en este vuelo.
      *
      * @return los litros de más
      */
