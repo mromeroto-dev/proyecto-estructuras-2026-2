@@ -109,6 +109,19 @@ public final class AjustesGuardados {
     }
 
     /**
+     * Agrega un ajuste más, que no es de un módulo (por ejemplo, la apariencia,
+     * que vive en la interfaz): se guarda y se carga con los demás. Hay que
+     * registrarlo antes de cargar.
+     *
+     * @param clave   el nombre en el archivo, por ejemplo "apariencia.pixelArt"
+     * @param valor   de dónde se lee el valor actual
+     * @param cambiar cómo se cambia; devuelve el valor que quedó
+     */
+    public void registrar(String clave, IntSupplier valor, IntUnaryOperator cambiar) {
+        agregar(clave, valor, cambiar);
+    }
+
+    /**
      * Devuelve cuántos ajustes se guardan.
      *
      * @return la cantidad de claves

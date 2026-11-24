@@ -574,7 +574,7 @@ public class CapturasManual {
                     "configuracion-vuelo");
             JComponent personalizar = (JComponent) campo(panel, "personalizar");
             BufferedImage todo = capturar(personalizar);
-            int corte = (yDe(personalizar, "El avión de la portada de Asientos") - 8) * ESCALA;
+            int corte = (yDe(personalizar, "Retratos del copiloto") - 8) * ESCALA; // dos mitades parejas
             guardar(todo.getSubimage(0, 0, todo.getWidth(), corte), "personalizar-1");
             guardar(todo.getSubimage(0, corte, todo.getWidth(), todo.getHeight() - corte), "personalizar-2");
         });

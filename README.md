@@ -10,7 +10,7 @@ jornadas en las que los módulos se encadenan y lo que decides en migración def
 En **Configuración** se ajusta la dificultad de cada parte (migración, la historia, las ventas,
 la pista y el vuelo) y se ve qué se puede personalizar sin programar: los textos, los colores y
 toda la interfaz en pixel art, con un PNG por elemento en `recursos/` (ver
-[recursos/LEEME.md](recursos/LEEME.md)).
+[recursos/LEEME.md](recursos/LEEME.md)). Ahí mismo se elige la apariencia: pixel art o la clásica.
 
 El diseño, los módulos, el responsable de cada uno y las reglas del proyecto están en
 **[docs/DISENO.md](docs/DISENO.md)**. Léelo antes de empezar.
