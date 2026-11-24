@@ -1,5 +1,6 @@
 package estructuras.gui.componentes;
 
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -60,12 +61,15 @@ public class PanelLienzo extends JPanel implements Scrollable {
         Graphics2D g2 = (Graphics2D) g.create();
         Tema.configurar(g2);
 
-        g2.setColor(Tema.CUADRICULA);
-        for (int x = 0; x < getWidth(); x += TAM_CELDA) {
-            g2.drawLine(x, 0, x, getHeight());
-        }
-        for (int y = 0; y < getHeight(); y += TAM_CELDA) {
-            g2.drawLine(0, y, getWidth(), y);
+        // El fondo: el sprite ui/fondo_lienzo en mosaico, o la cuadrícula
+        if (!Sprites.mosaico(g2, "ui/fondo_lienzo", 0, 0, getWidth(), getHeight())) {
+            g2.setColor(Tema.CUADRICULA);
+            for (int x = 0; x < getWidth(); x += TAM_CELDA) {
+                g2.drawLine(x, 0, x, getHeight());
+            }
+            for (int y = 0; y < getHeight(); y += TAM_CELDA) {
+                g2.drawLine(0, y, getWidth(), y);
+            }
         }
 
         dibujar(g2);
@@ -93,9 +97,11 @@ public class PanelLienzo extends JPanel implements Scrollable {
      * @param valor   el texto que va dentro
      */
     protected void dibujarNodo(Graphics2D g2, int centroX, int centroY, int radio, String valor) {
-        g2.setColor(Tema.PRIMARIO);
-        g2.fillOval(centroX - radio, centroY - radio, radio * 2, radio * 2);
-        g2.setColor(Color.WHITE);
+        if (!Sprites.centrado(g2, "comun/nodo", centroX, centroY, radio * 2, radio * 2)) {
+            g2.setColor(Tema.PRIMARIO);
+            g2.fillOval(centroX - radio, centroY - radio, radio * 2, radio * 2);
+        }
+        g2.setColor(Tema.TEXTO_SOBRE_COLOR);
         g2.setFont(Tema.NEGRITA);
         dibujarTextoCentrado(g2, valor, centroX, centroY);
     }
@@ -128,9 +134,12 @@ public class PanelLienzo extends JPanel implements Scrollable {
      * @param fuente la fuente del texto (una de Tema)
      */
     protected void dibujarCaja(Graphics2D g2, int x, int y, int ancho, int alto, String texto, Color fondo, Font fuente) {
-        g2.setColor(fondo);
-        g2.fillRoundRect(x, y, ancho, alto, 10, 10);
-        g2.setColor(Color.WHITE);
+        String caja = Sprites.cajaDe(fondo);
+        if (caja == null || !Sprites.marco(g2, caja, x, y, ancho, alto)) {
+            g2.setColor(fondo);
+            g2.fillRoundRect(x, y, ancho, alto, 10, 10);
+        }
+        g2.setColor(Tema.TEXTO_SOBRE_COLOR);
         g2.setFont(fuente);
         dibujarTextoCentrado(g2, texto, x + ancho / 2, y + alto / 2);
     }
@@ -151,6 +160,10 @@ public class PanelLienzo extends JPanel implements Scrollable {
         double y = centroY - d / 2;
         g2.setColor(color);
         g2.fill(new Ellipse2D.Double(x, y, d, d));
+        // Con pixel art: la silueta del sprite comun/persona sobre el círculo de color
+        if (Sprites.centrado(g2, "comun/persona", centroX, centroY, 0.88 * d, 0.88 * d)) {
+            return;
+        }
 
         Shape recorte = g2.getClip();
         double interior = 0.88 * d; // los hombros se cortan un poco antes del borde, que queda de color

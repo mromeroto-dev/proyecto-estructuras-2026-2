@@ -3,10 +3,13 @@ package estructuras.gui.paneles;
 import estructuras.datos.Arreglo;
 import estructuras.gui.Dinero;
 import estructuras.gui.Recursos;
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
+import estructuras.gui.componentes.BordeSprite;
 import estructuras.gui.componentes.BotonRedondeado;
 import estructuras.gui.componentes.Deslizador;
 import estructuras.gui.componentes.Encabezado;
+import estructuras.gui.componentes.Fondo;
 import estructuras.gui.componentes.Selector;
 import estructuras.simulacion.AjustesGuardados;
 import estructuras.simulacion.ConfiguracionHistoria;
@@ -17,6 +20,8 @@ import estructuras.simulacion.ConfiguracionVuelo;
 import estructuras.simulacion.DialogosCopiloto;
 import estructuras.simulacion.FrasesPasajero;
 import estructuras.simulacion.ModuloPista;
+import estructuras.simulacion.ObstaculosDelVuelo;
+import estructuras.simulacion.ReglasMigracion;
 import estructuras.simulacion.Simulador;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -54,14 +59,15 @@ import javax.swing.SwingConstants;
  *   módulo dice desde cuándo aplican sus cambios. Los ajustes se guardan al
  *   cerrar el programa y se cargan al abrirlo (ver AjustesGuardados).
  * - Lo que se puede personalizar sin programar (los textos del copiloto y de
- *   los pasajeros, los sprites, la foto del avión y la letra), con dónde está
- *   cada archivo y cuántos hay ahora.
+ *   los pasajeros, los objetos de las maletas, los obstáculos del vuelo, los sprites, la portada de
+ *   Asientos, la letra y los colores), con dónde está cada archivo y cuántos
+ *   hay ahora.
  *
  * Si hay espacio, las tarjetas van lado a lado; si no, una debajo de la otra.
  * Otro módulo puede agregar sus ajustes con agregarModulo / agregarGrupo /
  * agregarDeslizador.
  */
-public class PanelConfiguracion extends JPanel {
+public class PanelConfiguracion extends Fondo {
 
     private static final int ANCHO_ETIQUETA = 240;
     private static final int ANCHO_DESLIZADOR = 220;
@@ -108,6 +114,7 @@ public class PanelConfiguracion extends JPanel {
      * @param simulador la simulación cuyas configuraciones se editan
      */
     public PanelConfiguracion(Simulador simulador) {
+        super(new BorderLayout(12, 12), "ui/fondo", Tema.FONDO);
         this.simulador = simulador;
         migracion = simulador.getMigracion().getConfiguracion();
         historia = simulador.getHistoria().getConfiguracion();
@@ -115,8 +122,6 @@ public class PanelConfiguracion extends JPanel {
         pista = simulador.getPista().getConfiguracion();
         vuelo = simulador.getModuloVuelo().getConfiguracion();
 
-        setLayout(new BorderLayout(12, 12));
-        setBackground(Tema.FONDO);
         setBorder(BorderFactory.createEmptyBorder(20, 20, 16, 20));
 
         construirMigracion();
@@ -130,7 +135,8 @@ public class PanelConfiguracion extends JPanel {
 
         JScrollPane desplazamiento = new JScrollPane(new DosTarjetas(tarjeta, personalizar));
         desplazamiento.setBorder(BorderFactory.createEmptyBorder());
-        desplazamiento.getViewport().setBackground(Tema.FONDO);
+        desplazamiento.setOpaque(false); // que se vea el fondo (ui/fondo) detrás de las tarjetas
+        desplazamiento.getViewport().setOpaque(false);
         desplazamiento.getVerticalScrollBar().setUnitIncrement(16);
 
         add(new Encabezado("Configuración",
@@ -316,8 +322,13 @@ public class PanelConfiguracion extends JPanel {
         titulo.setForeground(Tema.TEXTO);
         titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
         personalizar.add(titulo);
-        agregarTexto(personalizar, "Todo está en la carpeta <b>recursos/</b> del proyecto (los detalles, en "
-                + "recursos/LEEME.md). Los textos se editan con el bloc de notas, en UTF-8, y los cambios se ven al volver "
+        agregarTexto(personalizar, "Sin tocar el código se pueden cambiar: lo que dicen el copiloto y los pasajeros, "
+                + "los objetos de las maletas, los obstáculos del vuelo, los retratos, la portada de Asientos, las letras, "
+                + "los colores y el pixel art de toda la interfaz. Todo está en la carpeta <b>recursos</b> del proyecto, "
+                + "que en este computador es:", Tema.TEXTO_SUAVE, ANCHO_PERSONALIZAR);
+        agregarTexto(personalizar, "<b>" + Recursos.carpeta().getPath() + "</b>", Tema.TEXTO, ANCHO_PERSONALIZAR);
+        agregarTexto(personalizar, "Abajo va cada cosa con su ruta dentro de esa carpeta, y los detalles están en "
+                + "recursos/LEEME.md. Los textos se editan con el bloc de notas, en UTF-8, y los cambios se ven al volver "
                 + "a abrir el programa.", Tema.TEXTO_SUAVE, ANCHO_PERSONALIZAR);
 
         DialogosCopiloto copiloto = simulador.getModuloVuelo().getDialogos();
@@ -333,6 +344,22 @@ public class PanelConfiguracion extends JPanel {
                 () -> FrasesPasajero.isLeidoDeArchivo() ? "leído: " + FrasesPasajero.FRASES.length + " frases y "
                         + FrasesPasajero.RECLAMOS.length + " reclamos" : "no está: se usan las frases de respaldo",
                 FrasesPasajero::isLeidoDeArchivo);
+        agregarRecurso("Los objetos de las maletas", "textos/objetos.txt|sprites/objetos/",
+                "El .txt: [permitidos], [leves] (se decomisan) y [graves] (se rechaza al pasajero), uno por renglón; el "
+                        + "manual del oficial los muestra solos. La carpeta: el dibujo de cada uno, con su nombre en "
+                        + "minúsculas, sin tildes y con _ («navaja grande» → navaja_grande.png, de 32 × 32); se ve grande "
+                        + "en su casilla de la maleta y de la mesa.",
+                () -> ReglasMigracion.isObjetosDelArchivo() ? "leído: " + ReglasMigracion.OBJETOS_PERMITIDOS.length
+                        + " permitidos, " + ReglasMigracion.OBJETOS_LEVES.length + " leves y "
+                        + ReglasMigracion.OBJETOS_GRAVES.length + " graves" : "no está: se usan los de respaldo",
+                ReglasMigracion::isObjetosDelArchivo);
+        agregarRecurso("Los obstáculos del vuelo", "textos/obstaculos.txt|sprites/obstaculos/",
+                "El .txt: uno por renglón, cómo lo nombra el copiloto | su dibujo | qué tan seguido sale (por ejemplo, "
+                        + "«una bandada de aves | aves | 2»). La carpeta: el dibujo de cada uno (aves.png, de 32 × 32); "
+                        + "uno nuevo sin dibujo se ve como una señal de peligro.",
+                () -> ObstaculosDelVuelo.isDelArchivo() ? "leído: " + ObstaculosDelVuelo.cantidad() + " obstáculos"
+                        : "no está: se usan los cinco de respaldo",
+                ObstaculosDelVuelo::isDelArchivo);
         agregarRecurso("Retratos de los pasajeros", "sprites/pasajeros/",
                 "mujer_01.png a mujer_30.png y hombre_01.png a hombre_30.png: pixel art de 32 × 32. Los que falten se "
                         + "dibujan con el ícono de siempre.",
@@ -341,12 +368,28 @@ public class PanelConfiguracion extends JPanel {
                 "copiloto_normal, _habla, _alerta e _interviene (.png, de 32 × 32; se ven a × 3). Mientras falten, se "
                         + "dibuja uno.",
                 () -> retratosDelCopiloto() + " de 4", () -> retratosDelCopiloto() > 0);
-        agregarRecurso("Foto del avión", "imagenes/avion.png", "La de la ficha del vuelo en Asientos.",
-                () -> Recursos.existe("imagenes/avion.png") ? "está" : "no está: se dibuja una caja",
-                () -> Recursos.existe("imagenes/avion.png"));
-        agregarRecurso("La letra", "fuentes/principal.ttf", "Si existe, toda la aplicación usa esa letra.",
-                () -> Recursos.existe("fuentes/principal.ttf") ? "está" : "no está: se usa la del sistema",
-                () -> Recursos.existe("fuentes/principal.ttf"));
+        agregarRecurso("El avión de la portada de Asientos", "sprites/asientos/portada_*.png|sprites/vuelo/cielo.png y nube.png",
+                "Antes de elegir modelo, Asientos muestra un avión en pixel art que vuela sobre las nubes. "
+                        + "portada_avion.png (60 × 21, de perfil y mirando a la derecha), portada_avion_luces.png (el "
+                        + "mismo con las luces encendidas) y portada_nubes.png (el mar de nubes, 64 × 24); el cielo y "
+                        + "las nubes sueltas son vuelo/cielo.png y vuelo/nube.png. Mientras falten, se dibujan solos.",
+                () -> portadaDeAsientos() + " de 3", () -> portadaDeAsientos() > 0);
+        agregarRecurso("Las letras", "fuentes/principal.ttf|fuentes/titulos.ttf",
+                "principal.ttf: si existe, toda la aplicación usa esa letra. titulos.ttf: si existe, la de los títulos.",
+                () -> letras() + " de 2" + (letras() == 0 ? ": se usa la del sistema" : ""), () -> letras() > 0);
+        agregarRecurso("La interfaz en pixel art", "sprites/ (ui/, iconos/, cajas/, comun/, historia/, destinos/, indice/, "
+                        + "pista/, asientos/, abordaje/, migracion/, vuelo/...)",
+                "Cualquier parte de la interfaz se puede cambiar por un PNG: los botones, el menú y sus íconos, los fondos, "
+                        + "las tarjetas, los asientos, el mapa, los obstáculos del vuelo... La lista, con el tamaño de cada "
+                        + "uno, está en recursos/LEEME.md; «Exportar plantillas» deja un PNG de muestra de cada uno en "
+                        + "recursos/plantillas/. Lo que falte se dibuja como siempre.",
+                () -> Sprites.cuantosHay() + " de " + Sprites.catalogo().longitud(), () -> Sprites.cuantosHay() > 0);
+        agregarRecurso("Colores, letras y estilo", "apariencia.txt",
+                "Los colores de todo (#RRGGBB), el tamaño de las letras, «estilo = pixel» para quitar el suavizado y la "
+                        + "escala de los sprites de la interfaz.",
+                () -> Tema.isLeidoDeArchivo() ? "leído (estilo " + (Tema.ESTILO_PIXEL ? "pixel" : "suave") + ", escala "
+                        + Tema.ESCALA_PIXEL + ")" : "no está: todo queda como viene",
+                Tema::isLeidoDeArchivo);
 
         personalizar.add(Box.createVerticalStrut(14));
         BotonRedondeado abrir = new BotonRedondeado("Abrir la carpeta recursos");
@@ -354,10 +397,56 @@ public class PanelConfiguracion extends JPanel {
         abrir.setMaximumSize(abrir.getPreferredSize());
         abrir.addActionListener(e -> abrirRecursos());
         personalizar.add(abrir);
+        personalizar.add(Box.createVerticalStrut(8));
+        BotonRedondeado plantillas = new BotonRedondeado("Exportar plantillas");
+        plantillas.setAlignmentX(Component.LEFT_ALIGNMENT);
+        plantillas.setMaximumSize(plantillas.getPreferredSize());
+        plantillas.addActionListener(e -> exportarPlantillas());
+        personalizar.add(plantillas);
+        personalizar.add(Box.createVerticalStrut(8));
+        BotonRedondeado recargar = new BotonRedondeado("Volver a cargar los sprites");
+        recargar.setAlignmentX(Component.LEFT_ALIGNMENT);
+        recargar.setMaximumSize(recargar.getPreferredSize());
+        recargar.addActionListener(e -> {
+            Sprites.recargar();
+            for (int i = 0; i < revisiones.longitud(); i++) {
+                revisiones.obtener(i).run();
+            }
+            for (java.awt.Window w : java.awt.Window.getWindows()) {
+                w.revalidate();
+                w.repaint();
+            }
+        });
+        personalizar.add(recargar);
+        agregarTexto(personalizar, "«Volver a cargar» lee otra vez los sprites, para ver los que se agregaron con el programa "
+                + "abierto. Los textos, los colores y las letras se leen al abrir el programa.", Tema.TEXTO_SUAVE,
+                ANCHO_PERSONALIZAR);
+    }
+
+    /** Escribe las plantillas de todos los sprites en recursos/plantillas/ y abre esa carpeta. */
+    private void exportarPlantillas() {
+        java.io.File carpeta = new java.io.File(Recursos.carpeta(), "plantillas");
+        try {
+            int escritas = Sprites.exportarPlantillas(carpeta);
+            JOptionPane.showMessageDialog(this, "Se escribieron " + escritas + " plantillas en " + carpeta
+                    + ".\nCada una tiene el nombre y el tamaño que lleva el sprite en recursos/sprites/.",
+                    "Exportar plantillas", JOptionPane.INFORMATION_MESSAGE);
+            if (Desktop.isDesktopSupported()) {
+                Desktop.getDesktop().open(carpeta);
+            }
+        } catch (IOException | RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "No se pudieron escribir las plantillas en " + carpeta + ": " + ex.getMessage(),
+                    "Exportar plantillas", JOptionPane.WARNING_MESSAGE);
+        }
     }
 
     /** Un archivo (o carpeta) personalizable: su nombre, dónde está, qué es y cómo está ahora. */
-    private void agregarRecurso(String nombre, String ruta, String descripcion, Supplier<String> estado,
+    /**
+     * Una entrada de lo que se puede personalizar: su nombre, sus rutas dentro
+     * de recursos/ (si son varias, separadas por |, y va cada una en su
+     * línea), qué es y cómo está ahora.
+     */
+    private void agregarRecurso(String nombre, String rutas, String descripcion, Supplier<String> estado,
             Supplier<Boolean> hay) {
         personalizar.add(Box.createVerticalStrut(12));
         JLabel etiqueta = new JLabel(nombre);
@@ -365,8 +454,12 @@ public class PanelConfiguracion extends JPanel {
         etiqueta.setForeground(Tema.TEXTO);
         etiqueta.setAlignmentX(Component.LEFT_ALIGNMENT);
         personalizar.add(etiqueta);
-        agregarTexto(personalizar, "<span style='color:" + hex(Tema.PRIMARIO) + "'>recursos/" + ruta + "</span><br>"
-                + descripcion, Tema.TEXTO, ANCHO_PERSONALIZAR);
+        StringBuilder lineas = new StringBuilder();
+        for (String ruta : rutas.split("\\|")) {
+            lineas.append("<span style='color:").append(hex(Tema.PRIMARIO)).append("'>recursos/").append(ruta.trim())
+                    .append("</span><br>");
+        }
+        agregarTexto(personalizar, lineas + descripcion, Tema.TEXTO, ANCHO_PERSONALIZAR);
         JLabel ahora = new JLabel();
         ahora.setFont(Tema.PEQUENA);
         ahora.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -392,6 +485,19 @@ public class PanelConfiguracion extends JPanel {
         for (int i = 1; i <= 30; i++) {
             hay += Recursos.existe(String.format("sprites/pasajeros/mujer_%02d.png", i)) ? 1 : 0;
             hay += Recursos.existe(String.format("sprites/pasajeros/hombre_%02d.png", i)) ? 1 : 0;
+        }
+        return hay;
+    }
+
+    /** Cuántas de las dos letras (la principal y la de los títulos) hay en recursos/fuentes/. */
+    private static int letras() {
+        return (Recursos.existe("fuentes/principal.ttf") ? 1 : 0) + (Recursos.existe("fuentes/titulos.ttf") ? 1 : 0);
+    }
+
+    private static int portadaDeAsientos() {
+        int hay = 0;
+        for (String parte : new String[] {"portada_avion", "portada_avion_luces", "portada_nubes"}) {
+            hay += Sprites.hay("asientos/" + parte) ? 1 : 0;
         }
         return hay;
     }
@@ -535,7 +641,7 @@ public class PanelConfiguracion extends JPanel {
         t.setLayout(new BoxLayout(t, BoxLayout.Y_AXIS));
         t.setBackground(Tema.PANEL);
         t.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Tema.BORDE),
+                new BordeSprite("ui/tarjeta"),
                 BorderFactory.createEmptyBorder(14, 20, 16, 20)));
         return t;
     }
@@ -574,7 +680,7 @@ public class PanelConfiguracion extends JPanel {
             super(null);
             this.izquierda = izquierda;
             this.derecha = derecha;
-            setBackground(Tema.FONDO);
+            setOpaque(false);
             add(izquierda);
             add(derecha);
         }

@@ -2,6 +2,7 @@ package estructuras.gui.paneles;
 
 import estructuras.datos.ArbolSegmentos;
 import estructuras.datos.Arreglo;
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.simulacion.Economia;
@@ -261,8 +262,10 @@ class LienzoPista extends PanelLienzo {
         if (lluvia != null) {
             int x1 = xFranja(lluvia.desde());
             int x2 = xFranja(lluvia.hasta() + 1);
-            g2.setColor(Tema.MAPA_AGUA);
-            g2.fillRect(x1, Y_GRAFICA - 16, x2 - x1, ALTO_GRAFICA + 16);
+            if (!Sprites.mosaico(g2, "pista/lluvia", x1, Y_GRAFICA - 16, x2 - x1, ALTO_GRAFICA + 16)) {
+                g2.setColor(Tema.MAPA_AGUA);
+                g2.fillRect(x1, Y_GRAFICA - 16, x2 - x1, ALTO_GRAFICA + 16);
+            }
             g2.setFont(Tema.DIMINUTA);
             g2.setColor(Tema.PRIMARIO);
             g2.drawString(pista.isLloviendo() ? "llovió" : "lluvia " + lluvia.probabilidad() + " %", x1 + 3, Y_GRAFICA - 5);
@@ -293,8 +296,11 @@ class LienzoPista extends PanelLienzo {
             int ancho = Math.max(1, xFranja(f + 1) - xFranja(f) - 2);
             int alto = (int) Math.round(pista.operaciones(f) * porOperacion);
             int libres = pista.libres(f);
-            g2.setColor(libres == 0 ? Tema.PELIGRO : libres == 1 ? Tema.ADVERTENCIA : Tema.PRIMARIO);
-            g2.fillRect(x, base - alto, ancho, alto);
+            String barra = libres == 0 ? "pista/barra_llena" : libres == 1 ? "pista/barra_casi_llena" : "pista/barra";
+            if (alto > 0 && !Sprites.marco(g2, barra, x, base - alto, ancho, alto)) {
+                g2.setColor(libres == 0 ? Tema.PELIGRO : libres == 1 ? Tema.ADVERTENCIA : Tema.PRIMARIO);
+                g2.fillRect(x, base - alto, ancho, alto);
+            }
         }
 
         // La capacidad: una raya por franja (más abajo donde llueve)
@@ -398,14 +404,17 @@ class LienzoPista extends PanelLienzo {
         int valor = arbol.valorDe(k);
         boolean vacio = valor == 0;
         Color fondo = cubre ? Tema.PRIMARIO : enCamino ? Tema.EXITO : vacio ? Tema.PELIGRO : Tema.PANEL;
-        g2.setColor(fondo);
-        g2.fillRoundRect(x1 + 1, y, x2 - x1 - 2, ALTO_CAJA, 6, 6);
-        g2.setColor(cubre ? Tema.PRIMARIO_PRESIONADO : enCamino ? Tema.EXITO : Tema.BORDE);
-        g2.drawRoundRect(x1 + 1, y, x2 - x1 - 2, ALTO_CAJA, 6, 6);
+        String celda = fondo == Tema.PANEL ? "pista/celda" : Sprites.cajaDe(fondo);
+        if (celda == null || !Sprites.marco(g2, celda, x1 + 1, y, x2 - x1 - 2, ALTO_CAJA)) {
+            g2.setColor(fondo);
+            g2.fillRoundRect(x1 + 1, y, x2 - x1 - 2, ALTO_CAJA, 6, 6);
+            g2.setColor(cubre ? Tema.PRIMARIO_PRESIONADO : enCamino ? Tema.EXITO : Tema.BORDE);
+            g2.drawRoundRect(x1 + 1, y, x2 - x1 - 2, ALTO_CAJA, 6, 6);
+        }
         String texto = String.valueOf(valor);
         g2.setFont(Tema.DIMINUTA);
         if (g2.getFontMetrics().stringWidth(texto) + 2 <= x2 - x1) {
-            g2.setColor(fondo == Tema.PANEL ? Tema.TEXTO : Color.WHITE);
+            g2.setColor(fondo == Tema.PANEL ? Tema.TEXTO : Tema.TEXTO_SOBRE_COLOR);
             dibujarTextoCentrado(g2, texto, (x1 + x2) / 2, y + ALTO_CAJA / 2);
         }
         if (!arbol.esHoja(k)) {

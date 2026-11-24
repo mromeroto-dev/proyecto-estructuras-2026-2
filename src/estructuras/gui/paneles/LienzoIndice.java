@@ -4,6 +4,7 @@ import estructuras.datos.ArbolAVL;
 import estructuras.datos.ArbolAVL.Rotacion;
 import estructuras.datos.Arreglo;
 import estructuras.gui.Dinero;
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Destino;
@@ -494,16 +495,23 @@ class LienzoIndice extends PanelLienzo {
             boolean enCamino = paso >= 0 && paso < vistos;
             Color fondo = desequilibrado ? Tema.PELIGRO : enCamino ? Tema.ADVERTENCIA
                     : nodo.dato.equals(delVuelo) ? Tema.PRIMARIO : Tema.PANEL;
-            g2.setColor(fondo);
-            g2.fillOval(cx - r, cy - r, 2 * r, 2 * r);
-            g2.setStroke(new BasicStroke(2f));
             boolean deLaRama = posicionDato(zona, nodo.dato) >= 0 && !destinos.indiceEquilibrado();
-            g2.setColor(desequilibrado ? Tema.PELIGRO : enCamino ? Tema.ADVERTENCIA
-                    : deLaRama ? Tema.ADVERTENCIA : Tema.PRIMARIO);
-            g2.drawOval(cx - r, cy - r, 2 * r, 2 * r);
-            g2.setStroke(anterior);
+            String sprite = desequilibrado ? "indice/nodo_rojo" : enCamino ? "indice/nodo_camino"
+                    : nodo.dato.equals(delVuelo) ? "indice/nodo_elegido" : "indice/nodo";
+            boolean conSprite = Sprites.centrado(g2, sprite, cx, cy, 2 * r, 2 * r);
+            if (!conSprite) {
+                g2.setColor(fondo);
+                g2.fillOval(cx - r, cy - r, 2 * r, 2 * r);
+            }
+            if (!conSprite || deLaRama && !desequilibrado) {
+                g2.setStroke(new BasicStroke(2f));
+                g2.setColor(desequilibrado ? Tema.PELIGRO : enCamino ? Tema.ADVERTENCIA
+                        : deLaRama ? Tema.ADVERTENCIA : Tema.PRIMARIO);
+                g2.drawOval(cx - r, cy - r, 2 * r, 2 * r);
+                g2.setStroke(anterior);
+            }
             g2.setFont(r >= 18 ? Tema.NEGRITA : r >= 12 ? Tema.PEQUENA_NEGRITA : Tema.DIMINUTA);
-            g2.setColor(fondo == Tema.PANEL ? Tema.TEXTO : Color.WHITE);
+            g2.setColor(fondo == Tema.PANEL ? Tema.TEXTO : Tema.TEXTO_SOBRE_COLOR);
             dibujarTextoCentrado(g2, nodo.dato.codigo(), cx, cy);
 
             // El factor de equilibrio, arriba a la derecha

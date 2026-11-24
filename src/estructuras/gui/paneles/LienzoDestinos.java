@@ -2,6 +2,7 @@ package estructuras.gui.paneles;
 
 import estructuras.datos.Arreglo;
 import estructuras.gui.Dinero;
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Destino;
@@ -300,7 +301,12 @@ class LienzoDestinos extends PanelLienzo {
         g2.setColor(Tema.MAPA_AGUA);
         g2.fill(marco);
         g2.clip(marco);
-        for (double[] continente : Mapa.CONTINENTES) {
+        // Con pixel art: el mapa del mundo (equirectangular) en vez de los continentes; los países solo con su borde
+        Point2D.Double noroeste = punto(v, -180, 90);
+        Point2D.Double sureste = punto(v, 180, -90);
+        boolean mapaPropio = Sprites.imagen(g2, "destinos/mapa", (int) Math.round(noroeste.x), (int) Math.round(noroeste.y),
+                (int) Math.round(sureste.x - noroeste.x), (int) Math.round(sureste.y - noroeste.y));
+        for (double[] continente : mapaPropio ? new double[0][] : Mapa.CONTINENTES) {
             Path2D forma = contorno(v, continente);
             g2.setColor(Tema.MAPA_TIERRA);
             g2.fill(forma);
@@ -309,8 +315,10 @@ class LienzoDestinos extends PanelLienzo {
         }
         for (int i = 0; i < Mapa.PAISES.length; i++) {
             Path2D forma = contorno(v, Mapa.CONTORNOS[i]);
-            g2.setColor(Tema.MAPA_PAIS);
-            g2.fill(forma);
+            if (!mapaPropio) {
+                g2.setColor(Tema.MAPA_PAIS);
+                g2.fill(forma);
+            }
             if (capa != null && capa.nombre().equals(Mapa.PAISES[i])) {
                 conAlfa(g2, 0.22 * alfaPais, () -> {
                     g2.setColor(Tema.PRIMARIO);
@@ -372,8 +380,10 @@ class LienzoDestinos extends PanelLienzo {
             nombres[i] = pais.nombre();
             int cx = (int) Math.round(posiciones[i].x);
             int cy = (int) Math.round(posiciones[i].y);
-            g2.setColor(Tema.PRIMARIO);
-            g2.fillOval(cx - RADIO_PAIS, cy - RADIO_PAIS, 2 * RADIO_PAIS, 2 * RADIO_PAIS);
+            if (!Sprites.centrado(g2, "destinos/pais", cx, cy, 2 * RADIO_PAIS, 2 * RADIO_PAIS)) {
+                g2.setColor(Tema.PRIMARIO);
+                g2.fillOval(cx - RADIO_PAIS, cy - RADIO_PAIS, 2 * RADIO_PAIS, 2 * RADIO_PAIS);
+            }
             if (pais.equals(delVuelo)) {
                 g2.setStroke(new BasicStroke(3f));
                 g2.setColor(Tema.ADVERTENCIA);
@@ -461,14 +471,18 @@ class LienzoDestinos extends PanelLienzo {
             }
             boolean esDelVuelo = d.equals(delVuelo);
             int r = RADIO_AEROPUERTO;
-            g2.setColor(esDelVuelo ? Tema.PRIMARIO : Tema.PANEL);
-            g2.fillOval(cx - r, cy - r, 2 * r, 2 * r);
-            g2.setStroke(new BasicStroke(2f));
-            g2.setColor(esDelVuelo ? Tema.PRIMARIO_PRESIONADO : Tema.PRIMARIO);
-            g2.drawOval(cx - r, cy - r, 2 * r, 2 * r);
-            g2.setStroke(anterior);
+            boolean conSprite = Sprites.centrado(g2, esDelVuelo ? "destinos/aeropuerto_elegido" : "destinos/aeropuerto", cx, cy,
+                    2 * r, 2 * r);
+            if (!conSprite) {
+                g2.setColor(esDelVuelo ? Tema.PRIMARIO : Tema.PANEL);
+                g2.fillOval(cx - r, cy - r, 2 * r, 2 * r);
+                g2.setStroke(new BasicStroke(2f));
+                g2.setColor(esDelVuelo ? Tema.PRIMARIO_PRESIONADO : Tema.PRIMARIO);
+                g2.drawOval(cx - r, cy - r, 2 * r, 2 * r);
+                g2.setStroke(anterior);
+            }
             g2.setFont(Tema.PEQUENA_NEGRITA);
-            g2.setColor(esDelVuelo ? Color.WHITE : Tema.TEXTO);
+            g2.setColor(esDelVuelo || conSprite ? Tema.TEXTO_SOBRE_COLOR : Tema.TEXTO);
             dibujarTextoCentrado(g2, d.codigo(), cx, cy);
         }
         g2.setFont(Tema.PEQUENA_NEGRITA);

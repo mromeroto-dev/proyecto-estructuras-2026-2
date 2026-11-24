@@ -10,8 +10,9 @@ import java.util.Random;
 /**
  * Módulo del vuelo (el minijuego). Estructura principal: cola circular.
  *
- * El radar del avión detecta los obstáculos que vienen (aves, tormentas,
- * turbulencia, otro avión, un globo) y los guarda en una cola circular de
+ * El radar del avión detecta los obstáculos que vienen (por defecto aves,
+ * tormentas, turbulencia, otro avión y un globo; la lista sale de
+ * recursos/textos/obstaculos.txt, ver ObstaculosDelVuelo) y los guarda en una cola circular de
  * CAPACIDAD_RADAR casillas: el que se detecta primero es el primero en llegar,
  * así que sale por el frente; el nuevo entra por el final, en la casilla que
  * dejó libre uno anterior. Si el radar está lleno, el siguiente obstáculo no
@@ -85,24 +86,16 @@ public class ModuloVuelo {
         }
     }
 
-    /** Lo que puede venir. */
-    public enum Tipo {
-        /** Una bandada de aves. */
-        AVES("una bandada de aves"),
-        /** Una nube de tormenta. */
-        TORMENTA("una tormenta"),
-        /** Una zona de turbulencia. */
-        TURBULENCIA("turbulencia"),
-        /** Otro avión. */
-        TRAFICO("otro avión"),
-        /** Un globo aerostático. */
-        GLOBO("un globo");
-
-        private final String nombre;
-
-        Tipo(String nombre) {
-            this.nombre = nombre;
-        }
+    /**
+     * Lo que puede venir: un tipo de obstáculo. La lista sale de
+     * recursos/textos/obstaculos.txt (ver ObstaculosDelVuelo); por defecto son
+     * aves, una tormenta, turbulencia, otro avión y un globo.
+     *
+     * @param nombre     cómo lo nombra el copiloto, con su artículo, por ejemplo "una tormenta"
+     * @param dibujo     el nombre de su sprite en sprites/obstaculos/, por ejemplo "tormenta"
+     * @param frecuencia qué tan seguido sale, comparado con los demás (0 = nunca)
+     */
+    public record Tipo(String nombre, String dibujo, int frecuencia) {
 
         /**
          * Devuelve el nombre para una frase, por ejemplo "una tormenta".
@@ -509,7 +502,7 @@ public class ModuloVuelo {
 
     /** El radar detecta un obstáculo nuevo: entra por el final de la cola circular. */
     private void detectar() {
-        Tipo tipo = Tipo.values()[azar.nextInt(Tipo.values().length)];
+        Tipo tipo = ObstaculosDelVuelo.alAzar(azar); // según qué tan seguido sale cada uno
         Carril carril = Carril.values()[azar.nextInt(Carril.values().length)];
         radar.encolar(new Obstaculo(++generados, tipo, carril, ALCANCE_RADAR));
         paraElProximo = dificultad.intervaloMinimo()

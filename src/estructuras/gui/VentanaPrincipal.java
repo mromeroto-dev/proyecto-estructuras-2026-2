@@ -1,7 +1,9 @@
 package estructuras.gui;
 
 import estructuras.datos.Arreglo;
+import estructuras.gui.componentes.BarraDesplazamiento;
 import estructuras.gui.componentes.BotonMenu;
+import estructuras.gui.componentes.Fondo;
 import estructuras.gui.paneles.PanelAbordaje;
 import estructuras.gui.paneles.PanelAsientos;
 import estructuras.gui.paneles.PanelConfiguracion;
@@ -28,6 +30,7 @@ import javax.swing.ButtonGroup;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.UIManager;
 
 /**
  * Ventana principal: menú lateral a la izquierda y, a la derecha, el panel
@@ -43,7 +46,7 @@ public class VentanaPrincipal extends JFrame {
     /** Contenedor de las secciones (a la derecha). */
     private final JPanel contenido = new JPanel(tarjetas);
     /** Menú lateral (a la izquierda). */
-    private final JPanel menu = new JPanel();
+    private final JPanel menu = new Fondo(null, "ui/fondo_menu", Tema.MENU_FONDO);
     /** Hace que solo un botón del menú esté seleccionado. */
     private final ButtonGroup grupoMenu = new ButtonGroup();
     /** Los botones del menú, en orden (su texto es el nombre de la sección). */
@@ -56,6 +59,7 @@ public class VentanaPrincipal extends JFrame {
      */
     public VentanaPrincipal(Simulador simulador) {
         super(Simulador.AEROLINEA + " · Simulador de aerolínea");
+        estiloDeSwing();
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1100, 680));
         // Arranca más grande si la pantalla lo permite, para que los aviones de 9 columnas
@@ -106,6 +110,23 @@ public class VentanaPrincipal extends JFrame {
         for (int i = 0; i < botones.longitud(); i++) {
             botones.obtener(i).setAviso(botones.obtener(i).getText().equals(seccion));
         }
+    }
+
+    /**
+     * Lo que Swing dibuja por su cuenta también sigue a Tema: las barras de
+     * desplazamiento (BarraDesplazamiento, con sus sprites), los mensajes que
+     * aparecen al pasar el mouse y las ventanas de aviso. Se llama antes de
+     * crear las pantallas, porque solo afecta a lo que se cree después.
+     */
+    private static void estiloDeSwing() {
+        UIManager.put("ScrollBarUI", BarraDesplazamiento.class.getName());
+        UIManager.put("ToolTip.background", Tema.PANEL);
+        UIManager.put("ToolTip.foreground", Tema.TEXTO);
+        UIManager.put("ToolTip.font", Tema.PEQUENA);
+        UIManager.put("ToolTip.border", BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Tema.BORDE),
+                BorderFactory.createEmptyBorder(3, 6, 3, 6)));
+        UIManager.put("OptionPane.messageFont", Tema.NORMAL);
+        UIManager.put("OptionPane.buttonFont", Tema.NEGRITA);
     }
 
     private void construirMenu(Simulador simulador) {

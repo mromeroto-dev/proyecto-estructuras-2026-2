@@ -13,28 +13,44 @@
 % =============================================================================
 
 El proyecto consiste en un \textbf{simulador de aerolínea}: una aplicación de escritorio, hecha
-en Java, que recrea el recorrido de un pasajero por el aeropuerto. Primero está el avión y su mapa
-de asientos; después, el control de migración, donde se revisan el pasaporte y la maleta de cada
-pasajero; y por último, el abordaje. Cada etapa usa una de las estructuras de datos vistas en el curso.
+en Java, que recrea un vuelo de principio a fin. Primero se elige a dónde va, buscando el destino en
+un índice; después, a qué hora sale, según el cupo de la pista; luego, el avión, su mapa de asientos
+y el precio de los tiquetes. En el control de migración se revisan el pasaporte y la maleta de cada
+pasajero, en el abordaje suben por grupos de prioridad y, por último, se vuela esquivando los
+obstáculos que detecta el radar. Cada etapa usa una de las estructuras de datos vistas en el curso.
 
 \begin{figure}[H]
   \centering
   \begin{tikzpicture}[
       etapa/.style={rectangle, rounded corners=4pt, fill=primario, text=white,
-        font=\sffamily\bfseries, minimum width=3.7cm, minimum height=1.2cm, align=center},
-      estructura/.style={font=\sffamily\small, text=suave},
+        font=\sffamily\bfseries, minimum width=3.4cm, minimum height=1.2cm, align=center},
+      estructura/.style={font=\sffamily\small, text=suave, align=center},
       flecha/.style={-{Stealth[length=3mm]}, thick, draw=suave}]
-    \node[etapa] (asientos) {Asientos};
-    \node[etapa, right=1.3cm of asientos] (migracion) {Control de\\migración};
-    \node[etapa, right=1.3cm of migracion] (abordaje) {Abordaje};
-    \node[estructura, below=2.5mm of asientos] {Arreglo dinámico};
-    \node[estructura, below=2.5mm of migracion] {Cola y pila};
-    \node[estructura, below=2.5mm of abordaje] {Cola con prioridad};
-    \draw[flecha] (asientos) -- (migracion);
+    \node[etapa] (destinos) {Destinos\\e índice};
+    \node[etapa, right=1.4cm of destinos] (pista) {Pista};
+    \node[etapa, right=1.4cm of pista] (asientos) {Asientos};
+    \node[etapa, below=1.6cm of asientos] (migracion) {Control de\\migración};
+    \node[etapa, left=1.4cm of migracion] (abordaje) {Abordaje};
+    \node[etapa, left=1.4cm of abordaje] (vuelo) {Vuelo};
+    \node[estructura, below=2mm of destinos] {Árbol n-ario y árbol AVL};
+    \node[estructura, below=2mm of pista] {Árbol de segmentos};
+    \node[estructura, below=2mm of asientos] {Arreglo dinámico};
+    \node[estructura, below=2mm of migracion] {Cola y pila};
+    \node[estructura, below=2mm of abordaje] {Cola con prioridad};
+    \node[estructura, below=2mm of vuelo] {Cola circular};
+    \draw[flecha] (destinos) -- (pista);
+    \draw[flecha] (pista) -- (asientos);
+    \draw[flecha] (asientos.east) -- ++(0.5,0) |- (migracion.east);
     \draw[flecha] (migracion) -- (abordaje);
+    \draw[flecha] (abordaje) -- (vuelo);
   \end{tikzpicture}
-  \caption{El recorrido del pasajero y la estructura de datos de cada etapa.}
+  \caption{El recorrido de un vuelo y la estructura de datos de cada etapa.}
 \end{figure}
+
+Las etapas se pueden usar por separado (el \textbf{modo libre}) o encadenadas en el \textbf{modo
+historia}: tres jornadas seguidas, cada una un vuelo completo, en las que lo que se decide en una
+etapa cambia lo que pasa en las siguientes. Por ejemplo, en migración se revisa una muestra de los
+que compraron tiquete, y lo que se decide con ella define quién viaja.
 
 % =============================================================================
 \section{¿Por qué un simulador?}
@@ -105,6 +121,49 @@ prioridad se respeta el orden de llegada. Se implementó con una cola por cada n
 cada pasajero que llega entra al final de la cola de su grupo, y para subir se toma el primero de
 la cola de mayor prioridad que no esté vacía. Así, encolar no depende de cuántos pasajeros haya.
 
+\subsection{Árbol n-ario}
+
+Se usa para el catálogo de destinos. La raíz es \enquote{Destinos}, sus hijos son los 13 países
+disponibles y los hijos de cada país son sus aeropuertos, 27 en total. Como cada país tiene los
+aeropuertos que necesite (Colombia tiene 5 y Panamá, uno), cada nodo guarda sus hijos en un arreglo
+dinámico. Agregar un aeropuerto es agregarle un hijo a su país, y borrar un nodo se lleva con él su
+subárbol. El catálogo se ve sobre un mapa: al elegir un país, sus aeropuertos aparecen colgando de él.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{destinos}
+  \caption{El catálogo de destinos: Colombia y sus aeropuertos, en el mapa y como árbol.}
+\end{figure}
+
+\subsection{Árbol binario de búsqueda y árbol AVL}
+
+Se usan para el índice de destinos, que busca una ciudad por su nombre. El árbol binario de búsqueda
+guarda a la izquierda de cada nodo las ciudades que van antes en el alfabeto y a la derecha las que
+van después, así que buscar, insertar y borrar dependen de la altura del árbol. Si las ciudades se
+cargan en orden alfabético, el árbol queda como una lista; por eso el índice es un \textbf{árbol AVL}:
+al volver de la recursión de insertar y borrar, cada nodo recalcula su altura y, si su factor de
+equilibrio llega a 2 o $-2$, se arregla con una rotación simple o doble. Con los 27 destinos, el
+índice queda con altura 5.
+
+En el juego, una rama del índice se puede cargar con el equilibrio apagado y en un mal orden, y hay
+que arreglarla rotando los nodos a mano, o dejar que lo haga un \enquote{técnico} que aplica de a una
+las rotaciones del AVL.
+
+\subsection{Árbol de segmentos}
+
+Se usa en la pista del aeropuerto, que trabaja de 6:00 a 22:00 en 32 franjas de media hora. Cada hoja
+guarda los cupos libres de una franja y cada nodo, el \textbf{mayor} cupo de su rango. Está guardado en
+un arreglo, como el montículo: los hijos del nodo $k$ están en $2k$ y $2k+1$. Con él se consulta el
+mayor cupo de un rango de horas y se actualiza una franja en $O(\log n)$, y la primera franja con cupo
+desde una hora se encuentra bajando desde la raíz: si el máximo de un rango es 0, se salta entero.
+
+\subsection{Cola circular}
+
+Se usa en el radar del vuelo, que guarda los obstáculos que vienen. El primero que se detecta es el
+primero en llegar, así que es una cola; pero tiene un tamaño fijo, seis casillas, y no pide memoria
+nueva: es un arreglo en el que el frente y el final dan la vuelta. Encolar y desencolar son $O(1)$, y
+cuando el radar está lleno el siguiente obstáculo espera a que pase el del frente.
+
 % =============================================================================
 \section{Resumen}
 % =============================================================================
@@ -123,6 +182,14 @@ la cola de mayor prioridad que no esté vacía. Así, encolar no depende de cuá
       & Lista enlazada: se entra y se sale por el inicio (la cima). \\
     Cola con prioridad & Abordaje
       & Una cola por cada nivel de prioridad; con la misma prioridad, por orden de llegada. \\
+    Árbol n-ario & Catálogo de destinos
+      & Cada nodo con un arreglo dinámico de hijos. \\
+    Árbol AVL & Índice de destinos
+      & Árbol binario de búsqueda que se equilibra con rotaciones simples y dobles. \\
+    Árbol de segmentos & Cupos de la pista
+      & En un arreglo, como el montículo; cada nodo guarda el mayor cupo de su rango. \\
+    Cola circular & Radar del vuelo
+      & Arreglo fijo en el que el frente y el final dan la vuelta. \\
     \bottomrule
   \end{tabularx}
   \caption{Las estructuras de datos del simulador.}

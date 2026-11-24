@@ -3,7 +3,7 @@ package estructuras.gui.paneles;
 import estructuras.datos.Arreglo;
 import estructuras.datos.ColaCircular;
 import estructuras.gui.Dinero;
-import estructuras.gui.Recursos;
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.simulacion.ModuloVuelo;
@@ -79,8 +79,6 @@ class LienzoVuelo extends PanelLienzo {
     private long ultimoTic;
     private final long inicio = System.nanoTime();
 
-    /** Los retratos del copiloto, por gesto (null si falta el archivo: entonces se dibuja uno). */
-    private final BufferedImage[] retratos = new BufferedImage[Gesto.values().length];
 
     /** Las teclas que están apretadas (por su código), para no contar las repeticiones del teclado. */
     private final boolean[] apretada = new boolean[256];
@@ -91,10 +89,6 @@ class LienzoVuelo extends PanelLienzo {
     LienzoVuelo(ModuloVuelo vuelo) {
         super("");
         this.vuelo = vuelo;
-        retratos[Gesto.NORMAL.ordinal()] = Recursos.cargarSprite("copiloto/copiloto_normal");
-        retratos[Gesto.HABLA.ordinal()] = Recursos.cargarSprite("copiloto/copiloto_habla");
-        retratos[Gesto.ALERTA.ordinal()] = Recursos.cargarSprite("copiloto/copiloto_alerta");
-        retratos[Gesto.INTERVIENE.ordinal()] = Recursos.cargarSprite("copiloto/copiloto_interviene");
 
         setFocusable(true);
         setToolTipText("");
@@ -282,17 +276,22 @@ class LienzoVuelo extends PanelLienzo {
         g2.fillRect(-w, (int) (y0 - 2 * h), 3 * w, 2 * h);
         g2.setPaint(new GradientPaint(0, (float) y0, Tema.TIERRA_LEJOS, 0, (float) (y0 + h * 0.6), Tema.TIERRA_CERCA));
         g2.fillRect(-w, (int) y0, 3 * w, 2 * h);
+        // Con pixel art: el cielo y la tierra de sus sprites, encima de los degradados (que cubren lo que sobra al ladear)
+        Sprites.imagen(g2, "vuelo/cielo", -w / 4, (int) (y0 - h * 0.8), w * 3 / 2, (int) (h * 0.8));
+        boolean sueloPropio = Sprites.imagen(g2, "vuelo/suelo", -w / 4, (int) y0, w * 3 / 2, (int) (h * 0.7));
 
         // Nubes lejanas, que pasan despacio
         for (int i = 0; i < 6; i++) {
             double x = ((i * 0.23 + t * 0.006 * (1 + i % 3)) % 1.4 - 0.2) * w;
             double y = y0 - 26 - (i * 37) % 110;
             int ancho = 90 + (i * 29) % 70;
-            conAlfa(g2, 0.75, () -> {
-                g2.setColor(Color.WHITE);
-                g2.fillOval((int) x, (int) y, ancho, 20);
-                g2.fillOval((int) x + ancho / 4, (int) y - 9, ancho / 2, 22);
-            });
+            if (!Sprites.imagen(g2, "vuelo/nube", (int) x, (int) y - 10, ancho, ancho / 3)) {
+                conAlfa(g2, 0.75, () -> {
+                    g2.setColor(Color.WHITE);
+                    g2.fillOval((int) x, (int) y, ancho, 20);
+                    g2.fillOval((int) x + ancho / 4, (int) y - 9, ancho / 2, 22);
+                });
+            }
         }
 
         // La tierra: franjas que vienen hacia el avión y líneas que salen del punto de fuga
@@ -306,7 +305,7 @@ class LienzoVuelo extends PanelLienzo {
                 g2.drawLine(-w, y, 2 * w, y);
             });
         }
-        conAlfa(g2, 0.18, () -> {
+        conAlfa(g2, sueloPropio ? 0 : 0.18, () -> {
             g2.setColor(Color.WHITE);
             for (int m = -4; m <= 4; m++) {
                 g2.drawLine((int) cx, (int) y0, (int) (cx + m * w * 0.45), (int) (y0 + h * 0.6));
@@ -343,12 +342,17 @@ class LienzoVuelo extends PanelLienzo {
         double x = cx + carril * (18 + p * w * 0.33);
         double y = y0 - 4 + p * 26 + (carril == 0 && p > 1 ? (p - 1) * h * 0.9 : 0);
         Stroke anterior = g2.getStroke();
-        switch (o.getTipo()) {
-            case AVES -> dibujarAves(g2, x, y, tam, t);
-            case TORMENTA -> dibujarTormenta(g2, x, y, tam, t);
-            case TURBULENCIA -> dibujarTurbulencia(g2, x, y, tam, t);
-            case TRAFICO -> dibujarOtroAvion(g2, x, y, tam, t);
-            default -> dibujarGlobo(g2, x, y, tam);
+        // Su sprite (obstaculos/ y su dibujo) o, si no hay, el dibujo de siempre; los obstáculos
+        // nuevos de obstaculos.txt que todavía no tienen sprite se ven como una señal de peligro
+        if (!Sprites.centrado(g2, "obstaculos/" + o.getTipo().dibujo(), x, y, tam, tam)) {
+            switch (o.getTipo().dibujo()) {
+                case "aves" -> dibujarAves(g2, x, y, tam, t);
+                case "tormenta" -> dibujarTormenta(g2, x, y, tam, t);
+                case "turbulencia" -> dibujarTurbulencia(g2, x, y, tam, t);
+                case "otro_avion" -> dibujarOtroAvion(g2, x, y, tam, t);
+                case "globo" -> dibujarGlobo(g2, x, y, tam);
+                default -> dibujarSenal(g2, x, y, tam, t);
+            }
         }
         if (enReaccion) {
             double pulso = 0.5 + 0.5 * Math.sin(t * 14);
@@ -451,12 +455,31 @@ class LienzoVuelo extends PanelLienzo {
         g2.fillRect((int) x - canasta / 2, yCanasta, canasta, (int) (canasta * 0.8));
     }
 
+    /** Un obstáculo sin dibujo propio ni sprite: un triángulo de peligro que late. */
+    private void dibujarSenal(Graphics2D g2, double x, double y, double tam, double t) {
+        double lado = tam * (0.62 + 0.04 * Math.sin(t * 6));
+        int arriba = (int) (y - lado * 0.5);
+        int abajo = (int) (y + lado * 0.38);
+        Polygon triangulo = new Polygon(new int[] {(int) x, (int) (x + lado / 2), (int) (x - lado / 2)},
+                new int[] {arriba, abajo, abajo}, 3);
+        g2.setColor(Tema.ADVERTENCIA);
+        g2.fillPolygon(triangulo);
+        g2.setStroke(new BasicStroke((float) Math.max(1.5, tam / 30), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.setColor(Tema.MENU_FONDO);
+        g2.drawPolygon(triangulo);
+        int grosor = (int) Math.max(2, lado * 0.08);
+        g2.fillRect((int) x - grosor / 2, (int) (arriba + lado * 0.3), grosor, (int) (lado * 0.3));
+        g2.fillRect((int) x - grosor / 2, (int) (abajo - lado * 0.17), grosor, grosor);
+    }
+
     /** El marco de la cabina (los parales de la ventana) y los carteles de lo que acaba de pasar. */
     private void dibujarCabina(Graphics2D g2, int w, int h) {
-        g2.setColor(Tema.MENU_FONDO);
-        g2.fillPolygon(new int[] {0, (int) (w * 0.06), (int) (w * 0.025), 0}, new int[] {0, 0, h, h}, 4);
-        g2.fillPolygon(new int[] {w, (int) (w * 0.94), (int) (w * 0.975), w}, new int[] {0, 0, h, h}, 4);
-        g2.fillRect(0, 0, w, 8);
+        if (!Sprites.imagen(g2, "vuelo/cabina", 0, 0, w, h)) {
+            g2.setColor(Tema.MENU_FONDO);
+            g2.fillPolygon(new int[] {0, (int) (w * 0.06), (int) (w * 0.025), 0}, new int[] {0, 0, h, h}, 4);
+            g2.fillPolygon(new int[] {w, (int) (w * 0.94), (int) (w * 0.975), w}, new int[] {0, 0, h, h}, 4);
+            g2.fillRect(0, 0, w, 8);
+        }
 
         if (vuelo.getEstado() != Estado.VOLANDO) {
             return;
@@ -530,11 +553,15 @@ class LienzoVuelo extends PanelLienzo {
                 fondo = Tema.ADVERTENCIA;
             }
             Color color = fondo;
-            conAlfa(g2, activo || color != Tema.MENU_FONDO ? 0.95 : 0.5, () -> {
+            // Con pixel art: la flecha encendida o apagada (los colores de lo que acaba de pasar van encima, tenues)
+            boolean conSprite = Sprites.marco(g2, activo ? "vuelo/flecha_activa" : "vuelo/flecha", r.x, r.y, r.width, r.height);
+            double alfa = conSprite ? (color == Tema.MENU_FONDO || color == Tema.PRIMARIO ? 0 : 0.55)
+                    : activo || color != Tema.MENU_FONDO ? 0.95 : 0.5;
+            conAlfa(g2, alfa, () -> {
                 g2.setColor(color);
                 g2.fillRoundRect(r.x, r.y, r.width, r.height, 12, 12);
             });
-            if (activo) {
+            if (activo && !conSprite) {
                 g2.setColor(Color.WHITE);
                 g2.drawRoundRect(r.x, r.y, r.width, r.height, 12, 12);
             }
@@ -579,8 +606,10 @@ class LienzoVuelo extends PanelLienzo {
     // --- El tablero ---
 
     private void dibujarTablero(Graphics2D g2, int w, int h) {
-        g2.setColor(Tema.MENU_FONDO);
-        g2.fillRect(0, h, w, ALTO_TABLERO + 400);
+        if (!Sprites.mosaico(g2, "vuelo/tablero", 0, h, w, ALTO_TABLERO + 400)) {
+            g2.setColor(Tema.MENU_FONDO);
+            g2.fillRect(0, h, w, ALTO_TABLERO + 400);
+        }
         g2.setColor(Tema.MENU_SELECCION);
         g2.fillRect(0, h, w, 4);
 
@@ -594,8 +623,11 @@ class LienzoVuelo extends PanelLienzo {
     /** El retrato del copiloto y, a su derecha, lo que dice. */
     private void dibujarCopiloto(Graphics2D g2, int x, int y, int ancho) {
         Gesto gesto = vuelo.getGesto();
-        BufferedImage sprite = retratos[gesto.ordinal()] != null ? retratos[gesto.ordinal()]
-                : retratos[Gesto.NORMAL.ordinal()];
+        // Su retrato según el gesto (ver Sprites); si falta el del gesto, el normal; si falta ese, se dibuja
+        BufferedImage sprite = Sprites.de("copiloto/copiloto_" + gesto.name().toLowerCase());
+        if (sprite == null) {
+            sprite = Sprites.de("copiloto/copiloto_normal");
+        }
         Color aro = switch (gesto) {
             case HABLA -> Tema.PRIMARIO;
             case ALERTA -> Tema.ADVERTENCIA;

@@ -1,5 +1,6 @@
 package estructuras.gui.paneles;
 
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.simulacion.ModuloAsientos;
@@ -89,10 +90,12 @@ abstract class LienzoAvion extends PanelLienzo {
         int yFuselaje = yLetras() - ALTO_NARIZ / 2;
         int anchoFuselaje = anchoMapa() + 2 * MARGEN_FUSELAJE;
         int altoFuselaje = (yAsientos() - yFuselaje) + filas() * (ALTO_ASIENTO + SEPARACION) + ALTO_NARIZ / 2;
-        g2.setColor(Tema.PANEL);
-        g2.fillRoundRect(xFuselaje, yFuselaje, anchoFuselaje, altoFuselaje, anchoFuselaje, ALTO_NARIZ * 2);
-        g2.setColor(Tema.BORDE);
-        g2.drawRoundRect(xFuselaje, yFuselaje, anchoFuselaje, altoFuselaje, anchoFuselaje, ALTO_NARIZ * 2);
+        if (!Sprites.marco(g2, "asientos/fuselaje", xFuselaje, yFuselaje, anchoFuselaje, altoFuselaje)) {
+            g2.setColor(Tema.PANEL);
+            g2.fillRoundRect(xFuselaje, yFuselaje, anchoFuselaje, altoFuselaje, anchoFuselaje, ALTO_NARIZ * 2);
+            g2.setColor(Tema.BORDE);
+            g2.drawRoundRect(xFuselaje, yFuselaje, anchoFuselaje, altoFuselaje, anchoFuselaje, ALTO_NARIZ * 2);
+        }
 
         // Letras de las columnas
         g2.setFont(Tema.PEQUENA);

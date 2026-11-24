@@ -1,7 +1,7 @@
 package estructuras.gui.paneles;
 
 import estructuras.gui.Dinero;
-import estructuras.gui.Recursos;
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.modelo.Destino;
 import estructuras.modelo.Grupo;
@@ -14,9 +14,9 @@ import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
-import java.awt.RenderingHints;
-import java.awt.image.BufferedImage;
+import java.awt.event.HierarchyEvent;
 import javax.swing.JViewport;
+import javax.swing.Timer;
 
 /**
  * Dibujo del módulo de asientos: el fuselaje del avión con su mapa de
@@ -28,7 +28,8 @@ import javax.swing.JViewport;
  *
  * Si hay espacio, la ficha va a la derecha del avión y se queda quieta
  * mientras se desplaza el avión; si no, va encima, en dos columnas o en una.
- * Mientras no se ha elegido un modelo, muestra la foto del avión.
+ * Mientras no se ha elegido un modelo, muestra una portada animada en pixel
+ * art (ver PortadaAsientos); su reloj solo corre mientras se ve.
  */
 class LienzoAsientos extends LienzoAvion {
 
@@ -56,13 +57,29 @@ class LienzoAsientos extends LienzoAvion {
 
     private final ModuloAsientos asientos;
     private final ModuloDestinos destinos;
-    private final BufferedImage foto; // foto del avión (de la parte de Hanna); null si no está
+    private final PortadaAsientos portada = new PortadaAsientos();
+    private final long inicio = System.nanoTime();
+    /** Mueve la portada (unos 20 cuadros por segundo) mientras se ve y no hay modelo. */
+    private final Timer reloj = new Timer(50, e -> animarPortada());
 
     LienzoAsientos(ModuloAsientos asientos, ModuloDestinos destinos) {
         super("Elige un modelo de avión en los botones de la izquierda", Y_LETRAS_AL_LADO);
         this.asientos = asientos;
         this.destinos = destinos;
-        this.foto = Recursos.cargarImagen("avion.png");
+        // Al salir de la sección, la portada queda quieta; al volver, se dibuja y su reloj arranca solo
+        addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && !isShowing()) {
+                reloj.stop();
+            }
+        });
+    }
+
+    private void animarPortada() {
+        if (isShowing() && !asientos.hayModelo()) {
+            repaint(getVisibleRect());
+        } else {
+            reloj.stop();
+        }
     }
 
     @Override
@@ -117,7 +134,22 @@ class LienzoAsientos extends LienzoAvion {
     @Override
     void dibujarAsiento(Graphics2D g2, int fila, int columna, int x, int y) {
         String codigo = asientos.obtenerAsiento(fila, columna).codigo();
-        dibujarCaja(g2, x, y, ANCHO_ASIENTO, ALTO_ASIENTO, codigo, LienzoAbordaje.colorDe(asientos.zonaDe(fila)), Tema.PEQUENA);
+        if (Sprites.imagen(g2, spriteDe(asientos.zonaDe(fila)), x, y, ANCHO_ASIENTO, ALTO_ASIENTO)) {
+            g2.setFont(Tema.PEQUENA);
+            g2.setColor(Tema.TEXTO_SOBRE_COLOR);
+            dibujarTextoCentrado(g2, codigo, x + ANCHO_ASIENTO / 2, y + ALTO_ASIENTO / 2);
+        } else {
+            dibujarCaja(g2, x, y, ANCHO_ASIENTO, ALTO_ASIENTO, codigo, LienzoAbordaje.colorDe(asientos.zonaDe(fila)), Tema.PEQUENA);
+        }
+    }
+
+    /** El sprite de los asientos de una zona (va en el mapa y en la leyenda de la ficha). */
+    private static String spriteDe(Grupo zona) {
+        return switch (zona) {
+            case LUJO -> "asientos/lujo";
+            case ASISTENCIA -> "asientos/asistencia";
+            case ECONOMICA -> "asientos/economica";
+        };
     }
 
     // --- Dónde va cada cosa ---
@@ -187,17 +219,13 @@ class LienzoAsientos extends LienzoAvion {
         return Math.max(MARGEN, Math.min(visible.y + MARGEN, getHeight() - altoFicha() - MARGEN));
     }
 
-    // --- Sin modelo: la foto del avión con un mensaje ---
+    // --- Sin modelo: la portada animada con un mensaje ---
 
     private void dibujarPortada(Graphics2D g2) {
         Rectangle visible = getVisibleRect();
-        if (foto != null) {
-            // Que la foto cubra todo el lienzo sin deformarse (se recorta lo que sobre)
-            double escala = Math.max((double) visible.width / foto.getWidth(), (double) visible.height / foto.getHeight());
-            int ancho = (int) (foto.getWidth() * escala);
-            int alto = (int) (foto.getHeight() * escala);
-            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g2.drawImage(foto, visible.x + (visible.width - ancho) / 2, visible.y + (visible.height - alto) / 2, ancho, alto, null);
+        portada.dibujar(g2, visible, (System.nanoTime() - inicio) / 1e9);
+        if (!reloj.isRunning() && isShowing()) {
+            reloj.start();
         }
         String texto = "Elige un modelo de avión en los botones de la izquierda";
         g2.setFont(Tema.NEGRITA);
@@ -294,8 +322,11 @@ class LienzoAsientos extends LienzoAvion {
             int vendidos = asientos.vendidos(zona, destino);
             long entran = (long) vendidos * asientos.getPrecio(zona);
             total += entran;
-            g2.setColor(LienzoAbordaje.colorDe(zona));
-            g2.fillRoundRect(x, linea - 11, 12, 12, 4, 4);
+            // Con sprites, la leyenda muestra el asiento de la clase: así siempre cuadra con el mapa
+            if (!Sprites.imagen(g2, spriteDe(zona), x - 2, linea - 11, 16, 11)) {
+                g2.setColor(LienzoAbordaje.colorDe(zona));
+                g2.fillRoundRect(x, linea - 11, 12, 12, 4, 4);
+            }
             g2.setFont(Tema.NORMAL);
             g2.setColor(Tema.TEXTO);
             g2.drawString(nombre(zona), x + 20, linea);

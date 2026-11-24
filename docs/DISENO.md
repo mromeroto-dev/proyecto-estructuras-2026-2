@@ -67,7 +67,9 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
   la gráfica se consulta un rango y se marcan los pocos nodos que lo cubren; «Quitar la marca»
   vuelve a mostrar el camino hasta la franja de salida. En el modo libre también se agregan y
   quitan vuelos, se hace llover y se despega.
-- **Asientos:** se elige uno de cinco modelos de avión y con eso se arma su mapa de asientos,
+- **Asientos:** mientras no se ha elegido avión, se ve una portada animada en pixel art
+  (`gui/paneles/PortadaAsientos`: un avión que vuela sobre las nubes, dibujado en una imagen
+  pequeña que se agranda sin suavizar). Se elige uno de cinco modelos de avión y con eso se arma su mapa de asientos,
   una matriz dinámica (filas x columnas, con un pasillo cada tres asientos). El avión se divide
   en zonas por rangos de filas: adelante clase de lujo, luego asistencia y el resto económica.
   Cada modelo trae sus filas por defecto, y en «Filas por clase» se cambian con − y +, con el
@@ -82,7 +84,12 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
   su prioridad (la misma del abordaje, aunque aquí no cambia el orden) y una frase al llegar a la
   ventanilla (de `recursos/textos/pasajeros.txt`, que se edita sin tocar el código; las lee
   `simulacion/FrasesPasajero`). El jugador, como oficial, revisa el pasaporte y, si hay maleta, la desempaca objeto
-  por objeto (pila). Después aprueba o rechaza. Detalle en [MIGRACION.md](MIGRACION.md).
+  por objeto (pila). Después aprueba o rechaza. La pantalla simula la mesa del oficial: los
+  papeles y el manual a un lado, la maleta abierta en el medio y lo que se va sacando al otro. La
+  maleta y la mesa son cuadrículas de 2 × 5 casillas que se llenan desde abajo (la cima es la de
+  más arriba), con el dibujo de cada objeto grande y su nombre debajo. Los objetos de las maletas
+  están en `recursos/textos/objetos.txt` (permitidos, leves y graves), que se edita sin tocar el
+  código, y cada uno puede tener su sprite. Detalle en [MIGRACION.md](MIGRACION.md).
 - **Abordaje:** se llena el avión elegido en Asientos con un pasajero por asiento, y el grupo
   de cada uno es la zona de su asiento. Después los pasajeros llegan a la sala en desorden (el
   orden se sortea y se guarda en una `Cola`), y cada uno entra a la `ColaPrioridad`, que tiene
@@ -92,8 +99,10 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
   pasajero sube hasta su puesto) y cada abordaje (el del frente cruza la pasarela y camina
   hasta su asiento).
 - **Vuelo (el minijuego):** el vuelo se ve desde la cabina en falso 3D y dura de 30 a 60 segundos,
-  según la distancia. El **radar** detecta los obstáculos que vienen (aves, tormentas, turbulencia,
-  otro avión, un globo) y los guarda en una **cola circular** de 6 casillas (`datos/ColaCircular`:
+  según la distancia. El **radar** detecta los obstáculos que vienen (por defecto aves, tormentas,
+  turbulencia, otro avión y un globo; la lista, con cómo los nombra el copiloto, su sprite y qué tan
+  seguido sale cada uno, está en `recursos/textos/obstaculos.txt`, que lee
+  `simulacion/ObstaculosDelVuelo`) y los guarda en una **cola circular** de 6 casillas (`datos/ColaCircular`:
   un arreglo fijo en el que el frente y el final dan la vuelta): el primero que se detecta es el
   primero en llegar, así que sale por el frente, y el nuevo entra por el final, en una casilla que
   dejó libre otro. Si el radar está lleno, el siguiente no aparece hasta que pase el del frente. En
@@ -269,12 +278,41 @@ si caben y si no, una debajo de la otra:
   Los ajustes se guardan al cerrar el programa y se cargan al abrirlo (`simulacion/AjustesGuardados`,
   que llama `Main`), en `ajustes-guardados.txt`: un renglón «clave = valor» por ajuste. Ese archivo
   es de cada quien y está en `.gitignore`; si se borra, todo vuelve a los valores por defecto.
-- **Personalizar sin programar.** Qué archivos de `recursos/` se pueden cambiar, dónde están, qué
-  son y cuántos hay ahora (se vuelven a contar cada vez que se abre la sección): las líneas del
+- **Personalizar sin programar.** Qué archivos de `recursos/` se pueden cambiar, la ruta completa
+  de esa carpeta en el computador (`Recursos.carpeta()`), la ruta de cada archivo o carpeta dentro de
+  ella, qué son y cuántos hay ahora (se vuelven a contar cada vez que se abre la sección): las líneas del
   copiloto (`textos/copiloto.txt`), las frases de los pasajeros (`textos/pasajeros.txt`), los
-  retratos de los pasajeros y del copiloto, la foto del avión y la letra. Tiene un botón para
-  abrir la carpeta. Los textos los lee `simulacion/ArchivoDeTextos` (secciones entre corchetes y
-  una línea por renglón), y si falta un archivo se usan los de respaldo del código.
+  objetos de las maletas (`textos/objetos.txt`), los obstáculos del vuelo (`textos/obstaculos.txt`),
+  los retratos de los pasajeros y del copiloto, la
+  portada de Asientos, la letra, los sprites de la interfaz
+  y `apariencia.txt` (ver [Apariencia y pixel art](#apariencia-y-pixel-art)). Tiene botones para
+  abrir la carpeta, exportar las plantillas de los sprites y volver a cargarlos. Los textos los lee
+  `simulacion/ArchivoDeTextos` (secciones entre corchetes y una línea por renglón), y si falta un
+  archivo se usan los de respaldo del código.
+
+## Apariencia y pixel art
+
+Toda la interfaz se puede pasar a pixel art sin tocar el código (los detalles y la lista de
+archivos están en [recursos/LEEME.md](../recursos/LEEME.md#la-interfaz-en-pixel-art)):
+
+- **`gui/Sprites`** tiene el catálogo de todo lo que se puede reemplazar (110 elementos con los
+  `objetos.txt` y `obstaculos.txt` de ahora: botones, menú e íconos, fondos, tarjetas, barras, cajas
+  por color, nodos, asientos (uno por clase, que también va en la leyenda de la ficha), el fuselaje,
+  la portada de Asientos, el mapa, la mesa de migración con sus casillas y un dibujo por cada objeto
+  de las maletas, la pista, la historia, el vuelo con un dibujo por cada obstáculo y el copiloto),
+  cada uno con su tamaño sugerido.
+  Los dibuja de tres maneras: como imagen estirada, como marco en nueve trozos (las esquinas fijas
+  y el resto estirado, para tamaños variables) o en mosaico. Si el PNG no está, el que dibuja usa
+  su respaldo (lo de siempre). Lee cada archivo una vez, y «Volver a cargar» los vuelve a leer.
+- **Los componentes** usan sus sprites: `BotonRedondeado` (con estados), `BotonMenu` (con ícono
+  por sección), `Deslizador`, `Selector`, `Fondo` (paneles con fondo en mosaico), `BordeSprite`
+  (el borde de las tarjetas) y `BarraDesplazamiento` (las barras de toda la ventana, que
+  `VentanaPrincipal` registra en Swing junto con los colores de los mensajes emergentes).
+  `PanelLienzo` los usa en el fondo de los dibujos, `dibujarCaja` (una caja por color de `Tema`),
+  `dibujarNodo` y `dibujarAvatar`.
+- **`Tema`** lee `recursos/apariencia.txt` al abrir el programa: el estilo (pixel o suave), la
+  escala de los marcos y mosaicos, el tamaño de las letras y cada color. La letra de los títulos
+  puede ser otra (`fuentes/titulos.ttf`).
 
 ## Estructuras de datos (`src/estructuras/datos/`)
 
@@ -306,9 +344,10 @@ sale abajo el mensaje "Pendiente de implementar: Clase.metodo", y así se sabe q
 4. **Para dibujar,** se crea una subclase de `PanelLienzo` y se sobrescribe `dibujar(g2)`.
    `LienzoInicio` tiene un ejemplo, con animaciones que dependen solo del reloj. Los colores y
    las fuentes salen siempre de `Tema`, y el dibujo se hace con los métodos de `PanelLienzo`
-   (`dibujarSprite`, `dibujarCaja`...).
-   Así, cuando pasemos a pixel art, el cambio se hace en un solo lugar
-   (ver [recursos/LEEME.md](../recursos/LEEME.md)).
+   (`dibujarSprite`, `dibujarCaja`...). Cada cosa que tenga forma propia (un objeto, un botón, un
+   fondo) se dibuja con su sprite si existe (`Sprites.imagen`, `marco` o `mosaico`, que devuelven
+   false si no hay PNG) y, si no, con el dibujo de siempre; su ranura va en el catálogo de
+   `Sprites` (ver [Apariencia y pixel art](#apariencia-y-pixel-art)).
 5. **Para agregar botones a un panel,** se usan `agregarTitulo` y `agregarBoton` de `PanelModulo`.
 6. **Los ajustes de cada módulo** (probabilidades, cantidades...) van en la sección
    **Configuración** (`PanelConfiguracion`), con su clase `Configuracion...` en `simulacion/`

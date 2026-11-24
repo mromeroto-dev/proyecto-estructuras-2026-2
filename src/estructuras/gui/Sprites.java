@@ -1,0 +1,492 @@
+package estructuras.gui;
+
+import estructuras.datos.Arreglo;
+import estructuras.simulacion.ModuloVuelo;
+import estructuras.simulacion.ObstaculosDelVuelo;
+import estructuras.simulacion.ReglasMigracion;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.TexturePaint;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.text.Normalizer;
+import java.util.HashMap;
+import java.util.Map;
+import javax.imageio.ImageIO;
+
+/**
+ * El pixel art de la interfaz: cualquier elemento del catálogo (ver
+ * catalogo) se puede reemplazar por un PNG en recursos/sprites/, sin tocar el código.
+ * Si el archivo no existe, se dibuja como siempre (cada sitio que dibuja
+ * tiene su respaldo), así que la aplicación funciona con todo, con parte o
+ * con nada del arte.
+ *
+ * Hay tres maneras de usar un sprite:
+ *
+ * - Imagen: se estira al rectángulo que le toca (un ave, un asiento, un
+ *   ícono), sin suavizar, para que se vea nítido.
+ * - Marco (en nueve trozos): la imagen se parte en 3 × 3; las esquinas no se
+ *   estiran, los bordes se estiran a lo largo y el centro, en las dos
+ *   direcciones. Así un mismo PNG pequeño sirve para un botón o una tarjeta de
+ *   cualquier tamaño.
+ * - Mosaico: la imagen se repite para cubrir un fondo.
+ *
+ * Los marcos y los mosaicos se ven a Tema.ESCALA_PIXEL (cada píxel del PNG
+ * ocupa esa cantidad de píxeles en pantalla). Las imágenes se cargan una vez y
+ * quedan guardadas; recargar las vuelve a leer (por ejemplo, después de
+ * agregar archivos con el programa abierto).
+ */
+public final class Sprites {
+
+    /** Cómo se usa un sprite. */
+    public enum Tipo {
+        /** Se estira al rectángulo. */
+        IMAGEN("imagen"),
+        /** Se parte en nueve trozos: las esquinas quedan fijas y el resto se estira. */
+        MARCO("marco en 9 trozos"),
+        /** Se repite para cubrir un fondo. */
+        MOSAICO("mosaico");
+
+        private final String nombre;
+
+        Tipo(String nombre) {
+            this.nombre = nombre;
+        }
+
+        /**
+         * Devuelve cómo se usa, en palabras.
+         *
+         * @return por ejemplo "marco en 9 trozos"
+         */
+        @Override
+        public String toString() {
+            return nombre;
+        }
+    }
+
+    /**
+     * Un elemento de la interfaz que se puede reemplazar por un sprite.
+     *
+     * @param nombre      el archivo dentro de recursos/sprites/, sin el .png (por ejemplo "obstaculos/aves")
+     * @param tipo        cómo se usa
+     * @param ancho       el ancho sugerido del PNG, en píxeles
+     * @param alto        el alto sugerido del PNG, en píxeles
+     * @param descripcion qué es y dónde se ve
+     */
+    public record Ranura(String nombre, Tipo tipo, int ancho, int alto, String descripcion) {
+
+        /**
+         * Devuelve la carpeta del sprite (la primera parte del nombre), que agrupa por sección.
+         *
+         * @return por ejemplo "vuelo"
+         */
+        public String grupo() {
+            int barra = nombre.indexOf('/');
+            return barra < 0 ? "" : nombre.substring(0, barra);
+        }
+    }
+
+    private static final String CARPETA = "recursos/sprites/";
+    private static final Arreglo<Ranura> RANURAS = new Arreglo<>();
+    /** Lo ya leído: la imagen, o FALTA si el archivo no existe. */
+    private static final Map<String, BufferedImage> CARGADOS = new HashMap<>();
+    private static final BufferedImage FALTA = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+
+    static {
+        // La interfaz general
+        ranura("ui/fondo", Tipo.MOSAICO, 32, 32, "El fondo de todas las pantallas.");
+        ranura("ui/fondo_menu", Tipo.MOSAICO, 32, 32, "El fondo del menú de la izquierda.");
+        ranura("ui/fondo_lienzo", Tipo.MOSAICO, 24, 24, "El fondo de las áreas de dibujo (en vez de la cuadrícula).");
+        ranura("ui/tarjeta", Tipo.MARCO, 12, 12, "El marco de las tarjetas: la columna de botones, el área de dibujo y las de Configuración.");
+        ranura("ui/boton", Tipo.MARCO, 12, 12, "Los botones azules.");
+        ranura("ui/boton_encima", Tipo.MARCO, 12, 12, "Un botón azul con el mouse encima.");
+        ranura("ui/boton_presionado", Tipo.MARCO, 12, 12, "Un botón azul mientras se presiona.");
+        ranura("ui/boton_historia", Tipo.MARCO, 12, 12, "Los botones naranjas del modo historia.");
+        ranura("ui/boton_historia_encima", Tipo.MARCO, 12, 12, "Un botón naranja con el mouse encima.");
+        ranura("ui/boton_historia_presionado", Tipo.MARCO, 12, 12, "Un botón naranja mientras se presiona.");
+        ranura("ui/menu_elegido", Tipo.MARCO, 12, 12, "En el menú, la sección abierta.");
+        ranura("ui/menu_encima", Tipo.MARCO, 12, 12, "En el menú, una sección con el mouse encima.");
+        ranura("ui/aviso", Tipo.IMAGEN, 8, 8, "En el menú, el punto que marca dónde sigue la jornada.");
+        ranura("ui/deslizador_riel", Tipo.MARCO, 12, 6, "El riel de los deslizadores de Configuración.");
+        ranura("ui/deslizador_lleno", Tipo.MARCO, 12, 6, "La parte llena del riel (hasta la perilla).");
+        ranura("ui/deslizador_perilla", Tipo.IMAGEN, 9, 9, "La perilla de los deslizadores.");
+        ranura("ui/selector", Tipo.MARCO, 12, 12, "El fondo del selector de jornada.");
+        ranura("ui/selector_elegido", Tipo.MARCO, 12, 12, "La opción elegida del selector.");
+        ranura("ui/barra", Tipo.MARCO, 6, 6, "El riel de las barras de desplazamiento.");
+        ranura("ui/barra_perilla", Tipo.MARCO, 6, 6, "La parte que se arrastra de las barras de desplazamiento.");
+        for (String seccion : new String[] {"inicio", "historia", "indice", "destinos", "pista", "asientos", "migracion",
+            "abordaje", "vuelo", "configuracion"}) {
+            ranura("iconos/" + seccion, Tipo.IMAGEN, 12, 12, "El ícono de la sección en el menú (se ve a 24 × 24).");
+        }
+
+        // Lo que se repite en todos los dibujos
+        String[][] cajas = {{"azul", "azules"}, {"verde", "verdes"}, {"naranja", "naranjas"}, {"rojo", "rojas"},
+            {"oscuro", "oscuras"}, {"gris", "grises"}};
+        for (String[] caja : cajas) {
+            ranura("cajas/" + caja[0], Tipo.MARCO, 12, 12, "Las etiquetas y cajas " + caja[1]
+                    + " de los dibujos (el texto va encima).");
+        }
+        ranura("comun/nodo", Tipo.IMAGEN, 16, 16, "Un nodo redondo (el valor va encima).");
+        ranura("comun/persona", Tipo.IMAGEN, 16, 16, "La silueta blanca de los pasajeros sin retrato (va sobre el círculo de su color).");
+
+        // Inicio e historia
+        ranura("historia/etapa", Tipo.MARCO, 12, 12, "Historia: una etapa que todavía no llega.");
+        ranura("historia/etapa_actual", Tipo.MARCO, 12, 12, "Historia: la etapa en que va la jornada.");
+        ranura("historia/etapa_hecha", Tipo.MARCO, 12, 12, "Historia: una etapa ya hecha.");
+        ranura("historia/final", Tipo.MARCO, 12, 12, "Inicio: un final que todavía no se alcanza (la raya de su color va encima).");
+
+        // Destinos, índice y pista
+        ranura("destinos/mapa", Tipo.IMAGEN, 720, 360, "El mapa del mundo, de −180° a 180° de longitud y de 90° a −90° de latitud (proyección equirectangular).");
+        ranura("destinos/pais", Tipo.IMAGEN, 16, 16, "Un país en el mapa (el número de aeropuertos va encima).");
+        ranura("destinos/aeropuerto", Tipo.IMAGEN, 16, 16, "Un aeropuerto en el mapa (el código va encima).");
+        ranura("destinos/aeropuerto_elegido", Tipo.IMAGEN, 16, 16, "El aeropuerto al que va el vuelo.");
+        ranura("indice/nodo", Tipo.IMAGEN, 16, 16, "Un destino del índice, equilibrado (el código va encima).");
+        ranura("indice/nodo_rojo", Tipo.IMAGEN, 16, 16, "Un destino del índice, desequilibrado.");
+        ranura("indice/nodo_camino", Tipo.IMAGEN, 16, 16, "Un destino del índice en el camino de una búsqueda.");
+        ranura("indice/nodo_elegido", Tipo.IMAGEN, 16, 16, "En el índice, el destino del vuelo.");
+        ranura("pista/lluvia", Tipo.MOSAICO, 16, 16, "La lluvia sobre las franjas de la pista.");
+        ranura("pista/barra", Tipo.MARCO, 6, 6, "Pista: la barra de una franja con cupo.");
+        ranura("pista/barra_casi_llena", Tipo.MARCO, 6, 6, "Pista: la barra de una franja a la que le queda un cupo.");
+        ranura("pista/barra_llena", Tipo.MARCO, 6, 6, "Pista: la barra de una franja llena.");
+        ranura("pista/celda", Tipo.MARCO, 6, 6, "Pista: un nodo del árbol de segmentos (los de color usan las cajas).");
+
+        // Asientos y abordaje
+        ranura("asientos/lujo", Tipo.IMAGEN, 16, 16, "Un asiento de lujo, en el mapa y en la leyenda de la ficha; lleva encima su código en blanco. Que se distinga de los otros dos (sin sprite, cada clase tiene su color: este es azul).");
+        ranura("asientos/asistencia", Tipo.IMAGEN, 16, 16, "Un asiento de asistencia (sin sprite, naranja).");
+        ranura("asientos/economica", Tipo.IMAGEN, 16, 16, "Un asiento de económica (sin sprite, gris).");
+        ranura("asientos/fuselaje", Tipo.MARCO, 24, 24, "El fuselaje del avión, alrededor de los asientos (Asientos y Abordaje).");
+        ranura("asientos/portada_avion", Tipo.IMAGEN, 60, 21, "La portada de Asientos (antes de elegir modelo): el avión de perfil, mirando a la derecha. Va a su tamaño, con los píxeles del mismo tamaño que los de la escena; sube y baja solo.");
+        ranura("asientos/portada_avion_luces", Tipo.IMAGEN, 60, 21, "El mismo avión con las luces encendidas: se alterna con el anterior para que parpadeen.");
+        ranura("asientos/portada_nubes", Tipo.IMAGEN, 64, 24, "La portada de Asientos: el mar de nubes de abajo, que se repite a lo ancho y se corre (que el borde izquierdo empate con el derecho).");
+        ranura("abordaje/asiento", Tipo.IMAGEN, 16, 16, "Abordaje: un asiento que espera a su pasajero.");
+        ranura("abordaje/asiento_vacio", Tipo.IMAGEN, 16, 16, "Abordaje: un asiento en el que nadie viaja.");
+        ranura("abordaje/asiento_ocupado", Tipo.IMAGEN, 16, 16, "Abordaje: un asiento con su pasajero ya sentado (el retrato va encima).");
+
+        // Migración
+        ranura("migracion/ventanilla", Tipo.MARCO, 12, 12, "Migración: la ventanilla, arriba de la mesa (el pasajero y lo que dice van encima).");
+        ranura("migracion/documento", Tipo.MARCO, 12, 12, "Migración: el pasaporte y el tiquete (el encabezado de color va encima).");
+        ranura("migracion/mesa", Tipo.MARCO, 24, 24, "Migración: la mesa del oficial, a todo lo ancho (los papeles, la maleta y los objetos van encima).");
+        ranura("migracion/maleta", Tipo.MARCO, 24, 24, "Migración: la maleta abierta sobre la mesa (la pila de lo que trae va adentro).");
+        ranura("migracion/bandeja", Tipo.MARCO, 12, 12, "Migración: el sitio de la mesa donde se ponen los objetos que se sacan (la pila va encima).");
+        ranura("migracion/objeto", Tipo.MARCO, 12, 12, "Migración: la casilla de un objeto ya visto, en la cuadrícula de la maleta o de la mesa (su dibujo y su nombre van encima).");
+        ranura("migracion/objeto_oculto", Tipo.MARCO, 12, 12, "Migración: la casilla de un objeto que todavía no se ha sacado de la maleta.");
+        ranura("migracion/casilla", Tipo.MARCO, 12, 12, "Migración: una casilla libre de la cuadrícula (2 × 5) de la maleta o de la mesa.");
+        ranura("migracion/globo", Tipo.MARCO, 12, 12, "Migración: el globo de lo que dice el pasajero.");
+        ranura("migracion/manual", Tipo.MARCO, 12, 12, "Migración: la hoja del manual del oficial, sobre la mesa.");
+        ranura("migracion/sello_aprobado", Tipo.IMAGEN, 32, 16, "Migración: el sello de aprobado.");
+        ranura("migracion/sello_rechazado", Tipo.IMAGEN, 32, 16, "Migración: el sello de rechazado.");
+
+        // Vuelo
+        ranura("vuelo/cielo", Tipo.IMAGEN, 160, 60, "Vuelo: el cielo (se estira hasta el horizonte). También es el cielo de la portada de Asientos.");
+        ranura("vuelo/suelo", Tipo.IMAGEN, 160, 60, "Vuelo: la tierra (se estira del horizonte para abajo).");
+        ranura("vuelo/nube", Tipo.IMAGEN, 48, 16, "Vuelo: una nube. También las nubes de la portada de Asientos, a su tamaño.");
+        ranura("vuelo/cabina", Tipo.IMAGEN, 320, 180, "Vuelo: el marco de la cabina, encima de todo (con el centro transparente).");
+        ranura("vuelo/tablero", Tipo.MOSAICO, 32, 32, "Vuelo: el fondo del tablero de abajo.");
+        ranura("vuelo/flecha", Tipo.MARCO, 12, 12, "Vuelo: una flecha de maniobra apagada.");
+        ranura("vuelo/flecha_activa", Tipo.MARCO, 12, 12, "Vuelo: una flecha de maniobra encendida (hay que esquivar).");
+        // Los obstáculos del vuelo: uno por obstáculo de recursos/textos/obstaculos.txt
+        for (int k = 0; k < ObstaculosDelVuelo.cantidad(); k++) {
+            ModuloVuelo.Tipo obstaculo = ObstaculosDelVuelo.obtener(k);
+            if (buscar("obstaculos/" + obstaculo.dibujo()) == null) {
+                ranura("obstaculos/" + obstaculo.dibujo(), Tipo.IMAGEN, 32, 32, "Vuelo: «" + obstaculo.nombre()
+                        + "», un obstáculo" + (ObstaculosDelVuelo.tieneDibujoPropio(obstaculo) ? ""
+                                : " (mientras no tenga sprite, se ve como una señal de peligro)") + ".");
+            }
+        }
+        // Los objetos de las maletas: uno por objeto de recursos/textos/objetos.txt
+        String[][] objetos = {ReglasMigracion.OBJETOS_PERMITIDOS, ReglasMigracion.OBJETOS_LEVES, ReglasMigracion.OBJETOS_GRAVES};
+        String[] tipos = {"permitido", "prohibido leve", "prohibido grave"};
+        for (int t = 0; t < objetos.length; t++) {
+            for (String objeto : objetos[t]) {
+                if (buscar(deObjeto(objeto)) == null) {
+                    ranura(deObjeto(objeto), Tipo.IMAGEN, 32, 32, "Migración: «" + objeto + "», un objeto " + tipos[t]
+                            + " de las maletas. Se ve en su casilla, con el nombre debajo, agrandado a un múltiplo de su"
+                            + " tamaño (también sirve de 16 × 16).");
+                }
+            }
+        }
+        ranura("copiloto/copiloto_normal", Tipo.IMAGEN, 32, 32, "El copiloto callado (se ve a × 3).");
+        ranura("copiloto/copiloto_habla", Tipo.IMAGEN, 32, 32, "El copiloto diciendo algo.");
+        ranura("copiloto/copiloto_alerta", Tipo.IMAGEN, 32, 32, "El copiloto avisando de algo.");
+        ranura("copiloto/copiloto_interviene", Tipo.IMAGEN, 32, 32, "El copiloto con el control del avión.");
+    }
+
+    private Sprites() {
+    }
+
+    private static void ranura(String nombre, Tipo tipo, int ancho, int alto, String descripcion) {
+        RANURAS.agregar(new Ranura(nombre, tipo, ancho, alto, descripcion));
+    }
+
+    /** La ranura con ese nombre, o null. */
+    private static Ranura buscar(String nombre) {
+        for (int k = 0; k < RANURAS.longitud(); k++) {
+            if (RANURAS.obtener(k).nombre().equals(nombre)) {
+                return RANURAS.obtener(k);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Devuelve el sprite de un objeto de las maletas: objetos/ y su nombre en
+     * minúsculas, sin tildes y con _ en vez de espacios ("navaja grande" →
+     * "objetos/navaja_grande").
+     *
+     * @param nombre el nombre del objeto
+     * @return el nombre del sprite
+     */
+    public static String deObjeto(String nombre) {
+        String sinTildes = Normalizer.normalize(nombre, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return "objetos/" + sinTildes.toLowerCase().replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
+    }
+
+    // --- Leer ---
+
+    /**
+     * Devuelve todos los elementos que se pueden reemplazar, en orden.
+     *
+     * @return el catálogo
+     */
+    public static Arreglo<Ranura> catalogo() {
+        return RANURAS;
+    }
+
+    /**
+     * Devuelve el sprite de un elemento, leído una sola vez.
+     *
+     * @param nombre el archivo dentro de recursos/sprites/, sin el .png
+     * @return la imagen, o null si no existe
+     */
+    public static synchronized BufferedImage de(String nombre) {
+        BufferedImage img = CARGADOS.get(nombre);
+        if (img == null) {
+            img = leer(new File(CARPETA + nombre + ".png"));
+            CARGADOS.put(nombre, img == null ? FALTA : img);
+        }
+        return img == FALTA ? null : img;
+    }
+
+    /**
+     * Indica si un elemento tiene su sprite.
+     *
+     * @param nombre el archivo dentro de recursos/sprites/, sin el .png
+     * @return true si el PNG existe
+     */
+    public static boolean hay(String nombre) {
+        return de(nombre) != null;
+    }
+
+    /**
+     * Devuelve cuántos elementos del catálogo tienen su sprite.
+     *
+     * @return los que hay
+     */
+    public static int cuantosHay() {
+        int hay = 0;
+        for (int k = 0; k < RANURAS.longitud(); k++) {
+            hay += hay(RANURAS.obtener(k).nombre()) ? 1 : 0;
+        }
+        return hay;
+    }
+
+    /** Olvida lo leído: la próxima vez cada sprite se vuelve a buscar en su archivo. */
+    public static synchronized void recargar() {
+        CARGADOS.clear();
+    }
+
+    private static BufferedImage leer(File archivo) {
+        if (!archivo.isFile()) {
+            return null;
+        }
+        try {
+            return ImageIO.read(archivo);
+        } catch (IOException e) {
+            System.err.println("No se pudo leer el sprite " + archivo + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    // --- Dibujar ---
+
+    /**
+     * Dibuja un sprite estirado a un rectángulo, sin suavizar.
+     *
+     * @param g2     el lápiz
+     * @param nombre el elemento
+     * @param x      x de la esquina superior izquierda
+     * @param y      y de la esquina superior izquierda
+     * @param ancho  ancho en pantalla
+     * @param alto   alto en pantalla
+     * @return true si había sprite y se dibujó; false si hay que dibujar el respaldo
+     */
+    public static boolean imagen(Graphics2D g2, String nombre, int x, int y, int ancho, int alto) {
+        BufferedImage img = de(nombre);
+        if (img == null) {
+            return false;
+        }
+        Object antes = nitido(g2);
+        g2.drawImage(img, x, y, ancho, alto, null);
+        restaurar(g2, antes);
+        return true;
+    }
+
+    /**
+     * Dibuja un sprite centrado en un punto, del tamaño dado.
+     *
+     * @param g2      el lápiz
+     * @param nombre  el elemento
+     * @param centroX x del centro
+     * @param centroY y del centro
+     * @param ancho   ancho en pantalla
+     * @param alto    alto en pantalla
+     * @return true si había sprite y se dibujó
+     */
+    public static boolean centrado(Graphics2D g2, String nombre, double centroX, double centroY, double ancho, double alto) {
+        return imagen(g2, nombre, (int) Math.round(centroX - ancho / 2), (int) Math.round(centroY - alto / 2),
+                (int) Math.round(ancho), (int) Math.round(alto));
+    }
+
+    /**
+     * Dibuja un marco en nueve trozos que llena un rectángulo: las esquinas
+     * quedan de su tamaño (a Tema.ESCALA_PIXEL), los bordes se estiran a lo
+     * largo y el centro en las dos direcciones.
+     *
+     * @param g2     el lápiz
+     * @param nombre el elemento
+     * @param x      x de la esquina superior izquierda
+     * @param y      y de la esquina superior izquierda
+     * @param ancho  ancho en pantalla
+     * @param alto   alto en pantalla
+     * @return true si había sprite y se dibujó
+     */
+    public static boolean marco(Graphics2D g2, String nombre, int x, int y, int ancho, int alto) {
+        BufferedImage img = de(nombre);
+        if (img == null) {
+            return false;
+        }
+        int w = img.getWidth();
+        int h = img.getHeight();
+        int[] sx = {0, w / 3, w - w / 3, w};
+        int[] sy = {0, h / 3, h - h / 3, h};
+        int esquinaX = Math.min(ancho / 2, (w / 3) * Tema.ESCALA_PIXEL);
+        int esquinaY = Math.min(alto / 2, (h / 3) * Tema.ESCALA_PIXEL);
+        int[] dx = {x, x + esquinaX, x + ancho - esquinaX, x + ancho};
+        int[] dy = {y, y + esquinaY, y + alto - esquinaY, y + alto};
+        Object antes = nitido(g2);
+        for (int f = 0; f < 3; f++) {
+            for (int c = 0; c < 3; c++) {
+                if (dx[c + 1] > dx[c] && dy[f + 1] > dy[f]) {
+                    g2.drawImage(img, dx[c], dy[f], dx[c + 1], dy[f + 1], sx[c], sy[f], sx[c + 1], sy[f + 1], null);
+                }
+            }
+        }
+        restaurar(g2, antes);
+        return true;
+    }
+
+    /**
+     * Cubre un rectángulo repitiendo un sprite (a Tema.ESCALA_PIXEL).
+     *
+     * @param g2     el lápiz
+     * @param nombre el elemento
+     * @param x      x de la esquina superior izquierda
+     * @param y      y de la esquina superior izquierda
+     * @param ancho  ancho en pantalla
+     * @param alto   alto en pantalla
+     * @return true si había sprite y se dibujó
+     */
+    public static boolean mosaico(Graphics2D g2, String nombre, int x, int y, int ancho, int alto) {
+        BufferedImage img = de(nombre);
+        if (img == null) {
+            return false;
+        }
+        Object antes = nitido(g2);
+        java.awt.Paint pintura = g2.getPaint();
+        g2.setPaint(new TexturePaint(img, new Rectangle(0, 0, img.getWidth() * Tema.ESCALA_PIXEL,
+                img.getHeight() * Tema.ESCALA_PIXEL)));
+        g2.fillRect(x, y, ancho, alto);
+        g2.setPaint(pintura);
+        restaurar(g2, antes);
+        return true;
+    }
+
+    /**
+     * Devuelve el nombre de la caja (cajas/...) que corresponde a un color de Tema, para dibujarCaja.
+     *
+     * @param color el color de la caja
+     * @return por ejemplo "cajas/azul", o null si el color no tiene caja propia
+     */
+    public static String cajaDe(Color color) {
+        if (color.equals(Tema.PRIMARIO) || color.equals(Tema.PRIMARIO_HOVER) || color.equals(Tema.PRIMARIO_PRESIONADO)) {
+            return "cajas/azul";
+        } else if (color.equals(Tema.EXITO)) {
+            return "cajas/verde";
+        } else if (color.equals(Tema.ADVERTENCIA) || color.equals(Tema.ACENTO_HOVER) || color.equals(Tema.ACENTO_PRESIONADO)) {
+            return "cajas/naranja";
+        } else if (color.equals(Tema.PELIGRO)) {
+            return "cajas/rojo";
+        } else if (color.equals(Tema.MENU_FONDO) || color.equals(Tema.TEXTO) || color.equals(Tema.MENU_SELECCION)) {
+            return "cajas/oscuro";
+        } else if (color.equals(Tema.TEXTO_SUAVE) || color.equals(Tema.BORDE) || color.equals(Tema.MENU_TEXTO_SUAVE)) {
+            return "cajas/gris";
+        }
+        return null;
+    }
+
+    private static Object nitido(Graphics2D g2) {
+        Object antes = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        return antes;
+    }
+
+    private static void restaurar(Graphics2D g2, Object antes) {
+        if (antes != null) {
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, antes);
+        }
+    }
+
+    // --- Plantillas ---
+
+    /**
+     * Escribe una plantilla de cada elemento del catálogo en una carpeta (con
+     * las mismas subcarpetas que recursos/sprites/): un PNG transparente del
+     * tamaño sugerido, con una guía tenue (en los marcos, las líneas de los
+     * nueve trozos; en las imágenes y mosaicos, el borde). Sirven para saber el
+     * tamaño y el nombre exacto de cada archivo. No pisa nada de recursos/sprites/.
+     *
+     * @param carpeta dónde escribirlas (se crea si no existe)
+     * @return cuántas se escribieron
+     * @throws IOException si no se puede escribir
+     */
+    public static int exportarPlantillas(File carpeta) throws IOException {
+        int escritas = 0;
+        for (int k = 0; k < RANURAS.longitud(); k++) {
+            Ranura r = RANURAS.obtener(k);
+            BufferedImage img = new BufferedImage(r.ancho(), r.alto(), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = img.createGraphics();
+            g.setStroke(new BasicStroke(1f));
+            g.setColor(new Color(255, 0, 255, 90));
+            g.drawRect(0, 0, r.ancho() - 1, r.alto() - 1);
+            if (r.tipo() == Tipo.MARCO) {
+                g.setColor(new Color(255, 0, 255, 60));
+                int tx = r.ancho() / 3;
+                int ty = r.alto() / 3;
+                g.drawLine(tx, 0, tx, r.alto());
+                g.drawLine(r.ancho() - tx, 0, r.ancho() - tx, r.alto());
+                g.drawLine(0, ty, r.ancho(), ty);
+                g.drawLine(0, r.alto() - ty, r.ancho(), r.alto() - ty);
+            }
+            g.dispose();
+            File archivo = new File(carpeta, r.nombre() + ".png");
+            archivo.getParentFile().mkdirs();
+            ImageIO.write(img, "png", archivo);
+            escritas++;
+        }
+        return escritas;
+    }
+}

@@ -8,7 +8,9 @@ control de migración, abordaje y el vuelo (un minijuego de esquivar obstáculos
 Se puede usar en **modo libre** (cada sección por su cuenta) o en **modo historia**: tres
 jornadas en las que los módulos se encadenan y lo que decides en migración define quién viaja.
 En **Configuración** se ajusta la dificultad de cada parte (migración, la historia, las ventas,
-la pista y el vuelo) y se ve qué se puede personalizar sin programar (textos y sprites).
+la pista y el vuelo) y se ve qué se puede personalizar sin programar: los textos, los colores y
+toda la interfaz en pixel art, con un PNG por elemento en `recursos/` (ver
+[recursos/LEEME.md](recursos/LEEME.md)).
 
 El diseño, los módulos, el responsable de cada uno y las reglas del proyecto están en
 **[docs/DISENO.md](docs/DISENO.md)**. Léelo antes de empezar.
@@ -90,7 +92,7 @@ src/estructuras/
     ├── Retratos           los retratos de los pasajeros
     ├── componentes/       componentes dibujados a mano (botones, lienzo, encabezado)
     └── paneles/           una pantalla por módulo
-recursos/                  sprites PNG, fuente y textos del copiloto y de los pasajeros (ver recursos/LEEME.md)
+recursos/                  sprites PNG de toda la interfaz, fuentes, apariencia.txt y textos (ver recursos/LEEME.md)
 docs/DISENO.md             diseño del proyecto y reglas
 docs/IDEAS.md              banco de ideas para más adelante
 ```

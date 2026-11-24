@@ -3,6 +3,7 @@ package estructuras.gui.paneles;
 import estructuras.datos.ArbolSegmentos;
 import estructuras.datos.Arreglo;
 import estructuras.datos.ColaCircular;
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Grupo;
@@ -192,13 +193,17 @@ class LienzoInicio extends PanelLienzo {
     /** Tarjeta blanca con el número y el nombre de la etapa arriba y su estructura abajo. */
     private void dibujarTarjeta(Graphics2D g2, int x, int y, int ancho, int alto, int numero, String nombre,
             String estructura) {
-        g2.setColor(Tema.PANEL);
-        g2.fillRoundRect(x, y, ancho, alto, 12, 12);
-        g2.setColor(Tema.BORDE);
-        g2.drawRoundRect(x, y, ancho, alto, 12, 12);
-        g2.setColor(Tema.PRIMARIO);
-        g2.fillOval(x + 14, y + 12, 24, 24);
-        g2.setColor(Color.WHITE);
+        if (!Sprites.marco(g2, "ui/tarjeta", x, y, ancho, alto)) {
+            g2.setColor(Tema.PANEL);
+            g2.fillRoundRect(x, y, ancho, alto, 12, 12);
+            g2.setColor(Tema.BORDE);
+            g2.drawRoundRect(x, y, ancho, alto, 12, 12);
+        }
+        if (!Sprites.imagen(g2, "comun/nodo", x + 14, y + 12, 24, 24)) {
+            g2.setColor(Tema.PRIMARIO);
+            g2.fillOval(x + 14, y + 12, 24, 24);
+        }
+        g2.setColor(Tema.TEXTO_SOBRE_COLOR);
         g2.setFont(Tema.NEGRITA);
         dibujarTextoCentrado(g2, String.valueOf(numero), x + 26, y + 24);
         g2.setColor(Tema.TEXTO);
@@ -707,10 +712,12 @@ class LienzoInicio extends PanelLienzo {
     // --- El árbol de la historia ---
 
     private void dibujarArbol(Graphics2D g2, int x, int y, int w, int h, long t) {
-        g2.setColor(Tema.PANEL);
-        g2.fillRoundRect(x, y, w, h, 12, 12);
-        g2.setColor(Tema.BORDE);
-        g2.drawRoundRect(x, y, w, h, 12, 12);
+        if (!Sprites.marco(g2, "ui/tarjeta", x, y, w, h)) {
+            g2.setColor(Tema.PANEL);
+            g2.fillRoundRect(x, y, w, h, 12, 12);
+            g2.setColor(Tema.BORDE);
+            g2.drawRoundRect(x, y, w, h, 12, 12);
+        }
         g2.setFont(Tema.NEGRITA);
         g2.setColor(Tema.TEXTO);
         g2.drawString("Árbol de la historia", x + 16, y + 26);
@@ -834,8 +841,10 @@ class LienzoInicio extends PanelLienzo {
             g2.setColor(color);
             g2.fillRoundRect(x, y, ANCHO_FINAL, ALTO_FINAL, 10, 10);
         } else {
-            g2.setColor(Tema.PANEL);
-            g2.fillRoundRect(x, y, ANCHO_FINAL, ALTO_FINAL, 10, 10);
+            if (!Sprites.marco(g2, "historia/final", x, y, ANCHO_FINAL, ALTO_FINAL)) {
+                g2.setColor(Tema.PANEL);
+                g2.fillRoundRect(x, y, ANCHO_FINAL, ALTO_FINAL, 10, 10);
+            }
             g2.setColor(apagado ? Tema.BORDE : color);
             g2.fillRoundRect(x, y, 7, ALTO_FINAL, 6, 6);
             if (probable) {

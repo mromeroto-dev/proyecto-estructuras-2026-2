@@ -142,7 +142,9 @@ public class PanelPista extends PanelModulo {
         int cupo = pista.mayorCupoEntre(desde, hasta);
         mostrarMensaje("De " + ModuloPista.hora(desde) + " a " + ModuloPista.hora(hasta + 1) + ": "
                 + (cupo == 0 ? "todo lleno, ningún cupo libre" : "a lo más " + cupo + " cupos en una franja")
-                + ". Se juntaron " + pista.getCupos().nodosDeConsulta(desde, hasta).longitud() + " nodos (en azul), no las "
+                + (pista.getCupos().nodosDeConsulta(desde, hasta).longitud() == 1 ? ". Lo respondió un solo nodo"
+                        : ". Se juntaron " + pista.getCupos().nodosDeConsulta(desde, hasta).longitud() + " nodos")
+                + " (en azul), no las "
                 + (hasta - desde + 1) + " franjas.");
     }
 

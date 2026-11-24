@@ -2,6 +2,7 @@ package estructuras.gui.paneles;
 
 import estructuras.datos.Arreglo;
 import estructuras.gui.Retratos;
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Asiento;
@@ -11,15 +12,23 @@ import estructuras.modelo.ObjetoMaleta;
 import estructuras.modelo.Pasaporte;
 import estructuras.simulacion.ModuloMigracion;
 import estructuras.simulacion.ReglasMigracion;
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Composite;
+import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.Stroke;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.IntFunction;
 import javax.swing.Timer;
 
 /**
@@ -50,10 +59,21 @@ class LienzoMigracion extends PanelLienzo {
     private static final int TAM_FILA = 36;          // diámetro del ícono en la fila (retrato de 32 px, x1)
     private static final int Y_FILA = 32;            // parte de arriba de los íconos de la fila
     private static final int TAM_VENTANILLA = 68;    // diámetro del ícono del pasajero en ventanilla (retrato x2)
-    private static final int ALTO_OBJETO = 26;
-    private static final int SEPARACION_OBJETO = 4;
+    /** La maleta y la mesa son cuadrículas de COLUMNAS_PILA × FILAS_PILA: caben los 10 objetos de una maleta. */
+    private static final int COLUMNAS_PILA = 2;
+    private static final int FILAS_PILA = 5;
+    private static final int ENTRE_CASILLAS = 6;
+    /** El nombre de un objeto en una casilla chica: la letra diminuta, en negrita. */
+    private static final Font LETRA_OBJETO_PEQUENA = Tema.DIMINUTA.deriveFont(Font.BOLD);
     private static final int Y_SECCIONES = 104;
-    private static final int ALTO_MANUAL = 136;
+    /** Dónde empieza la mesa del oficial: debajo del pasajero de la ventanilla. */
+    private static final int Y_MESA = Y_SECCIONES + 10 + TAM_VENTANILLA + 14;
+    /** El margen de las cosas que están sobre la mesa. */
+    private static final int RELLENO_MESA = 14;
+    /** Entre los papeles, la maleta y lo que se sacó. */
+    private static final int ENTRE_COLUMNAS = 22;
+    /** Lo que separa los objetos del borde de la maleta (o de su sitio en la mesa). */
+    private static final int RELLENO_MALETA = 12;
     private static final int ANCHO_BASE = 820;         // la escena está pensada para este tamaño...
     private static final int ALTO_BASE = 620;
     private static final double ESCALA_MAXIMA = 1.6;   // ...y en pantallas grandes crece hasta esto
@@ -205,14 +225,61 @@ class LienzoMigracion extends PanelLienzo {
         dibujarFila(g2, t);
         dibujarVentanilla(g2, MARGEN, Y_SECCIONES, t);
 
-        int xPilas = MARGEN + ANCHO_TARJETA + 24;
-        int anchoColumna = Math.min(180, (anchoEscena() - xPilas - MARGEN - 16) / 2);
-        int yBase = alto() - ALTO_MANUAL - 26;
-        dibujarMaleta(g2, xPilas, anchoColumna, yBase);
-        dibujarMesa(g2, xPilas + anchoColumna + 16, anchoColumna, yBase);
+        // La mesa del oficial: los papeles y el manual a la izquierda, la maleta abierta en el medio y,
+        // a la derecha, lo que se va sacando de ella (las dos son pilas)
+        dibujarEscritorio(g2);
+        int xMaleta = xPapeles() + ANCHO_TARJETA + ENTRE_COLUMNAS;
+        int anchoColumna = anchoColumna();
+        int yBase = alto() - MARGEN - RELLENO_MESA;
+        dibujarMaleta(g2, xMaleta, anchoColumna, yBase);
+        dibujarMesa(g2, xMaleta + anchoColumna + ENTRE_COLUMNAS, anchoColumna, yBase);
+        dibujarPapeles(g2, t);
+        dibujarManual(g2, xPapeles(), yManual(), ANCHO_TARJETA, yBase - yManual());
 
-        dibujarManual(g2, alto() - ALTO_MANUAL);
         dibujarLlamado(g2, t);
+    }
+
+    /** La mesa, a todo lo ancho debajo de la ventanilla: su sprite o una tabla de madera con el borde de adelante. */
+    private void dibujarEscritorio(Graphics2D g2) {
+        int x = MARGEN;
+        int ancho = anchoEscena() - 2 * MARGEN;
+        int alto = alto() - MARGEN - Y_MESA;
+        if (Sprites.marco(g2, "migracion/mesa", x, Y_MESA, ancho, alto)) {
+            return;
+        }
+        g2.setColor(Tema.MESA_BORDE);
+        g2.fillRoundRect(x, Y_MESA, ancho, alto, 14, 14);
+        g2.setColor(Tema.MESA);
+        g2.fillRoundRect(x + 2, Y_MESA + 2, ancho - 4, alto - 10, 12, 12);
+        // Unas vetas, para que se vea de madera
+        g2.setColor(Tema.MESA_BORDE);
+        Composite antes = g2.getComposite();
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.18f));
+        for (int y = Y_MESA + 22; y < Y_MESA + alto - 16; y += 26) {
+            g2.drawLine(x + 10, y, x + ancho - 10, y + 3);
+        }
+        g2.setComposite(antes);
+    }
+
+    /** x de los papeles (pasaporte y tiquete) y del manual, sobre la mesa. */
+    private static int xPapeles() {
+        return MARGEN + RELLENO_MESA;
+    }
+
+    /** y del pasaporte, sobre la mesa. */
+    private static int yPapeles() {
+        return Y_MESA + RELLENO_MESA;
+    }
+
+    /** y del manual: debajo del tiquete. */
+    private static int yManual() {
+        return yPapeles() + altoTarjeta(3) + 10 + altoTarjeta(2) + 14;
+    }
+
+    /** Ancho de la maleta y de la columna de lo que se saca: lo que quede, entre 100 y 220. */
+    private int anchoColumna() {
+        int disponible = anchoEscena() - MARGEN - RELLENO_MESA - (xPapeles() + ANCHO_TARJETA + 2 * ENTRE_COLUMNAS);
+        return Math.max(100, Math.min(220, disponible / 2));
     }
 
     // --- Tamaño de la escena ---
@@ -379,47 +446,86 @@ class LienzoMigracion extends PanelLienzo {
 
     // --- Ventanilla: el pasajero, el pasaporte y el tiquete ---
 
+    /**
+     * La ventanilla, arriba de la mesa: el pasajero que se atiende (o el que
+     * acaba de decidirse) con lo que dice al lado. Sus papeles están sobre la
+     * mesa (ver dibujarPapeles).
+     */
     private void dibujarVentanilla(Graphics2D g2, int x, int y, long t) {
         dibujarEtiqueta(g2, "VENTANILLA · hoy " + migracion.getFecha().format(FORMATO_FECHA), x, y);
+        // A la derecha, la cuenta del oficial
+        g2.setFont(Tema.PEQUENA);
+        g2.setColor(Tema.TEXTO_SUAVE);
+        String cuenta = "Aprobados " + migracion.cantidadAprobados() + " · Rechazados " + migracion.cantidadRechazados()
+                + " · Decomisados " + migracion.cantidadDecomisados();
+        g2.drawString(cuenta, anchoEscena() - MARGEN - g2.getFontMetrics().stringWidth(cuenta), y);
         int yPasajero = y + 10;
-        int alto = TAM_VENTANILLA + 10 + altoTarjeta(3) + 10 + altoTarjeta(2);
+        int anchoGlobo = Math.min(440, anchoEscena() - 2 * MARGEN - TAM_VENTANILLA - 6);
+        Sprites.marco(g2, "migracion/ventanilla", x - 6, yPasajero - 6, TAM_VENTANILLA + 6 + anchoGlobo + 12, TAM_VENTANILLA + 12);
 
         if (atendido != null) {
-            // Acaba de decidir: su pasaporte con el sello y, si reclamó, lo que dijo
-            dibujarAtencion(g2, atendido, x, yPasajero, reclamo, true);
-            dibujarSello(g2, x, yPasajero + TAM_VENTANILLA + 10, t);
+            // Acaba de decidir: él y, si reclamó, lo que dijo
+            dibujarPasajeroEnVentanilla(g2, atendido, x, yPasajero, anchoGlobo, reclamo, true);
+            return;
+        }
+        Expediente e = migracion.getEnVentanilla();
+        if (e == null) {
+            g2.setColor(Tema.BORDE);
+            g2.drawOval(x, yPasajero, TAM_VENTANILLA, TAM_VENTANILLA);
+            g2.setFont(Tema.NEGRITA);
+            g2.setColor(Tema.TEXTO_SUAVE);
+            g2.drawString("Ventanilla libre", x + TAM_VENTANILLA + 14, yPasajero + TAM_VENTANILLA / 2 - 4);
+            g2.setFont(Tema.PEQUENA);
+            g2.drawString("Llama al siguiente de la fila", x + TAM_VENTANILLA + 14, yPasajero + TAM_VENTANILLA / 2 + 14);
+            return;
+        }
+        if (llamado != e) { // si va bajando de la fila, aparece cuando llegue
+            dibujarPasajeroEnVentanilla(g2, e, x, yPasajero, anchoGlobo, migracion.getFrase(), false);
+        }
+    }
+
+    /** El pasajero de la ventanilla: su retrato con lo que dice al lado. */
+    private void dibujarPasajeroEnVentanilla(Graphics2D g2, Expediente e, int x, int yPasajero, int anchoGlobo, String dice,
+            boolean esReclamo) {
+        dibujarPasajero(g2, retrato(e), x + TAM_VENTANILLA / 2, yPasajero + TAM_VENTANILLA / 2, TAM_VENTANILLA, colorDe(e));
+        if (dice != null) {
+            dibujarGlobo(g2, x + TAM_VENTANILLA + 6, yPasajero + TAM_VENTANILLA / 2, anchoGlobo, dice,
+                    esReclamo ? Tema.ADVERTENCIA : Tema.BORDE);
+        }
+    }
+
+    /**
+     * Los papeles del que se atiende, sobre la mesa: su pasaporte (nombre,
+     * vencimiento, visa y nacionalidad) y su tiquete (nombre, prioridad y, en
+     * el modo historia, el asiento). Al decidir, el pasaporte recibe el sello.
+     */
+    private void dibujarPapeles(Graphics2D g2, long t) {
+        int x = xPapeles();
+        int y = yPapeles();
+        if (atendido != null) {
+            dibujarDocumentos(g2, atendido, x, y);
+            dibujarSello(g2, x, y, t);
             return;
         }
         Expediente e = migracion.getEnVentanilla();
         if (e == null || llamado == e) {
-            g2.setColor(Tema.BORDE);
-            g2.drawRoundRect(x, yPasajero, ANCHO_TARJETA, alto, 10, 10);
-            if (e == null) {
-                g2.setFont(Tema.NEGRITA);
-                g2.setColor(Tema.TEXTO_SUAVE);
-                dibujarTextoCentrado(g2, "Ventanilla libre", x + ANCHO_TARJETA / 2, yPasajero + alto / 2 - 10);
-                g2.setFont(Tema.PEQUENA);
-                dibujarTextoCentrado(g2, "Llama al siguiente de la fila", x + ANCHO_TARJETA / 2, yPasajero + alto / 2 + 12);
-            }
-            return; // si va bajando de la fila, sus papeles aparecen cuando llegue
+            // Sin nadie (o mientras baja de la fila): el lugar de los papeles, vacío
+            g2.setColor(Tema.MESA_BORDE);
+            Stroke antes = g2.getStroke();
+            g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 1f, new float[] {5f, 4f}, 0f));
+            g2.drawRoundRect(x, y, ANCHO_TARJETA, altoTarjeta(3) + 10 + altoTarjeta(2), 10, 10);
+            g2.setStroke(antes);
+            g2.setFont(Tema.PEQUENA);
+            dibujarTextoCentrado(g2, "Aquí van el pasaporte y el tiquete", x + ANCHO_TARJETA / 2,
+                    y + (altoTarjeta(3) + 10 + altoTarjeta(2)) / 2);
+            return;
         }
-        dibujarAtencion(g2, e, x, yPasajero, migracion.getFrase(), false);
+        dibujarDocumentos(g2, e, x, y);
     }
 
-    /**
-     * El pasajero en ventanilla: su ícono con lo que dice al lado, y debajo su
-     * pasaporte (nombre, vencimiento, visa y nacionalidad) y su tiquete (nombre,
-     * prioridad y, en el modo historia, el asiento).
-     */
-    private void dibujarAtencion(Graphics2D g2, Expediente e, int x, int yPasajero, String dice, boolean esReclamo) {
-        dibujarPasajero(g2, retrato(e), x + TAM_VENTANILLA / 2, yPasajero + TAM_VENTANILLA / 2, TAM_VENTANILLA, colorDe(e));
-        if (dice != null) {
-            dibujarGlobo(g2, x + TAM_VENTANILLA + 6, yPasajero + TAM_VENTANILLA / 2, ANCHO_TARJETA - TAM_VENTANILLA - 6,
-                    dice, esReclamo ? Tema.ADVERTENCIA : Tema.BORDE);
-        }
-
+    /** El pasaporte y, debajo, el tiquete de un pasajero. */
+    private void dibujarDocumentos(Graphics2D g2, Expediente e, int x, int yPasaporte) {
         Pasaporte p = e.getPasaporte();
-        int yPasaporte = yPasajero + TAM_VENTANILLA + 10;
         int altoPasaporte = dibujarTarjeta(g2, x, yPasaporte, "PASAPORTE", Tema.PRIMARIO_PRESIONADO, 3);
         g2.setFont(Tema.NORMAL);
         g2.setColor(Tema.TEXTO);
@@ -471,16 +577,18 @@ class LienzoMigracion extends PanelLienzo {
         int y = centroY - alto / 2;
         int xCuerpo = x + 8;
 
-        g2.setColor(Tema.PANEL);
-        g2.fillRoundRect(xCuerpo, y, ancho - 8, alto, 12, 12);
-        g2.setColor(borde);
-        g2.drawRoundRect(xCuerpo, y, ancho - 9, alto - 1, 12, 12);
-        // La cola tapa el borde donde se une con el globo
-        g2.setColor(Tema.PANEL);
-        g2.fillPolygon(new int[] {x, xCuerpo + 1, xCuerpo + 1}, new int[] {centroY, centroY - 6, centroY + 6}, 3);
-        g2.setColor(borde);
-        g2.drawLine(x, centroY, xCuerpo, centroY - 6);
-        g2.drawLine(x, centroY, xCuerpo, centroY + 6);
+        if (!Sprites.marco(g2, "migracion/globo", xCuerpo, y, ancho - 8, alto)) {
+            g2.setColor(Tema.PANEL);
+            g2.fillRoundRect(xCuerpo, y, ancho - 8, alto, 12, 12);
+            g2.setColor(borde);
+            g2.drawRoundRect(xCuerpo, y, ancho - 9, alto - 1, 12, 12);
+            // La cola tapa el borde donde se une con el globo
+            g2.setColor(Tema.PANEL);
+            g2.fillPolygon(new int[] {x, xCuerpo + 1, xCuerpo + 1}, new int[] {centroY, centroY - 6, centroY + 6}, 3);
+            g2.setColor(borde);
+            g2.drawLine(x, centroY, xCuerpo, centroY - 6);
+            g2.drawLine(x, centroY, xCuerpo, centroY + 6);
+        }
 
         g2.setColor(Tema.TEXTO);
         for (int i = 0; i < lineas.longitud(); i++) {
@@ -503,6 +611,11 @@ class LienzoMigracion extends PanelLienzo {
         FontMetrics fm = g.getFontMetrics();
         int ancho = fm.stringWidth(texto) + 24;
         int alto = fm.getHeight() + 8;
+        if (Sprites.imagen(g, aprobado ? "migracion/sello_aprobado" : "migracion/sello_rechazado", -ancho / 2, -ancho / 4, ancho,
+                ancho / 2)) {
+            g.dispose();
+            return;
+        }
         g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 40));
         g.fillRoundRect(-ancho / 2, -alto / 2, ancho, alto, 10, 10);
         g.setColor(color);
@@ -515,10 +628,12 @@ class LienzoMigracion extends PanelLienzo {
     /** Tarjeta con encabezado de color y espacio para tantas líneas de texto. Devuelve su alto. */
     private int dibujarTarjeta(Graphics2D g2, int x, int y, String titulo, Color color, int lineas) {
         int alto = altoTarjeta(lineas);
-        g2.setColor(Tema.PANEL);
-        g2.fillRoundRect(x, y, ANCHO_TARJETA, alto, 10, 10);
-        g2.setColor(Tema.BORDE);
-        g2.drawRoundRect(x, y, ANCHO_TARJETA, alto, 10, 10);
+        if (!Sprites.marco(g2, "migracion/documento", x, y, ANCHO_TARJETA, alto)) {
+            g2.setColor(Tema.PANEL);
+            g2.fillRoundRect(x, y, ANCHO_TARJETA, alto, 10, 10);
+            g2.setColor(Tema.BORDE);
+            g2.drawRoundRect(x, y, ANCHO_TARJETA, alto, 10, 10);
+        }
         dibujarCaja(g2, x, y, ANCHO_TARJETA, ALTO_ENCABEZADO, titulo, color);
         return alto;
     }
@@ -538,104 +653,371 @@ class LienzoMigracion extends PanelLienzo {
         Expediente e = migracion.getEnVentanilla();
         boolean enCamino = e != null && llamado == e;   // su maleta aparece cuando llegue a la ventanilla
         int n = enCamino ? 0 : migracion.objetosEnMaleta();
-        dibujarEtiqueta(g2, "MALETA (" + n + ")", x, Y_SECCIONES);
-        dibujarBase(g2, x, ancho, yBase);
+        int yEtiqueta = Y_MESA + RELLENO_MESA + 10;
+        dibujarEtiquetaEnMesa(g2, "MALETA (" + n + ")", x, yEtiqueta);
 
         if (e == null || enCamino) {
             return;
         }
         if (!e.tieneMaleta()) {
             g2.setFont(Tema.PEQUENA);
-            g2.setColor(Tema.TEXTO_SUAVE);
-            dibujarTextoCentrado(g2, "Sin maleta", x + ancho / 2, yBase - 20);
+            g2.setColor(Tema.MESA_BORDE);
+            dibujarTextoCentrado(g2, "No trae maleta", x + ancho / 2, yEtiqueta + 40);
             return;
         }
+        dibujarMaletaAbierta(g2, x, ancho, yEtiqueta + 14, yBase);
         if (migracion.maletaRevisada()) {
-            g2.setFont(Tema.PEQUENA);
+            g2.setFont(Tema.PEQUENA_NEGRITA);
             g2.setColor(Tema.EXITO);
-            g2.drawString("revisada", x, Y_SECCIONES + 16);
+            String revisada = "revisada";
+            g2.drawString(revisada, x + ancho - g2.getFontMetrics().stringWidth(revisada), yEtiqueta);
         }
         // Lo que no se ha sacado no se ve (en una pila solo se alcanza la cima);
-        // lo que se revisó y se guardó de nuevo sí muestra su nombre
-        for (int k = 0; k < n; k++) {
-            ObjetoMaleta objeto = migracion.enMaleta(k);
-            int y = yObjeto(yBase, n, k);
-            if (objeto.isRevisado()) {
-                Color color = k == 0 ? Tema.PRIMARIO_PRESIONADO : Tema.PRIMARIO;
-                dibujarCaja(g2, x, y, ancho, altoObjeto(yBase, n), objeto.getNombre(), color, Tema.PEQUENA);
-            } else {
-                dibujarCaja(g2, x, y, ancho, altoObjeto(yBase, n), "?", Tema.TEXTO_SUAVE);
-            }
+        // lo que se revisó y se guardó de nuevo sí muestra su dibujo y su nombre
+        dibujarPila(g2, areaPila(x, ancho, yBase), n, migracion::enMaleta, true);
+    }
+
+    /** La maleta abierta sobre la mesa: su sprite o una de cuero con su forro y su manija. */
+    private void dibujarMaletaAbierta(Graphics2D g2, int x, int ancho, int arriba, int yBase) {
+        int alto = yBase + 6 - arriba;
+        if (Sprites.marco(g2, "migracion/maleta", x, arriba, ancho, alto)) {
+            return;
         }
-        dibujarCima(g2, x, ancho, yBase, n);
+        g2.setColor(Tema.MALETA);
+        g2.fillRoundRect(x + ancho / 2 - 22, arriba - 8, 44, 14, 10, 10);           // la manija
+        g2.setColor(Tema.MESA);
+        g2.fillRoundRect(x + ancho / 2 - 14, arriba - 3, 28, 6, 4, 4);
+        g2.setColor(Tema.MALETA);
+        g2.fillRoundRect(x, arriba, ancho, alto, 14, 14);                           // el cuero
+        g2.setColor(Tema.MALETA_FORRO);
+        g2.fillRoundRect(x + 6, arriba + 6, ancho - 12, alto - 12, 10, 10);          // el forro
     }
 
     private void dibujarMesa(Graphics2D g2, int x, int ancho, int yBase) {
         int n = migracion.objetosEnMesa();
-        dibujarEtiqueta(g2, "MESA (" + n + ")", x, Y_SECCIONES);
-        dibujarBase(g2, x, ancho, yBase);
+        int yEtiqueta = Y_MESA + RELLENO_MESA + 10;
+        dibujarEtiquetaEnMesa(g2, (ancho >= 170 ? "SOBRE LA MESA (" : "MESA (") + n + ")", x, yEtiqueta);
+        // Donde se van poniendo: un recuadro punteado sobre la madera (o su sprite)
+        int arriba = yEtiqueta + 14;
+        if (!Sprites.marco(g2, "migracion/bandeja", x, arriba, ancho, yBase + 6 - arriba)) {
+            g2.setColor(Tema.MESA_BORDE);
+            Stroke antes = g2.getStroke();
+            g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 1f, new float[] {6f, 5f}, 0f));
+            g2.drawRoundRect(x, arriba, ancho, yBase + 6 - arriba, 12, 12);
+            g2.setStroke(antes);
+        }
+        dibujarPila(g2, areaPila(x, ancho, yBase), n, migracion::enMesa, false);
+    }
+
+    // --- La cuadrícula de una pila ---
+    // La maleta y lo que se saca son pilas de a lo más 10 objetos: se ven como una cuadrícula de
+    // COLUMNAS_PILA × FILAS_PILA que se llena desde abajo, de izquierda a derecha, así que el último
+    // que entró (la cima) es el de más arriba. Cada objeto visto muestra su dibujo grande y, debajo,
+    // su nombre.
+
+    /** Dónde va la cuadrícula: dentro de la maleta, o del sitio de la mesa, de la columna en x. */
+    private static Rectangle areaPila(int x, int ancho, int yBase) {
+        int arriba = Y_MESA + RELLENO_MESA + 10 + 14 + RELLENO_MALETA; // debajo de la etiqueta, con el borde de la maleta
+        return new Rectangle(x + RELLENO_MALETA, arriba, ancho - 2 * RELLENO_MALETA, yBase - 4 - arriba);
+    }
+
+    /** Cuántas filas tiene la cuadrícula: FILAS_PILA, o más si llegaran a ser más objetos. */
+    private static int filasPila(int n) {
+        return Math.max(FILAS_PILA, (n + COLUMNAS_PILA - 1) / COLUMNAS_PILA);
+    }
+
+    /** La casilla número desdeAbajo (0 es la de abajo a la izquierda, la primera que se llena). */
+    private static Rectangle casilla(Rectangle area, int filas, int desdeAbajo) {
+        int ancho = (area.width - (COLUMNAS_PILA - 1) * ENTRE_CASILLAS) / COLUMNAS_PILA;
+        int alto = (area.height - (filas - 1) * ENTRE_CASILLAS) / filas;
+        int columna = desdeAbajo % COLUMNAS_PILA;
+        int fila = filas - 1 - desdeAbajo / COLUMNAS_PILA; // la fila 0 es la de arriba
+        return new Rectangle(area.x + columna * (ancho + ENTRE_CASILLAS), area.y + fila * (alto + ENTRE_CASILLAS),
+                ancho, alto);
+    }
+
+    /**
+     * Una pila de n objetos como cuadrícula: las casillas vacías y, en las que
+     * tocan, sus objetos (el k = 0 es la cima).
+     *
+     * @param ocultarSinRevisar true en la maleta: lo que todavía no se ha sacado se ve como «?»
+     */
+    private void dibujarPila(Graphics2D g2, Rectangle area, int n, IntFunction<ObjetoMaleta> objeto,
+            boolean ocultarSinRevisar) {
+        int filas = filasPila(n);
+        for (int c = n; c < filas * COLUMNAS_PILA; c++) {
+            dibujarCasillaVacia(g2, casilla(area, filas, c));
+        }
         for (int k = 0; k < n; k++) {
-            Color color = k == 0 ? Tema.PRIMARIO_PRESIONADO : Tema.PRIMARIO;
-            dibujarCaja(g2, x, yObjeto(yBase, n, k), ancho, altoObjeto(yBase, n), migracion.enMesa(k).getNombre(), color, Tema.PEQUENA);
+            ObjetoMaleta o = objeto.apply(k);
+            Rectangle r = casilla(area, filas, n - 1 - k);
+            if (ocultarSinRevisar && !o.isRevisado()) {
+                dibujarObjetoOculto(g2, r, k == 0);
+            } else {
+                dibujarObjeto(g2, o.getNombre(), r, k == 0);
+            }
         }
-        dibujarCima(g2, x, ancho, yBase, n);
-    }
-
-    /** y del objeto k (k = 0 es la cima) en una pila de n objetos que se apoya en yBase. */
-    private int yObjeto(int yBase, int n, int k) {
-        return yBase - SEPARACION_OBJETO - (n - k) * (altoObjeto(yBase, n) + SEPARACION_OBJETO);
-    }
-
-    /** Alto de cada objeto: ALTO_OBJETO, o menos si son tantos que la pila no cabe. */
-    private int altoObjeto(int yBase, int n) {
-        int disponible = yBase - Y_SECCIONES - 30;
-        return Math.max(12, Math.min(ALTO_OBJETO, disponible / Math.max(1, n) - SEPARACION_OBJETO));
-    }
-
-    private void dibujarBase(Graphics2D g2, int x, int ancho, int yBase) {
-        g2.setColor(Tema.BORDE);
-        g2.fillRect(x - 4, yBase, ancho + 8, 3);
-    }
-
-    private void dibujarCima(Graphics2D g2, int x, int ancho, int yBase, int n) {
         if (n > 0) {
-            g2.setFont(Tema.PEQUENA);
-            g2.setColor(Tema.TEXTO_SUAVE);
-            dibujarTextoCentrado(g2, "cima", x + ancho / 2, yObjeto(yBase, n, 0) - 10);
+            dibujarCima(g2, casilla(area, filas, n - 1));
         }
+    }
+
+    /** Una casilla libre: su sprite o un recuadro tenue. */
+    private void dibujarCasillaVacia(Graphics2D g2, Rectangle r) {
+        if (Sprites.marco(g2, "migracion/casilla", r.x, r.y, r.width, r.height)) {
+            return;
+        }
+        Composite antes = g2.getComposite();
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
+        g2.setColor(Tema.MESA_BORDE);
+        g2.drawRoundRect(r.x, r.y, r.width - 1, r.height - 1, 8, 8);
+        g2.setComposite(antes);
+    }
+
+    /**
+     * Un objeto ya visto: su dibujo (el sprite objetos/..., agrandado sin
+     * suavizar a un múltiplo de su tamaño) y su nombre debajo, en una o dos
+     * líneas. La cima lleva el borde de color.
+     */
+    private void dibujarObjeto(Graphics2D g2, String nombre, Rectangle r, boolean cima) {
+        boolean conSprite = Sprites.marco(g2, "migracion/objeto", r.x, r.y, r.width, r.height);
+        if (!conSprite) {
+            g2.setColor(Tema.PANEL);
+            g2.fillRoundRect(r.x, r.y, r.width, r.height, 8, 8);
+        }
+        if (!conSprite || cima) {
+            g2.setColor(cima ? Tema.PRIMARIO : Tema.BORDE);
+            Stroke antes = g2.getStroke();
+            g2.setStroke(new BasicStroke(cima ? 2.5f : 1f));
+            g2.drawRoundRect(r.x, r.y, r.width, r.height, 8, 8);
+            g2.setStroke(antes);
+        }
+        // El nombre, abajo, en una o dos líneas (si no cabe, termina en «…»). La letra depende del tamaño de
+        // la casilla, igual para todas: la normal si caben dos líneas y un dibujo de 32, si no la pequeña. En
+        // una casilla muy chica solo va el dibujo (el nombre sale al pasar el mouse)
+        boolean conNombre = r.height >= 44 && r.width >= 50;
+        Arreglo<String> lineas = new Arreglo<>();
+        int altoTexto = 0;
+        if (conNombre) {
+            int altoNormal = g2.getFontMetrics(Tema.PEQUENA_NEGRITA).getHeight();
+            g2.setFont(r.height - 2 * altoNormal - 8 >= 32 ? Tema.PEQUENA_NEGRITA : LETRA_OBJETO_PEQUENA);
+            FontMetrics fm = g2.getFontMetrics();
+            lineas = nombreEnLineas(fm, nombre, r.width - 6);
+            altoTexto = lineas.longitud() * fm.getHeight();
+            g2.setColor(conSprite ? Tema.TEXTO_SOBRE_COLOR : Tema.TEXTO);
+            int yTexto = r.y + r.height - 3 - altoTexto + fm.getAscent();
+            for (int i = 0; i < lineas.longitud(); i++) {
+                String linea = lineas.obtener(i);
+                g2.drawString(linea, r.x + (r.width - fm.stringWidth(linea)) / 2, yTexto + i * fm.getHeight());
+            }
+        }
+        // El dibujo, en lo que queda arriba
+        int espacio = Math.min(r.width - 8, r.height - altoTexto - 8);
+        int cx = r.x + r.width / 2;
+        int cy = r.y + 4 + (r.height - altoTexto - 6) / 2;
+        BufferedImage dibujo = Sprites.de(Sprites.deObjeto(nombre));
+        if (dibujo != null && espacio > 0) {
+            int nativo = Math.max(dibujo.getWidth(), dibujo.getHeight());
+            int tam = tamanoNitido(nativo, espacio);
+            int w = (int) Math.round(dibujo.getWidth() * tam / (double) nativo);
+            int h = (int) Math.round(dibujo.getHeight() * tam / (double) nativo);
+            if (tam > 0) {
+                Sprites.imagen(g2, Sprites.deObjeto(nombre), cx - w / 2, cy - h / 2, w, h);
+            } else {
+                // Un dibujo grande en un sitio chico: se achica suavizado, para que no se deshaga
+                w = (int) Math.round(dibujo.getWidth() * espacio / (double) nativo);
+                h = (int) Math.round(dibujo.getHeight() * espacio / (double) nativo);
+                g2.drawImage(achicado(dibujo, w, h), cx - w / 2, cy - h / 2, null);
+            }
+        } else if (espacio >= 12) {
+            dibujarBulto(g2, cx, cy, Math.min(espacio, 32));
+        }
+    }
+
+    /**
+     * El tamaño más grande, hasta espacio, al que un dibujo de nativo píxeles
+     * se ve nítido sin suavizar: un múltiplo de su tamaño (16 → 32, 48...) o,
+     * si es más grande que el espacio, una fracción exacta (256 → 64, 32...)
+     * que no lo deje mucho más chico que el espacio. Devuelve 0 si no hay
+     * ninguna: entonces hay que achicarlo suavizado.
+     */
+    static int tamanoNitido(int nativo, int espacio) {
+        if (espacio >= nativo) {
+            return nativo * (espacio / nativo);
+        }
+        for (int partes = 2; partes <= nativo; partes++) {
+            if (nativo % partes == 0 && nativo / partes <= espacio) {
+                return nativo / partes * 4 >= espacio * 3 ? nativo / partes : 0;
+            }
+        }
+        return 0;
+    }
+
+    /** Los dibujos ya achicados, para no repetir el trabajo en cada cuadro. */
+    private final Map<String, BufferedImage> achicados = new HashMap<>();
+
+    /** Achica un dibujo con suavizado, de a la mitad cada vez (así no se pierden los detalles). */
+    private BufferedImage achicado(BufferedImage original, int ancho, int alto) {
+        String clave = System.identityHashCode(original) + ":" + ancho + "x" + alto;
+        BufferedImage hecho = achicados.get(clave);
+        if (hecho == null) {
+            hecho = original;
+            int w = original.getWidth();
+            int h = original.getHeight();
+            do {
+                w = Math.max(ancho, w / 2);
+                h = Math.max(alto, h / 2);
+                BufferedImage paso = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D g = paso.createGraphics();
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                g.drawImage(hecho, 0, 0, w, h, null);
+                g.dispose();
+                hecho = paso;
+            } while (w > ancho || h > alto);
+            achicados.put(clave, hecho);
+        }
+        return hecho;
+    }
+
+    /** Parte el nombre de un objeto en una o dos líneas que quepan en anchoMax. */
+    private static Arreglo<String> nombreEnLineas(FontMetrics fm, String nombre, int anchoMax) {
+        Arreglo<String> lineas = partirEnLineas(fm, nombre, anchoMax);
+        if (lineas.longitud() <= 2) {
+            return lineas;
+        }
+        // Más de dos líneas: la segunda se queda con el resto y se recorta
+        String resto = nombre.substring(lineas.obtener(0).length()).trim();
+        while (resto.length() > 1 && fm.stringWidth(resto + "…") > anchoMax) {
+            resto = resto.substring(0, resto.length() - 1).trim();
+        }
+        Arreglo<String> dos = new Arreglo<>();
+        dos.agregar(lineas.obtener(0));
+        dos.agregar(resto + "…");
+        return dos;
+    }
+
+    /** Lo que se ve si un objeto todavía no tiene su sprite: un paquete amarrado, del mismo color para todos. */
+    private static void dibujarBulto(Graphics2D g2, int cx, int cy, int tam) {
+        int x = cx - tam / 2;
+        int y = cy - tam / 2 + tam / 8;
+        int alto = tam * 3 / 4;
+        g2.setColor(Tema.MESA);
+        g2.fillRoundRect(x, y, tam, alto, 6, 6);
+        g2.setColor(Tema.MESA_BORDE);
+        g2.drawRoundRect(x, y, tam - 1, alto - 1, 6, 6);
+        g2.fillRect(cx - 1, y, 3, alto);
+        g2.fillRect(x, y + alto / 2 - 1, tam, 3);
+    }
+
+    /** Un objeto que todavía no se saca de la maleta: no se sabe qué es. */
+    private void dibujarObjetoOculto(Graphics2D g2, Rectangle r, boolean cima) {
+        if (!Sprites.marco(g2, "migracion/objeto_oculto", r.x, r.y, r.width, r.height)) {
+            dibujarCaja(g2, r.x, r.y, r.width, r.height, "?", Tema.TEXTO_SUAVE,
+                    r.height >= 40 ? Tema.SUBTITULO : Tema.NEGRITA);
+        }
+        if (cima) {
+            Stroke antes = g2.getStroke();
+            g2.setStroke(new BasicStroke(2.5f));
+            g2.setColor(Tema.PRIMARIO);
+            g2.drawRoundRect(r.x, r.y, r.width, r.height, 8, 8);
+            g2.setStroke(antes);
+        }
+    }
+
+    /** La etiqueta «cima» sobre el borde de arriba de su casilla (encima solo hay casillas libres). */
+    private void dibujarCima(Graphics2D g2, Rectangle r) {
+        g2.setFont(Tema.DIMINUTA);
+        FontMetrics fm = g2.getFontMetrics();
+        int ancho = fm.stringWidth("cima") + 10;
+        int alto = fm.getHeight() + 1;
+        int x = r.x + (r.width - ancho) / 2;
+        int y = r.y - alto / 2;
+        g2.setColor(Tema.PRIMARIO);
+        g2.fillRoundRect(x, y, ancho, alto, alto, alto);
+        g2.setColor(Tema.TEXTO_SOBRE_COLOR);
+        g2.drawString("cima", x + 5, y + fm.getAscent());
+    }
+
+    /** El objeto bajo el mouse en una pila, o null. */
+    private ObjetoMaleta objetoEn(Rectangle area, int n, IntFunction<ObjetoMaleta> objeto, double mx, double my) {
+        int filas = filasPila(n);
+        for (int k = 0; k < n; k++) {
+            if (casilla(area, filas, n - 1 - k).contains(mx, my)) {
+                return objeto.apply(k);
+            }
+        }
+        return null;
+    }
+
+    private void dibujarEtiquetaEnMesa(Graphics2D g2, String texto, int x, int y) {
+        g2.setFont(Tema.NEGRITA);
+        g2.setColor(Tema.TEXTO);
+        g2.drawString(texto, x, y);
     }
 
     // --- Manual del oficial ---
 
-    private void dibujarManual(Graphics2D g2, int y) {
-        int x = MARGEN;
-        int ancho = anchoEscena() - 2 * MARGEN;
-        int alto = alto() - y - MARGEN;
-        g2.setColor(Tema.FONDO);
-        g2.fillRoundRect(x, y, ancho, alto, 10, 10);
-        g2.setColor(Tema.BORDE);
-        g2.drawRoundRect(x, y, ancho, alto, 10, 10);
-
+    /** El manual, como una hoja sobre la mesa, debajo de los papeles. */
+    private void dibujarManual(Graphics2D g2, int x, int y, int ancho, int alto) {
+        if (!Sprites.marco(g2, "migracion/manual", x, y, ancho, alto)) {
+            g2.setColor(Tema.PANEL);
+            g2.fillRoundRect(x, y, ancho, alto, 8, 8);
+            g2.setColor(Tema.MESA_BORDE);
+            g2.drawRoundRect(x, y, ancho, alto, 8, 8);
+        }
+        Shape recorte = g2.getClip();
+        g2.clipRect(x, y, ancho, alto);
         g2.setFont(Tema.NEGRITA);
         g2.setColor(Tema.TEXTO);
-        g2.drawString("MANUAL DEL OFICIAL", x + 10, y + 20);
+        g2.drawString("MANUAL DEL OFICIAL", x + 10, y + 19);
 
-        g2.setFont(Tema.PEQUENA);
-        g2.setColor(Tema.TEXTO_SUAVE);
-        String conteo = "Aprobados " + migracion.cantidadAprobados() + " · Rechazados " + migracion.cantidadRechazados()
-                + " · Decomisados " + migracion.cantidadDecomisados();
-        g2.drawString(conteo, x + ancho - 10 - g2.getFontMetrics().stringWidth(conteo), y + 20);
-
-        g2.setColor(Tema.TEXTO);
+        // Si no cabe con la letra pequeña, va con la diminuta
         int anchoTexto = ancho - 20;
+        g2.setFont(Tema.PEQUENA);
+        if (altoManual(g2, anchoTexto) > alto - 34) {
+            g2.setFont(Tema.DIMINUTA);
+        }
+        g2.setColor(Tema.TEXTO);
         int yTexto = y + 38;
-        yTexto = dibujarParrafo(g2, "Rechazar si: el pasaporte está vencido, el nombre no coincide con el del tiquete, "
-                + "falta la visa (la necesitan: " + String.join(", ", ReglasMigracion.NECESITAN_VISA)
-                + ") o lleva un objeto grave.", x + 10, yTexto, anchoTexto);
-        yTexto = dibujarParrafo(g2, "Graves (rechazar): " + String.join(", ", ReglasMigracion.OBJETOS_GRAVES) + ".",
-                x + 10, yTexto, anchoTexto);
-        dibujarParrafo(g2, "Leves (decomisar y dejar pasar): " + String.join(", ", ReglasMigracion.OBJETOS_LEVES) + ".",
-                x + 10, yTexto, anchoTexto);
+        for (String parrafo : parrafosManual()) {
+            yTexto = dibujarParrafo(g2, parrafo, x + 10, yTexto, anchoTexto);
+        }
+        g2.setClip(recorte);
+        if (yTexto - g2.getFontMetrics().getHeight() > y + alto) {
+            // No cabe todo: se avisa, y con el mouse encima sale entero (ver getToolTipText)
+            g2.setFont(Tema.DIMINUTA);
+            String mas = "más… (pasa el mouse)";
+            FontMetrics fm = g2.getFontMetrics();
+            int xMas = x + ancho - 6 - fm.stringWidth(mas);
+            g2.setColor(Tema.PANEL);
+            g2.fillRect(xMas - 4, y + alto - fm.getHeight() - 4, fm.stringWidth(mas) + 8, fm.getHeight() + 2);
+            g2.setColor(Tema.PRIMARIO);
+            g2.drawString(mas, xMas, y + alto - 5);
+        }
+    }
+
+    /**
+     * Lo que dice el manual: los objetos graves y leves (de
+     * recursos/textos/objetos.txt) y cuándo rechazar. Las listas van primero,
+     * porque si la mesa es baja es lo que más hace falta ver.
+     */
+    private static String[] parrafosManual() {
+        return new String[] {
+            "Graves (rechazar): " + String.join(", ", ReglasMigracion.OBJETOS_GRAVES) + ".",
+            "Leves (decomisar y dejar pasar): " + String.join(", ", ReglasMigracion.OBJETOS_LEVES) + ".",
+            "Rechazar también si el pasaporte está vencido, si el nombre no es el del tiquete o si falta la visa (la "
+                    + "necesitan: " + String.join(", ", ReglasMigracion.NECESITAN_VISA) + ")."
+        };
+    }
+
+    /** Lo que mide el texto del manual con la letra que tenga el lápiz. */
+    private static int altoManual(Graphics2D g2, int anchoTexto) {
+        FontMetrics fm = g2.getFontMetrics();
+        int lineas = 0;
+        for (String parrafo : parrafosManual()) {
+            lineas += partirEnLineas(fm, parrafo, anchoTexto).longitud();
+        }
+        return lineas * (fm.getHeight() + 1);
     }
 
     /** Escribe el texto partiéndolo en líneas que quepan en anchoMax. Devuelve la y de la línea siguiente. */
@@ -690,6 +1072,26 @@ class LienzoMigracion extends PanelLienzo {
         int centroY = Y_SECCIONES + 10 + TAM_VENTANILLA / 2;
         if (v != null && Math.hypot(mx - centroX, my - centroY) <= TAM_VENTANILLA / 2.0) {
             return descripcion(v) + " · en ventanilla";
+        }
+        // Sobre un objeto de la maleta o de la mesa: su nombre entero (en la casilla puede ir recortado)
+        int yBase = alto() - MARGEN - RELLENO_MESA;
+        int xMaleta = xPapeles() + ANCHO_TARJETA + ENTRE_COLUMNAS;
+        if (v != null && llamado != v && v.tieneMaleta()) {
+            ObjetoMaleta o = objetoEn(areaPila(xMaleta, anchoColumna(), yBase), migracion.objetosEnMaleta(),
+                    migracion::enMaleta, mx, my);
+            if (o != null) {
+                return o.isRevisado() ? o.getNombre() + " · en la maleta" : "Todavía no lo sacas: no se sabe qué es";
+            }
+        }
+        ObjetoMaleta enMesa = objetoEn(areaPila(xMaleta + anchoColumna() + ENTRE_COLUMNAS, anchoColumna(), yBase),
+                migracion.objetosEnMesa(), migracion::enMesa, mx, my);
+        if (enMesa != null) {
+            return enMesa.getNombre() + " · sobre la mesa";
+        }
+        // Sobre la hoja del manual: el manual entero (por si en la mesa no cabe)
+        if (mx >= xPapeles() && mx <= xPapeles() + ANCHO_TARJETA && my >= yManual() && my <= yBase) {
+            return "<html><div style='width:300px'><b>Manual del oficial</b><br>" + String.join("<br>", parrafosManual())
+                    + "</div></html>";
         }
         return null;
     }

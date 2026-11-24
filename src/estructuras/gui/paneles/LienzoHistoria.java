@@ -1,6 +1,7 @@
 package estructuras.gui.paneles;
 
 import estructuras.gui.Dinero;
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Destino;
@@ -220,6 +221,14 @@ class LienzoHistoria extends PanelLienzo {
     /** Una etapa: en verde si terminó (2), en azul si es la actual (1) y en blanco si falta (0). */
     private void dibujarEtapa(Graphics2D g2, int x, int y, int ancho, String texto, int estado) {
         java.awt.Font fuente = ancho < 112 ? Tema.PEQUENA_NEGRITA : Tema.NEGRITA;
+        // Con pixel art: el marco de la etapa según cómo va (por llegar, la actual o hecha)
+        String sprite = estado == 2 ? "historia/etapa_hecha" : estado == 1 ? "historia/etapa_actual" : "historia/etapa";
+        if (Sprites.marco(g2, sprite, x, y, ancho, ALTO_ETAPA)) {
+            g2.setFont(fuente);
+            g2.setColor(estado > 0 ? Tema.TEXTO_SOBRE_COLOR : Tema.TEXTO_SUAVE);
+            dibujarTextoCentrado(g2, texto, x + ancho / 2, y + ALTO_ETAPA / 2);
+            return;
+        }
         if (estado > 0) {
             dibujarCaja(g2, x, y, ancho, ALTO_ETAPA, texto, estado == 2 ? Tema.EXITO : Tema.PRIMARIO, fuente);
             return;
@@ -368,9 +377,10 @@ class LienzoHistoria extends PanelLienzo {
             return escribir(g2, y + 28, Tema.TEXTO_SUAVE,
                     "Cuando decidas sobre toda la muestra, en el vuelo viaja la misma proporción de aprobados.") + 12;
         }
-        y = escribir(g2, y + 28, Tema.TEXTO, String.format("Migración: rechazaste a %d · %d aciertos y %d errores"
+        y = escribir(g2, y + 28, Tema.TEXTO, String.format("Migración: rechazaste a %d · %d %s y %d %s"
                 + " · decomisos: %d · ocupación del vuelo: %d %%", j.tamanoMuestra() - j.totalAprobados(), j.getAciertos(),
-                j.getErrores(), j.getDecomisados(), j.ocupacion()));
+                j.getAciertos() == 1 ? "acierto" : "aciertos", j.getErrores(), j.getErrores() == 1 ? "error" : "errores",
+                j.getDecomisados(), j.ocupacion()));
         return escribir(g2, y, Tema.TEXTO_SUAVE,
                 "Viajan = vendidos × aprobados ÷ muestra (redondeado): los aprobados en sus asientos y los demás al azar,",
                 "de cualquier clase. Los asientos de los rechazados y los que no se vendieron van vacíos.") + 12;

@@ -78,7 +78,8 @@ En cualquier otro caso se debe **aprobar**. Además:
 - Rechazar a alguien que solo traía un objeto leve también cuenta como error.
 
 En pantalla se muestran estas reglas y la lista de objetos prohibidos, como el manual del
-oficial. Los objetos **no** vienen marcados: el jugador tiene que reconocerlos.
+oficial: una hoja sobre la mesa, bajo los papeles del pasajero. Si no cabe completa, se ve
+entera al pasar el mouse. Los objetos **no** vienen marcados: el jugador tiene que reconocerlos.
 
 ## Datos
 
@@ -98,11 +99,22 @@ necesita, lujo si viaja en primera o ejecutiva y, si no, económica.
 `PERMITIDO`, `PROHIBIDO_LEVE` o `PROHIBIDO_GRAVE`.
 - Más o menos **la mitad** de los pasajeros lleva maleta, con **3 a 7 objetos**.
 - Casi siempre todo es permitido. De vez en cuando aparece uno leve y, más raro, uno grave.
-- Catálogo inicial (ajustable):
+- El catálogo está en **`recursos/textos/objetos.txt`**, con una sección por tipo
+  (`[permitidos]`, `[leves]` y `[graves]`) y un objeto por línea. Se puede editar sin tocar el
+  código: el generador solo usa lo que diga el archivo, y el manual del oficial se arma con él.
+  Si el archivo falta o una sección queda vacía, se usa la lista de siempre
+  (`ReglasMigracion`). El que viene con el proyecto:
 
 | Permitidos | Prohibidos leves (se decomisan) | Prohibidos graves (rechazo) |
 |---|---|---|
 | ropa, zapatos, cepillo de dientes, libro, cargador, portátil, sombrero vueltiao, gafas de sol | botella de agua grande, tijeras, encendedor, fruta fresca, queso | fuegos artificiales, navaja grande, gas pimienta, bengala |
+
+- Cada objeto puede tener su **sprite** en `recursos/sprites/objetos/`, con el nombre del objeto
+  en minúsculas, sin tildes y con `_` en vez de espacios: "navaja grande" →
+  `objetos/navaja_grande.png` (32×32 sugerido; sirve cualquier tamaño cuadrado). La maleta y la
+  mesa son cuadrículas de 2 × 5 casillas que se llenan desde abajo, y en cada casilla va el dibujo
+  grande del objeto con su nombre debajo (agrandado o achicado a un múltiplo exacto, para que se
+  vea nítido). Si no hay sprite, se dibuja un paquete amarrado, igual para todos.
 
 Todas las probabilidades se ajustan desde la sección **Configuración** del menú, mientras la
 simulación corre, y aplican a los pasajeros que lleguen después. Los valores por defecto están
@@ -126,7 +138,7 @@ probabilidad de que el pasajero reclame lo que quedó en la mesa.
 |---|---|
 | `datos/Cola.java`, `datos/Pila.java` | las estructuras, sobre la `Lista` de clase |
 | `modelo/Pasaporte.java`, `modelo/ObjetoMaleta.java`, `modelo/Expediente.java` | los datos |
-| `simulacion/ReglasMigracion.java` | las reglas y el manual (listas de visas y objetos) |
+| `simulacion/ReglasMigracion.java` | las reglas y el manual (visas, y los objetos que lee de `recursos/textos/objetos.txt`) |
 | `simulacion/ConfiguracionMigracion.java` | las probabilidades (valores por defecto y límites) |
 | `simulacion/GeneradorExpedientes.java` | expedientes aleatorios según la configuración, y las frases |
 | `simulacion/FrasesPasajero.java` | lo que dicen los pasajeros (frases y reclamos); se pueden agregar más |
@@ -139,19 +151,22 @@ probabilidad de que el pasajero reclame lo que quedó en la mesa.
 ## Pantalla (boceto; la versión real se ve en la aplicación y en el manual)
 
 ```
-┌ Controles ───────┐ ┌──────────────────────────────────────────────────────────┐
-│ Fila             │ │ FILA  (o) (o) (o) (o) (+3)               Aciertos · Errores │
-│ [Llega pasajero] │ │      Ana Luis Sofía Juan  más                              │
-│ [Llegan 5]       │ │ VENTANILLA                           MALETA │ MESA         │
-│ [Llamar sig.]    │ │ (o) «Vengo por turismo.»               ▢    │  ▢           │
-│ Maleta           │ │ ┌─ Pasaporte ──────────┐               ▢    │  ▢           │
-│ [Sacar objeto]   │ │ │ Nombre ...           │                    │              │
-│ [Guardar objeto] │ │ │ Vence ...    Visa: No│                    │              │
-│ [Decomisar]      │ │ │ Nacionalidad ...     │                    │              │
-│ Decisión         │ │ └──────────────────────┘                                   │
-│ [Aprobar]        │ │ Tiquete: Nombre ... · Prioridad (2) Clase de lujo           │
-│ [Rechazar]       │ │ MANUAL: reglas + objetos prohibidos                        │
-└──────────────────┘ └──────────────────────────────────────────────────────────┘
+┌ Controles ───────┐ ┌──────────────────────────────────────────────────────────────┐
+│ Fila             │ │ FILA  (o) (o) (o) (o) (+3)                 Aciertos · Errores │
+│ [Llega pasajero] │ │      Ana Luis Sofía Juan  más                                │
+│ [Llegan 5]       │ │ VENTANILLA · hoy ...    Aprobados · Rechazados · Decomisados │
+│ [Llamar sig.]    │ │ (o) «Vengo por turismo.»                                     │
+│ Maleta           │ │ ╔═ la mesa del oficial ═══════════════════════════════════╗ │
+│ [Sacar objeto]   │ │ ║ ┌─ PASAPORTE ──────┐  MALETA (3)     SOBRE LA MESA (2)  ║ │
+│ [Guardar objeto] │ │ ║ │ Nombre ...       │  ┌───┬┬────┐   ┌ ─ ─ ─ ─ ─ ─ ─ ┐  ║ │
+│ [Decomisar]      │ │ ║ │ Vence ... Visa:No│  │  ·    ·  │      ·       ·      ║ │
+│ Decisión         │ │ ║ └──────────────────┘  │  ·    ·  │   │  ·       ·   │  ║ │
+│ [Aprobar]        │ │ ║ ┌─ TIQUETE ────────┐  │ cima     │      ·       ·      ║ │
+│ [Rechazar]       │ │ ║ └──────────────────┘  │ [?]   ·  │   │  ·      cima │  ║ │
+│                  │ │ ║ ┌─ MANUAL ─────────┐  │ [?]  [?] │    [▣]      [▣]     ║ │
+│                  │ │ ║ │ graves, leves... │  └──────────┘   └libro─cargador┘  ║ │
+│                  │ │ ╚═══════════════════════════════════════════════════════╝ │
+└──────────────────┘ └──────────────────────────────────────────────────────────────┘
 ```
 
 ## Conexión con otros módulos (modo historia)
@@ -171,7 +186,8 @@ quedan en el módulo. En el modo historia (`simulacion/Historia`, ver [DISENO.md
 ## Fuera de esta versión
 
 Quedan en [IDEAS.md](IDEAS.md): reglas que cambian cada día, contrabando absurdo, colados,
-perro detector, varias ventanillas, deshacer y sprites.
+perro detector, varias ventanillas y deshacer. Los sprites ya se pueden poner (la mesa, la
+maleta, los papeles y un ícono por objeto; ver [recursos/LEEME.md](../recursos/LEEME.md)).
 
 ## Pasos
 

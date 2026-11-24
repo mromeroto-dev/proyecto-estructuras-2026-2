@@ -45,3 +45,6 @@ docs/javadoc/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Plantillas de los sprites (las genera Configuración, «Exportar plantillas»)
+recursos/plantillas/

@@ -42,7 +42,8 @@ En esta entrega se cierran las estructuras del curso (menos grafos). Una rama y 
   ("hoy no entran pasaportes vencidos", "los de X necesitan visa"). Se lleva la cuenta de
   los errores del oficial.
 - **Contrabando absurdo:** al desempacar una maleta salen objetos aleatorios: una llama,
-  40 kilos de queso, un loro que habla, un mapa del tesoro...
+  40 kilos de queso, un loro que habla, un mapa del tesoro... (Ya se puede a mano: basta
+  agregarlos a `recursos/textos/objetos.txt`, con su sprite si se quiere.)
 - **La maleta al revés:** un oficial descuidado reempaca en el orden en que fue sacando las
   cosas (como una cola, no como una pila), y la maleta queda al revés. Muestra la diferencia:
   pila → pila → pila deja el orden original, mientras que pila → cola → pila lo invierte.

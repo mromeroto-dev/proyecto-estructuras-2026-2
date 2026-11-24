@@ -1,5 +1,6 @@
 package estructuras.gui.componentes;
 
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -135,18 +136,22 @@ public class Selector extends JComponent {
         int alto = getHeight() - 1;
         int total = ancho * opciones.length;
 
-        g2.setColor(Tema.FONDO);
-        g2.fillRoundRect(0, 0, total, alto, RADIO, RADIO);
-        g2.setColor(isFocusOwner() ? Tema.PRIMARIO_PRESIONADO : Tema.PRIMARIO);
-        g2.fillRoundRect(elegida * ancho, 0, ancho, alto, RADIO, RADIO);
-        g2.setColor(Tema.BORDE);
-        g2.drawRoundRect(0, 0, total, alto, RADIO, RADIO);
+        if (!Sprites.marco(g2, "ui/selector", 0, 0, total + 1, alto + 1)) {
+            g2.setColor(Tema.FONDO);
+            g2.fillRoundRect(0, 0, total, alto, RADIO, RADIO);
+            g2.setColor(Tema.BORDE);
+            g2.drawRoundRect(0, 0, total, alto, RADIO, RADIO);
+        }
+        if (!Sprites.marco(g2, "ui/selector_elegido", elegida * ancho, 0, ancho, alto + 1)) {
+            g2.setColor(isFocusOwner() ? Tema.PRIMARIO_PRESIONADO : Tema.PRIMARIO);
+            g2.fillRoundRect(elegida * ancho, 0, ancho, alto, RADIO, RADIO);
+        }
 
         FontMetrics fm = g2.getFontMetrics(getFont());
         g2.setFont(getFont());
         int y = (alto - fm.getHeight()) / 2 + fm.getAscent();
         for (int i = 0; i < opciones.length; i++) {
-            g2.setColor(i == elegida ? java.awt.Color.WHITE : Tema.TEXTO);
+            g2.setColor(i == elegida ? Tema.TEXTO_SOBRE_COLOR : Tema.TEXTO);
             g2.drawString(opciones[i], i * ancho + (ancho - fm.stringWidth(opciones[i])) / 2, y);
         }
         g2.dispose();

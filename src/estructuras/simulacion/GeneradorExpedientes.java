@@ -17,11 +17,6 @@ import java.util.Random;
  */
 public class GeneradorExpedientes {
 
-    private static final String[] OBJETOS_PERMITIDOS = {
-        "ropa", "zapatos", "cepillo de dientes", "libro", "cargador", "portátil",
-        "sombrero vueltiao", "gafas de sol"
-    };
-
     private final Random azar;
     private final Random azarFrases;   // aparte: así las frases no cambian los expedientes de una semilla
     private final GeneradorPasajeros pasajeros;
@@ -180,7 +175,7 @@ public class GeneradorExpedientes {
             } else if (i == posLeve) {
                 maleta.apilar(new ObjetoMaleta(elegir(ReglasMigracion.OBJETOS_LEVES), ObjetoMaleta.Tipo.PROHIBIDO_LEVE));
             } else {
-                maleta.apilar(new ObjetoMaleta(elegir(OBJETOS_PERMITIDOS), ObjetoMaleta.Tipo.PERMITIDO));
+                maleta.apilar(new ObjetoMaleta(elegir(ReglasMigracion.OBJETOS_PERMITIDOS), ObjetoMaleta.Tipo.PERMITIDO));
             }
         }
         return maleta;
