@@ -75,7 +75,7 @@ public class PanelConfiguracion extends Fondo {
     /** El ancho de una fila de la tarjeta de ajustes, y el de sus textos largos. */
     private static final int ANCHO_FILA = ANCHO_ETIQUETA + ANCHO_DESLIZADOR + ANCHO_VALOR + 24;
     /** El ancho de los textos de la tarjeta de personalizar. */
-    private static final int ANCHO_PERSONALIZAR = 340;
+    private static final int ANCHO_PERSONALIZAR = 316;
     private static final int ENTRE_TARJETAS = 16;
     /** Los deslizadores de plata se mueven de a tanto. */
     private static final int PASO_COBRO = 100_000;
@@ -139,9 +139,14 @@ public class PanelConfiguracion extends Fondo {
         desplazamiento.getViewport().setOpaque(false);
         desplazamiento.getVerticalScrollBar().setUnitIncrement(16);
 
-        add(new Encabezado("Configuración",
+        // Arriba: el encabezado y, a la derecha, la apariencia (siempre a la vista, quepan o no las dos tarjetas)
+        JPanel arriba = new JPanel(new BorderLayout(16, 0));
+        arriba.setOpaque(false);
+        arriba.add(new Encabezado("Configuración",
                 "Ajusta la dificultad de cada parte del juego y mira qué se puede personalizar sin programar."),
-                BorderLayout.NORTH);
+                BorderLayout.CENTER);
+        arriba.add(selectorDeApariencia(), BorderLayout.EAST);
+        add(arriba, BorderLayout.NORTH);
         add(desplazamiento, BorderLayout.CENTER);
 
         // Los archivos de recursos/ se vuelven a contar cada vez que se abre la pantalla
@@ -322,6 +327,14 @@ public class PanelConfiguracion extends Fondo {
         titulo.setForeground(Tema.TEXTO);
         titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
         personalizar.add(titulo);
+
+        // La apariencia se elige arriba a la derecha (ver selectorDeApariencia); aquí se explica
+        agregarTexto(personalizar, "<b>Apariencia</b> (arriba a la derecha). <b>Pixel art:</b> la interfaz con los "
+                + "sprites de recursos/sprites/ (lo que no tenga sprite se dibuja igual). <b>Clásica:</b> la interfaz "
+                + "dibujada de siempre, con bordes suaves; los retratos, el copiloto, los objetos y los obstáculos "
+                + "conservan su arte. Se guarda al cerrar el programa.", Tema.TEXTO, ANCHO_PERSONALIZAR);
+        personalizar.add(Box.createVerticalStrut(6));
+
         agregarTexto(personalizar, "Sin tocar el código se pueden cambiar: lo que dicen el copiloto y los pasajeros, "
                 + "los objetos de las maletas, los obstáculos del vuelo, los retratos, la portada de Asientos, las letras, "
                 + "los colores y el pixel art de toda la interfaz. Todo está en la carpeta <b>recursos</b> del proyecto, "
@@ -383,7 +396,9 @@ public class PanelConfiguracion extends Fondo {
                         + "las tarjetas, los asientos, el mapa, los obstáculos del vuelo... La lista, con el tamaño de cada "
                         + "uno, está en recursos/LEEME.md; «Exportar plantillas» deja un PNG de muestra de cada uno en "
                         + "recursos/plantillas/. Lo que falte se dibuja como siempre.",
-                () -> Sprites.cuantosHay() + " de " + Sprites.catalogo().longitud(), () -> Sprites.cuantosHay() > 0);
+                () -> Sprites.cuantosHay() + " de " + Sprites.catalogo().longitud()
+                        + (Tema.isPixelArt() ? "" : " (con la apariencia clásica, solo se usan los de contenido)"),
+                () -> Sprites.cuantosHay() > 0);
         agregarRecurso("Colores, letras y estilo", "apariencia.txt",
                 "Los colores de todo (#RRGGBB), el tamaño de las letras, «estilo = pixel» para quitar el suavizado y la "
                         + "escala de los sprites de la interfaz.",
@@ -409,18 +424,52 @@ public class PanelConfiguracion extends Fondo {
         recargar.setMaximumSize(recargar.getPreferredSize());
         recargar.addActionListener(e -> {
             Sprites.recargar();
-            for (int i = 0; i < revisiones.longitud(); i++) {
-                revisiones.obtener(i).run();
-            }
-            for (java.awt.Window w : java.awt.Window.getWindows()) {
-                w.revalidate();
-                w.repaint();
-            }
+            repintarTodo();
         });
         personalizar.add(recargar);
         agregarTexto(personalizar, "«Volver a cargar» lee otra vez los sprites, para ver los que se agregaron con el programa "
                 + "abierto. Los textos, los colores y las letras se leen al abrir el programa.", Tema.TEXTO_SUAVE,
                 ANCHO_PERSONALIZAR);
+    }
+
+    /**
+     * El selector de la apariencia: pixel art (con los sprites de la interfaz)
+     * o la clásica (la interfaz dibujada de siempre). Cambia enseguida y se
+     * guarda al cerrar con los demás ajustes (ver Main).
+     */
+    private JPanel selectorDeApariencia() {
+        JPanel caja = new JPanel();
+        caja.setLayout(new BoxLayout(caja, BoxLayout.Y_AXIS));
+        caja.setOpaque(false);
+        JLabel etiqueta = new JLabel("Apariencia");
+        etiqueta.setFont(Tema.PEQUENA_NEGRITA);
+        etiqueta.setForeground(Tema.TEXTO_SUAVE);
+        etiqueta.setAlignmentX(Component.LEFT_ALIGNMENT);
+        caja.add(etiqueta);
+        caja.add(Box.createVerticalStrut(4));
+        Selector estilo = new Selector("Pixel art", "Clásica");
+        estilo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        estilo.setMaximumSize(estilo.getPreferredSize());
+        estilo.setElegida(Tema.isPixelArt() ? 0 : 1);
+        estilo.setToolTipText("<html>Pixel art: la interfaz con los sprites de recursos/sprites/.<br>Clásica: la de siempre, "
+                + "con bordes suaves (los retratos, el copiloto, los objetos y los obstáculos conservan su arte).</html>");
+        estilo.setAlCambiar(v -> {
+            Tema.setPixelArt(v == 0);
+            repintarTodo();
+        });
+        caja.add(estilo);
+        return caja;
+    }
+
+    /** Vuelve a contar lo personalizable y repinta todas las ventanas (después de cambiar los sprites o la apariencia). */
+    private void repintarTodo() {
+        for (int i = 0; i < revisiones.longitud(); i++) {
+            revisiones.obtener(i).run();
+        }
+        for (java.awt.Window w : java.awt.Window.getWindows()) {
+            w.revalidate();
+            w.repaint();
+        }
     }
 
     /** Escribe las plantillas de todos los sprites en recursos/plantillas/ y abre esa carpeta. */
@@ -464,7 +513,7 @@ public class PanelConfiguracion extends Fondo {
         ahora.setFont(Tema.PEQUENA);
         ahora.setAlignmentX(Component.LEFT_ALIGNMENT);
         Runnable revisar = () -> {
-            ahora.setText("Ahora: " + estado.get());
+            ahora.setText(html("Ahora: " + estado.get(), ANCHO_PERSONALIZAR)); // en varias líneas si es largo
             ahora.setForeground(hay.get() ? Tema.EXITO : Tema.TEXTO_SUAVE);
         };
         revisar.run();
@@ -497,7 +546,7 @@ public class PanelConfiguracion extends Fondo {
     private static int portadaDeAsientos() {
         int hay = 0;
         for (String parte : new String[] {"portada_avion", "portada_avion_luces", "portada_nubes"}) {
-            hay += Sprites.hay("asientos/" + parte) ? 1 : 0;
+            hay += Sprites.existe("asientos/" + parte) ? 1 : 0;
         }
         return hay;
     }

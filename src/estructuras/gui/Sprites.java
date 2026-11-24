@@ -39,6 +39,10 @@ import javax.imageio.ImageIO;
  * ocupa esa cantidad de píxeles en pantalla). Las imágenes se cargan una vez y
  * quedan guardadas; recargar las vuelve a leer (por ejemplo, después de
  * agregar archivos con el programa abierto).
+ *
+ * En Configuración se elige la apariencia (Tema.setPixelArt): en la clásica,
+ * los sprites de la interfaz no se usan y todo se dibuja como siempre; el arte
+ * de contenido (el copiloto, los objetos y los obstáculos) sí se sigue usando.
  */
 public final class Sprites {
 
@@ -91,6 +95,8 @@ public final class Sprites {
     }
 
     private static final String CARPETA = "recursos/sprites/";
+    /** Las carpetas de arte de contenido, que se usan también en la apariencia clásica (ver esContenido). */
+    private static final String[] CONTENIDO = {"copiloto/", "objetos/", "obstaculos/"};
     private static final Arreglo<Ranura> RANURAS = new Arreglo<>();
     /** Lo ya leído: la imagen, o FALTA si el archivo no existe. */
     private static final Map<String, BufferedImage> CARGADOS = new HashMap<>();
@@ -257,12 +263,17 @@ public final class Sprites {
     }
 
     /**
-     * Devuelve el sprite de un elemento, leído una sola vez.
+     * Devuelve el sprite de un elemento, leído una sola vez. En la apariencia
+     * clásica (ver Tema.isPixelArt) solo da los de CONTENIDO: los de la
+     * interfaz se dibujan como siempre.
      *
      * @param nombre el archivo dentro de recursos/sprites/, sin el .png
-     * @return la imagen, o null si no existe
+     * @return la imagen, o null si no existe (o si es de la interfaz y la apariencia es la clásica)
      */
     public static synchronized BufferedImage de(String nombre) {
+        if (!Tema.isPixelArt() && !esContenido(nombre)) {
+            return null;
+        }
         BufferedImage img = CARGADOS.get(nombre);
         if (img == null) {
             img = leer(new File(CARPETA + nombre + ".png"));
@@ -282,14 +293,42 @@ public final class Sprites {
     }
 
     /**
-     * Devuelve cuántos elementos del catálogo tienen su sprite.
+     * Indica si el PNG de un elemento está en la carpeta, se use o no (en la
+     * apariencia clásica, los de la interfaz están pero no se usan).
+     *
+     * @param nombre el archivo dentro de recursos/sprites/, sin el .png
+     * @return true si el archivo existe
+     */
+    public static boolean existe(String nombre) {
+        return new File(CARPETA + nombre + ".png").isFile();
+    }
+
+    /**
+     * Indica si un sprite es de contenido (el copiloto, los objetos de las
+     * maletas y los obstáculos del vuelo): ese arte se usa también en la
+     * apariencia clásica, como los retratos de los pasajeros.
+     *
+     * @param nombre el archivo dentro de recursos/sprites/, sin el .png
+     * @return true si es de una carpeta de CONTENIDO
+     */
+    public static boolean esContenido(String nombre) {
+        for (String carpeta : CONTENIDO) {
+            if (nombre.startsWith(carpeta)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Devuelve cuántos elementos del catálogo tienen su PNG en la carpeta.
      *
      * @return los que hay
      */
     public static int cuantosHay() {
         int hay = 0;
         for (int k = 0; k < RANURAS.longitud(); k++) {
-            hay += hay(RANURAS.obtener(k).nombre()) ? 1 : 0;
+            hay += existe(RANURAS.obtener(k).nombre()) ? 1 : 0;
         }
         return hay;
     }

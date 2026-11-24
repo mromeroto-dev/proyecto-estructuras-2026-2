@@ -1,5 +1,6 @@
 package estructuras;
 
+import estructuras.gui.Tema;
 import estructuras.gui.VentanaPrincipal;
 import estructuras.simulacion.AjustesGuardados;
 import estructuras.simulacion.Simulador;
@@ -23,6 +24,11 @@ public class Main {
     public static void main(String[] args) {
         Simulador simulador = new Simulador();
         AjustesGuardados ajustes = simulador.getAjustesGuardados();
+        // La apariencia (pixel art o clásica) se elige en Configuración y se guarda con lo demás: 1 = pixel art
+        ajustes.registrar("apariencia.pixelArt", () -> Tema.isPixelArt() ? 1 : 0, v -> {
+            Tema.setPixelArt(v != 0);
+            return Tema.isPixelArt() ? 1 : 0;
+        });
         if (ajustes.cargar(AjustesGuardados.ARCHIVO) > 0) {
             simulador.getPista().reiniciar(); // el día del modo libre, ya con el tráfico y la lluvia guardados
         }

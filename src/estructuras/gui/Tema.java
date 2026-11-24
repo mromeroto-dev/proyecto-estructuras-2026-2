@@ -143,13 +143,43 @@ public final class Tema {
     }
 
     /**
-     * Configura el suavizado según ESTILO_PIXEL. Todo paintComponent debe llamarlo.
+     * La apariencia que se usa ahora. true: pixel art (los sprites de la
+     * interfaz y, si apariencia.txt dice «estilo = pixel», sin suavizar).
+     * false: la clásica, la interfaz dibujada de siempre y suavizada (los
+     * retratos, el copiloto, los objetos y los obstáculos conservan su arte).
+     * Se elige en Configuración y se guarda con los demás ajustes.
+     */
+    private static volatile boolean pixelArt = true;
+
+    /**
+     * Indica si se usa la apariencia en pixel art (si no, la clásica).
+     *
+     * @return true con pixel art
+     */
+    public static boolean isPixelArt() {
+        return pixelArt;
+    }
+
+    /**
+     * Cambia entre la apariencia en pixel art y la clásica. Hay que repintar
+     * las ventanas para que se vea.
+     *
+     * @param activo true para pixel art, false para la clásica
+     */
+    public static void setPixelArt(boolean activo) {
+        pixelArt = activo;
+    }
+
+    /**
+     * Configura el suavizado según ESTILO_PIXEL (en la apariencia clásica, siempre
+     * suavizado). Todo paintComponent debe llamarlo.
      *
      * @param g2 el lápiz que se va a usar para dibujar
      */
     public static void configurar(Graphics2D g2) {
-        Object bordes = ESTILO_PIXEL ? RenderingHints.VALUE_ANTIALIAS_OFF : RenderingHints.VALUE_ANTIALIAS_ON;
-        Object textos = ESTILO_PIXEL ? RenderingHints.VALUE_TEXT_ANTIALIAS_OFF : RenderingHints.VALUE_TEXT_ANTIALIAS_ON;
+        boolean pixel = ESTILO_PIXEL && pixelArt;
+        Object bordes = pixel ? RenderingHints.VALUE_ANTIALIAS_OFF : RenderingHints.VALUE_ANTIALIAS_ON;
+        Object textos = pixel ? RenderingHints.VALUE_TEXT_ANTIALIAS_OFF : RenderingHints.VALUE_TEXT_ANTIALIAS_ON;
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, bordes);
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, textos);
     }

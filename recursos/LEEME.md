@@ -214,7 +214,24 @@ queda como viene en el programa, y los cambios se ven al volver a abrirlo.
 ## La interfaz en pixel art
 
 Cada parte de la interfaz tiene su archivo en `sprites/`. Si el PNG existe se usa; si no, se
-dibuja como siempre, así que se puede ir agregando de a poco. Hay tres maneras de usar un sprite:
+dibuja como siempre, así que se puede ir agregando de a poco.
+
+**Las dos apariencias.** En **Configuración**, arriba a la derecha, se elige la **Apariencia**:
+
+- **Pixel art:** la interfaz con los sprites de `sprites/` (y, si `apariencia.txt` dice
+  `estilo = pixel`, sin suavizar).
+- **Clásica:** la interfaz dibujada de siempre, suavizada, aunque los sprites estén en la carpeta.
+  El arte de contenido se sigue viendo: los retratos (`pasajeros/` y `copiloto/`), los objetos
+  (`objetos/`) y los obstáculos (`obstaculos/`).
+
+Cambia enseguida, y la elección se guarda al cerrar en `ajustes-guardados.txt` (que no se sube).
+
+**Qué arte está en el repositorio.** Por ahora, los dibujos de los objetos de las maletas
+(`objetos/`) y los primeros retratos de los pasajeros (`pasajeros/`, 5 de mujer y 5 de hombre).
+El resto de la interfaz todavía no tiene arte: se dibuja como siempre. Los sprites de prueba
+(dibujos de programador para probar que todo se puede cambiar) no se suben.
+
+Hay tres maneras de usar un sprite:
 
 - **Imagen:** se estira al rectángulo que le toca, sin suavizar (un ave, un asiento, un ícono).
   Para que se vea nítido, lo mejor es que ese rectángulo mida un múltiplo del PNG.

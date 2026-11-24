@@ -313,6 +313,15 @@ archivos están en [recursos/LEEME.md](../recursos/LEEME.md#la-interfaz-en-pixel
 - **`Tema`** lee `recursos/apariencia.txt` al abrir el programa: el estilo (pixel o suave), la
   escala de los marcos y mosaicos, el tamaño de las letras y cada color. La letra de los títulos
   puede ser otra (`fuentes/titulos.ttf`).
+- **Las dos apariencias.** En Configuración, arriba a la derecha, se elige entre **Pixel art** y
+  **Clásica** (`Tema.setPixelArt`). En la clásica, `Sprites.de` no da los sprites de la interfaz
+  (todo se dibuja con su respaldo) y el dibujo va suavizado; el arte de contenido (`copiloto/`,
+  `objetos/`, `obstaculos/` y los retratos de `Retratos`) se sigue usando. Cambia enseguida (se
+  repintan las ventanas) y se guarda con los demás ajustes (`apariencia.pixelArt`, que `Main`
+  registra en `AjustesGuardados`).
+- **El arte en el repositorio:** los dibujos de los objetos de las maletas y los primeros 10 retratos
+  de los pasajeros. Los sprites de prueba (dibujos de programador para probar el catálogo) no se
+  suben.
 
 ## Estructuras de datos (`src/estructuras/datos/`)
 

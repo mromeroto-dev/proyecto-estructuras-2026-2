@@ -34,7 +34,8 @@ En esta entrega se cierran las estructuras del curso (menos grafos). Una rama y 
    técnico. La pista de El Dorado lleva sus franjas de media hora en un árbol de segmentos de
    máximos (los cupos libres): la hora de salida cambia cuánto se vende y cuánto se espera (ver
    [DISENO.md](DISENO.md#modo-historia)).
-6. ⬜ **Eventos fijos y finales** que dependan del dinero y de las decisiones, y el manual al día.
+6. ⬜ **Eventos fijos y finales** que dependan del dinero y de las decisiones. (El manual ya está al
+   día: versión 7, con todas las secciones.)
 
 ## Migración
 
