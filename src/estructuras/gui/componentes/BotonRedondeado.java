@@ -1,5 +1,6 @@
 package estructuras.gui.componentes;
 
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -39,7 +40,7 @@ public class BotonRedondeado extends JButton {
         super(texto);
         this.acento = acento;
         setFont(Tema.NEGRITA);
-        setForeground(java.awt.Color.WHITE);
+        setForeground(Tema.TEXTO_SOBRE_COLOR);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         // Se desactiva el dibujo por defecto de Swing para pintarlo nosotros
         setContentAreaFilled(false);
@@ -60,14 +61,21 @@ public class BotonRedondeado extends JButton {
         Graphics2D g2 = (Graphics2D) g.create();
         Tema.configurar(g2);
 
-        if (getModel().isPressed()) {
-            g2.setColor(acento ? Tema.ACENTO_PRESIONADO : Tema.PRIMARIO_PRESIONADO);
-        } else if (getModel().isRollover()) {
-            g2.setColor(acento ? Tema.ACENTO_HOVER : Tema.PRIMARIO_HOVER);
-        } else {
-            g2.setColor(acento ? Tema.ACENTO : Tema.PRIMARIO);
+        // Con pixel art: el marco del estado (si falta el de presionado o el de encima, el normal)
+        String base = acento ? "ui/boton_historia" : "ui/boton";
+        String estado = getModel().isPressed() ? "_presionado" : getModel().isRollover() ? "_encima" : "";
+        boolean conSprite = Sprites.marco(g2, base + estado, 0, 0, getWidth(), getHeight())
+                || Sprites.marco(g2, base, 0, 0, getWidth(), getHeight());
+        if (!conSprite) {
+            if (getModel().isPressed()) {
+                g2.setColor(acento ? Tema.ACENTO_PRESIONADO : Tema.PRIMARIO_PRESIONADO);
+            } else if (getModel().isRollover()) {
+                g2.setColor(acento ? Tema.ACENTO_HOVER : Tema.PRIMARIO_HOVER);
+            } else {
+                g2.setColor(acento ? Tema.ACENTO : Tema.PRIMARIO);
+            }
+            g2.fillRoundRect(0, 0, getWidth(), getHeight(), RADIO, RADIO);
         }
-        g2.fillRoundRect(0, 0, getWidth(), getHeight(), RADIO, RADIO);
 
         FontMetrics fm = g2.getFontMetrics();
         int x = (getWidth() - fm.stringWidth(getText())) / 2;

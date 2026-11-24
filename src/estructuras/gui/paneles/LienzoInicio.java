@@ -3,6 +3,7 @@ package estructuras.gui.paneles;
 import estructuras.datos.ArbolSegmentos;
 import estructuras.datos.Arreglo;
 import estructuras.datos.ColaCircular;
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Grupo;
@@ -26,8 +27,8 @@ import javax.swing.Timer;
  * Arriba, en dos filas, las siete secciones del recorrido, cada una con su
  * estructura de datos en movimiento (si las tarjetas son chicas, la animación
  * se achica):
- * - Destinos: en el árbol n-ario, el mundo tiene países y cada país sus
- *   aeropuertos; cada búsqueda baja del mundo al país y del país al aeropuerto.
+ * - Destinos: en el árbol n-ario, la raíz («Destinos») tiene países y cada
+ *   país sus aeropuertos; cada búsqueda baja de la raíz al país y del país al aeropuerto.
  * - Índice: en el AVL, tres destinos que llegan en orden alfabético forman
  *   una lista, y una rotación a la izquierda la equilibra (los nodos no
  *   cambian de columna: la rotación conserva el orden).
@@ -64,8 +65,7 @@ class LienzoInicio extends PanelLienzo {
     private static final int ANCHO_FINAL = 172;
     private static final int ALTO_FINAL = 44;
     private static final int RADIO_JORNADA = 24;
-    private static final int ANCHO_BASE = 1100;        // todo está pensado para este tamaño...
-    private static final int ALTO_BASE = 640;
+    private static final int ANCHO_BASE = 1100;        // todo está pensado para este ancho...
     private static final double ESCALA_MAXIMA = 1.6;   // ...y en pantallas grandes crece hasta esto
     private static final int ANCHO_MAXIMO = 1300;      // si aun así sobra ancho, se centra
 
@@ -86,7 +86,7 @@ class LienzoInicio extends PanelLienzo {
     /** El ancho para el que están pensadas las animaciones (en tarjetas más angostas se achican). */
     private static final int ANCHO_ANIMACION = 210;
 
-    /** El árbol de la animación de destinos: el mundo tiene estos países... */
+    /** El árbol de la animación de destinos: la raíz tiene estos países... */
     private static final String[] PAISES_INICIO = {"Colombia", "México", "España"};
     /** ...y cada país, estos aeropuertos (cada uno tiene los que necesite: el árbol es n-ario). */
     private static final String[][] AEROPUERTOS_INICIO = {{"MDE", "CTG", "CLO"}, {"MEX", "CUN"}, {"MAD", "BCN"}};
@@ -116,7 +116,7 @@ class LienzoInicio extends PanelLienzo {
 
     @Override
     public Dimension getPreferredSize() {
-        return new Dimension(2 * MARGEN + POR_FILA * 190 + (POR_FILA - 1) * SEPARACION, yArbol() + ALTO_ARBOL + MARGEN);
+        return new Dimension(2 * MARGEN + POR_FILA * 190 + (POR_FILA - 1) * SEPARACION, altoContenido());
     }
 
     /** Dónde empieza el árbol de la historia: debajo de las dos filas de tarjetas. */
@@ -125,10 +125,22 @@ class LienzoInicio extends PanelLienzo {
         return MARGEN + filas * ALTO_TARJETA + (filas - 1) * ENTRE_FILAS + 18;
     }
 
-    /** Cuánto se agranda todo en una pantalla grande: nada hasta ANCHO_BASE × ALTO_BASE, y como mucho ESCALA_MAXIMA. */
+    /** El alto de todo lo que se dibuja (las tarjetas y el árbol), sin agrandar. */
+    private static int altoContenido() {
+        return yArbol() + ALTO_ARBOL + MARGEN;
+    }
+
+    /**
+     * Cuánto se agranda (o se achica) todo para que quepa entero, porque la
+     * pantalla de inicio no tiene barras de desplazamiento: crece con el ancho
+     * desde ANCHO_BASE hasta ESCALA_MAXIMA, pero nunca más de lo que cabe a lo
+     * alto (en una pantalla ancha y baja, el alto es el que manda), y si el
+     * lienzo es más bajo que el contenido, se achica.
+     */
     private double escala() {
-        double cabe = Math.min(getWidth() / (double) ANCHO_BASE, getHeight() / (double) ALTO_BASE);
-        return Math.max(1, Math.min(ESCALA_MAXIMA, cabe));
+        double porAncho = Math.max(1, getWidth() / (double) ANCHO_BASE);
+        double porAlto = getHeight() / (double) altoContenido();
+        return Math.max(0.5, Math.min(ESCALA_MAXIMA, Math.min(porAncho, porAlto)));
     }
 
     /** Ancho de lo que se dibuja, ya agrandado: el del lienzo, sin pasar de ANCHO_MAXIMO (si sobra, se centra). */
@@ -181,13 +193,17 @@ class LienzoInicio extends PanelLienzo {
     /** Tarjeta blanca con el número y el nombre de la etapa arriba y su estructura abajo. */
     private void dibujarTarjeta(Graphics2D g2, int x, int y, int ancho, int alto, int numero, String nombre,
             String estructura) {
-        g2.setColor(Tema.PANEL);
-        g2.fillRoundRect(x, y, ancho, alto, 12, 12);
-        g2.setColor(Tema.BORDE);
-        g2.drawRoundRect(x, y, ancho, alto, 12, 12);
-        g2.setColor(Tema.PRIMARIO);
-        g2.fillOval(x + 14, y + 12, 24, 24);
-        g2.setColor(Color.WHITE);
+        if (!Sprites.marco(g2, "ui/tarjeta", x, y, ancho, alto)) {
+            g2.setColor(Tema.PANEL);
+            g2.fillRoundRect(x, y, ancho, alto, 12, 12);
+            g2.setColor(Tema.BORDE);
+            g2.drawRoundRect(x, y, ancho, alto, 12, 12);
+        }
+        if (!Sprites.imagen(g2, "comun/nodo", x + 14, y + 12, 24, 24)) {
+            g2.setColor(Tema.PRIMARIO);
+            g2.fillOval(x + 14, y + 12, 24, 24);
+        }
+        g2.setColor(Tema.TEXTO_SOBRE_COLOR);
         g2.setFont(Tema.NEGRITA);
         dibujarTextoCentrado(g2, String.valueOf(numero), x + 26, y + 24);
         g2.setColor(Tema.TEXTO);
@@ -197,7 +213,7 @@ class LienzoInicio extends PanelLienzo {
         dibujarTextoCentrado(g2, estructura, x + ancho / 2, y + alto - 18);
     }
 
-    // --- Destinos: árbol n-ario; cada búsqueda baja del mundo al país y del país al aeropuerto (2,6 s) ---
+    // --- Destinos: árbol n-ario; cada búsqueda baja de la raíz al país y del país al aeropuerto (2,6 s) ---
 
     private void animarDestinos(Graphics2D g2, int x, int y, int w, int h, long t) {
         long ciclo = 2600;
@@ -206,13 +222,13 @@ class LienzoInicio extends PanelLienzo {
         int paisBuscado = BUSCADOS[vuelta][0];
         int aeropuertoBuscado = BUSCADOS[vuelta][1];
         long enCiclo = t % ciclo;
-        int vistos = (int) Math.min(3, enCiclo / paso + 1);   // del camino mundo → país → aeropuerto
+        int vistos = (int) Math.min(3, enCiclo / paso + 1);   // del camino raíz → país → aeropuerto
         boolean llego = enCiclo >= 3 * paso;
 
-        // El mundo arriba, los países debajo y, debajo de cada país, sus aeropuertos: cada aeropuerto
+        // La raíz arriba, los países debajo y, debajo de cada país, sus aeropuertos: cada aeropuerto
         // tiene el mismo espacio, y cada país va centrado sobre los suyos
-        int xMundo = x + w / 2;
-        int yMundo = y + 16;
+        int xRaiz = x + w / 2;
+        int yRaiz = y + 16;
         int yPais = y + 60;
         int yAeropuerto = y + 108;
         int hojas = 0;
@@ -230,7 +246,7 @@ class LienzoInicio extends PanelLienzo {
             boolean ramaVista = p == paisBuscado && vistos >= 2;
             g2.setStroke(new BasicStroke(ramaVista ? 3f : 1.5f));
             g2.setColor(ramaVista ? Tema.ADVERTENCIA : Tema.BORDE);
-            g2.drawLine(xMundo, yMundo, xPais, yPais);
+            g2.drawLine(xRaiz, yRaiz, xPais, yPais);
             String[] hijos = AEROPUERTOS_INICIO[p];
             for (int a = 0; a < hijos.length; a++) {
                 int xa = (int) Math.round(x + (primeraHoja[p] + a + 0.5) * espacio);
@@ -243,8 +259,8 @@ class LienzoInicio extends PanelLienzo {
         g2.setStroke(anterior);
 
         // La raíz
-        boolean mundoActual = vistos == 1;
-        dibujarCaja(g2, xMundo - 28, yMundo - 10, 56, 20, "Mundo", mundoActual ? Tema.ADVERTENCIA : Tema.MENU_FONDO,
+        boolean raizActual = vistos == 1;
+        dibujarCaja(g2, xRaiz - 32, yRaiz - 10, 64, 20, "Destinos", raizActual ? Tema.ADVERTENCIA : Tema.MENU_FONDO,
                 Tema.PEQUENA_NEGRITA);
         // Los países y sus aeropuertos
         for (int p = 0; p < PAISES_INICIO.length; p++) {
@@ -696,10 +712,12 @@ class LienzoInicio extends PanelLienzo {
     // --- El árbol de la historia ---
 
     private void dibujarArbol(Graphics2D g2, int x, int y, int w, int h, long t) {
-        g2.setColor(Tema.PANEL);
-        g2.fillRoundRect(x, y, w, h, 12, 12);
-        g2.setColor(Tema.BORDE);
-        g2.drawRoundRect(x, y, w, h, 12, 12);
+        if (!Sprites.marco(g2, "ui/tarjeta", x, y, w, h)) {
+            g2.setColor(Tema.PANEL);
+            g2.fillRoundRect(x, y, w, h, 12, 12);
+            g2.setColor(Tema.BORDE);
+            g2.drawRoundRect(x, y, w, h, 12, 12);
+        }
         g2.setFont(Tema.NEGRITA);
         g2.setColor(Tema.TEXTO);
         g2.drawString("Árbol de la historia", x + 16, y + 26);
@@ -797,7 +815,7 @@ class LienzoInicio extends PanelLienzo {
         g2.setColor(Tema.TEXTO);
         dibujarTextoCentrado(g2, "Jornada " + k, cx, cy + r + 14);
         g2.setColor(Tema.TEXTO_SUAVE);
-        dibujarTextoCentrado(g2, "muestra " + Historia.porcentajeMuestra(k) + " %", cx, cy + r + 29);
+        dibujarTextoCentrado(g2, "muestra " + historia.porcentajeMuestra(k) + " %", cx, cy + r + 29);
         if (estado == 1) {
             g2.setFont(Tema.NEGRITA);
             g2.setColor(Tema.PRIMARIO);
@@ -823,8 +841,10 @@ class LienzoInicio extends PanelLienzo {
             g2.setColor(color);
             g2.fillRoundRect(x, y, ANCHO_FINAL, ALTO_FINAL, 10, 10);
         } else {
-            g2.setColor(Tema.PANEL);
-            g2.fillRoundRect(x, y, ANCHO_FINAL, ALTO_FINAL, 10, 10);
+            if (!Sprites.marco(g2, "historia/final", x, y, ANCHO_FINAL, ALTO_FINAL)) {
+                g2.setColor(Tema.PANEL);
+                g2.fillRoundRect(x, y, ANCHO_FINAL, ALTO_FINAL, 10, 10);
+            }
             g2.setColor(apagado ? Tema.BORDE : color);
             g2.fillRoundRect(x, y, 7, ALTO_FINAL, 6, 6);
             if (probable) {

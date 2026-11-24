@@ -1,5 +1,6 @@
 package estructuras.gui.componentes;
 
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import java.awt.BasicStroke;
 import java.awt.Cursor;
@@ -147,18 +148,27 @@ public class Deslizador extends JComponent {
         int xPerilla = RADIO_PERILLA + (int) Math.round((double) (valor - minimo) / Math.max(1, maximo - minimo) * ancho);
         int yCentro = getHeight() / 2;
 
-        // Riel: gris completo y azul hasta la perilla
-        g2.setColor(Tema.BORDE);
-        g2.fillRoundRect(RADIO_PERILLA, yCentro - ALTO_RIEL / 2, ancho, ALTO_RIEL, ALTO_RIEL, ALTO_RIEL);
-        g2.setColor(Tema.PRIMARIO);
-        g2.fillRoundRect(RADIO_PERILLA, yCentro - ALTO_RIEL / 2, xPerilla - RADIO_PERILLA, ALTO_RIEL, ALTO_RIEL, ALTO_RIEL);
+        // Riel: gris completo y azul hasta la perilla (o sus sprites)
+        int yRiel = yCentro - ALTO_RIEL / 2;
+        if (!Sprites.marco(g2, "ui/deslizador_riel", RADIO_PERILLA, yRiel, ancho, ALTO_RIEL)) {
+            g2.setColor(Tema.BORDE);
+            g2.fillRoundRect(RADIO_PERILLA, yRiel, ancho, ALTO_RIEL, ALTO_RIEL, ALTO_RIEL);
+        }
+        if (xPerilla > RADIO_PERILLA
+                && !Sprites.marco(g2, "ui/deslizador_lleno", RADIO_PERILLA, yRiel, xPerilla - RADIO_PERILLA, ALTO_RIEL)) {
+            g2.setColor(Tema.PRIMARIO);
+            g2.fillRoundRect(RADIO_PERILLA, yRiel, xPerilla - RADIO_PERILLA, ALTO_RIEL, ALTO_RIEL, ALTO_RIEL);
+        }
 
         // Perilla
-        g2.setColor(Tema.PANEL);
-        g2.fillOval(xPerilla - RADIO_PERILLA, yCentro - RADIO_PERILLA, RADIO_PERILLA * 2, RADIO_PERILLA * 2);
-        g2.setColor(isFocusOwner() ? Tema.PRIMARIO_PRESIONADO : Tema.PRIMARIO);
-        g2.setStroke(new BasicStroke(3f));
-        g2.drawOval(xPerilla - RADIO_PERILLA + 1, yCentro - RADIO_PERILLA + 1, RADIO_PERILLA * 2 - 2, RADIO_PERILLA * 2 - 2);
+        if (!Sprites.imagen(g2, "ui/deslizador_perilla", xPerilla - RADIO_PERILLA, yCentro - RADIO_PERILLA, RADIO_PERILLA * 2,
+                RADIO_PERILLA * 2)) {
+            g2.setColor(Tema.PANEL);
+            g2.fillOval(xPerilla - RADIO_PERILLA, yCentro - RADIO_PERILLA, RADIO_PERILLA * 2, RADIO_PERILLA * 2);
+            g2.setColor(isFocusOwner() ? Tema.PRIMARIO_PRESIONADO : Tema.PRIMARIO);
+            g2.setStroke(new BasicStroke(3f));
+            g2.drawOval(xPerilla - RADIO_PERILLA + 1, yCentro - RADIO_PERILLA + 1, RADIO_PERILLA * 2 - 2, RADIO_PERILLA * 2 - 2);
+        }
 
         g2.dispose();
     }

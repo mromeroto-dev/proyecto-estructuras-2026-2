@@ -5,7 +5,7 @@
 
 \begin{document}
 
-\portada{Manual de usuario}{Versión 6: asientos, control de migración y abordaje}
+\portada{Manual de usuario}{Versión 7: el recorrido completo, el vuelo y el modo historia}
 
 \tableofcontents
 \newpage
@@ -14,31 +14,49 @@
 \section{Introducción}
 % =============================================================================
 
-El \textbf{Simulador de Aerolínea} es una aplicación de escritorio que recrea el recorrido de
-un pasajero por el aeropuerto, desde la compra del tiquete hasta que sube al avión. Cada etapa
-del recorrido funciona como un pequeño juego y usa una estructura de datos distinta de las
-vistas en el curso de Estructuras de Datos.
+El \textbf{Simulador de Aerolínea} es una aplicación de escritorio que recrea un vuelo de
+principio a fin: se elige a dónde va, a qué hora sale y en qué avión, se revisa a los pasajeros en
+migración, se los sube al avión y, por último, se vuela. Cada etapa funciona como un pequeño juego
+y usa una estructura de datos distinta de las vistas en el curso de Estructuras de Datos.
 
 \begin{table}[H]
   \centering
-  \begin{tabularx}{\linewidth}{>{\bfseries}l X l l}
+  \begin{tabularx}{\linewidth}{>{\bfseries}l X l}
     \toprule
-    Etapa & Qué pasa & Estructura & Estado \\
+    Sección & Qué pasa & Estructura \\
     \midrule
-    Asientos & Se elige un modelo de avión, se arma su mapa de asientos con sus zonas y se calcula la venta de los tiquetes.
-      & Arreglo dinámico & \textcolor{exito}{\textbf{Disponible}} \\
-    Control de migración & El oficial revisa el pasaporte y la maleta de cada pasajero y decide si pasa.
-      & Cola y pila & \textcolor{exito}{\textbf{Disponible}} \\
-    Abordaje & Se llena el avión, los pasajeros llegan a la sala y suben por grupos de prioridad.
-      & Cola con prioridad & \textcolor{exito}{\textbf{Disponible}} \\
+    Índice & Los destinos se buscan por el nombre de la ciudad en un índice que hay que mantener equilibrado.
+      & Árbol AVL \\
+    Destinos & Se elige a dónde va el vuelo: un país y uno de sus aeropuertos.
+      & Árbol n-ario \\
+    Pista & Se elige la hora de salida, según el cupo de la pista en cada media hora.
+      & Árbol de segmentos \\
+    Asientos & Se elige el avión, sus filas por clase, el precio de los tiquetes y el combustible.
+      & Arreglo dinámico (matriz) \\
+    Migración & El oficial revisa el pasaporte y la maleta de cada pasajero y decide si pasa.
+      & Cola y pila \\
+    Abordaje & Los pasajeros llegan a la sala y suben al avión por grupos de prioridad.
+      & Cola con prioridad \\
+    Vuelo & El capitán esquiva los obstáculos que detecta el radar.
+      & Cola circular \\
     \bottomrule
   \end{tabularx}
-  \caption{Etapas del simulador.}
+  \caption{Secciones del simulador.}
 \end{table}
 
-Este manual explica cómo instalar y abrir la aplicación, cómo moverse por ella y cómo usar
-cada sección: los \textbf{asientos}, el \textbf{control de migración}, el \textbf{abordaje} y la
-\textbf{configuración}.
+Hay dos formas de jugar:
+
+\begin{itemize}
+  \item En el \textbf{modo libre}, cada sección funciona por su cuenta: puedes abrir cualquiera y
+        probar sus botones en el orden que quieras. Es el modo con el que abre la aplicación.
+  \item En el \textbf{modo historia} trabajas tres jornadas en la aerolínea. Cada jornada es un
+        vuelo completo que pasa por todas las secciones, una detrás de otra, y lo que decides en
+        una cambia lo que pasa en las demás (sección~\ref{sec:historia}).
+\end{itemize}
+
+Este manual explica cómo instalar y abrir la aplicación, cómo moverse por ella, cómo se juega el
+modo historia y cómo usar cada sección. Al final están la \textbf{configuración}, que permite
+ajustar la dificultad y cambiar textos e imágenes sin programar, y un glosario.
 
 % =============================================================================
 \section{Instalación y ejecución}
@@ -51,7 +69,8 @@ cada sección: los \textbf{asientos}, el \textbf{control de migración}, el \tex
   \item \textbf{Java (JDK) 17 o superior.} Es lo único que hay que instalar; no hace falta
         conexión a internet ni otros programas.
   \item Windows, Linux o macOS.
-  \item Una pantalla de al menos $1100 \times 680$ píxeles.
+  \item Una pantalla de al menos $1100 \times 680$ píxeles. Si la pantalla es más grande, la
+        ventana abre en $1320 \times 820$.
 \end{itemize}
 
 Para saber si Java ya está instalado, abre una terminal (en Windows: \emph{Símbolo del sistema}
@@ -111,157 +130,219 @@ Todas las secciones comparten la misma organización (figura~\ref{fig:partes}).
 \end{figure}
 
 \begin{description}[leftmargin=2.2em, labelwidth=1.6em, labelsep=0.6em]
-  \item[\marca{1}] \textbf{Menú lateral.} Las secciones \menu{Inicio}, \menu{Asientos},
-        \menu{Migración} y \menu{Abordaje}, y abajo del todo \menu{Configuración}. Haz clic en
-        una para abrirla; la sección abierta se marca con una barra azul a la izquierda.
-  \item[\marca{2}] \textbf{Encabezado.} El nombre de la sección y una línea que explica para qué sirve.
-  \item[\marca{3}] \textbf{Controles.} Los botones de la sección.
+  \item[\marca{1}] \textbf{Menú lateral.} Arriba, el nombre de la aerolínea y el vuelo de este
+        momento (de dónde sale y a dónde va). Debajo, las secciones: \menu{Inicio},
+        \menu{Historia}, \menu{Índice}, \menu{Destinos}, \menu{Pista}, \menu{Asientos},
+        \menu{Migración}, \menu{Abordaje} y \menu{Vuelo}, y abajo del todo \menu{Configuración}.
+        Haz clic en una para abrirla; la sección abierta se marca con una barra azul a la
+        izquierda. En el modo historia, un punto naranja señala la sección donde sigue la jornada.
+  \item[\marca{2}] \textbf{Encabezado.} El nombre de la sección y una línea que dice qué estructura
+        de datos usa y para qué sirve.
+  \item[\marca{3}] \textbf{Controles.} Los botones de la sección, agrupados por tema. Si no caben,
+        aparece una barra para desplazarlos. En el modo historia, arriba de todo aparecen en
+        naranja los botones que llevan a la siguiente etapa, como \botonhistoria{Confirmar y
+        seguir $\rightarrow$}, y se esconden los que en la historia no se usan.
   \item[\marca{4}] \textbf{Lienzo.} El dibujo de lo que está pasando: aquí se ven las estructuras de datos.
+        En varias secciones también se usa con el mouse (por ejemplo, para elegir un país en el
+        mapa o una hora en la gráfica de la pista).
   \item[\marca{5}] \textbf{Línea de mensajes.} Cuenta qué pasó con el último botón que pulsaste.
         Cuando el mensaje está en \textcolor{peligro}{rojo}, es un aviso o un error.
 \end{description}
 
-La ventana se puede agrandar o maximizar; el lienzo se acomoda al tamaño disponible.
+La ventana se puede agrandar o maximizar; el lienzo se acomoda al tamaño disponible y, si el
+dibujo no cabe, aparecen barras de desplazamiento. En muchos dibujos, al pasar el mouse por encima
+de algo (un pasajero, un nodo, un asiento) aparece un recuadro con sus datos.
 
 % =============================================================================
 \section{Inicio}
 % =============================================================================
 
-Es la primera pantalla que aparece. Muestra el vuelo que se simula (\textbf{ED2026, de Bogotá
-a Madrid}) y el recorrido del pasajero por las tres etapas, con la estructura de datos que usa
-cada una. No tiene botones: sirve de presentación.
+Es la primera pantalla que aparece. Arriba muestra, en siete tarjetas animadas, las etapas del
+recorrido y la estructura de datos de cada una, en el orden en que se juegan en la historia.
+Abajo está el \textbf{árbol de la historia}: las tres jornadas y los tres finales posibles. Mientras
+juegas el modo historia, el árbol marca el camino: lo jugado en verde, la jornada actual en azul y,
+con borde punteado, el final al que vas. No tiene botones: sirve de presentación.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.78\linewidth]{inicio}
+  \includegraphics[width=0.85\linewidth]{inicio}
   \caption{Pantalla de inicio.}
 \end{figure}
 
 % =============================================================================
-\section{Asientos}
+\section{Modo historia}
+\label{sec:historia}
 % =============================================================================
 
-En esta sección se elige el avión que hará el vuelo y se ve su \textbf{mapa de asientos}. El
-mapa es un \textbf{arreglo dinámico en forma de matriz}: cada fila del avión es un arreglo de
-asientos, y se le pueden agregar o quitar filas. El avión se divide en \textbf{zonas}: adelante
-las filas de \textcolor{primario}{\textbf{clase de lujo}}, luego las de quienes
-\textcolor{advertencia}{\textbf{necesitan asistencia}} y el resto de
-\textcolor{suave}{\textbf{clase económica}}. También se puede calcular cuánto se recibiría
-vendiendo todos los tiquetes a un precio dado.
-
-Al entrar, mientras no hayas elegido un modelo, la sección muestra la foto de un avión
-(figura~\ref{fig:asientos-portada}).
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.78\linewidth]{asientos-portada}
-  \caption{La sección de asientos antes de elegir un modelo de avión.}
-  \label{fig:asientos-portada}
-\end{figure}
-
-\subsection{Modelos de avión}
-
-Hay cinco modelos, cada uno con su propia distribución y sus propias zonas. Al pulsar el botón de
-un modelo se arma su mapa \emph{desde cero}, con las zonas por defecto de ese modelo: si antes
-habías creado o borrado filas, cambiado las zonas o calculado una venta, eso se pierde.
+En el modo historia trabajas \textbf{tres jornadas} en la aerolínea. Cada jornada es un vuelo
+completo que recorre las secciones en orden, y cada una es más difícil que la anterior. Para
+empezar, abre \menu{Historia} y pulsa \boton{Empezar historia}: la aplicación te lleva a la
+primera etapa.
 
 \begin{table}[H]
   \centering
-  \begin{tabular}{l c c c c c}
+  \begin{tabularx}{\linewidth}{l l X}
     \toprule
-    Modelo & Filas & Asientos por fila & Total & Filas de lujo & Filas de asistencia \\
+    Etapa & Sección & Qué hay que hacer \\
     \midrule
-    Boeing 737-800 & 27 & 6 & 162 & 3 & 2 \\
-    Airbus A320neo & 30 & 6 & 180 & 4 & 2 \\
-    Boeing 787-9 Dreamliner & 49 & 6 & 294 & 7 & 3 \\
-    Airbus A350-900 & 35 & 9 & 315 & 6 & 2 \\
-    Boeing 777-300ER & 38 & 9 & 342 & 8 & 3 \\
+    0. Índice & \menu{Índice} & Solo en las jornadas 2 y 3: una rama del índice amaneció desordenada y hay que
+      volver a equilibrarlo, rotando a mano (gratis) o llamando al técnico (cobra). \\
+    1. Destino & \menu{Destinos} & Elegir a dónde va el vuelo. \\
+    2. Pista & \menu{Pista} & Elegir la hora de salida. \\
+    3. Asientos & \menu{Asientos} & Elegir el avión, sus filas por clase, los precios y el combustible. \\
+    4. Migración & \menu{Migración} & Atender a una \textbf{muestra} de los que compraron tiquete. \\
+    5. Abordaje & \menu{Abordaje} & Nada: los pasajeros llegan y suben solos, y el avión despega. \\
+    6. Vuelo & \menu{Vuelo} & Esquivar los obstáculos del camino. \\
+    7. Balance & \menu{Historia} & Ver cómo salió la jornada y pasar a la siguiente. \\
     \bottomrule
-  \end{tabular}
-  \caption{Modelos de avión disponibles. Las filas que no son de lujo ni de asistencia son de económica.}
+  \end{tabularx}
+  \caption{Las etapas de cada jornada.}
 \end{table}
 
-\subsection{Zonas del avión}
-\label{sec:zonas}
-
-Las zonas son \textbf{rangos de filas}, de adelante hacia atrás: primero lujo, luego asistencia y
-el resto económica. En el mapa, cada asiento tiene el color de su zona, y arriba una leyenda dice
-qué filas tiene cada una y cuántos asientos suman.
-
-Para cambiarlas, usa los botones \boton{\textminus} y \boton{+} de \textbf{Zonas (filas)}: \emph{Lujo}
-cambia cuántas de las primeras filas son de lujo, y \emph{Asistencia} cuántas siguen después
-para quienes necesitan asistencia. Entre las dos no pueden pasar del total de filas. Las filas que
-crees con \boton{Crear fila} se agregan atrás, así que son de económica; si borras filas hasta
-alcanzar las otras zonas, esas zonas se achican.
-
-\begin{importante}
-  Las zonas deciden el grupo de cada pasajero en el \textbf{abordaje}: quien tiene un asiento de
-  lujo es de clase de lujo, y así con las demás. Si las cambias después de llenar el avión, vuelve a
-  pulsar \boton{Llenar el avión} en \menu{Abordaje}.
-\end{importante}
-
-\subsection{Partes del mapa}
+En cada sección, arriba de los controles, el botón naranja lleva a la etapa siguiente cuando ya
+está todo hecho: \botonhistoria{Seguir a Destinos $\rightarrow$} en Índice, \botonhistoria{Elegir y
+seguir $\rightarrow$} en Destinos, \botonhistoria{Confirmar y seguir $\rightarrow$} en Pista y en
+Asientos, \botonhistoria{Pasar a abordaje $\rightarrow$} en Migración, \botonhistoria{Despegar
+$\rightarrow$} en Abordaje y \botonhistoria{Ver el balance $\rightarrow$} en Vuelo. Si se te
+olvida dónde ibas, la sección \menu{Historia} lo dice en la franja negra \emph{Ahora:} y el menú
+tiene un punto naranja junto a esa sección.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.7\linewidth]{asientos-zonas}
-  \caption{La parte de arriba del mapa de asientos de un Airbus A350-900.}
+  \includegraphics[width=0.85\linewidth]{historia}
+  \caption{La sección Historia al empezar la primera jornada: las etapas (la actual en azul) y lo
+    que hay que hacer ahora.}
 \end{figure}
 
-\begin{description}[leftmargin=2.2em, labelwidth=1.6em, labelsep=0.6em]
-  \item[\marca{1}] \textbf{Modelo y capacidad.} El nombre del avión y cuántas filas y asientos tiene en este momento.
-  \item[\marca{2}] \textbf{Zonas.} Las filas de cada zona y cuántos asientos tiene, con su color.
-  \item[\marca{3}] \textbf{Venta.} El resultado de la última venta calculada (aparece después de usar \boton{Calcular venta}).
-  \item[\marca{4}] \textbf{Columnas.} Cada asiento de una fila tiene una letra: A, B, C\ldots
-  \item[\marca{5}] \textbf{Filas.} Numeradas desde 1, en la parte delantera del avión (arriba). El código de
-        cada asiento junta la fila y la columna: por ejemplo, \textbf{12C}.
-  \item[\marca{6}] \textbf{Pasillos.} Hay un pasillo cada tres asientos: ABC\,|\,DEF en los aviones de seis
-        asientos por fila, y ABC\,|\,DEF\,|\,GHI en los de nueve.
-\end{description}
+\subsection{Lo que decides y lo que pasa después}
 
-\begin{nota}
-  Si el avión no cabe en la pantalla, aparece una barra de desplazamiento a la derecha del mapa:
-  usa la rueda del mouse o arrastra la barra para ver el resto de las filas.
-\end{nota}
+\begin{itemize}
+  \item \textbf{El destino y la hora} deciden cuántos tiquetes se venden: en las horas pico se vende
+        más, pero la pista está más llena y, si la franja no tiene cupo, el avión espera en tierra
+        (y la espera cuesta). Al confirmar el destino, los precios quedan en los de referencia de
+        ese destino.
+  \item \textbf{El avión, los precios y el combustible} se confirman juntos y, desde ahí hasta el
+        final del abordaje, ya no se pueden cambiar. No se puede confirmar un avión que no llega al
+        destino con los tiquetes vendidos (por ejemplo, el Boeing 737-800 a Madrid), ni uno sin
+        combustible.
+  \item \textbf{En migración no pasan todos}: solo una muestra (por defecto, el 5\,\% de los que
+        compraron en la jornada 1, el 7\,\% en la 2 y el 10\,\% en la 3), con al menos un pasajero de
+        cada clase. Llegan solos a la fila al abrir la sección, y cada uno trae su asiento en el
+        tiquete. Lo que decides con la muestra \textbf{se extiende a todo el vuelo}: si apruebas a
+        9 de 10, viaja el 90\,\% de los que compraron. A los rechazados se les devuelve el tiquete,
+        y por cada uno que dejaste pasar sin los papeles en regla hay una multa.
+  \item \textbf{El abordaje} se hace solo, en unos segundos, con los que viajan. Si no quieres esperar,
+        \botonhistoria{Despegar $\rightarrow$} lo termina de una vez. Al despegar, el avión sale en la
+        primera franja con cupo desde la hora pedida, y si el pronóstico lo decía, llueve.
+  \item \textbf{En el vuelo}, cada obstáculo que no esquivas lo esquiva el copiloto, y cobra por
+        cada intervención. Maniobrar sin motivo gasta combustible. \botonhistoria{Dejar al
+        copiloto} termina el vuelo de una vez: él esquiva todo lo que falta y cobra cada obstáculo.
+\end{itemize}
 
-\subsection{Botones}
+\subsection{El balance y el final}
+
+Al terminar el vuelo, \botonhistoria{Ver el balance $\rightarrow$} abre la sección \menu{Historia} con
+el resumen de la jornada (figura~\ref{fig:balance}): por clase, cuántos asientos hay, cuántos se
+vendieron, cuántos pasaron por migración, cuántos se aprobaron, cuántos viajan y cuántos asientos
+van vacíos; y el \textbf{dinero de la jornada}, que se suma a la \textbf{caja} de la aerolínea (empieza
+con \$300 millones).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.5\linewidth]{historia-balance}
+  \caption{El balance de una jornada a Miami en un Airbus A320neo, con un error en migración y el
+    vuelo en manos del copiloto.}
+  \label{fig:balance}
+\end{figure}
 
 \begin{table}[H]
   \centering
   \begin{tabularx}{\linewidth}{l X}
     \toprule
-    Botón & Qué hace \\
+    Cuenta & Cómo se calcula \\
     \midrule
-    \boton{Boeing 737-800} (y los demás modelos) & Elige ese modelo y arma su mapa de asientos. \\
-    \boton{Crear fila} & Agrega una fila de asientos al final del avión. \\
-    \boton{Borrar última fila} & Quita la última fila del avión. \\
-    \boton{\textminus} y \boton{+} de \emph{Lujo} y \emph{Asistencia} & Quitan o agregan una fila a esa zona (sección~\ref{sec:zonas}). \\
-    \boton{Calcular venta} & Pide el precio de un tiquete y calcula cuánto se recibe vendiendo todos los asientos. \\
+    Tiquetes & Lo que pagaron los que viajaron (a los rechazados se les devuelve). \\
+    Combustible & Todo lo que se cargó, aunque sobre, a \$3.500 el litro. \\
+    Operación & Tripulación, mantenimiento y tasas: un costo por cada hora de vuelo, según el avión. \\
+    Multas de migración & Por cada pasajero de la muestra que no debía pasar, dos tiquetes suyos por cada
+      pasajero que representa en el vuelo; por cada error de procedimiento (por ejemplo, decomisar algo
+      permitido), \$300.000. \\
+    Espera en la pista & Cada minuto de retraso cuesta la mitad de un minuto de vuelo y, desde la hora de
+      espera, se le dan \$150.000 a cada pasajero. \\
+    Llegada & Si se gastó parte de la reserva de combustible, una multa de \$20 millones; si no alcanzó,
+      un aterrizaje de emergencia (\$60 millones más \$400.000 por pasajero). \\
+    El técnico del índice & Lo que cobró, si se le llamó. \\
+    El copiloto & Lo que cobró por sus intervenciones en el vuelo. \\
     \bottomrule
   \end{tabularx}
-  \caption{Botones de la sección de asientos.}
+  \caption{El dinero de la jornada.}
 \end{table}
 
-\subsection{Calcular la venta}
+Pulsa \botonhistoria{Siguiente jornada $\rightarrow$} para empezar la siguiente. Después de la tercera
+viene el \textbf{final}, que depende del porcentaje de aciertos en migración en las tres jornadas:
 
-\begin{enumerate}
-  \item Elige un modelo de avión.
-  \item Pulsa \boton{Calcular venta}. Aparece una ventana que pide el \textbf{precio por tiquete}.
-  \item Escribe el precio y pulsa \textbf{Aceptar}. Puedes escribirlo con o sin puntos de miles:
-        \texttt{250000}, \texttt{250.000} y \texttt{\$ 250.000} dan lo mismo. Los centavos van
-        con coma: \texttt{99,50}.
-  \item El resultado aparece en la línea de mensajes y arriba del mapa, en verde:
-        \emph{tiquetes $\times$ precio $=$ total}.
-\end{enumerate}
+\begin{table}[H]
+  \centering
+  \begin{tabular}{l l}
+    \toprule
+    Aciertos en migración & Final \\
+    \midrule
+    85\,\% o más & \textcolor{exito}{\textbf{Ascenso}} \\
+    del 60\,\% al 84\,\% & \textcolor{advertencia}{\textbf{Sigues en tu puesto}} \\
+    menos del 60\,\% & \textcolor{peligro}{\textbf{Despido}} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Los finales de la historia.}
+\end{table}
 
-Si después creas o borras filas, el total se actualiza solo. Si cambias de modelo, el precio se
-borra y hay que calcular la venta otra vez.
+\botonhistoria{Volver al modo libre} deja la historia en cualquier momento (pide confirmación, porque
+se pierde lo que llevas), y \boton{Empezar historia} la empieza de nuevo.
+
+% =============================================================================
+\section{Índice}
+\label{sec:indice}
+% =============================================================================
+
+Los destinos se buscan por el nombre de su ciudad en un \textbf{índice}: un \textbf{árbol AVL}, es
+decir, un árbol binario de búsqueda que se mantiene equilibrado. Cada nodo es una ciudad; las que van
+antes en el alfabeto quedan a su izquierda y las que van después, a su derecha. Así, para encontrar
+una ciudad entre 27 basta con revisar unos 5 nodos, en vez de recorrerlos todos.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.78\linewidth]{asientos-mapa}
-  \caption{Un Airbus A350-900 con una fila de más (36 en total) y la venta calculada a \$250.000 por tiquete.}
+  \includegraphics[width=0.92\linewidth]{indice}
+  \caption{Una rama del índice cargada en un mal orden, vista de cerca. El nodo elegido es el rojo más
+    bajo, y debajo tiene sus botones para rotar; la columna de controles dice hacia dónde conviene.}
 \end{figure}
+
+\subsection{Cómo leer el árbol}
+
+\begin{itemize}
+  \item Cada nodo va en la \textbf{columna} de su lugar en el orden alfabético y en la \textbf{fila}
+        de su nivel. Por eso, al rotar, los nodos solo suben o bajan: el orden no cambia.
+  \item Junto a cada nodo está su \textbf{factor de equilibrio}: la altura de su lado izquierdo menos
+        la de su lado derecho. Si es 2 o más, o $-2$ o menos, el nodo está
+        \textcolor{peligro}{\textbf{desequilibrado}} y se dibuja en rojo: pesa hacia un lado.
+  \item Arriba se ve la \textbf{altura} del índice y la mínima posible (con 27 destinos, 5). Mientras
+        más alto, más nodos hay que revisar para encontrar una ciudad.
+  \item Una \textbf{cámara} decide qué parte se ve. Cuando el índice se avería, primero se ve todo el
+        árbol y luego la cámara se acerca a la rama dañada, donde los nodos se ven grandes y con el
+        nombre de su ciudad. \boton{Acercar al problema} y \boton{Ver todo el índice} la mueven a mano.
+\end{itemize}
+
+\subsection{Arreglar el índice rotando}
+
+\begin{enumerate}
+  \item Acércate a la rama dañada (la cámara lo hace sola, o pulsa \boton{Acercar al problema}).
+  \item Haz clic en un nodo rojo, empezando por el \textbf{más bajo}. La columna de controles dice hacia
+        dónde pesa y hacia dónde conviene rotarlo.
+  \item Rótalo hacia el lado contrario al que pesa, con los botones que aparecen debajo del nodo
+        (\textsf{← Izq.} y \textsf{Der. →}) o con \boton{Rotar a la izquierda} y \boton{Rotar a la
+        derecha}. \emph{A la izquierda} sube su hijo derecho; \emph{a la derecha}, su hijo izquierdo.
+  \item Si el nodo pesa a un lado y su hijo pesa al otro (un \textbf{zigzag}), primero rota el hijo y
+        después el nodo: es una rotación doble. La columna de controles te lo avisa.
+  \item Repite hasta que no quede ningún nodo rojo. Al final la cámara se aleja y el mensaje lo celebra.
+\end{enumerate}
 
 \subsection{Mensajes y avisos}
 
@@ -271,82 +352,90 @@ borra y hay que calcular la venta otra vez.
     \toprule
     Mensaje & Qué significa y qué hacer \\
     \midrule
-    \mensaje{Primero elige un modelo de avión} & Pulsa uno de los cinco modelos antes de crear filas, cambiar las zonas o calcular la venta. \\
-    \mensaje{El avión ya no tiene filas para borrar} & Ya se borraron todas: usa \boton{Crear fila} o vuelve a elegir el modelo. \\
-    \mensaje{Valor inválido: el precio no puede ser negativo} & Escribe un precio de 0 o más. \\
-    \mensaje{Valor inválido: escribe solo el número, por ejemplo 250000} & El precio tenía letras u otros símbolos. \\
+    \mensaje{Primero haz clic en un nodo del árbol} & Elige el nodo que quieres rotar. \\
+    \mensaje{Primero acércate a la rama dañada: pulsa «Acercar al problema»} & Solo se rota de cerca, donde se ven los nombres. \\
+    \mensaje{\ldots{} no tiene hijo derecho: no hay quién suba\ldots} & Rotar a la izquierda sube el hijo derecho, y ese nodo no tiene: rótalo hacia el otro lado. \\
+    \mensaje{En la historia, el índice solo se rota cuando se avería} & En el modo historia el índice está bien: no hay nada que arreglar. \\
+    \mensaje{Primero deja el índice equilibrado\ldots} & Quedan nodos en rojo: rótalos o llama al técnico. \\
     \bottomrule
   \end{tabularx}
-  \caption{Mensajes de la sección de asientos.}
+  \caption{Mensajes de la sección Índice.}
 \end{table}
 
-\begin{nota}[¿Por qué una matriz dinámica?]
-  Un avión es, naturalmente, una tabla: filas y, en cada fila, asientos. Por eso el mapa se guarda
-  como una matriz. Pero no es una matriz de tamaño fijo: es un arreglo de filas que crece al pulsar
-  \boton{Crear fila} y se encoge al pulsar \boton{Borrar última fila}, igual que el arreglo dinámico
-  visto en clase. Las zonas no cambian la matriz: son solo dos números (las filas de lujo y las de
-  asistencia) que dicen dónde empieza y dónde termina cada rango de filas.
+\subsection{Botones}
+
+\begin{importante}
+  En la historia, rotar a mano es gratis; el técnico cobra por cada nivel de altura que le sobre al
+  índice cuando lo llamas (por defecto, \$5 millones por nivel en la jornada 2 y \$10 millones en la
+  3). Lo que ya rotaste a mano te lo ahorras.
+\end{importante}
+
+\begin{table}[htbp]
+  \centering
+  \begin{tabularx}{\linewidth}{l X}
+    \toprule
+    Botón & Qué hace \\
+    \midrule
+    \boton{Rotar a la izquierda} y \boton{Rotar a la derecha} & Rotan el nodo elegido. \\
+    \boton{Acercar al problema} & Lleva la cámara a la rama dañada. \\
+    \boton{Ver todo el índice} & Aleja la cámara para ver el árbol entero. \\
+    \boton{Buscar ciudad} & Pide una ciudad (con o sin tildes) y muestra el camino que recorre el índice para encontrarla. \\
+    \multicolumn{2}{l}{\textit{Solo en el modo libre:}} \\
+    \boton{Desordenar una rama} & Vuelve a cargar una rama de 5 a 9 destinos en un mal orden y sin equilibrio, como en la historia. \\
+    \boton{Dejarlo equilibrado} & Carga todo de nuevo con el equilibrio automático: el AVL rota solo mientras tanto. \\
+    \boton{Un paso del técnico} & El técnico hace una sola rotación: la del nodo desequilibrado más bajo. \\
+    \boton{Equilibrar todo} & El técnico rota, de a una y con animación, hasta dejar el índice equilibrado. \\
+    \multicolumn{2}{l}{\textit{Solo en el modo historia:}} \\
+    \botonhistoria{Llamar al técnico} & El técnico arregla todo lo que falte, y cobra. \\
+    \botonhistoria{Seguir a Destinos $\rightarrow$} & Pasa a la siguiente etapa (solo con el índice equilibrado). \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Botones de la sección Índice.}
+\end{table}
+
+\begin{nota}[¿Por qué un árbol AVL?]
+  Un árbol binario de búsqueda encuentra una ciudad bajando desde la raíz: en cada nodo, si la ciudad
+  va antes en el alfabeto, sigue por la izquierda; si va después, por la derecha. Lo que tarda depende
+  de la altura del árbol. Si las ciudades se cargan en orden alfabético, cada una queda a la derecha de
+  la anterior y el árbol se vuelve una lista: con 27 destinos, 27 niveles. El \textbf{AVL} evita eso:
+  después de cada inserción revisa el factor de equilibrio de los nodos del camino y, si alguno llega a
+  2 o $-2$, lo arregla con una rotación simple o doble. Así la altura se queda cerca de la mínima.
 \end{nota}
 
 % =============================================================================
-\section{Control de migración}
+\section{Destinos}
 % =============================================================================
 
-En esta sección eres el \textbf{oficial de migración}. Los pasajeros hacen fila y pasan uno por
-uno a tu ventanilla. Tu trabajo es revisar su pasaporte y, si llevan maleta, lo que traen dentro,
-y decidir si \textbf{aprobarlos} (pueden seguir hacia el avión) o \textbf{rechazarlos}.
-
-El simulador sabe cuál era la decisión correcta para cada pasajero: cada vez que decides, te dice
-si fue un \textcolor{exito}{\textbf{acierto}} o un \textcolor{peligro}{\textbf{error}}, y por qué.
-El objetivo es atender a la mayor cantidad de pasajeros sin equivocarte.
-
-\subsection{Partes de la pantalla}
+Aquí se elige a dónde va el vuelo. El catálogo de destinos es un \textbf{árbol n-ario} de tres
+niveles: la raíz es \enquote{Destinos}, sus hijos son los 13 países disponibles y los hijos de cada país
+son sus aeropuertos (27 en total). Cada país tiene los aeropuertos que necesite: Colombia tiene 5 y
+Panamá, uno.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.7\linewidth]{migracion-zonas}
-  \caption{El lienzo de migración y sus zonas.}
-  \label{fig:zonas}
+  \includegraphics[width=0.92\linewidth]{destinos}
+  \caption{Se buscó Cartagena: el mapa se acercó a Colombia, con sus aeropuertos colgando del país, y a la
+    derecha el árbol marca su camino.}
 \end{figure}
 
-\begin{description}[leftmargin=2.2em, labelwidth=1.6em, labelsep=0.6em]
-  \item[\marca{1}] \textbf{Fila.} Los pasajeros que esperan, en orden de llegada, cada uno con el
-        color de su prioridad (sección~\ref{sec:prioridad-migracion}). El primero, con un aro
-        oscuro, es el próximo en pasar. Si hay más de los que caben, el último puesto dice cuántos
-        faltan (por ejemplo \emph{+3}).
-  \item[\marca{2}] \textbf{Marcador.} Tus aciertos (en verde) y tus errores (en rojo).
-  \item[\marca{3}] \textbf{Pasajero en ventanilla} y lo que te dice al llegar: a veces algo
-        serio y a veces no tanto. Arriba aparece la fecha de hoy, para comparar con la fecha de
-        vencimiento del pasaporte.
-  \item[\marca{4}] \textbf{Pasaporte y tiquete.} El pasaporte trae el nombre, la fecha de
-        vencimiento, si tiene visa y la nacionalidad; el tiquete, el nombre y la prioridad.
-  \item[\marca{5}] \textbf{Maleta.} Los objetos que trae, apilados. Lo que todavía no has
-        revisado aparece como \textbf{?}; lo que ya revisaste y devolviste a la maleta muestra su
-        nombre. La palabra \emph{cima} señala el objeto de encima, y cuando ya revisaste la maleta
-        entera aparece la marca \textcolor{exito}{\emph{revisada}}.
-  \item[\marca{6}] \textbf{Mesa.} Los objetos que vas sacando de la maleta. El de encima (más
-        oscuro) es el que afectan los botones \boton{Decomisar} y \boton{Guardar objeto}.
-  \item[\marca{7}] \textbf{Manual del oficial.} Las reglas para decidir y las listas de objetos
-        prohibidos, siempre a la vista. A la derecha, cuántos pasajeros llevas aprobados y rechazados
-        y cuántos objetos has decomisado.
-\end{description}
+\subsection{Elegir el destino}
 
-\begin{nota}
-  Pasa el mouse sobre alguien de la fila o sobre el pasajero de la ventanilla para ver su nombre
-  completo y su prioridad.
-\end{nota}
+\begin{enumerate}
+  \item En el mapa, cada país disponible es un nodo con el número de aeropuertos que tiene. Haz clic en uno:
+        el mapa se acerca y aparecen sus aeropuertos colgando de él.
+  \item Haz clic en un aeropuerto: ese es el destino del vuelo, y los precios de los tiquetes quedan en los
+        de referencia para esa distancia.
+  \item Para volver a ver todos los países, pulsa \textsf{← Países} en el mapa o \boton{Ver todos los países}.
+\end{enumerate}
 
-\subsection{La prioridad de cada pasajero}
-\label{sec:prioridad-migracion}
+También puedes pulsar \boton{Buscar destino} y escribir el nombre de la ciudad, con o sin tildes ni
+mayúsculas. La búsqueda la hace el \textbf{índice} de la sección anterior, y el mensaje dice en cuántos
+pasos la encontró.
 
-Cada pasajero tiene en su tiquete una \textbf{prioridad}, la misma que se usa en el abordaje: 1
-si necesita asistencia (\textcolor{advertencia}{\textbf{naranja}}), 2 si viaja en clase de lujo
-(\textcolor{primario}{\textbf{azul}}) y 3 si viaja en clase económica (\textcolor{suave}{\textbf{gris}}).
-Su ícono, en la fila y en la ventanilla, tiene ese color.
-
-En migración la prioridad \textbf{no cambia el orden}: la fila es una cola normal y todos pasan
-en el orden en que llegaron. La prioridad sí importa en el abordaje, donde la fila es una cola con
-prioridad (sección~\ref{sec:abordaje}).
+A la derecha, el mismo árbol aparece como una lista con sangría: la raíz, los países con cuántos
+aeropuertos tienen y, en el país abierto, sus aeropuertos con la distancia desde Bogotá. Debajo del mapa
+están los datos del destino elegido: el país, la distancia, las horas de vuelo, su camino en el árbol, el
+tiquete de referencia y qué aviones llegan hasta allá.
 
 \subsection{Botones}
 
@@ -356,14 +445,352 @@ prioridad (sección~\ref{sec:abordaje}).
     \toprule
     Botón & Qué hace \\
     \midrule
-    \boton{Llega un pasajero} & Un pasajero nuevo, con datos al azar, entra por la derecha y se forma al final de la fila. \\
-    \boton{Llegan 5 pasajeros} & Igual, pero llegan cinco, uno tras otro. Mientras tanto puedes seguir atendiendo. \\
-    \boton{Llamar siguiente} & El primero de la fila baja a la ventanilla y los demás avanzan. Solo funciona si la ventanilla está libre. \\
+    \boton{Buscar destino} & Pide una ciudad, la busca en el índice y, si está, la elige como destino. \\
+    \boton{Ver todos los países} & Vuelve a mostrar el mapa entero. \\
+    \multicolumn{2}{l}{\textit{Solo en el modo libre:}} \\
+    \boton{Agregar aeropuerto} & Pide el país, la ciudad, el código y la distancia desde Bogotá, y agrega el aeropuerto como hijo de ese país (y al índice). \\
+    \boton{Borrar aeropuerto} & Pide una ciudad y la quita del catálogo y del índice. \\
+    \multicolumn{2}{l}{\textit{Solo en el modo historia:}} \\
+    \botonhistoria{Elegir y seguir $\rightarrow$} & Confirma el destino y pasa a la Pista. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Botones de la sección Destinos.}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.45\linewidth} X}
+    \toprule
+    Mensaje & Qué significa y qué hacer \\
+    \midrule
+    \mensaje{«\ldots» no está en el catálogo (el índice lo revisó en\ldots{} pasos)} & No hay un aeropuerto en esa ciudad: revisa cómo la escribiste. \\
+    \mensaje{\ldots{} es el destino del vuelo: elige otro antes de borrarlo} & No se puede borrar el destino elegido. \\
+    \mensaje{El destino de hoy ya está elegido} & En la historia, el destino se elige una vez por jornada. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Mensajes de la sección Destinos.}
+\end{table}
+
+\begin{nota}[¿Por qué un árbol n-ario?]
+  En un árbol binario cada nodo tiene a lo más dos hijos; en uno \textbf{n-ario}, los que necesite. Es lo
+  natural para un catálogo: cada país tiene una cantidad distinta de aeropuertos. Agregar un aeropuerto es
+  agregarle un hijo a su país, y borrar un país se lleva con él todo su subárbol.
+\end{nota}
+
+% =============================================================================
+\section{Pista}
+% =============================================================================
+
+La pista del aeropuerto El Dorado trabaja de 6:00 a 22:00, en \textbf{32 franjas de media hora}. En cada
+franja hay operaciones de otras aerolíneas (más en las horas pico) y la pista aguanta 6 por franja, o 3
+si llueve. Aquí se elige a qué hora sale el vuelo.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{pista}
+  \caption{Se pidió salir a las 8:00, pero esa franja está llena: el avión sale a las 8:30. Además se
+    consultó el rango de 14:00 a 18:00 (en azul, el nodo que lo responde).}
+\end{figure}
+
+\subsection{Cómo leer la gráfica}
+
+\begin{itemize}
+  \item Cada barra es una franja: cuántas operaciones tiene, en \textcolor{primario}{\textbf{azul}} si
+        tiene cupo, en \textcolor{advertencia}{\textbf{naranja}} si le queda uno y en
+        \textcolor{peligro}{\textbf{rojo}} si está llena. La raya negra es la capacidad de la pista.
+  \item Debajo de cada hora está la \textbf{demanda}: en las horas pico (temprano y al final de la tarde)
+        se venden hasta un 15\,\% más de tiquetes, y al mediodía, menos.
+  \item El \textbf{pronóstico} (en la franja de arriba) dice si puede llover y cuándo; esas franjas se
+        sombrean. Si llueve, la pista aguanta menos y puede que el avión tenga que esperar más.
+  \item Debajo de la gráfica está el \textbf{árbol de los cupos libres}: cada caja cubre un rango de horas
+        (16 h la raíz, luego 8 h, 4 h, 2 h, 1 h y media hora las hojas) y guarda el \textbf{mayor cupo}
+        de su rango. Un 0 en rojo quiere decir que todo ese rango está lleno. En verde se ve el camino
+        hasta la franja en que sales.
+\end{itemize}
+
+\subsection{Elegir la hora de salida}
+
+Haz clic en la gráfica, en la hora que quieras, o usa los botones \boton{\textminus} y \boton{+} de
+\emph{Pides salir a las}. Si esa franja está llena, el avión sale en la \textbf{primera que tenga cupo}
+después, y la columna de controles dice cuánto tendrías que esperar en tierra. La espera cuesta la mitad
+de lo que cuesta volar ese tiempo y, desde una hora de espera, hay que compensar a cada pasajero.
+
+Para consultar un rango, \textbf{arrastra} el mouse sobre la gráfica: el mensaje dice cuál es el mayor
+cupo en ese rango, y en azul se ven los pocos nodos del árbol que lo respondieron.
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{l X}
+    \toprule
+    Botón & Qué hace \\
+    \midrule
+    \boton{\textminus} y \boton{+} de \emph{Pides salir a las} & Piden media hora antes o después. \\
+    \boton{Primer cupo desde aquí} & Explica cómo el árbol encontró la primera franja con cupo. \\
+    \boton{Quitar la marca} & Quita el rango consultado y vuelve a mostrar el camino hasta tu hora de salida. \\
+    \multicolumn{2}{l}{\textit{Solo en el modo libre:}} \\
+    \boton{Agregar un vuelo} y \boton{Quitar un vuelo} & Ponen o quitan una operación en la franja pedida. \\
+    \boton{Que llueva} & Hace llover en el rango marcado (o en el del pronóstico). \\
+    \boton{Despegar} & El avión sale en la primera franja con cupo desde la pedida. \\
+    \boton{Nuevo día} & Arma otro día de tráfico. \\
+    \multicolumn{2}{l}{\textit{Solo en el modo historia:}} \\
+    \botonhistoria{Confirmar y seguir $\rightarrow$} & Confirma la hora y pasa a Asientos. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Botones de la sección Pista.}
+\end{table}
+
+\begin{nota}[¿Por qué un árbol de segmentos?]
+  Para saber dónde hay cupo se podría revisar franja por franja. El \textbf{árbol de segmentos} guarda,
+  en cada nodo, el mayor cupo de su rango: si es 0, todo ese rango está lleno y se puede saltar entero.
+  Así, la primera franja con cupo se encuentra bajando desde la raíz, y la pregunta \enquote{¿cuál es el
+  mayor cupo entre las 14:00 y las 18:00?} se responde juntando unos pocos nodos. Cuando cambia una franja
+  (llega un vuelo o llueve) solo se actualizan los nodos de su camino hasta la raíz.
+\end{nota}
+
+% =============================================================================
+\section{Asientos}
+% =============================================================================
+
+En esta sección se elige el avión que hará el vuelo y se ve su \textbf{mapa de asientos}. El mapa es un
+\textbf{arreglo dinámico en forma de matriz}: cada fila del avión es un arreglo de asientos, y se le
+pueden agregar o quitar filas. El avión se divide en \textbf{clases}, por rangos de filas: adelante las de
+\textcolor{primario}{\textbf{lujo}}, luego las de quienes \textcolor{advertencia}{\textbf{necesitan
+asistencia}} y el resto de \textcolor{suave}{\textbf{económica}}. Aquí también se ponen los precios de los
+tiquetes y se carga el combustible.
+
+Mientras no hayas elegido un modelo, la sección muestra un avión en pixel art que vuela sobre las nubes
+(figura~\ref{fig:asientos-portada}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{asientos-portada}
+  \caption{La sección de asientos antes de elegir un modelo de avión.}
+  \label{fig:asientos-portada}
+\end{figure}
+
+\subsection{Modelos de avión}
+
+Hay cinco modelos, cada uno con su distribución, sus filas por clase, su tanque y su costo por hora. Al
+pulsar el botón de un modelo se arma su mapa \emph{desde cero}, con las filas por defecto de ese modelo y
+el tanque vacío.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{l c c c c r}
+    \toprule
+    Modelo & Filas & Por fila & Lujo & Asistencia & Alcance \\
+    \midrule
+    Boeing 737-800 & 27 & 6 & 3 & 2 & 5.048 km \\
+    Airbus A320neo & 30 & 6 & 4 & 2 & 6.047 km \\
+    Boeing 787-9 Dreamliner & 49 & 6 & 7 & 3 & 12.838 km \\
+    Airbus A350-900 & 35 & 9 & 6 & 2 & 15.241 km \\
+    Boeing 777-300ER & 38 & 9 & 8 & 3 & 13.771 km \\
+    \bottomrule
+  \end{tabular}
+  \caption{Modelos de avión. Las filas que no son de lujo ni de asistencia son de económica. El alcance es
+    con el tanque lleno y el avión lleno, guardando la reserva: los de un pasillo no llegan a Europa.}
+\end{table}
+
+\subsection{Partes del lienzo}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.7\linewidth]{asientos-zonas}
+  \caption{La ficha del vuelo y la parte de arriba del mapa de un Airbus A350-900 a Madrid, con el
+    combustible justo.}
+\end{figure}
+
+\begin{description}[leftmargin=2.2em, labelwidth=1.6em, labelsep=0.6em]
+  \item[\marca{1}] \textbf{El vuelo.} El modelo, la ruta y la distancia.
+  \item[\marca{2}] \textbf{Tiquetes.} Por clase, cuántos se venden con los precios de ahora y cuánto
+        entra por ellos.
+  \item[\marca{3}] \textbf{Combustible.} Lo cargado, lo que cuesta y si alcanza; la raya marca lo justo.
+  \item[\marca{4}] \textbf{Cuentas.} Si viajaran todos los que compraron y sin multas: tiquetes menos
+        operación (horas de vuelo $\times$ costo por hora) menos combustible.
+  \item[\marca{5}] \textbf{Columnas.} Cada asiento de una fila tiene una letra: A, B, C\ldots
+  \item[\marca{6}] \textbf{Filas.} Numeradas desde 1, en la parte delantera del avión (arriba). El
+        código de cada asiento junta la fila y la columna: por ejemplo, \textbf{12C}. Cada asiento
+        tiene el color de su clase.
+  \item[\marca{7}] \textbf{Pasillos.} Hay un pasillo cada tres asientos: ABC\,|\,DEF en los aviones de
+        seis asientos por fila, y ABC\,|\,DEF\,|\,GHI en los de nueve.
+\end{description}
+
+Si la ventana es angosta, la ficha queda encima del mapa en vez de al lado. Si el avión no cabe, aparece
+una barra de desplazamiento: usa la rueda del mouse para ver el resto de las filas.
+
+\subsection{Filas por clase}
+
+Con los botones \boton{\textminus} y \boton{+} de \textbf{Filas por clase} cambias cuántas filas tiene
+cada clase; debajo está el total de filas y de asientos. La matriz siempre crece o se achica por el
+final; lo que se corre es el límite entre las clases, así que la clase gana o pierde una fila y las otras
+quedan igual.
+
+\begin{importante}
+  Las clases deciden el grupo de cada pasajero: quien tiene un asiento de lujo es de clase de lujo, y así
+  con las demás. Eso se ve en el tiquete de migración y decide el orden del abordaje. En el modo libre,
+  si las cambias después de llenar el avión de \menu{Abordaje}, vuelve a pulsar \boton{Llenar el avión}.
+\end{importante}
+
+\subsection{Precios y venta}
+
+Cada clase tiene el \textbf{precio de su tiquete}, y de él depende cuántos se venden:
+
+\begin{itemize}
+  \item Al \textbf{precio de referencia} (lo que la gente espera pagar por ese destino) se vende el
+        75\,\% de la clase. La referencia de económica crece con la distancia; la de lujo es 3,5 veces esa,
+        y la de asistencia, igual a la de económica.
+  \item Cada vez que el precio sube la mitad de la referencia, se vende un 25\,\% menos; al bajarlo, se
+        vende más. Nunca se vende menos del 10\,\% ni más del 100\,\%.
+  \item La \textbf{hora de salida} elegida en la Pista multiplica la venta (hasta un 15\,\% más en las
+        horas pico).
+\end{itemize}
+
+Los botones \boton{\textminus} y \boton{+} de \textbf{Precio del tiquete} cambian el precio de a
+\$100.000. \boton{Escribir precios} abre una ventana para escribir los tres: puedes escribirlos con o sin
+puntos de miles (\texttt{250000}, \texttt{250.000} y \texttt{\$ 250.000} dan lo mismo). \boton{Precios de
+referencia} los devuelve a los de referencia del destino.
+
+\subsection{Combustible}
+
+El litro cuesta \$3.500. Cada avión gasta unos litros por kilómetro, y lleno gasta un 25\,\% más. Hay que
+llegar con la \textbf{reserva}: lo que se gasta en media hora de vuelo. Con \boton{\textminus} y \boton{+}
+de \emph{Cargado} cargas de a poco, y \boton{Cargar lo justo} carga lo necesario si viajan todos los que
+compraron. Si el avión no puede cargar tanto, el mensaje lo dice: elige uno más grande o sube los precios
+(se venden menos tiquetes y pesa menos).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{asientos-mapa}
+  \caption{La sección de asientos con un Airbus A350-900 elegido.}
+\end{figure}
+
+\subsection{Botones y mensajes}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{l X}
+    \toprule
+    Botón & Qué hace \\
+    \midrule
+    \boton{Boeing 737-800} (y los demás modelos) & Elige ese modelo y arma su mapa de asientos. \\
+    \boton{\textminus} y \boton{+} de cada clase & Le quitan o le agregan una fila a esa clase. \\
+    \boton{\textminus} y \boton{+} de cada precio & Bajan o suben ese precio en \$100.000. \\
+    \boton{Escribir precios} & Pide los tres precios. \\
+    \boton{Precios de referencia} & Pone los precios de referencia del destino. \\
+    \boton{\textminus} y \boton{+} de \emph{Cargado} & Cargan menos o más combustible. \\
+    \boton{Cargar lo justo} & Carga lo necesario para llegar con la reserva si viajan todos. \\
+    \botonhistoria{Confirmar y seguir $\rightarrow$} & (Solo en la historia.) Confirma el avión y pasa a Migración. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Botones de la sección de asientos.}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.45\linewidth} X}
+    \toprule
+    Mensaje & Qué significa y qué hacer \\
+    \midrule
+    \mensaje{Primero elige un modelo de avión} & Pulsa uno de los cinco modelos antes de cambiar filas o cargar combustible. \\
+    \mensaje{Ya no quedan filas de\ldots{} para quitar} & Esa clase ya no tiene filas. \\
+    \mensaje{El\ldots{} no llega a\ldots: necesita\ldots{} y le caben\ldots} & Con ese avión no se llega al destino: elige uno más grande o sube los precios. \\
+    \mensaje{El avión no tiene combustible: cárgalo en Asientos} & En la historia no se puede confirmar con el tanque vacío. \\
+    \mensaje{El avión de la jornada\ldots{} ya está confirmado\ldots} & En la historia, el avión ya no se cambia hasta la jornada siguiente. \\
+    \mensaje{Valor inválido: escribe solo el número, por ejemplo 250000} & El precio tenía letras u otros símbolos. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Mensajes de la sección de asientos.}
+\end{table}
+
+\begin{nota}[¿Por qué una matriz dinámica?]
+  Un avión es, naturalmente, una tabla: filas y, en cada fila, asientos. Por eso el mapa se guarda como
+  una matriz. Pero no es una matriz de tamaño fijo: es un arreglo de filas que crece o se encoge por el
+  final, igual que el arreglo dinámico visto en clase. Las clases no cambian la matriz: son solo dos
+  números (las filas de lujo y las de asistencia) que dicen dónde empieza y dónde termina cada rango.
+\end{nota}
+
+% =============================================================================
+\section{Control de migración}
+% =============================================================================
+
+En esta sección eres el \textbf{oficial de migración}. Los pasajeros hacen fila y pasan uno por uno a tu
+ventanilla. Tu trabajo es revisar su pasaporte y, si llevan maleta, lo que traen dentro, y decidir si
+\textbf{aprobarlos} (pueden seguir hacia el avión) o \textbf{rechazarlos}.
+
+El simulador sabe cuál era la decisión correcta para cada pasajero: cada vez que decides, te dice si fue
+un \textcolor{exito}{\textbf{acierto}} o un \textcolor{peligro}{\textbf{error}}, y por qué. El objetivo es
+atender a la mayor cantidad de pasajeros sin equivocarte.
+
+\subsection{Partes de la pantalla}
+
+La parte de abajo simula la mesa del oficial: los papeles y el manual a un lado, la maleta abierta en el
+medio y lo que se va sacando al otro.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\linewidth]{migracion-zonas}
+  \caption{El lienzo de migración y sus zonas.}
+  \label{fig:zonas}
+\end{figure}
+
+\begin{description}[leftmargin=2.2em, labelwidth=1.6em, labelsep=0.6em]
+  \item[\marca{1}] \textbf{Fila.} Los pasajeros que esperan, en orden de llegada, cada uno con el color de
+        su prioridad (sección~\ref{sec:prioridad-migracion}). El primero, con un aro oscuro, es el
+        próximo en pasar. Si hay más de los que caben, el último puesto dice cuántos faltan.
+  \item[\marca{2}] \textbf{Marcador.} Tus aciertos (en verde) y tus errores (en rojo).
+  \item[\marca{3}] \textbf{Pasajero en ventanilla} y lo que te dice al llegar: a veces algo serio y a
+        veces no tanto. A la izquierda, sobre él, está la fecha de hoy, para compararla con la de
+        vencimiento del pasaporte.
+  \item[\marca{4}] \textbf{Pasaporte y tiquete.} El pasaporte trae el nombre, la fecha de vencimiento, si
+        tiene visa y la nacionalidad; el tiquete, el nombre y la prioridad.
+  \item[\marca{5}] \textbf{Manual del oficial.} Las reglas para decidir y las listas de objetos
+        prohibidos, siempre a la vista.
+  \item[\marca{6}] \textbf{Maleta.} Los objetos que trae, apilados en una cuadrícula de $2 \times 5$
+        casillas que se llena desde abajo: el último que entró, la \emph{cima}, es el de más arriba.
+        Lo que todavía no has revisado aparece como \textbf{?}; lo que ya revisaste y devolviste a la
+        maleta muestra su dibujo y su nombre.
+  \item[\marca{7}] \textbf{Sobre la mesa.} Los objetos que vas sacando de la maleta, en otra cuadrícula
+        igual, cada uno con su dibujo y su nombre debajo. El de la cima es el que afectan los botones
+        \boton{Decomisar} y \boton{Guardar objeto}.
+  \item[\marca{8}] \textbf{Contadores.} Cuántos pasajeros llevas aprobados y rechazados y cuántos objetos
+        has decomisado.
+\end{description}
+
+\begin{nota}
+  Pasa el mouse sobre alguien de la fila o sobre el pasajero de la ventanilla para ver su nombre completo
+  y su prioridad, y sobre un objeto para ver su nombre entero (en una ventana pequeña, las casillas
+  solo muestran el dibujo).
+\end{nota}
+
+\subsection{La prioridad de cada pasajero}
+\label{sec:prioridad-migracion}
+
+Cada pasajero tiene en su tiquete una \textbf{prioridad}, la misma que se usa en el abordaje: 1 si
+necesita asistencia (\textcolor{advertencia}{\textbf{naranja}}), 2 si viaja en clase de lujo
+(\textcolor{primario}{\textbf{azul}}) y 3 si viaja en clase económica (\textcolor{suave}{\textbf{gris}}). Su
+ícono, en la fila y en la ventanilla, tiene ese color.
+
+En migración la prioridad \textbf{no cambia el orden}: la fila es una cola normal y todos pasan en el
+orden en que llegaron. La prioridad sí importa en el abordaje, donde la fila es una cola con prioridad
+(sección~\ref{sec:abordaje}).
+
+\subsection{Botones}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{l X}
+    \toprule
+    Botón & Qué hace \\
+    \midrule
+    \boton{Llega un pasajero} & (Solo en el modo libre.) Un pasajero nuevo, con datos al azar, entra por la derecha y se forma al final de la fila. \\
+    \boton{Llegan 5 pasajeros} & (Solo en el modo libre.) Igual, pero llegan cinco, uno tras otro. Mientras tanto puedes seguir atendiendo. \\
+    \boton{Llamar siguiente} & El primero de la fila pasa a la ventanilla y los demás avanzan. Solo funciona si la ventanilla está libre. \\
     \boton{Sacar objeto} & Saca el objeto de encima de la maleta y lo pone encima de la mesa. \\
     \boton{Guardar objeto} & Devuelve el objeto de encima de la mesa a la maleta. \\
     \boton{Decomisar} & Le quita al pasajero, para siempre, el objeto de encima de la mesa. \\
     \boton{Aprobar} & Deja pasar al pasajero y le pone al pasaporte el sello \textcolor{exito}{\textbf{APROBADO}}. Solo se puede después de revisar toda la maleta. \\
     \boton{Rechazar} & No lo deja pasar y le pone el sello \textcolor{peligro}{\textbf{RECHAZADO}}. Se puede en cualquier momento. \\
+    \botonhistoria{Pasar a abordaje $\rightarrow$} & (Solo en la historia.) Pasa a la siguiente etapa cuando ya atendiste a toda la muestra. \\
     \bottomrule
   \end{tabularx}
   \caption{Botones de la sección de migración.}
@@ -372,35 +799,36 @@ prioridad (sección~\ref{sec:abordaje}).
 \subsection{Atender a un pasajero, paso a paso}
 
 \begin{enumerate}
-  \item Si la fila está vacía, pulsa \boton{Llegan 5 pasajeros}.
-  \item Pulsa \boton{Llamar siguiente}. El pasajero baja a la ventanilla y te dice algo.
+  \item Si la fila está vacía, pulsa \boton{Llegan 5 pasajeros}. (En la historia, los de la muestra llegan
+        solos al abrir la sección.)
+  \item Pulsa \boton{Llamar siguiente}. El pasajero pasa a la ventanilla y te dice algo.
   \item \textbf{Revisa el pasaporte.} Compáralo con el tiquete y con la fecha de hoy:
     \begin{itemize}
       \item ¿El nombre del pasaporte es \emph{exactamente} el mismo del tiquete?
       \item ¿La fecha de vencimiento es igual o posterior a la de hoy?
       \item Si su nacionalidad necesita visa (está en el manual), ¿dice \emph{Visa: Sí}?
     \end{itemize}
-  \item \textbf{Revisa la maleta}, si lleva. Pulsa \boton{Sacar objeto} hasta vaciarla y, cada
-        vez que salga un objeto, búscalo en el manual del oficial:
+  \item \textbf{Revisa la maleta}, si lleva. Pulsa \boton{Sacar objeto} hasta vaciarla y, cada vez que salga
+        un objeto, búscalo en el manual del oficial:
     \begin{itemize}
-      \item Si es un \textbf{objeto leve}, pulsa \boton{Decomisar} en ese momento: solo se puede
-            decomisar el objeto de encima de la mesa.
+      \item Si es un \textbf{objeto leve}, pulsa \boton{Decomisar} en ese momento: solo se puede decomisar el
+            objeto de encima de la mesa.
       \item Si es un \textbf{objeto grave}, ese pasajero debe ser rechazado.
     \end{itemize}
-  \item Si quieres, devuelve los objetos a la maleta con \boton{Guardar objeto}. No es
-        obligatorio: al decidir, lo que quede en la mesa vuelve solo a la maleta. Eso sí, a veces
-        el pasajero se da cuenta y \textbf{reclama} al irse (figura~\ref{fig:acierto}). El reclamo
-        es solo un mensaje: no cambia tus aciertos ni tus errores.
-  \item \textbf{Decide:} \boton{Aprobar} o \boton{Rechazar}. El pasaporte recibe su sello, la línea
-        de mensajes te dice si acertaste y por qué, y la ventanilla queda libre para el siguiente.
+  \item Si quieres, devuelve los objetos a la maleta con \boton{Guardar objeto}. No es obligatorio: al
+        decidir, lo que quede en la mesa vuelve solo a la maleta. Eso sí, a veces el pasajero se da
+        cuenta y \textbf{reclama} al irse (figura~\ref{fig:acierto}). El reclamo es solo un mensaje: no
+        cambia tus aciertos ni tus errores.
+  \item \textbf{Decide:} \boton{Aprobar} o \boton{Rechazar}. El pasaporte recibe su sello, la línea de
+        mensajes te dice si acertaste y por qué, y la ventanilla queda libre para el siguiente.
 \end{enumerate}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.78\linewidth]{migracion-revisando}
-  \caption{Revisión a medio camino: se sacaron tres objetos de la maleta y se guardó uno de
-    vuelta (las tijeras). Como las tijeras son un objeto leve, antes de aprobar hay que volver a
-    sacarlas y decomisarlas.}
+  \includegraphics[width=0.85\linewidth]{migracion-revisando}
+  \caption{Revisión a medio camino: se sacaron tres objetos de la maleta y se guardó uno de vuelta (las
+    tijeras). Como las tijeras son un objeto leve, antes de aprobar hay que volver a sacarlas y
+    decomisarlas.}
 \end{figure}
 
 \subsection{Las reglas del oficial}
@@ -414,8 +842,8 @@ Un pasajero se debe \textbf{rechazar} si se cumple cualquiera de estas condicion
   \item Su maleta trae un objeto \textbf{prohibido grave}.
 \end{itemize}
 
-En cualquier otro caso se debe \textbf{aprobar}. Los objetos \textbf{prohibidos leves} no son
-motivo de rechazo: se decomisan y el pasajero sigue.
+En cualquier otro caso se debe \textbf{aprobar}. Los objetos \textbf{prohibidos leves} no son motivo de
+rechazo: se decomisan y el pasajero sigue.
 
 \begin{table}[H]
   \centering
@@ -428,7 +856,9 @@ motivo de rechazo: se decomisan y el pasajero sigue.
       & fuegos artificiales, navaja grande, gas pimienta, bengala \\
     \bottomrule
   \end{tabularx}
-  \caption{Objetos prohibidos. Todo lo demás (ropa, zapatos, libros, cargadores\ldots) está permitido.}
+  \caption{Objetos prohibidos que trae el programa. Todo lo demás (ropa, zapatos, libros, cargadores\ldots)
+    está permitido. La lista se puede cambiar (sección~\ref{sec:personalizar}); el manual del oficial
+    siempre muestra la que se está usando.}
 \end{table}
 
 \subsection{Aciertos y errores}
@@ -452,15 +882,15 @@ motivo de rechazo: se decomisan y el pasajero sigue.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.78\linewidth]{migracion-acierto}
-  \caption{Un acierto: a Isabella Jiménez se le decomisaron las tijeras y se la aprobó. Como sus
-    otros objetos quedaron en la mesa, al irse reclamó por uno de ellos.}
+  \includegraphics[width=0.85\linewidth]{migracion-acierto}
+  \caption{Un acierto: a Isabella Jiménez se le decomisaron las tijeras y se la aprobó. Como sus otros
+    objetos quedaron en la mesa, al irse reclamó por uno de ellos.}
   \label{fig:acierto}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.78\linewidth]{migracion-error}
+  \includegraphics[width=0.85\linewidth]{migracion-error}
   \caption{Un error: Mateo Rojas tenía el pasaporte vencido y se lo aprobó.}
 \end{figure}
 
@@ -479,6 +909,7 @@ motivo de rechazo: se decomisan y el pasajero sigue.
     \mensaje{La maleta ya está vacía} & Ya revisaste todo: puedes decidir. \\
     \mensaje{No hay objetos en la mesa para decomisar} (o \emph{para guardar}) & Primero saca un objeto con \boton{Sacar objeto}. \\
     \mensaje{Termina de revisar la maleta antes de aprobar} & Sigue sacando objetos hasta vaciar la maleta (figura~\ref{fig:aviso}). \\
+    \mensaje{Todavía faltan\ldots{} pasajeros por atender} & En la historia hay que decidir sobre toda la muestra antes de pasar al abordaje. \\
     \bottomrule
   \end{tabularx}
   \caption{Mensajes de la sección de migración.}
@@ -486,7 +917,7 @@ motivo de rechazo: se decomisan y el pasajero sigue.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.78\linewidth]{migracion-aviso}
+  \includegraphics[width=0.85\linewidth]{migracion-aviso}
   \caption{Aviso al intentar aprobar sin revisar la maleta.}
   \label{fig:aviso}
 \end{figure}
@@ -494,19 +925,19 @@ motivo de rechazo: se decomisan y el pasajero sigue.
 \subsection{¿Por qué la fila es una cola y la maleta una pila?}
 
 \begin{nota}[Para los curiosos]
-  \textbf{La fila es una cola}: el primero que llega es el primero que se atiende (en inglés,
-  \emph{FIFO}: \emph{first in, first out}). Nadie se puede colar en la mitad, ni siquiera los de
-  mayor prioridad: eso solo pasa en la cola con prioridad del abordaje.
+  \textbf{La fila es una cola}: el primero que llega es el primero que se atiende (en inglés, \emph{FIFO}:
+  \emph{first in, first out}). Nadie se puede colar en la mitad, ni siquiera los de mayor prioridad: eso
+  solo pasa en la cola con prioridad del abordaje.
 
   \textbf{La maleta es una pila}: lo último que se empacó queda encima y es lo primero que sale
-  (\emph{LIFO}: \emph{last in, first out}). Por eso solo se puede sacar el objeto de encima, y lo
-  que está más abajo aparece como \textbf{?} hasta que lo alcanzas.
+  (\emph{LIFO}: \emph{last in, first out}). Por eso solo se puede sacar el objeto de encima, y lo que está
+  más abajo aparece como \textbf{?} hasta que lo alcanzas.
 
-  \textbf{La mesa también es una pila.} Al pasar los objetos de la maleta a la mesa, quedan en
-  orden inverso: lo que estaba encima de la maleta queda abajo en la mesa. Al guardarlos de vuelta
-  uno por uno, se invierten otra vez y la maleta queda \emph{exactamente como estaba}. Y como solo
-  se alcanza la cima de la mesa, un objeto leve se debe decomisar apenas sale: si sacas otro encima,
-  ya no podrás decomisarlo sin guardar primero el de arriba.
+  \textbf{La mesa también es una pila.} Al pasar los objetos de la maleta a la mesa, quedan en orden
+  inverso: lo que estaba encima de la maleta queda abajo en la mesa. Al guardarlos de vuelta uno por uno,
+  se invierten otra vez y la maleta queda \emph{exactamente como estaba}. Y como solo se alcanza la cima de
+  la mesa, un objeto leve se debe decomisar apenas sale: si sacas otro encima, ya no podrás decomisarlo
+  sin guardar primero el de arriba.
 \end{nota}
 
 % =============================================================================
@@ -514,38 +945,43 @@ motivo de rechazo: se decomisan y el pasajero sigue.
 \label{sec:abordaje}
 % =============================================================================
 
-En esta sección se llena el avión con pasajeros, se los hace llegar a la sala de abordaje y se
-los sube por \textbf{grupos de prioridad}: primero quienes necesitan asistencia, luego clase de
-lujo y, por último, clase económica. Dentro de cada grupo suben en el orden en que llegaron. El
-avión es el que se eligió en la sección \menu{Asientos}, con las filas y las zonas que tenga en
-ese momento.
+En esta sección se llena el avión con pasajeros, se los hace llegar a la sala de abordaje y se los sube
+por \textbf{grupos de prioridad}: primero quienes necesitan asistencia, luego clase de lujo y, por último,
+clase económica. Dentro de cada grupo suben en el orden en que llegaron. El avión es el que se eligió en
+la sección \menu{Asientos}, con las filas y las clases que tenga en ese momento.
 
-A la izquierda del avión se ve la \textbf{cola con prioridad} de la sala. Cada vez que llega un
-pasajero, se ve cómo entra a la cola y en qué puesto queda; y cada vez que sube uno, se ve cómo
-sale del frente, cruza la pasarela y camina hasta su asiento.
+A la izquierda del avión se ve la \textbf{cola con prioridad} de la sala. Cada vez que llega un pasajero,
+se ve cómo entra a la cola y en qué puesto queda; y cada vez que sube uno, se ve cómo sale del frente,
+cruza la pasarela y camina hasta su asiento.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.78\linewidth]{abordaje-llegada}
-  \caption{Llega un pasajero que necesita asistencia (prioridad 1): aparece en la entrada de la
-    sala y sube hasta su puesto, delante de los de clase de lujo y económica, mientras la cola le
-    abre espacio.}
+  \includegraphics[width=0.85\linewidth]{abordaje-llegada}
+  \caption{Llega un pasajero que necesita asistencia (prioridad 1): aparece en la entrada de la sala y sube
+    hasta su puesto, delante de los de clase de lujo y económica, mientras la cola le abre espacio.}
 \end{figure}
+
+\begin{nota}[En el modo historia]
+  No hay que pulsar nada: al abrir la sección, los que viajan llegan a la sala y suben solos, en unos
+  segundos. Los asientos de los rechazados en migración y los que no se vendieron quedan vacíos. Cuando
+  suben todos, el avión despega; \botonhistoria{Despegar $\rightarrow$} lo hace de una vez si no quieres
+  esperar.
+\end{nota}
 
 \subsection{Los grupos}
 
-El grupo de cada pasajero es la \textbf{zona de su asiento} (sección~\ref{sec:zonas}): quien tiene
-un asiento en las filas de lujo es de clase de lujo, y así con las demás. Cada grupo tiene un número
-de \textbf{prioridad} (el 1 sale primero) y un color, que se usan en la cola, en el avión y en la leyenda:
+El grupo de cada pasajero es la \textbf{clase de su asiento}: quien tiene un asiento en las filas de lujo es
+de clase de lujo, y así con las demás. Cada grupo tiene un número de \textbf{prioridad} (el 1 sale primero)
+y un color, que se usan en la cola, en el avión y en la leyenda:
 
 \begin{table}[H]
   \centering
   \begin{tabular}{l c l l}
     \toprule
-    Grupo & Prioridad & Zona del avión & Color \\
+    Grupo & Prioridad & Filas del avión & Color \\
     \midrule
-    Necesita asistencia & 1 & las filas de asistencia & \textcolor{advertencia}{\textbf{naranja}} \\
-    Clase de lujo & 2 & las primeras filas & \textcolor{primario}{\textbf{azul}} \\
+    Necesita asistencia & 1 & las de asistencia & \textcolor{advertencia}{\textbf{naranja}} \\
+    Clase de lujo & 2 & las primeras & \textcolor{primario}{\textbf{azul}} \\
     Clase económica & 3 & el resto & \textcolor{suave}{\textbf{gris}} \\
     \midrule
     \multicolumn{3}{l}{Ya se sentó (cualquier grupo)} & \textcolor{exito}{\textbf{verde}} \\
@@ -554,15 +990,15 @@ de \textbf{prioridad} (el 1 sale primero) y un color, que se usan en la cola, en
   \caption{Grupos de abordaje.}
 \end{table}
 
-Los pasajeros \textbf{llegan a la sala en desorden}, como en un aeropuerto: no en el orden de sus
-asientos. Cada uno recibe un número al llegar (el primero que llega es el pasajero 1), así que
-dentro de un mismo grupo los números de la cola van de menor a mayor.
+Los pasajeros \textbf{llegan a la sala en desorden}, como en un aeropuerto: no en el orden de sus asientos.
+Cada uno recibe un número al llegar (el primero que llega es el pasajero 1), así que dentro de un mismo
+grupo los números de la cola van de menor a mayor.
 
 \subsection{Partes de la pantalla}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.62\linewidth]{abordaje-zonas}
+  \includegraphics[width=0.66\linewidth]{abordaje-zonas}
   \caption{El lienzo de abordaje, después de que subieran algunos pasajeros y llegaran otros.}
 \end{figure}
 
@@ -571,31 +1007,33 @@ dentro de un mismo grupo los números de la cola van de menor a mayor.
         \textcolor{exito}{\textbf{Todos abordaron}}.
   \item[\marca{2}] \textbf{Avance.} Cuántos pasajeros faltan por llegar, cuántos esperan en la cola y
         cuántos van a bordo.
-  \item[\marca{3}] \textbf{Leyenda.} La prioridad y el color de cada grupo, con cuántos pasajeros hay
-        de cada uno, y cómo se ve un asiento por llegar y uno a bordo.
-  \item[\marca{4}] \textbf{Cola con prioridad.} Los pasajeros que esperan en la sala, en el orden en que
-        van a subir: el frente está arriba. Cada ficha muestra la prioridad, el número del pasajero
-        (que es su orden de llegada) y su asiento; la flecha apunta al siguiente de la cola.
+  \item[\marca{3}] \textbf{Leyenda.} La prioridad y el color de cada grupo, con cuántos pasajeros hay de
+        cada uno, y cómo se ve un asiento por llegar y uno a bordo.
+  \item[\marca{4}] \textbf{Cola con prioridad.} Los pasajeros que esperan en la sala, en el orden en que van
+        a subir: el frente está arriba. Cada ficha muestra la prioridad, el número del pasajero (que es su
+        orden de llegada) y su asiento; la flecha apunta al siguiente de la cola.
   \item[\marca{5}] \textbf{Pasarela y puerta.} Por aquí sale el del frente hacia el avión.
-  \item[\marca{6}] \textbf{Cuántos más hay.} Si la cola no cabe, el último puesto dice cuántos
-        pasajeros hay detrás.
+  \item[\marca{6}] \textbf{Cuántos más hay.} Si la cola no cabe, el último puesto dice cuántos pasajeros hay
+        detrás.
   \item[\marca{7}] \textbf{Entrada a la sala.} Por aquí aparece cada pasajero que llega.
   \item[\marca{8}] \textbf{Asiento por llegar.} Su pasajero todavía no llega a la sala.
-  \item[\marca{9}] \textbf{Asiento esperando.} Su pasajero ya está en la sala; el borde tiene el color
-        de su grupo.
+  \item[\marca{9}] \textbf{Asiento esperando.} Su pasajero ya está en la sala; el borde tiene el color de su
+        grupo.
   \item[\marca{10}] \textbf{Asiento a bordo}, en verde: su pasajero ya se sentó.
 \end{description}
 
-En la figura ya estaba abordando económica, pero al frente de la cola hay pasajeros de mayor
-prioridad: llegaron tarde y, como su prioridad es mayor, quedaron delante de todos.
+En la figura ya estaba abordando económica, pero al frente de la cola hay pasajeros de mayor prioridad:
+llegaron tarde y, como su prioridad es mayor, quedaron delante de todos.
 
 \begin{nota}
-  Pasa el mouse sobre un asiento o sobre una ficha de la cola para ver quién es y dónde está, por
-  ejemplo \enquote{Pasajero 12 \textperiodcentered{} 2F \textperiodcentered{} Clase de lujo
-  \textperiodcentered{} en la cola, puesto 3}.
+  Pasa el mouse sobre un asiento o sobre una ficha de la cola para ver quién es y dónde está, por ejemplo
+  \enquote{Pasajero 12 \textperiodcentered{} 2F \textperiodcentered{} Clase de lujo \textperiodcentered{} en
+  la cola, puesto 3}.
 \end{nota}
 
 \subsection{Botones}
+
+Estos botones son del modo libre; en la historia el abordaje se hace solo.
 
 \begin{table}[H]
   \centering
@@ -603,7 +1041,7 @@ prioridad: llegaron tarde y, como su prioridad es mayor, quedaron delante de tod
     \toprule
     Botón & Qué hace \\
     \midrule
-    \boton{Llenar el avión} & Le da un pasajero a cada asiento del avión de \menu{Asientos}, del grupo de la zona de su asiento, y sortea en qué orden van a llegar. Todavía nadie llega a la sala. Si ya había pasajeros, empieza de nuevo. \\
+    \boton{Llenar el avión} & Le da un pasajero a cada asiento del avión de \menu{Asientos}, del grupo de la clase de su asiento, y sortea en qué orden van a llegar. Todavía nadie llega a la sala. Si ya había pasajeros, empieza de nuevo. \\
     \boton{Llega 1 pasajero} & Llega a la sala el siguiente pasajero (en el orden sorteado) y entra a la cola en el puesto que le corresponde según su prioridad. \\
     \boton{Llegan 10 pasajeros} & Llegan diez, uno tras otro, para que se vea dónde queda cada uno. \\
     \boton{Llegan todos} & Llegan de una vez todos los que faltan, sin animación. \\
@@ -619,31 +1057,25 @@ prioridad: llegaron tarde y, como su prioridad es mayor, quedaron delante de tod
   movimiento. Si pulsas otro botón antes de que terminen, lo que faltaba se hace de una vez.
 \end{nota}
 
-\subsection{Paso a paso}
+\subsection{Paso a paso (modo libre)}
 
 \begin{enumerate}
-  \item En \menu{Asientos}, elige un modelo de avión. Si quieres, crea o borra filas y cambia las zonas.
+  \item En \menu{Asientos}, elige un modelo de avión. Si quieres, cambia las filas de cada clase.
   \item En \menu{Abordaje}, pulsa \boton{Llenar el avión}.
-  \item Pulsa \boton{Llega 1 pasajero} unas cuantas veces y fíjate dónde queda cada uno: los naranjas
-        se ponen adelante, los azules en medio y los grises atrás. Para no esperar, pulsa
-        \boton{Llegan todos}.
-  \item Pulsa \boton{Subir 1 pasajero} o \boton{Subir 10 pasajeros} hasta que todos estén a bordo.
-        Primero se ponen verdes los asientos naranjas, luego los azules y al final los grises.
-  \item También puedes mezclar: subir algunos y hacer llegar más. Si llega alguien con más prioridad
-        que los que esperan, se pone delante de ellos.
+  \item Pulsa \boton{Llega 1 pasajero} unas cuantas veces y fíjate dónde queda cada uno: los naranjas se
+        ponen adelante, los azules en medio y los grises atrás. Para no esperar, pulsa \boton{Llegan todos}.
+  \item Pulsa \boton{Subir 1 pasajero} o \boton{Subir 10 pasajeros} hasta que todos estén a bordo. Primero
+        se ponen verdes los asientos naranjas, luego los azules y al final los grises.
+  \item También puedes mezclar: subir algunos y hacer llegar más. Si llega alguien con más prioridad que
+        los que esperan, se pone delante de ellos.
 \end{enumerate}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.78\linewidth]{abordaje-subiendo}
-  \caption{Subiendo diez pasajeros: el del frente cruza la pasarela (su ficha se encoge) y los
-    anteriores caminan por el pasillo; sus asientos tienen el borde oscuro hasta que se sientan.}
+  \includegraphics[width=0.85\linewidth]{abordaje-subiendo}
+  \caption{Subiendo diez pasajeros: el del frente cruza la pasarela y los anteriores caminan por el
+    pasillo; sus asientos tienen el borde oscuro hasta que se sientan.}
 \end{figure}
-
-\begin{importante}
-  Si después de llenar el avión cambias algo en \menu{Asientos} (otro modelo, más filas u otras
-  zonas), vuelve a pulsar \boton{Llenar el avión} para que abordaje use el avión nuevo.
-\end{importante}
 
 \subsection{Mensajes y avisos}
 
@@ -654,7 +1086,7 @@ prioridad: llegaron tarde y, como su prioridad es mayor, quedaron delante de tod
     Mensaje & Qué significa y qué hacer \\
     \midrule
     \mensaje{Primero elige un modelo de avión en la sección Asientos} & No hay avión: ve a \menu{Asientos} y elige uno. \\
-    \mensaje{El avión no tiene asientos: crea al menos una fila en Asientos} & Se borraron todas las filas del avión. \\
+    \mensaje{El avión no tiene asientos: crea al menos una fila en Asientos} & Se quitaron todas las filas del avión. \\
     \mensaje{Primero llena el avión con pasajeros} & Pulsa \boton{Llenar el avión} antes de hacer llegar o subir pasajeros. \\
     \mensaje{Nadie espera en la sala: primero tienen que llegar pasajeros} & Nadie ha llegado (o ya subieron todos los que llegaron): pulsa \boton{Llega 1 pasajero} o \boton{Llegan todos}. \\
     \mensaje{Ya llegaron todos los pasajeros} & No queda nadie por llegar: ya solo falta subirlos. \\
@@ -665,14 +1097,142 @@ prioridad: llegaron tarde y, como su prioridad es mayor, quedaron delante de tod
 \end{table}
 
 \begin{nota}[¿Por qué una cola con prioridad?]
-  Es una cola en la que no sale el primero que llegó, sino el de \textbf{mayor prioridad}; entre
-  pasajeros con la misma prioridad, sí sale primero el que llegó antes. Así funciona el abordaje real
-  de un avión.
+  Es una cola en la que no sale el primero que llegó, sino el de \textbf{mayor prioridad}; entre pasajeros
+  con la misma prioridad, sí sale primero el que llegó antes. Así funciona el abordaje real de un avión.
 
-  Por dentro hay \textbf{una cola normal por cada grupo}: quien llega se pone al final de la cola de
-  su grupo, y para subir se toma el primero de la cola de mayor prioridad que no esté vacía. En
-  pantalla se ven las tres colas una detrás de otra, en el orden en que van a subir: por eso cada
-  llegada parece meterse en la mitad de la fila.
+  Por dentro hay \textbf{una cola normal por cada grupo}: quien llega se pone al final de la cola de su
+  grupo, y para subir se toma el primero de la cola de mayor prioridad que no esté vacía. En pantalla se ven
+  las tres colas una detrás de otra, en el orden en que van a subir: por eso cada llegada parece meterse en
+  la mitad de la fila.
+\end{nota}
+
+% =============================================================================
+\section{Vuelo}
+\label{sec:vuelo}
+% =============================================================================
+
+El vuelo es un minijuego: lo ves desde la cabina y tienes que \textbf{esquivar los obstáculos} que vienen
+(aves, tormentas, turbulencia, otro avión o un globo; la lista se puede cambiar, ver
+sección~\ref{sec:personalizar}). Dura de 30 a 60 segundos, según la distancia, y solo corre mientras se
+ve la sección: si cambias de sección, queda en pausa.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{vuelo}
+  \caption{Un globo a la izquierda, ya en la distancia de reacción: hay que girar a la derecha.}
+\end{figure}
+
+\subsection{Cómo se esquiva}
+
+Cada obstáculo viene por un carril y se esquiva con la \textbf{maniobra contraria}:
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{l l l}
+    \toprule
+    Si viene\ldots & Maniobra & Teclas \\
+    \midrule
+    por la izquierda & girar a la derecha & $\rightarrow$ o D \\
+    de frente & subir & $\uparrow$ o W \\
+    por la derecha & girar a la izquierda & $\leftarrow$ o A \\
+    \bottomrule
+  \end{tabular}
+  \caption{Las maniobras.}
+\end{table}
+
+Solo se puede maniobrar cuando el obstáculo entra en la \textbf{distancia de reacción}: ahí aparece
+\textbf{¡ESQUIVA!}, se encienden las flechas y corre una barra con el tiempo que queda. Puedes maniobrar
+con las teclas, con un clic en las flechas de la ventana o con los botones de la izquierda. Si el tiempo
+se acaba, o la maniobra es la equivocada, \textbf{interviene el copiloto}: esquiva él, pero
+\textbf{cobra} por cada intervención.
+
+\begin{importante}
+  Maniobrar cuando no hay alerta es una \textbf{maniobra sin alerta} y \textbf{gasta combustible} (lo que
+  el avión gasta en 80 a 120 km, según la jornada). Así no sirve apretar las flechas a lo loco: con unas
+  cuantas se va la reserva. Solo no cuenta justo después de esquivar (unas décimas de segundo), para que un
+  doble clic no te cueste, y dejar una tecla apretada es una sola maniobra.
+\end{importante}
+
+\subsection{Partes de la pantalla}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{vuelo-zonas}
+  \caption{El lienzo del vuelo y sus partes.}
+\end{figure}
+
+\begin{description}[leftmargin=2.2em, labelwidth=1.6em, labelsep=0.6em]
+  \item[\marca{1}] \textbf{El obstáculo.} Se ve venir desde lejos; cuando entra en la distancia de
+        reacción, lo rodea un aro rojo.
+  \item[\marca{2}] \textbf{¡Esquiva!} y la barra con el tiempo que queda para reaccionar.
+  \item[\marca{3}] \textbf{Las flechas.} Se encienden cuando hay que maniobrar; también se les puede hacer clic.
+  \item[\marca{4}] \textbf{El copiloto} y lo que dice: saluda, avisa de lo que viene (no siempre: cada
+        jornada avisa menos), comenta lo que haces y, al final, cómo llegaron.
+  \item[\marca{5}] \textbf{El radar}: la cola circular de seis casillas con los obstáculos detectados, su
+        número, el \textbf{frente} (el próximo en llegar) y el \textbf{final} (donde entra el siguiente).
+  \item[\marca{6}] \textbf{Progreso.} Cuánto del vuelo va y cuántos segundos faltan.
+  \item[\marca{7}] \textbf{Combustible.} Cuánto queda y con cuánto llegarías; la raya marca la reserva.
+  \item[\marca{8}] \textbf{Alertas}: hay un obstáculo, el radar está lleno, se está gastando la reserva o
+        no alcanza el combustible.
+  \item[\marca{9}] \textbf{La cuenta}: obstáculos esquivados, intervenciones del copiloto y maniobras sin alerta.
+\end{description}
+
+La columna de controles repite la cuenta, dice cuánto tiempo hay para reaccionar en esta jornada y en qué
+casillas del radar están el frente y el final.
+
+\subsection{Modo libre y modo historia}
+
+\begin{itemize}
+  \item En el \textbf{modo libre}, elige la dificultad con \boton{\textminus} y \boton{+} de
+        \emph{Dificultad (jornada)} y pulsa \boton{Despegar}. El vuelo usa el destino de \menu{Destinos} y,
+        si ya elegiste uno, el avión, los pasajeros y el combustible de \menu{Asientos}. \boton{Volver a
+        tierra} lo cancela.
+  \item En el \textbf{modo historia}, el vuelo despega solo al terminar el abordaje, con todo lo de la
+        jornada. \botonhistoria{Dejar al copiloto} termina el vuelo de una vez (él esquiva todo lo que
+        falta y cobra cada obstáculo), y \botonhistoria{Ver el balance $\rightarrow$} lleva al balance.
+\end{itemize}
+
+Cada jornada es más difícil. Estos son los valores por defecto (se ajustan en \menu{Configuración}):
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{l c c c}
+    \toprule
+    & Jornada 1 & Jornada 2 & Jornada 3 \\
+    \midrule
+    Tiempo para reaccionar & 1,6 s & 1,2 s & 0,9 s \\
+    Entre un obstáculo y otro & 3,2 a 4,8 s & 2,5 a 3,6 s & 1,7 a 2,6 s \\
+    Se ve venir desde & 4,5 s antes & 4,0 s & 3,5 s \\
+    El copiloto avisa & siempre & 60\,\% & 30\,\% \\
+    El copiloto cobra por intervención & \$1.000.000 & \$2.000.000 & \$3.000.000 \\
+    Cada maniobra sin alerta gasta & 80 km & 100 km & 120 km \\
+    \bottomrule
+  \end{tabular}
+  \caption{La dificultad del vuelo en cada jornada.}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.45\linewidth} X}
+    \toprule
+    Mensaje & Qué significa y qué hacer \\
+    \midrule
+    \mensaje{Maniobraste sin alerta: \ldots{} de combustible} & No había nada que esquivar: espera a que se enciendan las flechas. \\
+    \mensaje{Era girar a la derecha (venía a la izquierda): corrigió el copiloto\ldots} & Maniobraste hacia el lado equivocado. \\
+    \mensaje{No reaccionaste a tiempo a\ldots} & Se acabó el tiempo: esquivó el copiloto y cobró. \\
+    \mensaje{El avión está en tierra} & Pulsa \boton{Despegar} (modo libre) o termina el abordaje (historia). \\
+    \mensaje{En el modo historia, el vuelo sale solo al terminar el abordaje} & En la historia no se despega a mano. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Mensajes de la sección Vuelo.}
+\end{table}
+
+\begin{nota}[¿Por qué una cola circular?]
+  El radar detecta los obstáculos en el orden en que van a llegar: el primero que detecta es el primero
+  que llega, así que es una \textbf{cola}. Pero tiene un tamaño fijo, seis casillas, y no pide memoria
+  nueva: el frente y el final \textbf{dan la vuelta} por el arreglo. Cuando sale el del frente, su casilla
+  queda libre y el siguiente que se detecte puede entrar ahí. Si el radar está lleno, el siguiente obstáculo
+  no aparece hasta que pase el del frente.
 \end{nota}
 
 % =============================================================================
@@ -680,19 +1240,23 @@ prioridad: llegaron tarde y, como su prioridad es mayor, quedaron delante de tod
 \label{sec:configuracion}
 % =============================================================================
 
-La sección \menu{Configuración} permite cambiar qué tan seguido aparecen los casos especiales de
-migración: pasaportes con problemas, maletas, objetos prohibidos. Sirve para practicar un caso en
-particular o para hacer el juego más fácil o más difícil. (Cuántos pasajeros de cada grupo hay en
-el abordaje depende de las zonas del avión, que se cambian en \menu{Asientos}.)
+La sección \menu{Configuración} tiene dos partes: a la izquierda, \textbf{la dificultad} de cada parte del
+juego, y a la derecha, \textbf{lo que se puede personalizar sin programar}. Si la ventana es angosta, una
+queda debajo de la otra.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.7\linewidth]{configuracion}
+  \includegraphics[width=0.78\linewidth]{configuracion}
   \caption{Pantalla de configuración con los valores por defecto.}
 \end{figure}
 
-Cada ajuste tiene un deslizador. Para cambiarlo, arrástralo o haz clic sobre él; después de hacer
-clic también puedes moverlo con las flechas del teclado. El valor elegido aparece a la derecha.
+\subsection{La dificultad}
+
+Cada ajuste tiene un deslizador. Para cambiarlo, arrástralo o haz clic sobre él; después de hacer clic
+también puedes moverlo con las flechas del teclado. El valor elegido aparece a la derecha. En la Pista y
+en el Vuelo, lo que cambia de una jornada a otra se elige con un selector de jornada
+(figura~\ref{fig:config-vuelo}). Cada parte dice desde cuándo aplica, y debajo de algunas hay un resumen
+de lo que significan los valores (por ejemplo, cuántos de cada 100 pasajeros deberían ser rechazados).
 
 \begin{table}[H]
   \centering
@@ -711,29 +1275,122 @@ clic también puedes moverlo con las flechas del teclado. El valor elegido apare
     Reclama lo que quedó en la mesa & 25\,\% & 0--100\,\% & Pasajeros que, al irse, reclaman por lo que dejaste en la mesa. \\
     \bottomrule
   \end{tabularx}
-  \caption{Ajustes de migración.}
+  \caption{Ajustes de migración. Aplican a los pasajeros que lleguen después.}
 \end{table}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{l c c c c}
+    \toprule
+    Ajuste & Jornada 1 & Jornada 2 & Jornada 3 & Rango \\
+    \midrule
+    Muestra de migración & 5\,\% & 7\,\% & 10\,\% & 1--30\,\% \\
+    Índice averiado: destinos en la rama & --- & 5 a 7 & 6 a 9 & 3--15 \\
+    El técnico cobra por nivel de más & --- & \$5.000.000 & \$10.000.000 & \$0--30.000.000 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Ajustes del modo historia. Aplican desde la próxima jornada que empiece.}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{l c c X}
+    \toprule
+    Ajuste & Por defecto & Rango & Qué controla \\
+    \midrule
+    Se vende al precio de referencia & 75\,\% & 10--100\,\% & Qué parte de cada clase se vende al precio de referencia. \\
+    Cada 50\,\% más caro, se vende & 25\,\% menos & 0--75\,\% & Cuánto cae la venta al subir el precio (y cuánto sube al bajarlo). \\
+    Peso de la hora de salida & 100\,\% & 0--300\,\% & Cuánto cambia la venta según la hora; con 0\,\%, todas las horas venden igual. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Ajustes de la venta de tiquetes. Aplican enseguida.}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{l c c c c}
+    \toprule
+    Ajuste & Jornada 1 & Jornada 2 & Jornada 3 & Rango \\
+    \midrule
+    Tráfico de las demás aerolíneas & 80\,\% & 90\,\% & 100\,\% & 0--150\,\% \\
+    Probabilidad de que llueva & 0\,\% & 50\,\% & 70\,\% & 0--100\,\% \\
+    La lluvia puede empezar desde las & 12:00 & 12:00 & 6:30 & 6:00--21:30 \\
+    \ldots{} hasta las & 16:30 & 16:30 & 18:00 & 6:00--21:30 \\
+    Dura & 1 h 30 & 1 h 30 & 2 h & 30 min--6 h \\
+    \bottomrule
+  \end{tabular}
+  \caption{Ajustes de la pista. Aplican desde el próximo día de la pista: la próxima jornada o, en el modo
+    libre, \boton{Nuevo día}.}
+\end{table}
+
+Los ajustes del \textbf{vuelo} son, por jornada, los de la tabla de la dificultad del vuelo
+(sección~\ref{sec:vuelo}), y aplican desde el próximo despegue.
 
 Algunos ajustes se limitan entre sí para que la combinación tenga sentido:
 
 \begin{itemize}
-  \item Cada pasaporte trae como mucho un problema, así que \textbf{los tres problemas del
-        pasaporte no pueden sumar más de 100\,\%}. Si subes uno al tope, el deslizador se detiene solo.
-  \item El \textbf{mínimo} de objetos no puede pasar del \textbf{máximo}, ni al revés.
+  \item Cada pasaporte trae como mucho un problema, así que \textbf{los tres problemas del pasaporte no
+        pueden sumar más de 100\,\%}. Si subes uno al tope, el deslizador se detiene solo.
+  \item El \textbf{mínimo} de objetos no puede pasar del \textbf{máximo}, ni al revés; lo mismo con los
+        destinos de la rama averiada y con el tiempo entre obstáculos.
+  \item Entre un obstáculo y otro siempre hay, al menos, el tiempo para reaccionar más unas décimas, para
+        que nunca haya dos obstáculos en reacción a la vez.
 \end{itemize}
 
-Debajo de los ajustes, un resumen dice cuántos pasajeros de cada 100, más o menos, deberían ser
-rechazados con la configuración elegida. El botón \boton{Restaurar valores por defecto} vuelve todo
-a los valores de la tabla.
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.5\linewidth]{configuracion-vuelo}
+  \caption{Los ajustes del vuelo, con el selector de jornada, y el botón para restaurar los valores por defecto.}
+  \label{fig:config-vuelo}
+\end{figure}
+
+El botón \boton{Restaurar valores por defecto} vuelve todo a los valores de las tablas.
 
 \begin{importante}
-  \begin{itemize}[leftmargin=1.2em]
-    \item Los cambios aplican a los pasajeros que \textbf{lleguen después}. Los que ya están en la
-          fila no cambian.
-    \item La configuración \textbf{no se guarda} al cerrar la aplicación: cada vez que la abres,
-          vuelve a los valores por defecto.
-  \end{itemize}
+  Los ajustes \textbf{se guardan al cerrar la aplicación} y se cargan al abrirla, en el archivo
+  \texttt{ajustes-guardados.txt} de la carpeta del proyecto. Ese archivo es de cada quien: no se sube al
+  repositorio. Si lo borras, todo vuelve a los valores por defecto.
 \end{importante}
+
+\subsection{Personalizar sin programar}
+\label{sec:personalizar}
+
+Muchas cosas del juego se pueden cambiar sin tocar el código, con archivos de la carpeta
+\texttt{recursos/} del proyecto. La parte derecha de la configuración dice qué se puede cambiar, en qué
+carpeta está \texttt{recursos/} en tu computador (la ruta completa), la ruta de cada archivo dentro de
+ella y cómo está ahora (si el archivo se leyó, cuántos sprites hay\ldots). Los detalles de cada archivo
+están en \texttt{recursos/LEEME.md}.
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{l X}
+    \toprule
+    Qué & Dónde y cómo \\
+    \midrule
+    Lo que dice el copiloto & \texttt{textos/copiloto.txt}: una sección por momento del vuelo y una frase por renglón. \\
+    Lo que dicen los pasajeros & \texttt{textos/pasajeros.txt}: lo que dicen al llegar a la ventanilla y sus reclamos. \\
+    Los objetos de las maletas & \texttt{textos/objetos.txt}: los permitidos, los leves y los graves. El manual del oficial los muestra solos. Cada uno puede tener su dibujo en \texttt{sprites/objetos/}. \\
+    Los obstáculos del vuelo & \texttt{textos/obstaculos.txt}: uno por renglón, con cómo lo nombra el copiloto, su dibujo (en \texttt{sprites/obstaculos/}) y qué tan seguido sale; por ejemplo, \texttt{una bandada de aves | aves | 2}. Uno nuevo sin dibujo se ve como una señal de peligro. \\
+    Los retratos & \texttt{sprites/pasajeros/} (60 retratos) y \texttt{sprites/copiloto/} (4 gestos). \\
+    La interfaz en pixel art & \texttt{sprites/}: cualquier parte de la interfaz se puede cambiar por una imagen PNG: los botones, el menú y sus íconos, los fondos, los asientos, el mapa, los obstáculos del vuelo, el avión de la portada de Asientos\ldots \\
+    Colores, letras y estilo & \texttt{apariencia.txt}: los colores de todo, el tamaño de las letras y el estilo (\enquote{pixel} o \enquote{suave}). Las letras, en \texttt{fuentes/}. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Lo que se puede personalizar.}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.42\linewidth]{personalizar-1}\hfill
+  \includegraphics[width=0.42\linewidth]{personalizar-2}
+  \caption{La tarjeta \enquote{Personalizar sin programar}, en dos partes.}
+\end{figure}
+
+Los textos se editan con el bloc de notas (guardando en UTF-8) y se leen al abrir la aplicación. Para las
+imágenes hay tres botones: \boton{Abrir la carpeta recursos}; \boton{Exportar plantillas}, que deja en
+\texttt{recursos/plantillas/} una imagen de muestra de cada sprite, con su nombre y su tamaño; y
+\boton{Volver a cargar los sprites}, para ver los que agregaste con la aplicación abierta. Lo que falte se
+dibuja como siempre.
 
 % =============================================================================
 \section{Solución de problemas}
@@ -747,14 +1404,25 @@ a los valores de la tabla.
     Comprueba con \texttt{java -version} que la versión sea 17 o mayor, y que estás ejecutando
     \texttt{run.bat} desde la carpeta del proyecto, sin haber cambiado archivos.
   \item[Las tildes se ven raras (por ejemplo, \texttt{MigraciÃ³n}).]
-    El código está en UTF-8. \texttt{run.bat} y \texttt{run.sh} ya lo tienen en cuenta; si compilas
-    desde otro editor, configura la codificación del proyecto como UTF-8.
+    El código está en UTF-8. \texttt{run.bat} y \texttt{run.sh} ya lo tienen en cuenta; si compilas desde
+    otro editor, configura la codificación del proyecto como UTF-8. Si son tus textos de
+    \texttt{recursos/textos/}, guárdalos en UTF-8.
   \item[Algún texto se ve cortado.]
-    Agranda o maximiza la ventana. Si tu pantalla usa un escalado alto (por ejemplo 150\,\%), prueba
-    con uno menor en la configuración de pantalla del sistema.
+    Agranda o maximiza la ventana. Si tu pantalla usa un escalado alto (por ejemplo 150\,\%), prueba con uno
+    menor en la configuración de pantalla del sistema.
+  \item[El vuelo no avanza o las flechas del teclado no hacen nada.]
+    El vuelo solo corre mientras se ve la sección \menu{Vuelo}. Si el teclado no responde, haz clic una vez
+    en el dibujo del vuelo.
+  \item[No me deja confirmar el avión en la historia.]
+    El avión no llega al destino con los tiquetes vendidos, o el tanque está vacío: carga combustible con
+    \boton{Cargar lo justo}, sube los precios o elige un avión más grande.
+  \item[Cambié un texto o un sprite y no se ve.]
+    Los textos se leen al abrir la aplicación: ciérrala y ábrela de nuevo. Los sprites se pueden volver a
+    leer con \boton{Volver a cargar los sprites}, en \menu{Configuración}.
   \item[Quiero empezar de cero.]
-    Cierra y vuelve a abrir la aplicación: el avión elegido, los pasajeros de abordaje, la fila de
-    migración, el marcador y la configuración se reinician.
+    Cierra y vuelve a abrir la aplicación: el avión, los pasajeros, la fila de migración, el marcador y la
+    historia se reinician. Los ajustes de la dificultad sí se guardan: para volver a los de siempre, pulsa
+    \boton{Restaurar valores por defecto} o borra \texttt{ajustes-guardados.txt}.
 \end{description}
 
 % =============================================================================
@@ -762,14 +1430,25 @@ a los valores de la tabla.
 % =============================================================================
 
 \begin{description}[leftmargin=1.2em]
+  \item[Arreglo dinámico] Arreglo que crece o se encoge según la cantidad de elementos que guarda.
+  \item[Matriz] Tabla de filas y columnas. En el simulador, un arreglo de filas donde cada fila es un arreglo de asientos.
   \item[Cola] Estructura en la que el primero en entrar es el primero en salir (FIFO). Es la fila de migración.
+  \item[Cola con prioridad] Cola en la que sale primero el de mayor prioridad y, entre iguales, el que llegó antes. Es la cola de la sala de abordaje.
+  \item[Cola circular] Cola guardada en un arreglo de tamaño fijo, en la que el frente y el final dan la vuelta. Es el radar del vuelo.
   \item[Pila] Estructura en la que el último en entrar es el primero en salir (LIFO). Son la maleta y la mesa.
   \item[Cima] El elemento de encima de una pila: el único que se puede sacar.
-  \item[Cola con prioridad] Cola en la que sale primero el de mayor prioridad y, entre iguales, el que llegó antes. Es la cola de la sala de abordaje.
   \item[Prioridad] Número que dice quién sale antes de una cola con prioridad: en el abordaje, el 1 sale primero.
-  \item[Arreglo dinámico] Arreglo que crece o se encoge según la cantidad de elementos que guarda.
+  \item[Árbol n-ario] Árbol en el que cada nodo puede tener cualquier cantidad de hijos. Es el catálogo de destinos.
+  \item[Árbol binario de búsqueda] Árbol en el que cada nodo tiene a lo más dos hijos: los menores a la izquierda y los mayores a la derecha.
+  \item[Árbol AVL] Árbol binario de búsqueda que se mantiene equilibrado con rotaciones. Es el índice de destinos.
+  \item[Altura] Cuántos niveles tiene un árbol: lo más que hay que bajar para encontrar algo.
+  \item[Factor de equilibrio] La altura del lado izquierdo de un nodo menos la de su lado derecho. En un AVL está entre $-1$ y 1.
+  \item[Rotación] Cambio que sube un hijo al lugar de su padre sin cambiar el orden del árbol. La doble son dos seguidas, para los zigzag.
+  \item[Árbol de segmentos] Árbol en el que cada nodo guarda un resumen (en la pista, el mayor cupo) de un rango, para responder preguntas sobre rangos sin recorrerlos.
+  \item[Franja] Media hora del día de la pista.
+  \item[Muestra] Los pasajeros que pasan por migración en el modo historia: una parte de los que compraron.
   \item[Decomisar] Quitarle al pasajero un objeto prohibido leve para que pueda seguir.
-  \item[Matriz] Tabla de filas y columnas. En el simulador, un arreglo de filas donde cada fila es un arreglo de asientos.
+  \item[Jornada] Un vuelo completo del modo historia, de la primera etapa al balance.
 \end{description}
 
 \end{document}

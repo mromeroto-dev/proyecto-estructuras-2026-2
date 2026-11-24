@@ -16,7 +16,7 @@ En esta entrega se cierran las estructuras del curso (menos grafos). Una rama y 
 2. ✅ **Base del modo historia:** tres jornadas que encadenan asientos, migración y abordaje, con
    botones para pasar de una etapa a la otra, abordaje automático, balance y un final provisional,
    y el árbol de la historia en Inicio (ver [DISENO.md](DISENO.md#modo-historia)).
-3. ✅ **Catálogo de destinos (árbol n-ario sobre un mapa: mundo → países → aeropuertos, con un
+3. ✅ **Catálogo de destinos (árbol n-ario sobre un mapa: destinos → países → aeropuertos, con un
    árbol binario de búsqueda como índice por nombre), precios por clase, combustible y dinero:**
    cada destino con su distancia y su precio de referencia; el precio de cada clase decide cuántos
    tiquetes se venden; el combustible depende del avión, la distancia y los que viajan; la
@@ -25,8 +25,8 @@ En esta entrega se cierran las estructuras del curso (menos grafos). Una rama y 
    los requisitos de cada destino (visas).
 4. ✅ **Minijuego de vuelo** en falso 3D desde la cabina: el radar guarda los obstáculos en una
    cola circular y hay que esquivarlos a tiempo con la maniobra contraria (es de reacción, y cada
-   jornada hay menos tiempo y más obstáculos). Si no, interviene el copiloto y gasta combustible,
-   y maniobrar sin alerta se multa. El copiloto tiene su retrato y sus líneas en
+   jornada hay menos tiempo y más obstáculos). Si no, interviene el copiloto y cobra, y maniobrar
+   sin alerta gasta combustible. El copiloto tiene su retrato y sus líneas en
    `recursos/textos/copiloto.txt`.
 5. ✅ **Árbol AVL y árbol de segmentos:** el índice de destinos es un AVL; en la segunda y la
    tercera jornada una rama de 5 a 9 destinos amanece desequilibrada (cinco maneras de
@@ -42,7 +42,8 @@ En esta entrega se cierran las estructuras del curso (menos grafos). Una rama y 
   ("hoy no entran pasaportes vencidos", "los de X necesitan visa"). Se lleva la cuenta de
   los errores del oficial.
 - **Contrabando absurdo:** al desempacar una maleta salen objetos aleatorios: una llama,
-  40 kilos de queso, un loro que habla, un mapa del tesoro...
+  40 kilos de queso, un loro que habla, un mapa del tesoro... (Ya se puede a mano: basta
+  agregarlos a `recursos/textos/objetos.txt`, con su sprite si se quiere.)
 - **La maleta al revés:** un oficial descuidado reempaca en el orden en que fue sacando las
   cosas (como una cola, no como una pila), y la maleta queda al revés. Muestra la diferencia:
   pila → pila → pila deja el orden original, mientras que pila → cola → pila lo invierte.

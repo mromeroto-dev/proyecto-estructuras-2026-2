@@ -1,12 +1,6 @@
 package estructuras.simulacion;
 
 import estructuras.datos.Arreglo;
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.Random;
 
 /**
@@ -24,7 +18,7 @@ import java.util.Random;
  * Cada sección es un momento (ver Momento) y cada renglón, una línea
  * posible: se elige una al azar, sin repetir la última. En las líneas se
  * pueden usar comodines entre llaves ({destino}, {obstaculo}, {lado},
- * {maniobra}, {litros}, {intervenciones}, {multa}, {multas}, {multadas}),
+ * {maniobra}, {litros}, {intervenciones}, {cobro}, {cobrado}, {sinalerta}),
  * que se cambian por su valor.
  *
  * Si el archivo no existe, o a una sección le faltan líneas, se usan las de
@@ -47,36 +41,36 @@ public final class DialogosCopiloto {
         AVISO("aviso", "¡Atención! {obstaculo} {lado}.", "Ojo: {obstaculo} {lado}.", "Radar: {obstaculo} {lado}."),
         /** Cuando el capitán lo esquiva a tiempo. */
         ESQUIVADO("esquivado", "¡Bien esquivado!", "Limpio, capitán.", "Ni se movió el café."),
-        /** Cuando el capitán no reacciona y el copiloto esquiva. Comodines: {obstaculo}, {litros}. */
-        TARDE("interviene tarde", "¡Mío! Tomo el control... Listo. Gastamos {litros} L en la maniobra.",
-                "Se nos venía encima: maniobré yo. {litros} L menos."),
-        /** Cuando el capitán gira hacia donde no era y el copiloto corrige. Comodines: {maniobra}, {litros}. */
-        EQUIVOCADA("interviene equivocada", "¡Por ahí no! Había que {maniobra}. Corrijo yo: {litros} L de más.",
-                "Hacia el otro lado, capitán. Ya corregí: {litros} L."),
-        /** Cuando el capitán maniobra sin alerta y lo multan. Comodines: {multa}, {multas}, {multadas}. */
-        SIN_ALERTA("sin alerta", "¿Y eso? No había nada. La Aerocivil nos multa: {multa}.",
-                "Capitán, maniobrar sin motivo cuesta {multa} de multa."),
+        /** Cuando el capitán no reacciona y el copiloto esquiva. Comodines: {obstaculo}, {cobro}, {cobrado}. */
+        TARDE("interviene tarde", "¡Mío! Tomo el control... Listo. Eso son {cobro}, capitán.",
+                "Se nos venía encima: maniobré yo. Le cobro {cobro}."),
+        /** Cuando el capitán gira hacia donde no era y el copiloto corrige. Comodines: {maniobra}, {cobro}. */
+        EQUIVOCADA("interviene equivocada", "¡Por ahí no! Había que {maniobra}. Corrijo yo: {cobro}.",
+                "Hacia el otro lado, capitán. Ya corregí, y eso se cobra: {cobro}."),
+        /** Cuando el capitán maniobra sin alerta y gasta combustible. Comodines: {litros}, {sinalerta}. */
+        SIN_ALERTA("sin alerta", "¿Y eso? No había nada. Esa maniobra gastó {litros} L.",
+                "Capitán, maniobrar sin motivo gasta combustible: {litros} L."),
         /** Cuando el radar se llena y no cabe otro obstáculo. */
         RADAR_LLENO("radar lleno", "El radar está lleno: no cabe uno más hasta que pasemos alguno.",
                 "Radar copado, capitán."),
-        /** Cuando las maniobras ya se están comiendo la reserva. */
+        /** Cuando las maniobras sin alerta ya se están comiendo la reserva. */
         RESERVA("reserva", "Capitán, con estas maniobras vamos a llegar tocando la reserva.",
                 "Ojo con el combustible: ya vamos por la reserva."),
         /** Cuando el combustible ya no alcanza para llegar. */
         SIN_COMBUSTIBLE("sin combustible", "Capitán... con lo que queda no llegamos. Voy buscando dónde aterrizar.",
                 "No alcanza el combustible: nos toca un aterrizaje de emergencia."),
         /** Cuando el capitán le deja el vuelo al copiloto. */
-        PILOTO_AUTOMATICO("lo deja volar", "Entendido, yo lo llevo. Eso sí: mis maniobras gastan combustible.",
+        PILOTO_AUTOMATICO("lo deja volar", "Entendido, yo lo llevo. Eso sí: cada maniobra mía se cobra.",
                 "Mío el avión. Descanse, capitán."),
         /** Al llegar sin que el copiloto interviniera. Comodín: {destino}. */
         LLEGADA_BIEN("llegada bien", "Aterrizamos en {destino} sin que yo tocara nada. Vuelo perfecto.",
                 "{destino} a la vista y ni una intervención. Impecable."),
-        /** Al llegar con intervenciones. Comodines: {destino}, {intervenciones}, {litros}. */
-        LLEGADA_REGULAR("llegada regular", "Llegamos a {destino}. Intervine {intervenciones} veces: {litros} L de más.",
-                "{destino}. Me debe {intervenciones} maniobras, capitán."),
-        /** Al llegar, si hubo multas (va después de la línea de llegada). Comodines: {multas}, {multadas}. */
-        MULTAS_AL_LLEGAR("multas al llegar", "Y llegan {multadas} multas por maniobrar sin motivo: {multas}.",
-                "La Aerocivil ya mandó la cuenta: {multas}.");
+        /** Al llegar con intervenciones. Comodines: {destino}, {intervenciones}, {cobrado}. */
+        LLEGADA_REGULAR("llegada regular", "Llegamos a {destino}. Mis intervenciones suman {cobrado}.",
+                "{destino}. Le paso la cuenta de mis maniobras, capitán: {cobrado}."),
+        /** Al llegar, si hubo maniobras sin alerta (va después de la línea de llegada). Comodines: {sinalerta}, {litros}. */
+        SIN_ALERTA_AL_LLEGAR("sin alerta al llegar", "Y las maniobras sin motivo gastaron {litros} L.",
+                "Ojo con las maniobras sin motivo: se fueron {litros} L en eso.");
 
         private final String seccion;
         private final String[] respaldo;
@@ -117,7 +111,7 @@ public final class DialogosCopiloto {
             lineas.agregar(new Arreglo<>());
             ultima[m] = -1;
         }
-        leer(new File(ruta));
+        leidoDeArchivo = ArchivoDeTextos.leer(ruta, this::seccion);
         for (Momento m : momentos) {
             Arreglo<String> suyas = lineas.obtener(m.ordinal());
             if (suyas.esVacio()) {
@@ -125,29 +119,6 @@ public final class DialogosCopiloto {
                     suyas.agregar(linea);
                 }
             }
-        }
-    }
-
-    private void leer(File archivo) {
-        if (!archivo.isFile()) {
-            return;
-        }
-        try (BufferedReader lector = new BufferedReader(
-                new InputStreamReader(new FileInputStream(archivo), StandardCharsets.UTF_8))) {
-            Arreglo<String> actual = null;
-            String renglon = lector.readLine();
-            while (renglon != null) {
-                String texto = renglon.replace("﻿", "").trim(); // el bloc de notas a veces pone esa marca al principio
-                if (texto.startsWith("[") && texto.endsWith("]")) {
-                    actual = seccion(texto.substring(1, texto.length() - 1).trim());
-                } else if (!texto.isEmpty() && !texto.startsWith("#") && actual != null) {
-                    actual.agregar(texto);
-                }
-                renglon = lector.readLine();
-            }
-            leidoDeArchivo = true;
-        } catch (IOException e) {
-            System.err.println("No se pudo leer " + archivo + ": " + e.getMessage());
         }
     }
 

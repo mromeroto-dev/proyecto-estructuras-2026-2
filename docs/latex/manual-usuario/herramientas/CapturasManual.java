@@ -1,25 +1,37 @@
-// Genera las capturas del manual de usuario en docs/latex/manual-usuario/img (a doble resolución).
-// Uso, desde la carpeta del proyecto:
+// Genera las capturas del manual de usuario (a doble resolución) en la carpeta que se le pase.
+//
+// Está en el paquete de los paneles para poder mover los lienzos como lo haría un clic (marcar un
+// rango en la pista, acercarse a un país). Uso, desde la carpeta del proyecto:
 //   javac -encoding UTF-8 -d out @<lista de src/**/*.java>   (o ejecutar run.bat una vez)
 //   javac -encoding UTF-8 -cp out -d out docs/latex/manual-usuario/herramientas/CapturasManual.java
-//   java -cp out CapturasManual docs/latex/manual-usuario/img
-// Abre la ventana un momento, la recorre sola y la cierra. Tarda unos segundos en abordaje,
-// porque espera a que las animaciones vayan por la mitad para capturarlas.
+//   java -cp out estructuras.gui.paneles.CapturasManual docs/latex/manual-usuario/img
+//
+// Usa lo que haya en recursos/: para que salga la apariencia de siempre, conviene correrlo desde
+// una copia del proyecto sin sprites propios en recursos/sprites/. Abre la ventana, la recorre sola
+// (también una jornada entera del modo historia) y la cierra; tarda cerca de un minuto, porque
+// espera a que las animaciones vayan por la mitad para capturarlas.
 
+package estructuras.gui.paneles;
+
+import estructuras.datos.Arreglo;
 import estructuras.datos.Pila;
 import estructuras.gui.Tema;
 import estructuras.gui.VentanaPrincipal;
 import estructuras.modelo.Clase;
+import estructuras.modelo.Destino;
 import estructuras.modelo.Expediente;
 import estructuras.modelo.Figura;
 import estructuras.modelo.Grupo;
-import estructuras.modelo.Pasajero;
-import estructuras.modelo.Sexo;
-import java.time.LocalDate;
 import estructuras.modelo.ObjetoMaleta;
+import estructuras.modelo.Pasajero;
 import estructuras.modelo.Pasaporte;
+import estructuras.modelo.Sexo;
+import estructuras.simulacion.Historia;
 import estructuras.simulacion.ModuloAbordaje;
+import estructuras.simulacion.ModuloAsientos;
+import estructuras.simulacion.ModuloDestinos;
 import estructuras.simulacion.ModuloMigracion;
+import estructuras.simulacion.ModuloVuelo;
 import estructuras.simulacion.ReglasMigracion;
 import estructuras.simulacion.Simulador;
 import java.awt.BasicStroke;
@@ -34,6 +46,12 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.time.LocalDate;
+import java.util.Random;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import javax.imageio.ImageIO;
 import javax.swing.AbstractButton;
 import javax.swing.JComponent;
@@ -47,6 +65,7 @@ public class CapturasManual {
     static String dir;
     static Simulador s;
     static VentanaPrincipal v;
+    static JComponent raiz;
 
     interface Accion {
         void correr() throws Exception;
@@ -67,6 +86,20 @@ public class CapturasManual {
         }
     }
 
+    /** Espera (fuera del hilo de Swing) hasta que se cumpla la condición, como mucho unos segundos. */
+    static void esperar(BooleanSupplier condicion, int maximoMs) throws Exception {
+        long fin = System.currentTimeMillis() + maximoMs;
+        boolean[] listo = {false};
+        while (System.currentTimeMillis() < fin) {
+            enSwing(() -> listo[0] = condicion.getAsBoolean());
+            if (listo[0]) {
+                return;
+            }
+            Thread.sleep(40);
+        }
+        throw new IllegalStateException("se acabó la espera");
+    }
+
     static AbstractButton buscar(Container c, String texto) {
         for (Component h : c.getComponents()) {
             if (h instanceof AbstractButton b && texto.equals(b.getText()) && b.isShowing()) return b;
@@ -76,6 +109,13 @@ public class CapturasManual {
             }
         }
         return null;
+    }
+
+    /** Pulsa un botón que se esté viendo (del menú o de la sección abierta). */
+    static void clic(String texto) {
+        AbstractButton b = buscar(raiz, texto);
+        if (b == null) throw new IllegalStateException("no encuentro el botón " + texto);
+        b.doClick(0);
     }
 
     static JComponent buscarClase(Container c, String nombre) {
@@ -101,8 +141,19 @@ public class CapturasManual {
         return img;
     }
 
+    /** La parte de un lienzo que se ve en su barra de desplazamiento. */
+    static BufferedImage capturarVisible(JComponent lienzo) {
+        Rectangle r = lienzo.getVisibleRect();
+        BufferedImage img = capturar(lienzo);
+        return img.getSubimage(r.x * ESCALA, r.y * ESCALA, r.width * ESCALA, r.height * ESCALA);
+    }
+
     static void guardar(BufferedImage img, String nombre) throws Exception {
-        ImageIO.write(img, "png", new File(dir + "/" + nombre + ".png"));
+        ImageIO.write(img, "png", new File(dir, nombre + ".png"));
+    }
+
+    static void guardarVentana(String nombre) throws Exception {
+        guardar(capturar(raiz), nombre);
     }
 
     /** Dibuja un círculo rojo numerado en (x, y), en coordenadas sin escalar. */
@@ -124,8 +175,21 @@ public class CapturasManual {
         g.dispose();
     }
 
-    static Rectangle en(Component c, JComponent raiz) {
-        return SwingUtilities.convertRectangle(c.getParent(), c.getBounds(), raiz);
+    static Rectangle en(Component c, JComponent base) {
+        return SwingUtilities.convertRectangle(c.getParent(), c.getBounds(), base);
+    }
+
+    /** Llama a un método privado de un panel o un lienzo (lo que haría un clic o un cuadro de diálogo). */
+    static Object llamar(Object objeto, String metodo, Class<?>[] tipos, Object... argumentos) throws Exception {
+        Method m = objeto.getClass().getDeclaredMethod(metodo, tipos);
+        m.setAccessible(true);
+        return m.invoke(objeto, argumentos);
+    }
+
+    static Object campo(Object objeto, String nombre) throws Exception {
+        Field f = objeto.getClass().getDeclaredField(nombre);
+        f.setAccessible(true);
+        return f.get(objeto);
     }
 
     /** Expediente armado a mano; los objetos van del fondo a la cima. "tijeras" es leve, el resto permitidos. */
@@ -148,38 +212,160 @@ public class CapturasManual {
                 || hayGrave);
     }
 
-    /**
-     * Abordaje con el Boeing 737-800. Corre fuera del hilo de Swing y espera entre una
-     * captura y otra, porque las llegadas y los abordajes son animaciones con reloj.
-     */
+    /** Vacía la maleta del de la ventanilla, decomisando los leves; dice si había uno grave. */
+    static boolean revisarMaleta(ModuloMigracion m) {
+        boolean grave = false;
+        while (m.objetosEnMaleta() > 0) {
+            ObjetoMaleta o = m.sacarObjeto();
+            if (o.getTipo() == ObjetoMaleta.Tipo.PROHIBIDO_LEVE) {
+                m.decomisar();
+            }
+            grave |= o.getTipo() == ObjetoMaleta.Tipo.PROHIBIDO_GRAVE;
+        }
+        return grave;
+    }
+
+    // --- Cada sección ---
+
+    static void capturasInicio() throws Exception {
+        Thread.sleep(1500); // la infografía arranca con su animación
+        guardarVentana("inicio");
+    }
+
+    /** Índice: una rama averiada, de cerca, con un nodo en rojo elegido (salen sus botones para rotar). */
+    static void capturasIndice() throws Exception {
+        ModuloDestinos destinos = s.getDestinos();
+        enSwing(() -> {
+            clic("Índice");
+            // Con una semilla fija, la rama averiada sale igual cada vez que se generan las capturas
+            JComponent panel = buscarClase(raiz, "PanelIndice");
+            Field azar = panel.getClass().getDeclaredField("azar");
+            azar.setAccessible(true);
+            azar.set(panel, new Random(7));
+            clic("Desordenar una rama");
+        });
+        Thread.sleep(3200); // se ve todo el árbol y luego la cámara se acerca a la rama
+        enSwing(() -> {
+            LienzoIndice lienzo = (LienzoIndice) buscarClase(raiz, "LienzoIndice");
+            var indice = destinos.getIndice();
+            Arreglo<Destino> rama = destinos.getZonaAveriada();
+            Destino elegido = null;
+            for (int k = 0; k < rama.longitud(); k++) {
+                Destino d = rama.obtener(k);
+                if (Math.abs(indice.factorEquilibrio(d)) < 2) continue;
+                Destino izq = indice.izquierdo(d), der = indice.derecho(d);
+                boolean hijoRojo = (izq != null && Math.abs(indice.factorEquilibrio(izq)) >= 2)
+                        || (der != null && Math.abs(indice.factorEquilibrio(der)) >= 2);
+                if (!hijoRojo) {
+                    elegido = d; // el rojo más profundo: el que se arregla primero
+                    break;
+                }
+            }
+            Field f = LienzoIndice.class.getDeclaredField("elegido");
+            f.setAccessible(true);
+            f.set(lienzo, elegido);
+            @SuppressWarnings("unchecked")
+            Consumer<Destino> alElegir = (Consumer<Destino>) campo(lienzo, "alElegir");
+            alElegir.accept(elegido);
+            lienzo.repaint();
+        });
+        Thread.sleep(300);
+        enSwing(() -> {
+            guardarVentana("indice");
+            clic("Dejarlo equilibrado");
+        });
+    }
+
+    /** Destinos: se busca Cartagena y el mapa se acerca a Colombia, con sus aeropuertos colgando. */
+    static void capturasDestinos() throws Exception {
+        enSwing(() -> {
+            clic("Destinos");
+            JComponent panel = buscarClase(raiz, "PanelDestinos");
+            llamar(panel, "buscar", new Class<?>[] {String.class}, "Cartagena");
+        });
+        Thread.sleep(2200); // el zoom y el camino resaltado
+        enSwing(() -> guardarVentana("destinos"));
+        // De vuelta a Madrid, el destino de siempre
+        enSwing(() -> {
+            JComponent panel = buscarClase(raiz, "PanelDestinos");
+            llamar(panel, "buscar", new Class<?>[] {String.class}, "Madrid");
+        });
+        Thread.sleep(1500);
+    }
+
+    /** Pista: se pide salir a las 8:00 (está llena) y se consulta un rango de la tarde. */
+    static void capturasPista() throws Exception {
+        enSwing(() -> {
+            clic("Pista");
+            JComponent panel = buscarClase(raiz, "PanelPista");
+            llamar(panel, "pedir", new Class<?>[] {int.class}, 4); // 8:00
+        });
+        Thread.sleep(800);
+        enSwing(() -> {
+            JComponent panel = buscarClase(raiz, "PanelPista");
+            LienzoPista lienzo = (LienzoPista) buscarClase(raiz, "LienzoPista");
+            lienzo.marcar(16, 23); // de 14:00 a 18:00
+            llamar(panel, "consultar", new Class<?>[] {int.class, int.class}, 16, 23);
+        });
+        Thread.sleep(500);
+        enSwing(() -> {
+            guardarVentana("pista");
+            ((LienzoPista) buscarClase(raiz, "LienzoPista")).quitarMarca();
+        });
+    }
+
+    /** Asientos: la portada (sin modelo) y el Airbus A350-900 con su ficha. */
+    static void capturasAsientos() throws Exception {
+        enSwing(() -> clic("Asientos"));
+        Thread.sleep(2600); // la portada es una animación: el avión a medio subir y la estela larga
+        enSwing(() -> {
+            guardarVentana("asientos-portada");
+            clic("Airbus A350-900");
+            clic("Cargar lo justo");
+        });
+        Thread.sleep(300);
+        enSwing(() -> {
+            guardarVentana("asientos-mapa");
+            // Solo el lienzo, con sus partes marcadas (medidas tomadas de la captura, sin escalar)
+            BufferedImage img = capturarVisible(buscarClase(raiz, "LienzoAsientos"));
+            marca(img, 1, 280, 57);   // el modelo y la ruta
+            marca(img, 2, 125, 109);  // los tiquetes por clase
+            marca(img, 3, 520, 43);   // el combustible
+            marca(img, 4, 485, 149);  // las cuentas
+            marca(img, 5, 630, 340);  // las letras de las columnas
+            marca(img, 6, 122, 457);  // los números de fila
+            marca(img, 7, 311, 487);  // el pasillo
+            guardar(img, "asientos-zonas");
+        });
+    }
+
+    /** Abordaje con el Boeing 737-800, en el modo libre. */
     static void capturasAbordaje() throws Exception {
         ModuloAbordaje ab = s.getAbordaje();
-        JComponent raiz = (JComponent) v.getContentPane();
 
-        // 1d. Llegan 20 de una vez; después, hasta que el próximo necesite asistencia, y ese se anima
+        // Llegan 20 de una vez; después, hasta que el próximo necesite asistencia, y ese se anima
         enSwing(() -> {
-            buscar(raiz, "Asientos").doClick();
-            buscar(raiz, "Boeing 737-800").doClick();
-            buscar(raiz, "Abordaje").doClick();
-            buscar(raiz, "Llenar el avión").doClick();
+            clic("Asientos");
+            clic("Boeing 737-800");
+            clic("Abordaje");
+            clic("Llenar el avión");
             ab.llegar(20);
             while (ab.porLlegar() > 1 && ab.siguienteEnLlegar().getGrupo() != Grupo.ASISTENCIA) {
                 ab.llegar(1);
             }
-            buscar(raiz, "Llega 1 pasajero").doClick();
+            clic("Llega 1 pasajero");
         });
         Thread.sleep(430); // 300 ms quieto en la entrada y luego sube: va por la mitad
-        enSwing(() -> guardar(capturar(raiz), "abordaje-llegada"));
+        enSwing(() -> guardarVentana("abordaje-llegada"));
 
-        // 1e. Subir 10: a mitad de camino hay varios caminando hacia su asiento
+        // Subir 10: a mitad de camino hay varios caminando hacia su asiento
         Thread.sleep(800);
-        enSwing(() -> buscar(raiz, "Subir 10 pasajeros").doClick());
+        enSwing(() -> clic("Subir 10 pasajeros"));
         Thread.sleep(1700);
-        enSwing(() -> guardar(capturar(raiz), "abordaje-subiendo"));
+        enSwing(() -> guardarVentana("abordaje-subiendo"));
 
-        // 1f. El lienzo quieto, con sus partes marcadas. Antes (sin animación) suben pasajeros hasta
-        // que esté abordando económica, y llegan más hasta que al frente queden dos de mayor
-        // prioridad: así se ve que el que llega tarde no va al final (lo que dice el manual)
+        // El lienzo quieto: suben pasajeros hasta que esté abordando económica, y llegan más hasta
+        // que al frente queden dos de mayor prioridad (el que llega tarde no va al final)
         Thread.sleep(7000);
         enSwing(() -> {
             while (ab.enEspera() > 1 && ab.getGrupoAbordando() != Grupo.ECONOMICA) {
@@ -192,146 +378,68 @@ public class CapturasManual {
                 llegaron++;
             }
             JComponent lienzo = buscarClase(raiz, "LienzoAbordaje");
-            int alto = lienzo.getVisibleRect().height;
-            BufferedImage img = capturar(lienzo);
-            img = img.getSubimage(0, 0, img.getWidth(), alto * ESCALA);
-            FontMetrics fmNeg = raiz.getFontMetrics(Tema.NEGRITA);
-            FontMetrics fmNor = raiz.getFontMetrics(Tema.NORMAL);
-            FontMetrics fmPeq = raiz.getFontMetrics(Tema.PEQUENA);
-
-            // Mismas medidas de LienzoAbordaje y LienzoAvion (6 columnas): la cola mide 104 de
-            // ancho, la pasarela 44, el mapa 326 y el fuselaje 18 a cada lado; se centran juntos
-            int x0 = Math.max(16, (lienzo.getWidth() - (104 + 44 + 326 + 36)) / 2);
-            int yFrente = 165;
-            marca(img, 1, 16 + fmNeg.stringWidth("Clase abordando: " + ab.getGrupoAbordando()) + 16, 47);
-            String avance = "Por llegar " + ab.porLlegar() + " · en la cola " + ab.enEspera()
-                    + " · a bordo " + ab.cantidadAbordados() + " de " + ab.total();
-            marca(img, 2, 16 + fmNor.stringWidth(avance) + 16, 69);
-
-            // 3: al final de la leyenda, que se parte en dos líneas si no cabe
-            int x = 16, y = 88, fin = 16;
-            for (Grupo g : Grupo.values()) {
-                String t = g + " (" + ab.contar(g) + ")";
-                int ancho = 20 + fmPeq.stringWidth(t);
-                if (x > 16 && x + ancho > lienzo.getWidth() - 16) { x = 16; y += 20; }
-                fin = x + ancho;
-                x += ancho + 16;
-            }
-            for (String t : new String[] {"Por llegar", "A bordo"}) {
-                int ancho = 20 + fmPeq.stringWidth(t);
-                if (x > 16 && x + ancho > lienzo.getWidth() - 16) { x = 16; y += 20; }
-                fin = x + ancho;
-                x += ancho + 16;
-            }
-            marca(img, 3, fin + 16, y + 7);
-
-            marca(img, 4, x0 + fmNeg.stringWidth("Cola (" + ab.enEspera() + ")") + 16, yFrente - 15);
-            marca(img, 5, x0 + 104 + 22, yFrente + 12);                     // pasarela y puerta
-            int yEntradaSala = Math.max(yFrente + 5 * 34, alto - 16 - 24);
-            int puestos = (yEntradaSala - 10 - 24 - yFrente) / 34 + 1;
-            if (ab.enEspera() > puestos) {
-                marca(img, 6, x0 + 104 + 18, yFrente + (puestos - 1) * 34 + 12); // "+N más"
-            }
-            marca(img, 7, x0 + 104 + 18, yEntradaSala + 12);                // entrada a la sala
-
-            // 8, 9 y 10: un asiento por llegar, uno esperando y uno a bordo, en las filas que se ven
-            int xMapa = x0 + 104 + 44 + 18;
-            int[][] casos = new int[3][];
-            for (int i = 0; i < Math.min(ab.filas(), (alto - 196) / 30); i++) {
-                for (int j = 0; j < ab.columnas(); j++) {
+            lienzo.repaint();
+        });
+        Thread.sleep(200);
+        enSwing(() -> {
+            BufferedImage img = capturarVisible(buscarClase(raiz, "LienzoAbordaje"));
+            marca(img, 1, 270, 47);   // clase abordando
+            marca(img, 2, 340, 69);   // el avance
+            marca(img, 3, 636, 95);   // la leyenda
+            marca(img, 4, 200, 150);  // la cola con prioridad
+            marca(img, 5, 252, 175);  // la pasarela y la puerta
+            marca(img, 6, 240, 585);  // cuántos más hay
+            marca(img, 7, 240, 620);  // la entrada a la sala
+            // Un asiento por llegar, uno esperando y uno a bordo, cada uno en su fila y junto al
+            // pasillo o la pared (columnas C y F), para que la marca no tape al vecino
+            int[][] dondeCaso = new int[3][];
+            boolean[] filaUsada = new boolean[ab.filas()];
+            for (int i = 0; i < Math.min(ab.filas(), 14); i++) {
+                for (int j : new int[] {2, 5}) {
                     ModuloAbordaje.PasajeroAbordaje p = ab.pasajeroEn(i, j);
-                    int caso = !p.haLlegado() ? 0 : p.isABordo() ? 2 : 1;
-                    if (casos[caso] == null) casos[caso] = new int[] {i, j};
+                    int c = !p.haLlegado() ? 0 : p.isABordo() ? 2 : 1;
+                    if (dondeCaso[c] == null && !filaUsada[i]) {
+                        dondeCaso[c] = new int[] {i, j};
+                        filaUsada[i] = true;
+                    }
                 }
             }
             for (int c = 0; c < 3; c++) {
-                if (casos[c] != null) {
-                    int i = casos[c][0], j = casos[c][1];
-                    marca(img, 8 + c, xMapa + 30 + j * 46 + (j >= 3 ? 26 : 0) + 40, 196 + i * 30);
+                if (dondeCaso[c] != null) {
+                    int i = dondeCaso[c][0], j = dondeCaso[c][1];
+                    // Mismas medidas de LienzoAvion: columnas cada 46 (26 más tras el pasillo), filas cada 30
+                    marca(img, 8 + c, 319 + 40 + j * 46 + (j >= 3 ? 26 : 0), 208 + i * 30);
                 }
             }
             guardar(img, "abordaje-zonas");
         });
     }
 
-    public static void main(String[] args) throws Exception {
-        dir = args[0];
-        enSwing(() -> {
-            s = new Simulador();
-            v = new VentanaPrincipal(s);
-            v.pack();
-            v.setSize(1100, 680);
-            v.setVisible(true);
-            v.validate();
-            JComponent raiz = (JComponent) v.getContentPane();
-
-            // 1. Inicio
-            guardar(capturar(raiz), "inicio");
-
-            // 1b. Asientos: portada (sin modelo) y mapa del Airbus A350-900 con la venta calculada
-            buscar(raiz, "Asientos").doClick();
-            guardar(capturar(raiz), "asientos-portada");
-            buscar(raiz, "Airbus A350-900").doClick();
-            s.getAsientos().agregarFila(Grupo.ECONOMICA); // antes era el botón «Crear fila»; ahora es el + de Económica
-            guardar(capturar(raiz), "asientos-mapa");
-
-            // 1c. Solo la parte de arriba del lienzo de asientos, con sus partes marcadas
-            // (mismas medidas de LienzoAsientos: letras en y = 140 y primera fila en y = 156)
-            JComponent lienzoAsientos = buscarClase(raiz, "LienzoAsientos");
-            BufferedImage mapa = capturar(lienzoAsientos);
-            int altoRecorte = 354;
-            mapa = mapa.getSubimage(0, 0, mapa.getWidth(), Math.min(mapa.getHeight(), altoRecorte * ESCALA));
-            int xMapa = Math.max(34, (lienzoAsientos.getWidth() - 490) / 2); // 9 columnas: mismo cálculo de LienzoAvion
-            int anchoModelo = raiz.getFontMetrics(Tema.SUBTITULO).stringWidth("Airbus A350-900");
-            int anchoVenta = raiz.getFontMetrics(Tema.NEGRITA).stringWidth("Venta: 324 tiquetes × $250.000 = $81.000.000");
-            // Dónde termina la leyenda de las zonas (los mismos textos de LienzoAsientos)
-            java.awt.FontMetrics fmZonas = raiz.getFontMetrics(Tema.PEQUENA);
-            String[] nombres = {"Lujo", "Asistencia", "Económica"};
-            Grupo[] zonas = {Grupo.LUJO, Grupo.ASISTENCIA, Grupo.ECONOMICA};
-            int finZonas = 16, primera = 1;
-            for (int z = 0; z < 3; z++) {
-                int filas = s.getAsientos().filasEn(zonas[z]);
-                String rango = filas == 1 ? "fila " + primera : "filas " + primera + "–" + (primera + filas - 1);
-                String texto = nombres[z] + ": " + rango + " (" + filas * s.getAsientos().columnas() + ")";
-                finZonas += 20 + fmZonas.stringWidth(texto) + 18;
-                primera += filas;
-            }
-            marca(mapa, 1, 16 + anchoModelo + 18, 23);
-            marca(mapa, 2, finZonas - 4, 69);                               // zonas
-            marca(mapa, 3, 16 + anchoVenta + 18, 93);                       // venta
-            marca(mapa, 4, xMapa + 30 + 8 * 46 + 2 * 26 + 40 + 16, 140);  // letras de las columnas
-            marca(mapa, 5, xMapa - 8, 156 + 3 * 30 + 12);                  // números de fila
-            marca(mapa, 6, xMapa + 30 + 3 * 46 + 10, 156 + 5 * 30 + 12);     // pasillo (entre C y D)
-            guardar(mapa, "asientos-zonas");
-        });
-
-        capturasAbordaje();
-
+    static void capturasMigracion() throws Exception {
         ModuloMigracion m = s.getMigracion();
-        JComponent raiz = (JComponent) v.getContentPane();
         enSwing(() -> {
-            // 2. Abrir la sección de migración
-            buscar(raiz, "Migración").doClick();
-
-            // 3. Dos pasajeros armados a mano (para que las capturas se entiendan) y otros al azar
+            clic("Migración");
+            // Dos pasajeros armados a mano (para que las capturas se entiendan) y otros al azar
             LocalDate hoy = m.getFecha();
             m.llegarAFila(expediente("Isabella Jiménez", new Figura(Sexo.FEMENINO, 4), "PA5925427", "Francia",
                     Clase.EJECUTIVA, hoy.plusYears(5), "cepillo de dientes", "zapatos", "tijeras", "libro", "ropa"));
             m.llegarAFila(expediente("Mateo Rojas", new Figura(Sexo.MASCULINO, 7), "PA3017782", "Colombia",
                     Clase.ECONOMICA, hoy.minusMonths(7), "portátil", "gafas de sol", "cargador"));
             for (int i = 0; i < 6; i++) m.llegaPasajero();
-            buscar(raiz, "Llamar siguiente").doClick();
+            clic("Llamar siguiente");
         });
-        Thread.sleep(600); // Isabella baja a la ventanilla y la fila avanza
+        Thread.sleep(700); // Isabella baja a la ventanilla y la fila avanza
         enSwing(() -> {
-            buscar(raiz, "Sacar objeto").doClick();
-            buscar(raiz, "Sacar objeto").doClick();
-            buscar(raiz, "Sacar objeto").doClick();
-            buscar(raiz, "Guardar objeto").doClick();
-            BufferedImage ventana = capturar(raiz);
-            guardar(ventana, "migracion-revisando");
+            clic("Sacar objeto");
+            clic("Sacar objeto");
+            clic("Sacar objeto");
+            clic("Guardar objeto");
+        });
+        Thread.sleep(300);
+        enSwing(() -> {
+            guardarVentana("migracion-revisando");
 
-            // 3b. La misma, con las partes de la ventana marcadas
+            // La misma, con las partes de la ventana marcadas
             JPanel panel = (JPanel) buscarClase(raiz, "PanelMigracion");
             BorderLayout bl = (BorderLayout) panel.getLayout();
             Rectangle menu = en(buscarClase(raiz, "BotonMenu").getParent(), raiz);
@@ -348,22 +456,19 @@ public class CapturasManual {
             marca(partes, 5, mensaje.x + 340, mensaje.y + mensaje.height / 2);
             guardar(partes, "ventana-partes");
 
-            // 4. Solo el lienzo, con sus zonas marcadas (mismas medidas de LienzoMigracion)
-            JComponent lienzo = buscarClase(raiz, "LienzoMigracion");
-            BufferedImage zonas = capturar(lienzo);
-            int w = lienzo.getWidth(), h = lienzo.getHeight();
-            int col = Math.min(180, (w - 276 - 32) / 2);
-            int anchoFila = raiz.getFontMetrics(Tema.NEGRITA).stringWidth("FILA (" + m.personasEnFila() + ")");
-            marca(zonas, 1, 16 + anchoFila + 16, 19);         // fila
-            marca(zonas, 2, w - 190, 19);                     // marcador
-            marca(zonas, 3, 16 + 236 + 2, 114 + 28);          // el pasajero y lo que dice
-            marca(zonas, 4, 16 + 236 + 2, 114 + 66 + 12);     // pasaporte y tiquete
-            marca(zonas, 5, 276 + col - 4, 99);               // maleta
-            marca(zonas, 6, 276 + col + 16 + col - 4, 99);    // mesa
-            marca(zonas, 7, 16 + 186, h - 136 + 15);          // manual
+            // Solo el lienzo, con sus zonas marcadas (medidas tomadas de la captura, sin escalar)
+            BufferedImage zonas = capturarVisible(buscarClase(raiz, "LienzoMigracion"));
+            marca(zonas, 1, 83, 19);    // la fila
+            marca(zonas, 2, 585, 19);   // el marcador
+            marca(zonas, 3, 545, 148);  // el pasajero en ventanilla y lo que dice
+            marca(zonas, 4, 276, 304);  // pasaporte y tiquete
+            marca(zonas, 5, 276, 406);  // el manual del oficial
+            marca(zonas, 6, 385, 215);  // la maleta
+            marca(zonas, 7, 682, 215);  // la mesa
+            marca(zonas, 8, 495, 99);   // aprobados, rechazados y decomisados
             guardar(zonas, "migracion-zonas");
 
-            // 5. Decisión correcta (acierto). Al irse, Isabella reclama por lo que quedó en la mesa
+            // Decisión correcta (acierto). Al irse, Isabella reclama por lo que quedó en la mesa
             boolean grave = false;
             while (m.objetosEnMaleta() > 0) {
                 ObjetoMaleta o = m.sacarObjeto();
@@ -371,35 +476,210 @@ public class CapturasManual {
                 grave |= o.getTipo() == ObjetoMaleta.Tipo.PROHIBIDO_GRAVE;
             }
             m.getConfiguracion().cambiarProbReclamo(100);
-            buscar(raiz, debeAprobar(m, m.getEnVentanilla(), grave) ? "Aprobar" : "Rechazar").doClick();
+            clic(debeAprobar(m, m.getEnVentanilla(), grave) ? "Aprobar" : "Rechazar");
         });
-        Thread.sleep(400); // el sello cae grande y se asienta
+        Thread.sleep(500); // el sello cae grande y se asienta
         enSwing(() -> {
-            guardar(capturar(raiz), "migracion-acierto");
+            guardarVentana("migracion-acierto");
 
-            // 6. Aviso: aprobar sin revisar la maleta (Mateo, que trae el pasaporte vencido)
-            buscar(raiz, "Llamar siguiente").doClick();
-            buscar(raiz, "Aprobar").doClick();
-            guardar(capturar(raiz), "migracion-aviso");
+            // Aviso: aprobar sin revisar la maleta (Mateo, que trae el pasaporte vencido)
+            clic("Llamar siguiente");
+        });
+        Thread.sleep(700);
+        enSwing(() -> {
+            try {
+                clic("Aprobar");
+            } catch (RuntimeException e) {
+                // el panel muestra el aviso en la línea de mensajes
+            }
+        });
+        Thread.sleep(200);
+        enSwing(() -> {
+            guardarVentana("migracion-aviso");
 
-            // 7. Decisión equivocada: revisar la maleta y aprobarlo aunque el pasaporte está vencido (sin reclamo)
+            // Decisión equivocada: revisar la maleta y aprobarlo aunque el pasaporte está vencido (sin reclamo)
             while (m.objetosEnMaleta() > 0) m.sacarObjeto();
             m.getConfiguracion().cambiarProbReclamo(0);
-            buscar(raiz, "Aprobar").doClick();
+            clic("Aprobar");
+        });
+        Thread.sleep(500);
+        enSwing(() -> {
+            guardarVentana("migracion-error");
+            m.getConfiguracion().restaurar();
+        });
+    }
+
+    /** Vuelo (modo libre): un obstáculo en la distancia de reacción, con las flechas encendidas. */
+    static void capturasVuelo() throws Exception {
+        ModuloVuelo vuelo = s.getModuloVuelo();
+        enSwing(() -> {
+            clic("Vuelo");
+            vuelo.empezar(1, s.getDestinos().buscar("Lima"), ModuloAsientos.MODELOS[1], 135, 180, 9245, new Random(5));
+        });
+        esperar(vuelo::enReaccion, 20000);
+        Thread.sleep(500);
+        enSwing(() -> {
+            guardarVentana("vuelo");
+            // Solo el lienzo, con sus partes marcadas (medidas tomadas de la captura, sin escalar)
+            BufferedImage img = capturarVisible(buscarClase(raiz, "LienzoVuelo"));
+            marca(img, 1, 332, 198);  // el obstáculo, con su aro
+            marca(img, 2, 212, 385);  // ¡esquiva! y el tiempo que queda
+            marca(img, 3, 563, 421);  // las flechas de la ventana
+            marca(img, 4, 113, 479);  // el copiloto y lo que dice
+            marca(img, 5, 348, 597);  // el radar: la cola circular
+            marca(img, 6, 490, 481);  // el progreso
+            marca(img, 7, 490, 525);  // el combustible y la reserva
+            marca(img, 8, 490, 585);  // las alertas
+            marca(img, 9, 700, 618);  // la cuenta
+            guardar(img, "vuelo-zonas");
+            vuelo.cancelar();
+        });
+    }
+
+    /** Cambia un pedazo de texto en las etiquetas de un panel (y de lo que tenga adentro). */
+    static void cambiarTexto(Container c, String antes, String despues) {
+        for (Component h : c.getComponents()) {
+            if (h instanceof javax.swing.JLabel l && l.getText() != null && l.getText().contains(antes)) {
+                l.setText(l.getText().replace(antes, despues));
+            }
+            if (h instanceof Container hc) {
+                cambiarTexto(hc, antes, despues);
+            }
+        }
+    }
+
+    /** Dónde empieza, dentro de una tarjeta, el título con ese texto. */
+    static int yDe(Container tarjeta, String texto) {
+        for (Component h : tarjeta.getComponents()) {
+            if (h instanceof javax.swing.JLabel l && texto.equals(l.getText())) return h.getY();
+        }
+        throw new IllegalStateException("no encuentro el título " + texto);
+    }
+
+    /** Configuración: la ventana, el vuelo (con su selector de jornada) y la tarjeta de personalizar en dos mitades. */
+    static void capturasConfiguracion() throws Exception {
+        enSwing(() -> {
+            clic("Configuración");
+            // La tarjeta de personalizar dice dónde está recursos/ en este computador: en el manual va una de ejemplo
+            JComponent panelConfiguracion = buscarClase(raiz, "PanelConfiguracion");
+            cambiarTexto((Container) campo(panelConfiguracion, "personalizar"), estructuras.gui.Recursos.carpeta().getPath(),
+                    "C:\\Users\\...\\proyecto-estructuras-2026-2\\recursos");
+            v.validate();
+            guardarVentana("configuracion");
+            JComponent panel = buscarClase(raiz, "PanelConfiguracion");
+            JComponent tarjeta = (JComponent) campo(panel, "tarjeta");
+            BufferedImage dificultad = capturar(tarjeta);
+            int desde = (yDe(tarjeta, "Vuelo") - 16) * ESCALA;
+            guardar(dificultad.getSubimage(0, desde, dificultad.getWidth(), dificultad.getHeight() - desde),
+                    "configuracion-vuelo");
+            JComponent personalizar = (JComponent) campo(panel, "personalizar");
+            BufferedImage todo = capturar(personalizar);
+            int corte = (yDe(personalizar, "El avión de la portada de Asientos") - 8) * ESCALA;
+            guardar(todo.getSubimage(0, 0, todo.getWidth(), corte), "personalizar-1");
+            guardar(todo.getSubimage(0, corte, todo.getWidth(), todo.getHeight() - corte), "personalizar-2");
+        });
+    }
+
+    /**
+     * Una jornada entera del modo historia, con los botones naranjas: a Miami en un A320neo, la
+     * migración casi sin errores, el abordaje y el vuelo de una vez, y el balance.
+     */
+    static void capturasHistoria() throws Exception {
+        Historia h = s.getHistoria();
+        ModuloMigracion m = s.getMigracion();
+        enSwing(() -> {
+            clic("Historia");
+            clic("Empezar historia");
         });
         Thread.sleep(400);
         enSwing(() -> {
-            guardar(capturar(raiz), "migracion-error");
-
-            // 8. Configuración (valores por defecto), con la ventana más alta para que se vea completa
-            m.getConfiguracion().restaurar();
-            buscar(raiz, "Configuración").doClick();
-            v.setSize(1100, 730);
-            v.validate();
-            guardar(capturar(raiz), "configuracion");
-            v.dispose();
+            clic("Historia");
+            guardarVentana("historia");
+            clic("Destinos");
+            JComponent panel = buscarClase(raiz, "PanelDestinos");
+            llamar(panel, "buscar", new Class<?>[] {String.class}, "Miami");
         });
-        System.out.println("capturas del manual listas");
-        System.exit(0);
+        Thread.sleep(1500);
+        enSwing(() -> {
+            clic("Elegir y seguir →");
+            JComponent panel = buscarClase(raiz, "PanelPista");
+            llamar(panel, "pedir", new Class<?>[] {int.class}, 6); // 9:00
+            clic("Confirmar y seguir →");
+            clic("Airbus A320neo");
+            clic("Cargar lo justo");
+            clic("Confirmar y seguir →");
+        });
+        Thread.sleep(800);
+        // La muestra: se atiende a todos, bien salvo el segundo (se aprueba aunque no debía, o al revés)
+        int[] atendidos = {0};
+        while (true) {
+            boolean[] falta = {false};
+            enSwing(() -> falta[0] = h.getEtapa() == Historia.Etapa.MIGRACION);
+            if (!falta[0]) break;
+            enSwing(() -> {
+                clic("Llamar siguiente");
+                boolean grave = revisarMaleta(m);
+                boolean correcto = debeAprobar(m, m.getEnVentanilla(), grave);
+                atendidos[0]++;
+                clic((atendidos[0] == 2) != correcto ? "Aprobar" : "Rechazar");
+            });
+            Thread.sleep(150);
+        }
+        enSwing(() -> clic("Pasar a abordaje →"));
+        Thread.sleep(2500); // el abordaje empieza solo
+        enSwing(() -> clic("Despegar →"));
+        Thread.sleep(2500); // el vuelo despega
+        enSwing(() -> {
+            clic("Dejar al copiloto");
+            clic("Ver el balance →");
+        });
+        Thread.sleep(400);
+        // El lienzo entero (más alto que la ventana), con el balance completo y sin el blanco de abajo
+        enSwing(() -> guardar(hastaElTexto(capturar(buscarClase(raiz, "LienzoHistoria"))), "historia-balance"));
+    }
+
+    /** Recorta lo que sobra abajo: deja hasta la última fila con algo oscuro (texto), más un margen. */
+    static BufferedImage hastaElTexto(BufferedImage img) {
+        for (int y = img.getHeight() - 1; y > 0; y--) {
+            for (int x = 0; x < img.getWidth(); x++) {
+                Color c = new Color(img.getRGB(x, y));
+                if (c.getRed() < 140 && c.getGreen() < 140 && c.getBlue() < 140) {
+                    int alto = Math.min(img.getHeight(), y + 20 * ESCALA);
+                    return img.getSubimage(0, 0, img.getWidth(), alto);
+                }
+            }
+        }
+        return img;
+    }
+
+    public static void main(String[] args) throws Exception {
+        dir = args[0];
+        new File(dir).mkdirs();
+        enSwing(() -> {
+            s = new Simulador();
+            v = new VentanaPrincipal(s);
+            v.pack();
+            v.setSize(1320, 820); // el tamaño con que abre en una pantalla de 1920 × 1080
+            v.setVisible(true);
+            v.validate();
+            raiz = (JComponent) v.getContentPane();
+        });
+        try {
+            capturasInicio();
+            capturasIndice();
+            capturasPista();
+            capturasAsientos();
+            capturasAbordaje();
+            capturasMigracion();
+            capturasVuelo();
+            capturasDestinos();
+            capturasConfiguracion();
+            capturasHistoria();
+            System.out.println("capturas del manual listas");
+        } finally {
+            SwingUtilities.invokeLater(v::dispose);
+            Thread.sleep(300);
+            System.exit(0);
+        }
     }
 }

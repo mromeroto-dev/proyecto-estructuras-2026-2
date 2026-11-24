@@ -43,8 +43,6 @@ public class ModuloPista {
     private static final double[] PERFIL = {
         0.85, 1.00, 1.00, 0.85, 0.65, 0.55, 0.50, 0.45, 0.50, 0.60, 0.75, 0.95, 1.00, 0.95, 0.70, 0.45
     };
-    /** Cuánto tráfico hay según la jornada (1, 2 y 3): cada día, más. */
-    private static final double[] TRAFICO = {0.80, 0.90, 1.00};
 
     /**
      * El pronóstico del día: puede llover entre dos franjas (las dos incluidas).
@@ -83,11 +81,22 @@ public class ModuloPista {
     private boolean llueve;
     private Despegue despegue;          // null hasta que despega el vuelo
     private int jornada;
+    private final ConfiguracionPista configuracion = new ConfiguracionPista();
     private final Arreglo<Runnable> oyentes = new Arreglo<>();
 
     /** Crea la pista con el día del modo libre (ver reiniciar). */
     public ModuloPista() {
         reiniciar();
+    }
+
+    /**
+     * Devuelve el tráfico y el pronóstico de cada jornada, que se ajustan en
+     * Configuración (aplican desde el próximo día de la pista).
+     *
+     * @return la configuración de la pista
+     */
+    public ConfiguracionPista getConfiguracion() {
+        return configuracion;
     }
 
     /** Vuelve al día del modo libre: tráfico de la segunda jornada, siempre el mismo. */
@@ -105,26 +114,25 @@ public class ModuloPista {
     }
 
     /**
-     * Arma un día nuevo: el tráfico de las demás aerolíneas (más cada
-     * jornada) y el pronóstico (sin lluvia la primera jornada; luego, con más
-     * probabilidad y más larga). La hora pedida vuelve a las 10:00.
+     * Arma un día nuevo con la configuración de la jornada: el tráfico de las
+     * demás aerolíneas y el pronóstico (por defecto, más tráfico cada jornada;
+     * sin lluvia la primera y luego con más probabilidad y más larga; ver
+     * ConfiguracionPista). La hora pedida vuelve a las 10:00.
      *
      * @param jornada el número de la jornada, de 1 a 3 (fuera de ese rango se usa el más cercano)
      * @param azar    de dónde sale el tráfico
      */
     public void nuevoDia(int jornada, Random azar) {
-        this.jornada = Math.max(1, Math.min(TRAFICO.length, jornada));
-        double trafico = TRAFICO[this.jornada - 1];
+        this.jornada = Math.max(1, Math.min(ConfiguracionPista.JORNADAS, jornada));
+        double trafico = configuracion.getTrafico(this.jornada) / 100.0;
         for (int f = 0; f < FRANJAS; f++) {
             double esperado = CAPACIDAD * PERFIL[horaDe(f) - HORA_APERTURA] * trafico;
             operaciones[f] = (int) Math.max(0, Math.min(CAPACIDAD, Math.round(esperado + azar.nextGaussian() * 0.9)));
             capacidad[f] = CAPACIDAD;
         }
-        pronostico = switch (this.jornada) {
-            case 1 -> null;
-            case 2 -> lluviaEntre(franjaDe(12, 0), franjaDe(16, 30), 3, 50, azar);   // 1 h 30 por la tarde
-            default -> lluviaEntre(franjaDe(6, 30), franjaDe(18, 0), 4, 70, azar);   // 2 h, a cualquier hora
-        };
+        pronostico = configuracion.getLluvia(this.jornada) == 0 ? null
+                : lluviaEntre(configuracion.getLluviaDesde(this.jornada), configuracion.getLluviaHasta(this.jornada),
+                        configuracion.getLluviaFranjas(this.jornada), configuracion.getLluvia(this.jornada), azar);
         llueve = false;
         despegue = null;
         pedida = FRANJA_INICIAL;
@@ -338,12 +346,23 @@ public class ModuloPista {
     }
 
     /**
-     * Devuelve el factor de demanda de la hora pedida (ver Economia.factorHorario).
+     * Devuelve el factor de demanda de la hora pedida (ver factorDe).
      *
      * @return el factor (1 = normal)
      */
     public double factorDemanda() {
-        return Economia.factorHorario(horaDe(pedida));
+        return factorDe(pedida);
+    }
+
+    /**
+     * Devuelve cuánto se vende saliendo en una franja (ver Economia.factorHorario),
+     * con el peso de la hora que diga la configuración.
+     *
+     * @param franja la franja
+     * @return el factor (1 = normal)
+     */
+    public double factorDe(int franja) {
+        return Economia.factorHorario(horaDe(franja), configuracion.getEfectoHora());
     }
 
     /**

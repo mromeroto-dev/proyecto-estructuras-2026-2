@@ -1,7 +1,7 @@
 package estructuras.modelo;
 
 /**
- * Un lugar del catálogo de destinos: el mundo (la raíz), un país o un
+ * Un lugar del catálogo de destinos: la raíz (Catalogo, «Destinos»), un país o un
  * aeropuerto. Así los tres caben en el mismo árbol n-ario.
  */
 public interface Lugar {

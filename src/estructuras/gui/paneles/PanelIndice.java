@@ -3,7 +3,6 @@ package estructuras.gui.paneles;
 import estructuras.datos.ArbolAVL.Rotacion;
 import estructuras.gui.Dinero;
 import estructuras.modelo.Destino;
-import estructuras.simulacion.Economia;
 import estructuras.simulacion.Historia;
 import estructuras.simulacion.ModuloDestinos;
 import estructuras.simulacion.ModuloDestinos.Averia;
@@ -90,7 +89,7 @@ public class PanelIndice extends PanelModulo {
                 + (destinos.getAveria() == null ? "" : "<br>Rama cargada " + destinos.getAveria() + " ("
                         + destinos.getZonaAveriada().longitud() + " destinos)") + "</html>");
         agregarDato(() -> historia.isActiva() && historia.getEtapa() == Historia.Etapa.INDICE
-                ? "<html>El técnico cobra " + Dinero.corto(Economia.costoTecnico(1, historia.getNumero()))
+                ? "<html>El técnico cobra " + Dinero.corto(historia.tecnicoPorNivel())
                         + " por nivel de más. Ahora: <b>" + Dinero.corto(historia.costoTecnico()) + "</b></html>"
                 : "<html>El técnico cobra por cada nivel de altura que le sobre al índice.</html>");
         agregarBoton("Buscar ciudad", () -> {

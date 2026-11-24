@@ -21,7 +21,8 @@ import java.util.Random;
  * obstáculos que vienen en una cola circular; cuando el del frente entra en
  * la distancia de reacción, hay que esquivarlo con la maniobra contraria a su
  * lado (con las flechas del teclado, con A, W y D, o con los botones). Si no,
- * lo esquiva el copiloto, y su maniobra gasta combustible.
+ * lo esquiva el copiloto, que cobra por cada intervención; y cada maniobra
+ * sin alerta gasta combustible.
  *
  * En el modo historia, el vuelo empieza solo al terminar el abordaje, con el
  * avión, el destino y el combustible de la jornada; cada jornada hay menos
@@ -64,8 +65,8 @@ public class PanelVuelo extends PanelModulo {
             }
             vuelo.dejarAlCopiloto();
             historia.revisar();
-            mostrarMensaje("El copiloto voló el resto: esquivó " + vuelo.getIntervenciones() + " obstáculos y sus maniobras"
-                    + " gastaron " + Dinero.litros(vuelo.getLitrosDeManiobras()) + ". Pulsa «Ver el balance».");
+            mostrarMensaje("El copiloto voló el resto: esquivó " + vuelo.getIntervenciones() + " obstáculos y cobró "
+                    + Dinero.corto(vuelo.getCobrado()) + ". Pulsa «Ver el balance».");
         });
         agregarBotonHistoria("Ver el balance →", () -> {
             if (historia.getEtapa().ordinal() < Historia.Etapa.VUELO.ordinal()) {
@@ -79,7 +80,7 @@ public class PanelVuelo extends PanelModulo {
 
         agregarTitulo("Maniobras");
         agregarDato(() -> "<html>Cuando se enciendan las flechas, esquiva hacia el lado contrario: si viene por la izquierda,"
-                + " gira a la derecha; si viene de frente, sube. Maniobrar sin alerta se multa.</html>");
+                + " gira a la derecha; si viene de frente, sube. Maniobrar sin alerta gasta combustible.</html>");
         agregarBoton("← Girar a la izquierda", () -> maniobrar(Maniobra.IZQUIERDA));
         agregarBoton("↑ Subir", () -> maniobrar(Maniobra.SUBIR));
         agregarBoton("Girar a la derecha →", () -> maniobrar(Maniobra.DERECHA));
@@ -93,8 +94,8 @@ public class PanelVuelo extends PanelModulo {
             }
             return "<html>Dificultad: jornada <b>" + vuelo.getNivel() + "</b> (" + Dinero.decimal(vuelo.ventana())
                     + " s para reaccionar)<br>Esquivados: <b>" + vuelo.getEsquivados() + "</b> de " + vuelo.getResueltos()
-                    + "<br>Copiloto: <b>" + vuelo.getIntervenciones() + "</b> × " + Dinero.litros(vuelo.getLitrosPorManiobra())
-                    + "<br>Multas: <b>" + vuelo.getManiobrasSinAlerta() + "</b> × " + Dinero.corto(vuelo.getMultaSinAlerta())
+                    + "<br>Copiloto: <b>" + vuelo.getIntervenciones() + "</b> × " + Dinero.corto(vuelo.getCobroPorIntervencion())
+                    + "<br>Sin alerta: <b>" + vuelo.getManiobrasSinAlerta() + "</b> × " + Dinero.litros(vuelo.getLitrosPorManiobra())
                     + (vuelo.getEsquivados() > 0 ? "<br>Mejor reacción: " + Dinero.decimal(vuelo.getMejorReaccion()) + " s" : "")
                     + "</html>";
         });
@@ -129,9 +130,9 @@ public class PanelVuelo extends PanelModulo {
             if (historia.getEtapa() == Historia.Etapa.VUELO && vuelo.getEstado() == Estado.VOLANDO && vuelo.getTiempo() == 0) {
                 contado = null;
                 mostrarMensaje("Despegaste rumbo a " + vuelo.getDestino() + ". Tienes " + Dinero.decimal(vuelo.ventana())
-                        + " s para esquivar cada obstáculo; si no, lo hace el copiloto y gasta "
-                        + Dinero.litros(vuelo.getLitrosPorManiobra()) + ". Maniobrar sin alerta cuesta "
-                        + Dinero.corto(vuelo.getMultaSinAlerta()) + " de multa. El vuelo solo corre mientras ves esta sección.");
+                        + " s para esquivar cada obstáculo; si no, lo hace el copiloto y cobra "
+                        + Dinero.corto(vuelo.getCobroPorIntervencion()) + ". Maniobrar sin alerta gasta "
+                        + Dinero.litros(vuelo.getLitrosPorManiobra()) + ". El vuelo solo corre mientras ves esta sección.");
             }
         });
     }
@@ -142,7 +143,7 @@ public class PanelVuelo extends PanelModulo {
         if (s != null && s != contado && s.resultado() == Resultado.TARDE) {
             contado = s;
             mostrarError("No reaccionaste a tiempo a " + s.obstaculo().getTipo() + " " + s.obstaculo().getCarril()
-                    + ": esquivó el copiloto (" + Dinero.litros(vuelo.getLitrosPorManiobra()) + " de más).");
+                    + ": esquivó el copiloto y cobró " + Dinero.corto(vuelo.getCobroPorIntervencion()) + ".");
         }
         if (vuelo.isTerminado() && historia.isActiva() && historia.getEtapa() == Historia.Etapa.VUELO && historia.revisar()) {
             mostrarMensaje("Aterrizaste en " + vuelo.getDestino() + ": esquivaste " + vuelo.getEsquivados() + " de "
@@ -156,14 +157,14 @@ public class PanelVuelo extends PanelModulo {
             throw new IllegalStateException(vuelo.getEstado() == Estado.EN_TIERRA
                     ? "El avión está en tierra" : "El vuelo ya llegó");
         }
-        int multadasAntes = vuelo.getManiobrasSinAlerta();
+        int sinAlertaAntes = vuelo.getManiobrasSinAlerta();
         Resultado r = vuelo.maniobrar(m);
         Suceso s = vuelo.getUltimoSuceso();
         contado = s;
         if (r == null) {
-            if (vuelo.getManiobrasSinAlerta() > multadasAntes) {
-                mostrarError("Maniobraste sin alerta: multa de " + Dinero.corto(vuelo.getMultaSinAlerta()) + " (van "
-                        + vuelo.getManiobrasSinAlerta() + ", " + Dinero.corto(vuelo.getMultas())
+            if (vuelo.getManiobrasSinAlerta() > sinAlertaAntes) {
+                mostrarError("Maniobraste sin alerta: " + Dinero.litros(vuelo.getLitrosPorManiobra()) + " de combustible (van "
+                        + vuelo.getManiobrasSinAlerta() + ", " + Dinero.litros(vuelo.getLitrosDeManiobras())
                         + "). Espera a que se enciendan las flechas.");
             }
         } else if (r == Resultado.ESQUIVADO) {
@@ -171,7 +172,7 @@ public class PanelVuelo extends PanelModulo {
                     + s.obstaculo().getNumero() + " salió por el frente de la cola circular.");
         } else {
             mostrarError("Era " + Maniobra.para(s.obstaculo().getCarril()) + " (venía " + s.obstaculo().getCarril()
-                    + "): corrigió el copiloto y gastó " + Dinero.litros(vuelo.getLitrosPorManiobra()) + ".");
+                    + "): corrigió el copiloto y cobró " + Dinero.corto(vuelo.getCobroPorIntervencion()) + ".");
         }
     }
 
@@ -192,7 +193,8 @@ public class PanelVuelo extends PanelModulo {
         dibujo.requestFocusInWindow();
         mostrarMensaje("Despegaste rumbo a " + destino.ciudad() + " en un " + modelo.nombre() + " con "
                 + Dinero.litros(litros) + ". Tienes " + Dinero.decimal(vuelo.ventana()) + " s para esquivar cada obstáculo;"
-                + " maniobrar sin alerta cuesta " + Dinero.corto(vuelo.getMultaSinAlerta()) + " de multa.");
+                + " si no, el copiloto cobra " + Dinero.corto(vuelo.getCobroPorIntervencion())
+                + ", y maniobrar sin alerta gasta " + Dinero.litros(vuelo.getLitrosPorManiobra()) + ".");
     }
 
     private static String minuscula(String texto) {

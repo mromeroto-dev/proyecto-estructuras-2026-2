@@ -1,5 +1,6 @@
 package estructuras.simulacion;
 
+import estructuras.datos.Arreglo;
 import estructuras.datos.Pila;
 import estructuras.modelo.Expediente;
 import estructuras.modelo.ObjetoMaleta;
@@ -10,19 +11,69 @@ import java.time.LocalDate;
  * Las reglas de migración: con ellas se calcula la respuesta correcta para
  * cada pasajero. Las listas son también el "manual del oficial" que se
  * muestra en pantalla.
+ *
+ * Los objetos que pueden venir en las maletas salen del archivo
+ * recursos/textos/objetos.txt (ver ArchivoDeTextos), para cambiarlos sin
+ * tocar el código: la sección [permitidos] (los normales), [leves] (se
+ * decomisan y el pasajero pasa) y [graves] (el pasajero se rechaza). Se leen
+ * al abrir el programa; si el archivo no existe, o una sección queda vacía,
+ * se usan las listas de respaldo de aquí.
  */
 public final class ReglasMigracion {
 
+    /** Dónde está el archivo de los objetos, desde la carpeta del proyecto. */
+    public static final String ARCHIVO_OBJETOS = "recursos/textos/objetos.txt";
+
     /** Nacionalidades que necesitan visa para entrar al destino. */
     public static final String[] NECESITAN_VISA = {"Ecuador"};
-    /** Objetos prohibidos leves: se decomisan y el pasajero puede pasar. */
-    public static final String[] OBJETOS_LEVES = {
+
+    private static final String[] RESPALDO_PERMITIDOS = {
+        "ropa", "zapatos", "cepillo de dientes", "libro", "cargador", "portátil",
+        "sombrero vueltiao", "gafas de sol"
+    };
+    private static final String[] RESPALDO_LEVES = {
         "botella de agua grande", "tijeras", "encendedor", "fruta fresca", "queso"
     };
-    /** Objetos prohibidos graves: el pasajero debe ser rechazado. */
-    public static final String[] OBJETOS_GRAVES = {
+    private static final String[] RESPALDO_GRAVES = {
         "fuegos artificiales", "navaja grande", "gas pimienta", "bengala"
     };
+
+    /** Objetos permitidos: no pasa nada si van en la maleta. */
+    public static final String[] OBJETOS_PERMITIDOS;
+    /** Objetos prohibidos leves: se decomisan y el pasajero puede pasar. */
+    public static final String[] OBJETOS_LEVES;
+    /** Objetos prohibidos graves: el pasajero debe ser rechazado. */
+    public static final String[] OBJETOS_GRAVES;
+    /** true si los objetos se leyeron de su archivo. */
+    private static final boolean OBJETOS_DEL_ARCHIVO;
+
+    static {
+        Arreglo<String> permitidos = new Arreglo<>();
+        Arreglo<String> leves = new Arreglo<>();
+        Arreglo<String> graves = new Arreglo<>();
+        OBJETOS_DEL_ARCHIVO = ArchivoDeTextos.leer(ARCHIVO_OBJETOS, nombre -> nombre.equalsIgnoreCase("permitidos") ? permitidos
+                : nombre.equalsIgnoreCase("leves") ? leves : nombre.equalsIgnoreCase("graves") ? graves : null);
+        OBJETOS_PERMITIDOS = permitidos.esVacio() ? RESPALDO_PERMITIDOS : comoArreglo(permitidos);
+        OBJETOS_LEVES = leves.esVacio() ? RESPALDO_LEVES : comoArreglo(leves);
+        OBJETOS_GRAVES = graves.esVacio() ? RESPALDO_GRAVES : comoArreglo(graves);
+    }
+
+    /**
+     * Indica si los objetos se leyeron de su archivo (si no, son los de respaldo).
+     *
+     * @return true si recursos/textos/objetos.txt existía y se pudo leer
+     */
+    public static boolean isObjetosDelArchivo() {
+        return OBJETOS_DEL_ARCHIVO;
+    }
+
+    private static String[] comoArreglo(Arreglo<String> lineas) {
+        String[] arreglo = new String[lineas.longitud()];
+        for (int k = 0; k < arreglo.length; k++) {
+            arreglo[k] = lineas.obtener(k);
+        }
+        return arreglo;
+    }
 
     /**
      * La respuesta correcta para un pasajero y por qué.

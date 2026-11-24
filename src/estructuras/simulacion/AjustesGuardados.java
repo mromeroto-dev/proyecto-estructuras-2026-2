@@ -1,0 +1,196 @@
+package estructuras.simulacion;
+
+import estructuras.datos.Arreglo;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.util.function.IntSupplier;
+import java.util.function.IntUnaryOperator;
+
+/**
+ * Guarda los ajustes de Configuración en un archivo de texto y los vuelve a
+ * cargar: Main los guarda al cerrar el programa y los carga al abrirlo. Cada
+ * quien tiene los suyos, así que el archivo (ARCHIVO) no se sube a GitHub
+ * (está en .gitignore).
+ *
+ * Es un renglón por ajuste, «clave = valor», con los valores como los
+ * guardan las configuraciones (porcentajes, décimas de segundo, franjas,
+ * pesos...). Las claves que no se conocen y los valores que no son números
+ * se saltan, y lo que no esté en el archivo queda con su valor por defecto.
+ * Como algunos ajustes limitan a otros (el intervalo mínimo no pasa del
+ * máximo, por ejemplo), al cargar se aplican varias veces, para que cada uno
+ * quede donde estaba aunque el orden del archivo no ayude.
+ */
+public final class AjustesGuardados {
+
+    /** Dónde se guardan, desde la carpeta del proyecto. */
+    public static final String ARCHIVO = "ajustes-guardados.txt";
+    /** Cuántas veces se aplican al cargar (ver la descripción de la clase). */
+    private static final int PASADAS = 3;
+
+    /** Un ajuste: su clave en el archivo, cómo leerlo y cómo cambiarlo. */
+    private record Ajuste(String clave, IntSupplier valor, IntUnaryOperator cambiar) {
+    }
+
+    private final Arreglo<Ajuste> ajustes = new Arreglo<>();
+
+    /**
+     * Junta los ajustes de todas las configuraciones.
+     *
+     * @param migracion las probabilidades de migración
+     * @param historia  la muestra y el índice averiado de cada jornada
+     * @param ventas    qué tanto se venden los tiquetes
+     * @param pista     el tráfico y la lluvia de cada jornada, y el peso de la hora de salida
+     * @param vuelo     la dificultad del vuelo en cada jornada
+     */
+    public AjustesGuardados(ConfiguracionMigracion migracion, ConfiguracionHistoria historia, ConfiguracionVentas ventas,
+            ConfiguracionPista pista, ConfiguracionVuelo vuelo) {
+        agregar("migracion.vencido", migracion::getProbVencido, migracion::cambiarProbVencido);
+        agregar("migracion.nombreDistinto", migracion::getProbNombreDistinto, migracion::cambiarProbNombreDistinto);
+        agregar("migracion.sinVisa", migracion::getProbSinVisa, migracion::cambiarProbSinVisa);
+        agregar("migracion.maleta", migracion::getProbMaleta, migracion::cambiarProbMaleta);
+        agregar("migracion.objetoLeve", migracion::getProbObjetoLeve, migracion::cambiarProbObjetoLeve);
+        agregar("migracion.objetoGrave", migracion::getProbObjetoGrave, migracion::cambiarProbObjetoGrave);
+        agregar("migracion.minObjetos", migracion::getMinObjetos, migracion::cambiarMinObjetos);
+        agregar("migracion.maxObjetos", migracion::getMaxObjetos, migracion::cambiarMaxObjetos);
+        agregar("migracion.reclamo", migracion::getProbReclamo, migracion::cambiarProbReclamo);
+
+        for (int j = 1; j <= ConfiguracionHistoria.JORNADAS; j++) {
+            int jornada = j;
+            agregar("historia.muestra." + j, () -> historia.getMuestra(jornada), v -> historia.cambiarMuestra(jornada, v));
+        }
+        for (int j = ConfiguracionHistoria.PRIMERA_CON_INDICE; j <= ConfiguracionHistoria.JORNADAS; j++) {
+            int jornada = j;
+            agregar("historia.ramaMinima." + j, () -> historia.getRamaMinima(jornada),
+                    v -> historia.cambiarRamaMinima(jornada, v));
+            agregar("historia.ramaMaxima." + j, () -> historia.getRamaMaxima(jornada),
+                    v -> historia.cambiarRamaMaxima(jornada, v));
+            agregar("historia.tecnico." + j, () -> historia.getTecnico(jornada), v -> historia.cambiarTecnico(jornada, v));
+        }
+
+        agregar("ventas.alReferencia", ventas::getAlReferencia, ventas::cambiarAlReferencia);
+        agregar("ventas.caidaPorMitad", ventas::getCaidaPorMitad, ventas::cambiarCaidaPorMitad);
+
+        agregar("pista.efectoHora", pista::getEfectoHora, pista::cambiarEfectoHora);
+        for (int j = 1; j <= ConfiguracionPista.JORNADAS; j++) {
+            int jornada = j;
+            agregar("pista.trafico." + j, () -> pista.getTrafico(jornada), v -> pista.cambiarTrafico(jornada, v));
+            agregar("pista.lluvia." + j, () -> pista.getLluvia(jornada), v -> pista.cambiarLluvia(jornada, v));
+            agregar("pista.lluviaDesde." + j, () -> pista.getLluviaDesde(jornada), v -> pista.cambiarLluviaDesde(jornada, v));
+            agregar("pista.lluviaHasta." + j, () -> pista.getLluviaHasta(jornada), v -> pista.cambiarLluviaHasta(jornada, v));
+            agregar("pista.lluviaFranjas." + j, () -> pista.getLluviaFranjas(jornada),
+                    v -> pista.cambiarLluviaFranjas(jornada, v));
+        }
+
+        for (int j = 1; j <= ConfiguracionVuelo.JORNADAS; j++) {
+            int jornada = j;
+            agregar("vuelo.ventana." + j, () -> vuelo.getVentana(jornada), v -> vuelo.cambiarVentana(jornada, v));
+            agregar("vuelo.intervaloMinimo." + j, () -> vuelo.getIntervaloMinimo(jornada),
+                    v -> vuelo.cambiarIntervaloMinimo(jornada, v));
+            agregar("vuelo.intervaloMaximo." + j, () -> vuelo.getIntervaloMaximo(jornada),
+                    v -> vuelo.cambiarIntervaloMaximo(jornada, v));
+            agregar("vuelo.aLaVista." + j, () -> vuelo.getALaVista(jornada), v -> vuelo.cambiarALaVista(jornada, v));
+            agregar("vuelo.aviso." + j, () -> vuelo.getAviso(jornada), v -> vuelo.cambiarAviso(jornada, v));
+            agregar("vuelo.cobroCopiloto." + j, () -> vuelo.getCobroCopiloto(jornada),
+                    v -> vuelo.cambiarCobroCopiloto(jornada, v));
+            agregar("vuelo.kmSinAlerta." + j, () -> vuelo.getKmSinAlerta(jornada), v -> vuelo.cambiarKmSinAlerta(jornada, v));
+        }
+    }
+
+    private void agregar(String clave, IntSupplier valor, IntUnaryOperator cambiar) {
+        ajustes.agregar(new Ajuste(clave, valor, cambiar));
+    }
+
+    /**
+     * Devuelve cuántos ajustes se guardan.
+     *
+     * @return la cantidad de claves
+     */
+    public int cantidad() {
+        return ajustes.longitud();
+    }
+
+    /**
+     * Escribe todos los ajustes, con sus valores de ahora, en un archivo.
+     *
+     * @param ruta dónde guardarlos (normalmente ARCHIVO)
+     * @return true si se pudo escribir
+     */
+    public boolean guardar(String ruta) {
+        try (Writer escritor = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(ruta), StandardCharsets.UTF_8))) {
+            escritor.write("# Ajustes de Configuración. Se guardan solos al cerrar el programa y se cargan al abrirlo.\n");
+            escritor.write("# Si se borra este archivo, todo vuelve a los valores por defecto. No se sube a GitHub.\n");
+            for (int k = 0; k < ajustes.longitud(); k++) {
+                Ajuste a = ajustes.obtener(k);
+                escritor.write(a.clave() + " = " + a.valor().getAsInt() + "\n");
+            }
+            return true;
+        } catch (IOException e) {
+            System.err.println("No se pudieron guardar los ajustes en " + ruta + ": " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Carga los ajustes de un archivo. Si no existe, no cambia nada.
+     *
+     * @param ruta de dónde leerlos (normalmente ARCHIVO)
+     * @return cuántos ajustes se encontraron en el archivo (0 si no existe)
+     */
+    public int cargar(String ruta) {
+        File archivo = new File(ruta);
+        if (!archivo.isFile()) {
+            return 0;
+        }
+        Arreglo<Ajuste> encontrados = new Arreglo<>();
+        Arreglo<Integer> valores = new Arreglo<>();
+        try (BufferedReader lector = new BufferedReader(
+                new InputStreamReader(new FileInputStream(archivo), StandardCharsets.UTF_8))) {
+            String renglon = lector.readLine();
+            while (renglon != null) {
+                String texto = renglon.replace("﻿", "").trim();
+                int igual = texto.indexOf('=');
+                if (!texto.startsWith("#") && igual > 0) {
+                    Ajuste a = buscar(texto.substring(0, igual).trim());
+                    try {
+                        int valor = Integer.parseInt(texto.substring(igual + 1).trim());
+                        if (a != null) {
+                            encontrados.agregar(a);
+                            valores.agregar(valor);
+                        }
+                    } catch (NumberFormatException e) {
+                        // un valor que no es un número: se salta
+                    }
+                }
+                renglon = lector.readLine();
+            }
+        } catch (IOException e) {
+            System.err.println("No se pudieron leer los ajustes de " + ruta + ": " + e.getMessage());
+            return 0;
+        }
+        for (int pasada = 0; pasada < PASADAS; pasada++) {
+            for (int k = 0; k < encontrados.longitud(); k++) {
+                encontrados.obtener(k).cambiar().applyAsInt(valores.obtener(k));
+            }
+        }
+        return encontrados.longitud();
+    }
+
+    /** El ajuste con esa clave, o null si no hay ninguno. */
+    private Ajuste buscar(String clave) {
+        for (int k = 0; k < ajustes.longitud(); k++) {
+            if (ajustes.obtener(k).clave().equals(clave)) {
+                return ajustes.obtener(k);
+            }
+        }
+        return null;
+    }
+}

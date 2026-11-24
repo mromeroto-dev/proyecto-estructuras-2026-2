@@ -1,0 +1,72 @@
+# La apariencia de toda la interfaz: el estilo, la escala del pixel art, las letras y los colores.
+#
+# Cómo se edita:
+# - Un renglón por cosa: CLAVE = valor. Los renglones que empiezan con # son comentarios.
+# - Si se borra un renglón (o todo el archivo), esa cosa queda como viene en el programa.
+# - Los cambios se ven al volver a abrir el programa.
+# - Los sprites de la interfaz van en recursos/sprites/ (la lista completa está en recursos/LEEME.md,
+#   y en Configuración, «Exportar plantillas» deja un PNG de muestra de cada uno, con su tamaño).
+
+# --- Estilo ---
+# pixel: sin suavizado (bordes y letras nítidos, como pixel art); suave: con suavizado.
+estilo = pixel
+# Cuántos píxeles de pantalla ocupa cada píxel de los marcos y fondos en mosaico (de 1 a 8).
+escala = 2
+
+# --- Letras (en puntos) ---
+# La letra es recursos/fuentes/principal.ttf (si existe); los títulos usan recursos/fuentes/titulos.ttf.
+# Las letras pixeladas se ven bien solo en ciertos tamaños (por ejemplo, Press Start 2P en 8, 16 o 24).
+letra_titulo = 20
+letra_subtitulo = 16
+letra_normal = 14
+letra_pequena = 12
+letra_diminuta = 10
+
+# --- Colores (#RRGGBB) ---
+# Pantallas
+FONDO = #F4F5F7
+PANEL = #FFFFFF
+BORDE = #D9DCE1
+CUADRICULA = #ECEEF1
+TEXTO = #1F2328
+TEXTO_SUAVE = #6B7280
+TEXTO_SOBRE_COLOR = #FFFFFF
+
+# Botones y estados
+PRIMARIO = #2563EB
+PRIMARIO_HOVER = #1D4ED8
+PRIMARIO_PRESIONADO = #1E40AF
+EXITO = #16A34A
+ADVERTENCIA = #D97706
+PELIGRO = #DC2626
+
+# Botones del modo historia
+ACENTO = #D97706
+ACENTO_HOVER = #B45309
+ACENTO_PRESIONADO = #92400E
+
+# Menú de la izquierda
+MENU_FONDO = #111827
+MENU_HOVER = #1F2937
+MENU_SELECCION = #273449
+MENU_TEXTO = #D1D5DB
+MENU_TEXTO_SUAVE = #9CA3AF
+
+# Migración: la mesa del oficial y la maleta
+MESA = #D8B88E
+MESA_BORDE = #9C7652
+MALETA = #5B4636
+MALETA_FORRO = #EFE3D2
+
+# Mapa de destinos
+MAPA_AGUA = #DCEAF7
+MAPA_TIERRA = #F1F2EC
+MAPA_PAIS = #E2E6DA
+MAPA_BORDE = #B9C2B0
+
+# Vuelo
+CIELO_ALTO = #3B82C4
+CIELO_BAJO = #CFE6F7
+TIERRA_LEJOS = #A7C4A0
+TIERRA_CERCA = #5F8F68
+TORMENTA = #475569

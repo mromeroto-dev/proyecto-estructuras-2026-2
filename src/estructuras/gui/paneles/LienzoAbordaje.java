@@ -2,6 +2,7 @@ package estructuras.gui.paneles;
 
 import estructuras.datos.Arreglo;
 import estructuras.gui.Retratos;
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.modelo.Grupo;
 import estructuras.simulacion.Historia;
@@ -230,22 +231,30 @@ class LienzoAbordaje extends LienzoAvion {
         PasajeroAbordaje p = abordaje.pasajeroEn(fila, columna);
         if (p == null) {
             // Nadie viaja en este asiento (modo historia): gris, sin borde
-            g2.setColor(Tema.CUADRICULA);
-            g2.fillRoundRect(x, y, ANCHO_ASIENTO, ALTO_ASIENTO, 10, 10);
+            if (!Sprites.imagen(g2, "abordaje/asiento_vacio", x, y, ANCHO_ASIENTO, ALTO_ASIENTO)) {
+                g2.setColor(Tema.CUADRICULA);
+                g2.fillRoundRect(x, y, ANCHO_ASIENTO, ALTO_ASIENTO, 10, 10);
+            }
             return;
         }
         boolean caminando = estaCaminando(p);
         if (p.isABordo() && !caminando) {
-            g2.setColor(Tema.EXITO);
-            g2.fillRoundRect(x, y, ANCHO_ASIENTO, ALTO_ASIENTO, 10, 10);
+            boolean conSprite = Sprites.imagen(g2, "abordaje/asiento_ocupado", x, y, ANCHO_ASIENTO, ALTO_ASIENTO);
+            if (!conSprite) {
+                g2.setColor(Tema.EXITO);
+                g2.fillRoundRect(x, y, ANCHO_ASIENTO, ALTO_ASIENTO, 10, 10);
+            }
             BufferedImage retrato = Retratos.de(p.getFigura());
             if (retrato != null) {
                 // Su retrato, del alto del asiento
                 dibujarSprite(g2, retrato, x + (ANCHO_ASIENTO - ALTO_ASIENTO) / 2, y, ALTO_ASIENTO, ALTO_ASIENTO, "", Tema.EXITO);
-            } else {
+            } else if (!conSprite) {
                 dibujarPersona(g2, x + ANCHO_ASIENTO / 2, y, Color.WHITE);
             }
             return;
+        }
+        if (!p.haLlegado() && Sprites.imagen(g2, "abordaje/asiento", x, y, ANCHO_ASIENTO, ALTO_ASIENTO)) {
+            return; // todavía no llega a la sala: asiento vacío (su sprite)
         }
         g2.setColor(Tema.PANEL);
         g2.fillRoundRect(x, y, ANCHO_ASIENTO, ALTO_ASIENTO, 10, 10);

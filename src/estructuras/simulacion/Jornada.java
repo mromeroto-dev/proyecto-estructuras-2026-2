@@ -121,7 +121,7 @@ public class Jornada {
     private int litrosManiobras;
     private double mejorReaccion;
     private int maniobrasSinAlerta;
-    private long multasVuelo;
+    private long cobroCopiloto;
 
     // El índice, si la jornada empezó con él averiado (averia null si no)
     private Averia averiaIndice;
@@ -318,7 +318,7 @@ public class Jornada {
 
     /**
      * El combustible que se gasta con los que viajan (más el de las maniobras
-     * del copiloto, cuando ya se voló), si alcanzó, y lo que cuesta si no.
+     * sin alerta, cuando ya se voló), si alcanzó, y lo que cuesta si no.
      */
     private void calcularVuelo() {
         int viajan = totalABordo();
@@ -383,9 +383,9 @@ public class Jornada {
 
     /**
      * El vuelo llegó: anota los obstáculos esquivados, las intervenciones del
-     * copiloto y las multas por maniobrar sin alerta, y vuelve a hacer las
-     * cuentas del combustible con lo que gastaron las maniobras del copiloto
-     * (puede comerse la reserva, o no alcanzar).
+     * copiloto (y lo que cobró) y las maniobras sin alerta, y vuelve a hacer
+     * las cuentas del combustible con lo que gastaron esas maniobras (pueden
+     * comerse la reserva, o no alcanzar).
      *
      * @param vuelo el módulo del vuelo, ya terminado
      */
@@ -397,7 +397,7 @@ public class Jornada {
         litrosManiobras = vuelo.getLitrosDeManiobras();
         mejorReaccion = vuelo.getMejorReaccion();
         maniobrasSinAlerta = vuelo.getManiobrasSinAlerta();
-        multasVuelo = vuelo.getMultas();
+        cobroCopiloto = vuelo.getCobrado();
         calcularVuelo();
     }
 
@@ -770,7 +770,7 @@ public class Jornada {
      */
     public long ganancia() {
         return ingresos - costoCombustible() - costoOperacion() - multas - costoLlegada - costoRetraso - costoIndice
-                - multasVuelo;
+                - cobroCopiloto;
     }
 
     // --- Consultas: la pista ---
@@ -850,7 +850,7 @@ public class Jornada {
     }
 
     /**
-     * Devuelve los litros que gastaron las maniobras del copiloto.
+     * Devuelve los litros que gastaron las maniobras sin alerta.
      *
      * @return los litros de más (ya están contados en getLitrosGastados)
      */
@@ -870,19 +870,19 @@ public class Jornada {
     /**
      * Devuelve cuántas veces maniobró el capitán sin alerta en el vuelo.
      *
-     * @return las maniobras multadas
+     * @return las maniobras sin alerta (cada una gastó combustible)
      */
     public int getManiobrasSinAlerta() {
         return maniobrasSinAlerta;
     }
 
     /**
-     * Devuelve las multas del vuelo: por maniobrar sin alerta.
+     * Devuelve lo que cobró el copiloto por sus intervenciones en el vuelo.
      *
-     * @return las multas, en pesos (0 si no hubo)
+     * @return lo cobrado, en pesos (0 si no intervino)
      */
-    public long getMultasVuelo() {
-        return multasVuelo;
+    public long getCobroCopiloto() {
+        return cobroCopiloto;
     }
 
     // --- Consultas: el índice ---

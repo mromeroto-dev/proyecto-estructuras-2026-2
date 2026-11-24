@@ -4,6 +4,8 @@ import estructuras.datos.Arreglo;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.BotonRedondeado;
 import estructuras.gui.componentes.Encabezado;
+import estructuras.gui.componentes.BordeSprite;
+import estructuras.gui.componentes.Fondo;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.simulacion.Historia;
 import estructuras.simulacion.Simulador;
@@ -40,7 +42,7 @@ import javax.swing.SwingConstants;
  * historia sobran. Si los controles no caben a lo alto, su columna se puede
  * desplazar.
  */
-public abstract class PanelModulo extends JPanel {
+public abstract class PanelModulo extends Fondo {
 
     private static final int ANCHO_COLUMNA_MINIMO = 230;
     private static final int ANCHO_COLUMNA_MAXIMO = 300;
@@ -75,11 +77,10 @@ public abstract class PanelModulo extends JPanel {
      * @param lienzo      el área de dibujo del módulo
      */
     protected PanelModulo(Simulador simulador, String titulo, String descripcion, PanelLienzo lienzo) {
+        super(new BorderLayout(12, 12), "ui/fondo", Tema.FONDO);
         this.simulador = simulador;
         this.lienzo = lienzo;
 
-        setLayout(new BorderLayout(12, 12));
-        setBackground(Tema.FONDO);
         setBorder(BorderFactory.createEmptyBorder(20, 20, 16, 20));
 
         controles.setLayout(new BoxLayout(controles, BoxLayout.Y_AXIS));
@@ -92,7 +93,7 @@ public abstract class PanelModulo extends JPanel {
                 return new Dimension(anchoColumna(), 0);
             }
         };
-        columnaControles.setBorder(BorderFactory.createLineBorder(Tema.BORDE));
+        columnaControles.setBorder(new BordeSprite("ui/tarjeta"));
         columnaControles.getViewport().setBackground(Tema.PANEL);
         columnaControles.getVerticalScrollBar().setUnitIncrement(16);
 
@@ -104,7 +105,7 @@ public abstract class PanelModulo extends JPanel {
         desplazamiento.getHorizontalScrollBar().setUnitIncrement(16);
 
         JPanel contenedorLienzo = new JPanel(new BorderLayout());
-        contenedorLienzo.setBorder(BorderFactory.createLineBorder(Tema.BORDE));
+        contenedorLienzo.setBorder(new BordeSprite("ui/tarjeta"));
         contenedorLienzo.add(desplazamiento, BorderLayout.CENTER);
 
         mensaje.setFont(Tema.NORMAL);

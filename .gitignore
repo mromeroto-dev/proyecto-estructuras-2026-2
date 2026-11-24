@@ -25,6 +25,9 @@ JavaApplication1/
 ParteHannaAerolinea.zip
 Código abordaje*.pdf
 
+# Los ajustes de Configuración de cada quien (se guardan solos al cerrar el programa)
+ajustes-guardados.txt
+
 # Documentación generada (se regenera con generar-javadoc)
 docs/javadoc/
 
@@ -42,3 +45,6 @@ docs/javadoc/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Plantillas de los sprites (las genera Configuración, «Exportar plantillas»)
+recursos/plantillas/

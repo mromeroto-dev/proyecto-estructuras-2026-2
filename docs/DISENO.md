@@ -24,8 +24,8 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
 | Abordaje | `ColaPrioridad` | `simulacion/ModuloAbordaje` | `gui/paneles/PanelAbordaje` | mromeroto |
 | Vuelo (minijuego) | `ColaCircular` | `simulacion/ModuloVuelo` | `gui/paneles/PanelVuelo` | mromeroto |
 
-- **Destinos:** el catálogo es un **árbol n-ario** de tres niveles: la raíz es el mundo
-  (`modelo/Mundo`), sus hijos son 13 países (`modelo/Pais`) y los hijos de cada país son sus
+- **Destinos:** el catálogo es un **árbol n-ario** de tres niveles: la raíz es «Destinos»
+  (`modelo/Catalogo`), sus hijos son los 13 países disponibles (`modelo/Pais`) y los hijos de cada país son sus
   aeropuertos (`modelo/Destino`), 27 en total: cada país tiene los que necesite (Colombia 5,
   Panamá 1). Se ve sobre un **mapa del mundo** (`gui/paneles/Mapa` tiene los contornos): cada
   país es un nodo con cuántos aeropuertos tiene; al hacer clic en uno, el mapa se acerca con zoom
@@ -67,7 +67,9 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
   la gráfica se consulta un rango y se marcan los pocos nodos que lo cubren; «Quitar la marca»
   vuelve a mostrar el camino hasta la franja de salida. En el modo libre también se agregan y
   quitan vuelos, se hace llover y se despega.
-- **Asientos:** se elige uno de cinco modelos de avión y con eso se arma su mapa de asientos,
+- **Asientos:** mientras no se ha elegido avión, se ve una portada animada en pixel art
+  (`gui/paneles/PortadaAsientos`: un avión que vuela sobre las nubes, dibujado en una imagen
+  pequeña que se agranda sin suavizar). Se elige uno de cinco modelos de avión y con eso se arma su mapa de asientos,
   una matriz dinámica (filas x columnas, con un pasillo cada tres asientos). El avión se divide
   en zonas por rangos de filas: adelante clase de lujo, luego asistencia y el resto económica.
   Cada modelo trae sus filas por defecto, y en «Filas por clase» se cambian con − y +, con el
@@ -80,8 +82,14 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
   × precio del litro). La sobreventa quedó como idea para más adelante (ver [IDEAS.md](IDEAS.md)).
 - **Migración:** los pasajeros hacen fila (cola, en orden de llegada), cada uno con el color de
   su prioridad (la misma del abordaje, aunque aquí no cambia el orden) y una frase al llegar a la
-  ventanilla. El jugador, como oficial, revisa el pasaporte y, si hay maleta, la desempaca objeto
-  por objeto (pila). Después aprueba o rechaza. Detalle en [MIGRACION.md](MIGRACION.md).
+  ventanilla (de `recursos/textos/pasajeros.txt`, que se edita sin tocar el código; las lee
+  `simulacion/FrasesPasajero`). El jugador, como oficial, revisa el pasaporte y, si hay maleta, la desempaca objeto
+  por objeto (pila). Después aprueba o rechaza. La pantalla simula la mesa del oficial: los
+  papeles y el manual a un lado, la maleta abierta en el medio y lo que se va sacando al otro. La
+  maleta y la mesa son cuadrículas de 2 × 5 casillas que se llenan desde abajo (la cima es la de
+  más arriba), con el dibujo de cada objeto grande y su nombre debajo. Los objetos de las maletas
+  están en `recursos/textos/objetos.txt` (permitidos, leves y graves), que se edita sin tocar el
+  código, y cada uno puede tener su sprite. Detalle en [MIGRACION.md](MIGRACION.md).
 - **Abordaje:** se llena el avión elegido en Asientos con un pasajero por asiento, y el grupo
   de cada uno es la zona de su asiento. Después los pasajeros llegan a la sala en desorden (el
   orden se sortea y se guarda en una `Cola`), y cada uno entra a la `ColaPrioridad`, que tiene
@@ -91,8 +99,10 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
   pasajero sube hasta su puesto) y cada abordaje (el del frente cruza la pasarela y camina
   hasta su asiento).
 - **Vuelo (el minijuego):** el vuelo se ve desde la cabina en falso 3D y dura de 30 a 60 segundos,
-  según la distancia. El **radar** detecta los obstáculos que vienen (aves, tormentas, turbulencia,
-  otro avión, un globo) y los guarda en una **cola circular** de 6 casillas (`datos/ColaCircular`:
+  según la distancia. El **radar** detecta los obstáculos que vienen (por defecto aves, tormentas,
+  turbulencia, otro avión y un globo; la lista, con cómo los nombra el copiloto, su sprite y qué tan
+  seguido sale cada uno, está en `recursos/textos/obstaculos.txt`, que lee
+  `simulacion/ObstaculosDelVuelo`) y los guarda en una **cola circular** de 6 casillas (`datos/ColaCircular`:
   un arreglo fijo en el que el frente y el final dan la vuelta): el primero que se detecta es el
   primero en llegar, así que sale por el frente, y el nuevo entra por el final, en una casilla que
   dejó libre otro. Si el radar está lleno, el siguiente no aparece hasta que pase el del frente. En
@@ -101,13 +111,14 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
   izquierda, girar a la derecha; de frente, subir), con las flechas del teclado, con A, W y D o
   con un clic. Solo se puede maniobrar cuando el del frente entra en la **distancia de reacción**:
   ahí se encienden las flechas y corre una barra con el tiempo que queda. Si se acaba, o la
-  maniobra es la equivocada, **interviene el copiloto** y esquiva él, pero su maniobra gasta el
-  combustible de 80 a 120 km de vuelo, según la jornada. Maniobrar cuando no hay alerta es una
-  **maniobra sin alerta** y se **multa** (así no sirve apretar las flechas a lo loco); solo no
-  cuenta en los 0,3 s después de resolver un obstáculo (`ModuloVuelo.GRACIA`), para no cobrar un
-  doble clic, y dejar una tecla apretada es una sola maniobra. El tablero tiene además la barra de
-  progreso, la del combustible con la reserva marcada, las alertas (obstáculo, radar lleno,
-  reserva, sin combustible) y la cuenta de esquivados, intervenciones y multas. El
+  maniobra es la equivocada, **interviene el copiloto** y esquiva él, pero **cobra** por cada
+  intervención (de $1 a $3 millones, según la jornada). Maniobrar cuando no hay alerta es una
+  **maniobra sin alerta** y **gasta combustible** (lo de 80 a 120 km de vuelo; así no sirve
+  apretar las flechas a lo loco, y con varias se va la reserva); solo no cuenta en los 0,3 s
+  después de resolver un obstáculo (`ModuloVuelo.GRACIA`), para no cobrar un doble clic, y dejar
+  una tecla apretada es una sola maniobra. El tablero tiene además la barra de progreso, la del
+  combustible con la reserva marcada, las alertas (obstáculo, radar lleno, reserva, sin
+  combustible) y la cuenta de esquivados, intervenciones (con lo cobrado) y maniobras sin alerta. El
   **copiloto** tiene su retrato (cuatro sprites, uno por gesto; mientras no existan, se dibuja) y
   sus líneas de diálogo en `recursos/textos/copiloto.txt`, que se editan sin tocar el código (ver
   [recursos/LEEME.md](../recursos/LEEME.md)); las lee `simulacion/DialogosCopiloto`. El vuelo
@@ -134,6 +145,10 @@ en Historia. Los botones que en la
 historia sobran se esconden mientras se juega (`PanelModulo.soloEnModoLibre`): volver a cargar el
 índice y el técnico gratis en Índice, agregar y borrar aeropuertos en Destinos, el tráfico de la
 Pista, las llegadas de Migración, todos los de Abordaje y el vuelo libre de Vuelo.
+
+Los números de dificultad que siguen (la rama del índice y el técnico, la lluvia y el tráfico, la
+muestra, el vuelo) son los de por defecto: se ajustan en **Configuración** (ver
+[Configuración](#configuración)).
 
 0. **Índice** (solo en la segunda y la tercera jornada): «anoche reinstalaron el sistema» y una
    rama del índice de destinos se cargó con el equilibrio automático apagado y en un mal orden: en
@@ -169,7 +184,7 @@ Pista, las llegadas de Migración, todos los de Abordaje y el vuelo libre de Vue
    suben todos, el avión **despega**: si el pronóstico lo dice, llueve, y sale en la primera franja
    con cupo desde la hora pedida (`ModuloPista.despegar`).
 6. **Vuelo:** el minijuego, con el avión, el destino, los pasajeros y el combustible de la jornada.
-   Cada jornada es más difícil (`ModuloVuelo.Dificultad`):
+   Cada jornada es más difícil (`ModuloVuelo.Dificultad.porDefecto`; se ajusta en `ConfiguracionVuelo`):
 
    | | Jornada 1 | Jornada 2 | Jornada 3 |
    |---|---|---|---|
@@ -177,15 +192,15 @@ Pista, las llegadas de Migración, todos los de Abordaje y el vuelo libre de Vue
    | Entre un obstáculo y otro | 3,2 a 4,8 s | 2,5 a 3,6 s | 1,7 a 2,6 s |
    | Se ve venir desde | 4,5 s antes | 4,0 s | 3,5 s |
    | El copiloto avisa | siempre | 60 % | 30 % |
-   | Maniobra del copiloto | 80 km de combustible | 100 km | 120 km |
-   | Multa por maniobra sin alerta | $500.000 | $1.000.000 | $2.000.000 |
+   | El copiloto cobra por intervención | $1.000.000 | $2.000.000 | $3.000.000 |
+   | Maniobra sin alerta | 80 km de combustible | 100 km | 120 km |
 
    Con un vuelo a Miami salen, en promedio, 7, 9 y 13 obstáculos. El intervalo más corto siempre es mayor que
    la ventana más la gracia, así que nunca hay dos obstáculos en reacción a la vez. «Dejar al
-   copiloto» termina el vuelo de una vez: él esquiva todo lo que falta, gastando combustible (a él
-   no lo multan). Al aterrizar se vuelven a hacer las cuentas del combustible con lo que gastaron
-   sus maniobras (`Jornada.aterrizar`): con unas tres a cinco (menos en cada jornada) se va la
-   reserva, y con más puede no alcanzar. Las multas se restan en el balance.
+   copiloto» termina el vuelo de una vez: él esquiva todo lo que falta y cobra cada obstáculo. Al
+   aterrizar se vuelven a hacer las cuentas del combustible con lo que gastaron las maniobras sin
+   alerta (`Jornada.aterrizar`): con unas tres a cinco (menos en cada jornada) se va la reserva, y
+   con más puede no alcanzar. Lo que cobró el copiloto se resta en el balance.
 7. **Balance:** por zona, cuántos asientos hay, cuántos se vendieron, cuántos pasaron por
    migración, cuántos se aprobaron, cuántos viajan y cuántos asientos van vacíos; el dinero de la
    jornada, cómo llegó el vuelo con su combustible, a qué hora salió y cómo se arregló el índice.
@@ -202,11 +217,13 @@ aproximadas, en pesos colombianos, y sirven para el juego.
 - **Precio de referencia** (lo que la gente espera pagar): económica, 120.000 más 400 por
   kilómetro; lujo, 3,5 veces eso; asistencia, lo mismo que económica.
 - **Venta:** al precio de referencia se vende el 75 % de la zona. Cada vez que el precio sube la
-  mitad de la referencia se vende un 25 % menos, y al bajar, más (entre el 10 % y el 100 %).
+  mitad de la referencia se vende un 25 % menos, y al bajar, más (entre el 10 % y el 100 %). Los
+  dos números se ajustan en Configuración (`ConfiguracionVentas`, de `ModuloAsientos`).
 - **Hora de salida:** lo vendido se multiplica por el factor de la hora (`Economia.factorHorario`):
   1,15 de 7 a 9 y a las 18 (un 15 % más), 1 a las 10 y a las 16, 0,85 a las 13 (sin pasar del 100 %
-  de la zona). La hora se pide en la Pista (`ModuloAsientos.setFactorDemanda`, que conecta
-  `Historia`).
+  de la zona). Cuánto pesa la hora también se ajusta (`ConfiguracionPista.getEfectoHora`: con 0 %
+  todas las horas venden igual). La hora se pide en la Pista (`ModuloAsientos.setFactorDemanda`,
+  que conecta `Historia`).
 - **Combustible:** cada modelo gasta unos litros por kilómetro vacío (`ModeloAvion.consumo`) y
   lleno gasta un 25 % más. Hay que llegar con la reserva de media hora de vuelo. Lo que cabe en
   el tanque define el alcance: los de un pasillo no llegan a Europa. «Cargar lo justo» carga lo
@@ -222,9 +239,9 @@ aproximadas, en pesos colombianos, y sirven para el juego.
   - **Espera en la pista:** cada minuto de retraso cuesta la mitad de un minuto de vuelo del avión
     y, desde la hora, a cada pasajero se le dan 150.000 de compensación (`Economia.costoRetraso`).
   - **Técnico del índice:** lo que cobró, si se le llamó (`Economia.costoTecnico`).
-  - **Maniobras del copiloto:** no se cobran aparte, pero gastan combustible (lo de 80 a 120 km
+  - **El copiloto:** cobra cada intervención, de $1 a $3 millones según la jornada.
+  - **Maniobras sin alerta:** no se cobran aparte, pero gastan combustible (lo de 80 a 120 km
     cada una, según la jornada): si se comen la reserva o no alcanza, se paga en la llegada.
-  - **Multas del vuelo:** cada maniobra sin alerta, de $500.000 a $2.000.000 según la jornada.
 - **Caja:** la aerolínea empieza con 300 millones y cada jornada le suma lo que ganó o perdió.
 
 Cada jornada vacía la migración (`ModuloMigracion.reiniciar`, con la fecha un día después) y el
@@ -239,6 +256,63 @@ Asientos, Migración, Abordaje y Vuelo). Se dibuja con los datos de `Historia` (
 `porcentajeMuestra(k)` y los valores de `Historia.Final`, cada uno con su mínimo de aciertos), así
 que al agregar jornadas o finales el árbol cambia solo. Mientras se juega marca el camino: lo
 jugado en verde, la jornada actual en azul y, con borde punteado, el final al que va el jugador.
+
+## Configuración
+
+La sección **Configuración** (`gui/paneles/PanelConfiguracion`) tiene dos tarjetas, lado a lado
+si caben y si no, una debajo de la otra:
+
+- **La dificultad.** Cada módulo tiene su clase de configuración, con los valores por defecto,
+  `restaurar()` y métodos `cambiar...` que ajustan el valor para que tenga sentido y devuelven el
+  que quedó. Lo que cambia de una jornada a otra se elige con un selector de jornada
+  (`gui/componentes/Selector`). Cada módulo dice desde cuándo aplica.
+
+  | Módulo | Clase (de quién es) | Qué se ajusta | Desde cuándo |
+  |---|---|---|---|
+  | Migración | `ConfiguracionMigracion` (`ModuloMigracion`) | problemas del pasaporte, la maleta y sus objetos, los reclamos | los pasajeros que lleguen después |
+  | Modo historia | `ConfiguracionHistoria` (`Historia`) | la muestra de cada jornada; la rama averiada del índice (mínimo y máximo de destinos) y lo que cobra el técnico, en las jornadas 2 y 3 | la próxima jornada |
+  | Venta de tiquetes | `ConfiguracionVentas` (`ModuloAsientos`) | cuánto se vende al precio de referencia y cuánto cae cada vez que sube la mitad; el peso de la hora de salida (`ConfiguracionPista`) | enseguida |
+  | Pista | `ConfiguracionPista` (`ModuloPista`) | por jornada: el tráfico de las demás aerolíneas y la lluvia (probabilidad, entre qué horas puede empezar y cuánto dura) | el próximo día de la pista |
+  | Vuelo | `ConfiguracionVuelo` (`ModuloVuelo`) | por jornada: todo lo de la tabla de la etapa Vuelo | el próximo despegue |
+
+  Los ajustes se guardan al cerrar el programa y se cargan al abrirlo (`simulacion/AjustesGuardados`,
+  que llama `Main`), en `ajustes-guardados.txt`: un renglón «clave = valor» por ajuste. Ese archivo
+  es de cada quien y está en `.gitignore`; si se borra, todo vuelve a los valores por defecto.
+- **Personalizar sin programar.** Qué archivos de `recursos/` se pueden cambiar, la ruta completa
+  de esa carpeta en el computador (`Recursos.carpeta()`), la ruta de cada archivo o carpeta dentro de
+  ella, qué son y cuántos hay ahora (se vuelven a contar cada vez que se abre la sección): las líneas del
+  copiloto (`textos/copiloto.txt`), las frases de los pasajeros (`textos/pasajeros.txt`), los
+  objetos de las maletas (`textos/objetos.txt`), los obstáculos del vuelo (`textos/obstaculos.txt`),
+  los retratos de los pasajeros y del copiloto, la
+  portada de Asientos, la letra, los sprites de la interfaz
+  y `apariencia.txt` (ver [Apariencia y pixel art](#apariencia-y-pixel-art)). Tiene botones para
+  abrir la carpeta, exportar las plantillas de los sprites y volver a cargarlos. Los textos los lee
+  `simulacion/ArchivoDeTextos` (secciones entre corchetes y una línea por renglón), y si falta un
+  archivo se usan los de respaldo del código.
+
+## Apariencia y pixel art
+
+Toda la interfaz se puede pasar a pixel art sin tocar el código (los detalles y la lista de
+archivos están en [recursos/LEEME.md](../recursos/LEEME.md#la-interfaz-en-pixel-art)):
+
+- **`gui/Sprites`** tiene el catálogo de todo lo que se puede reemplazar (110 elementos con los
+  `objetos.txt` y `obstaculos.txt` de ahora: botones, menú e íconos, fondos, tarjetas, barras, cajas
+  por color, nodos, asientos (uno por clase, que también va en la leyenda de la ficha), el fuselaje,
+  la portada de Asientos, el mapa, la mesa de migración con sus casillas y un dibujo por cada objeto
+  de las maletas, la pista, la historia, el vuelo con un dibujo por cada obstáculo y el copiloto),
+  cada uno con su tamaño sugerido.
+  Los dibuja de tres maneras: como imagen estirada, como marco en nueve trozos (las esquinas fijas
+  y el resto estirado, para tamaños variables) o en mosaico. Si el PNG no está, el que dibuja usa
+  su respaldo (lo de siempre). Lee cada archivo una vez, y «Volver a cargar» los vuelve a leer.
+- **Los componentes** usan sus sprites: `BotonRedondeado` (con estados), `BotonMenu` (con ícono
+  por sección), `Deslizador`, `Selector`, `Fondo` (paneles con fondo en mosaico), `BordeSprite`
+  (el borde de las tarjetas) y `BarraDesplazamiento` (las barras de toda la ventana, que
+  `VentanaPrincipal` registra en Swing junto con los colores de los mensajes emergentes).
+  `PanelLienzo` los usa en el fondo de los dibujos, `dibujarCaja` (una caja por color de `Tema`),
+  `dibujarNodo` y `dibujarAvatar`.
+- **`Tema`** lee `recursos/apariencia.txt` al abrir el programa: el estilo (pixel o suave), la
+  escala de los marcos y mosaicos, el tamaño de las letras y cada color. La letra de los títulos
+  puede ser otra (`fuentes/titulos.ttf`).
 
 ## Estructuras de datos (`src/estructuras/datos/`)
 
@@ -270,12 +344,15 @@ sale abajo el mensaje "Pendiente de implementar: Clase.metodo", y así se sabe q
 4. **Para dibujar,** se crea una subclase de `PanelLienzo` y se sobrescribe `dibujar(g2)`.
    `LienzoInicio` tiene un ejemplo, con animaciones que dependen solo del reloj. Los colores y
    las fuentes salen siempre de `Tema`, y el dibujo se hace con los métodos de `PanelLienzo`
-   (`dibujarSprite`, `dibujarCaja`...).
-   Así, cuando pasemos a pixel art, el cambio se hace en un solo lugar
-   (ver [recursos/LEEME.md](../recursos/LEEME.md)).
+   (`dibujarSprite`, `dibujarCaja`...). Cada cosa que tenga forma propia (un objeto, un botón, un
+   fondo) se dibuja con su sprite si existe (`Sprites.imagen`, `marco` o `mosaico`, que devuelven
+   false si no hay PNG) y, si no, con el dibujo de siempre; su ranura va en el catálogo de
+   `Sprites` (ver [Apariencia y pixel art](#apariencia-y-pixel-art)).
 5. **Para agregar botones a un panel,** se usan `agregarTitulo` y `agregarBoton` de `PanelModulo`.
 6. **Los ajustes de cada módulo** (probabilidades, cantidades...) van en la sección
-   **Configuración** (`PanelConfiguracion`), que ya tiene las de migración y abordaje como ejemplo.
+   **Configuración** (`PanelConfiguracion`), con su clase `Configuracion...` en `simulacion/`
+   (ver [Configuración](#configuración)): las de migración, la historia, las ventas, la pista y el
+   vuelo sirven de ejemplo.
 
 ## Ideas para más adelante
 

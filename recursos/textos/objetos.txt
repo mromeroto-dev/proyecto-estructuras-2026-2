@@ -1,0 +1,37 @@
+# Lo que puede venir en las maletas, en migración.
+#
+# Cómo se edita:
+# - Hay tres secciones: [permitidos] (no pasa nada), [leves] (se decomisan y el pasajero pasa) y
+#   [graves] (el pasajero se rechaza). No cambies esos nombres.
+# - Un objeto por renglón. Puedes agregar, quitar o cambiar renglones; si una sección queda vacía,
+#   se usan unos de respaldo.
+# - El manual del oficial (abajo en Migración) muestra solos los leves y los graves de aquí.
+# - Cada objeto puede tener su sprite en recursos/sprites/objetos/, con el nombre en minúsculas, sin
+#   tildes y con _ en vez de espacios: "navaja grande" → objetos/navaja_grande.png. Se ve grande en su
+#   casilla de la maleta y de la mesa, con el nombre debajo. Lo ideal es 32 × 32, pero sirve cualquier
+#   tamaño cuadrado: se agranda o se achica a un múltiplo exacto para que se vea nítido.
+# - Los renglones que empiezan con # son comentarios, y los renglones vacíos no cuentan.
+# - Guarda el archivo en UTF-8 (el bloc de notas lo hace solo). Los cambios se ven al volver a abrir el programa.
+
+[permitidos]
+ropa
+zapatos
+cepillo de dientes
+libro
+cargador
+portátil
+sombrero vueltiao
+gafas de sol
+
+[leves]
+botella de agua grande
+tijeras
+encendedor
+fruta fresca
+queso
+
+[graves]
+fuegos artificiales
+navaja grande
+gas pimienta
+bengala

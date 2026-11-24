@@ -1,0 +1,27 @@
+# Lo que puede venir en el vuelo: los obstáculos que detecta el radar.
+#
+# Cómo se edita:
+# - Un obstáculo por renglón, debajo de [obstaculos]. No cambies ese nombre.
+# - Cada renglón tiene hasta tres partes separadas por |:
+#       cómo lo nombra el copiloto | su dibujo | qué tan seguido sale
+#   Por ejemplo:   una bandada de aves | aves | 2
+# - El nombre va con su artículo, porque el copiloto lo usa en frases como
+#   "¡Atención! {obstaculo} a la izquierda." → "¡Atención! una bandada de aves a la izquierda."
+# - El dibujo es el nombre de su sprite en recursos/sprites/obstaculos/ (aves → obstaculos/aves.png,
+#   de 32 × 32), en minúsculas, sin tildes y con _ en vez de espacios. Si lo dejas vacío, se saca del
+#   nombre sin el artículo ("un dron" → obstaculos/dron.png).
+# - Sin sprite, el vuelo dibuja solos estos cinco: aves, tormenta, turbulencia, otro_avion y globo.
+#   Uno nuevo sin sprite se ve como una señal de peligro, mientras le haces el suyo.
+# - Qué tan seguido sale es un número de 0 a 100; si no lo pones, es 1. Uno con 2 sale el doble que
+#   uno con 1, y uno con 0 no sale (sirve para quitarlo un rato sin borrarlo).
+# - Cada obstáculo se esquiva igual: depende de por dónde viene, no de qué es.
+# - Si la sección queda vacía, se usan los cinco de siempre.
+# - Los renglones que empiezan con # son comentarios, y los renglones vacíos no cuentan.
+# - Guarda el archivo en UTF-8 (el bloc de notas lo hace solo). Los cambios se ven al volver a abrir el programa.
+
+[obstaculos]
+una bandada de aves | aves | 1
+una tormenta | tormenta | 1
+turbulencia | turbulencia | 1
+otro avión | otro_avion | 1
+un globo | globo | 1

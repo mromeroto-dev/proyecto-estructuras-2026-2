@@ -25,8 +25,8 @@ import estructuras.simulacion.ModuloAsientos.ModeloAvion;
  *   desde la hora de espera, a cada pasajero se le da una compensación.
  * - Técnico del índice: si el índice de destinos se degenera y no se arregla
  *   a mano, el técnico cobra por cada nivel de altura que le sobre.
- * - Vuelo: cada maniobra del copiloto gasta combustible y cada maniobra sin
- *   alerta se multa; cuánto, depende de la jornada (ver ModuloVuelo.Dificultad).
+ * - Vuelo: el copiloto cobra por cada intervención y cada maniobra sin alerta
+ *   gasta combustible; cuánto, depende de la jornada (ver ModuloVuelo.Dificultad).
  */
 public final class Economia {
 
@@ -54,6 +54,10 @@ public final class Economia {
     public static final int COMPENSACION_RETRASO = 150_000;
     /** Lo que cobra el técnico del índice por cada nivel de altura de más (en la tercera jornada, el doble). */
     public static final int TECNICO_POR_NIVEL = 5_000_000;
+    /** Por defecto: el porcentaje de una zona que se vende al precio de referencia. */
+    public static final int VENTA_A_REFERENCIA = 75;
+    /** Por defecto: cuántos puntos menos se venden cada vez que el precio sube la mitad de la referencia. */
+    public static final int CAIDA_POR_MITAD = 25;
 
     /** Cuánto se vende en cada hora de salida comparado con lo normal, de las 6 a las 21. */
     private static final double[] FACTOR_HORA = {
@@ -79,15 +83,32 @@ public final class Economia {
     }
 
     /**
-     * Devuelve qué fracción de una zona se vende a un precio.
+     * Devuelve qué fracción de una zona se vende a un precio, con la demanda
+     * por defecto (VENTA_A_REFERENCIA y CAIDA_POR_MITAD).
      *
      * @param precio     el precio del tiquete
      * @param referencia el precio de referencia de esa zona
      * @return la fracción vendida, del 0,1 al 1
      */
     public static double demanda(int precio, int referencia) {
+        return demanda(precio, referencia, VENTA_A_REFERENCIA, CAIDA_POR_MITAD);
+    }
+
+    /**
+     * Devuelve qué fracción de una zona se vende a un precio: al precio de
+     * referencia se vende alReferencia, y cada vez que el precio sube la
+     * mitad de la referencia se vende caidaPorMitad menos (y al bajar, más).
+     *
+     * @param precio        el precio del tiquete
+     * @param referencia    el precio de referencia de esa zona
+     * @param alReferencia  el porcentaje que se vende al precio de referencia
+     * @param caidaPorMitad cuántos puntos menos se venden cada vez que el precio sube la mitad
+     * @return la fracción vendida, del 0,1 al 1
+     */
+    public static double demanda(int precio, int referencia, int alReferencia, int caidaPorMitad) {
         double r = precio / (double) referencia;
-        return Math.max(0.10, Math.min(1.0, 1.25 - 0.5 * r));
+        double fraccion = alReferencia / 100.0 - 2 * (caidaPorMitad / 100.0) * (r - 1);
+        return Math.max(0.10, Math.min(1.0, fraccion));
     }
 
     /**
@@ -113,7 +134,24 @@ public final class Economia {
      * @return cuántos se venden (0 si la zona no tiene asientos)
      */
     public static int vendidos(int asientos, int precio, int referencia, double factorHora) {
-        return (int) Math.round(asientos * Math.min(1.0, demanda(precio, referencia) * factorHora));
+        return vendidos(asientos, precio, referencia, factorHora, VENTA_A_REFERENCIA, CAIDA_POR_MITAD);
+    }
+
+    /**
+     * Devuelve cuántos tiquetes de una zona se venden a un precio, con la
+     * demanda de la hora de salida y la de una configuración de ventas.
+     *
+     * @param asientos      cuántos asientos tiene la zona
+     * @param precio        el precio del tiquete
+     * @param referencia    el precio de referencia de esa zona
+     * @param factorHora    el factor de la hora de salida (ver factorHorario)
+     * @param alReferencia  el porcentaje que se vende al precio de referencia
+     * @param caidaPorMitad cuántos puntos menos se venden cada vez que el precio sube la mitad
+     * @return cuántos se venden (0 si la zona no tiene asientos)
+     */
+    public static int vendidos(int asientos, int precio, int referencia, double factorHora, int alReferencia,
+            int caidaPorMitad) {
+        return (int) Math.round(asientos * Math.min(1.0, demanda(precio, referencia, alReferencia, caidaPorMitad) * factorHora));
     }
 
     /**
@@ -124,8 +162,21 @@ public final class Economia {
      * @return el factor de demanda
      */
     public static double factorHorario(int hora) {
+        return factorHorario(hora, 100);
+    }
+
+    /**
+     * Devuelve cuánto se vende saliendo a una hora, con más o menos peso de
+     * la hora: con 100 % es factorHorario(hora); con 0 %, siempre 1; con
+     * 200 %, el doble de diferencia (1,30 en las horas pico).
+     *
+     * @param hora   la hora de salida, de 0 a 23 (fuera de 6 a 21 se usa la más cercana)
+     * @param efecto cuánto pesa la hora, en porcentaje
+     * @return el factor de demanda (nunca negativo)
+     */
+    public static double factorHorario(int hora, int efecto) {
         int i = Math.max(0, Math.min(FACTOR_HORA.length - 1, hora - PRIMERA_HORA));
-        return FACTOR_HORA[i];
+        return Math.max(0, 1 + (FACTOR_HORA[i] - 1) * efecto / 100.0);
     }
 
     /**
@@ -148,14 +199,26 @@ public final class Economia {
     }
 
     /**
-     * Devuelve lo que cobra el técnico por equilibrar el índice de destinos.
+     * Devuelve lo que cobra el técnico por equilibrar el índice de destinos,
+     * con su tarifa por defecto (TECNICO_POR_NIVEL; en la tercera jornada, el doble).
      *
      * @param nivelesDeMas cuántos niveles de altura le sobran al índice (ver ModuloDestinos.nivelesDeMas)
      * @param jornada      el número de la jornada (en la tercera cobra el doble)
      * @return lo que cobra, en pesos
      */
     public static long costoTecnico(int nivelesDeMas, int jornada) {
-        return (long) Math.max(0, nivelesDeMas) * TECNICO_POR_NIVEL * (jornada >= 3 ? 2 : 1);
+        return costoTecnicoConTarifa(nivelesDeMas, (long) TECNICO_POR_NIVEL * (jornada >= 3 ? 2 : 1));
+    }
+
+    /**
+     * Devuelve lo que cobra el técnico por equilibrar el índice de destinos, con una tarifa dada.
+     *
+     * @param nivelesDeMas cuántos niveles de altura le sobran al índice (ver ModuloDestinos.nivelesDeMas)
+     * @param porNivel     lo que cobra por cada nivel de más, en pesos
+     * @return lo que cobra, en pesos
+     */
+    public static long costoTecnicoConTarifa(int nivelesDeMas, long porNivel) {
+        return Math.max(0, nivelesDeMas) * porNivel;
     }
 
     /**
