@@ -62,6 +62,7 @@ public class ModuloAsientos {
     private final int[] precios = new int[Grupo.values().length]; // por zona (índice: grupo.ordinal())
     private int litros;            // combustible cargado
     private DoubleSupplier factorDemanda = () -> 1.0; // por la hora de salida (lo pone Simulador)
+    private DoubleSupplier factorConfianza = () -> 1.0; // por la mala prensa de una emergencia (lo pone Historia)
     private final ConfiguracionVentas ventas = new ConfiguracionVentas();
 
     /** Crea el módulo sin ningún avión elegido, con precios de un millón (y de 3,5 millones en lujo). */
@@ -395,7 +396,27 @@ public class ModuloAsientos {
      */
     public int vendidos(Grupo zona, Destino destino) {
         return Economia.vendidos(asientosEn(zona), getPrecio(zona), Economia.precioReferencia(destino, zona),
-                factorDemanda(), ventas.getAlReferencia(), ventas.getCaidaPorMitad());
+                factorDemanda() * factorConfianza(), ventas.getAlReferencia(), ventas.getCaidaPorMitad());
+    }
+
+    /**
+     * Dice de dónde sale el factor de confianza: después de un aterrizaje de
+     * emergencia, la gente compra menos (lo pone Historia). Sin esto, es 1.
+     *
+     * @param factor de dónde se lee el factor (1 = normal, 0,8 = un 20 % menos)
+     */
+    public void setFactorConfianza(DoubleSupplier factor) {
+        this.factorConfianza = factor;
+    }
+
+    /**
+     * Devuelve el factor de confianza: menos de 1 si la jornada anterior
+     * terminó en un aterrizaje de emergencia (ver Economia.MALA_PRENSA).
+     *
+     * @return el factor (1 = normal)
+     */
+    public double factorConfianza() {
+        return factorConfianza.getAsDouble();
     }
 
     /**

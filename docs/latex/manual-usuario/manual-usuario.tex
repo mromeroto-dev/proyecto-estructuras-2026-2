@@ -269,8 +269,9 @@ con \$300 millones).
       permitido), \$300.000. \\
     Espera en la pista & Cada minuto de retraso cuesta la mitad de un minuto de vuelo y, desde la hora de
       espera, se le dan \$150.000 a cada pasajero. \\
-    Llegada & Si se gastó parte de la reserva de combustible, una multa de \$20 millones; si no alcanzó,
-      un aterrizaje de emergencia (\$60 millones más \$400.000 por pasajero). \\
+    Llegada & Si se gastó parte de la reserva de combustible, una multa de \$20 millones; si el tanque se
+      vació antes de llegar, un aterrizaje de emergencia (\$60 millones más \$400.000 por pasajero) y, en la
+      jornada siguiente, \textbf{mala prensa}: se vende un 20~\% menos. \\
     El técnico del índice & Lo que cobró, si se le llamó. \\
     El copiloto & Lo que cobró por sus intervenciones en el vuelo. \\
     \bottomrule
@@ -852,7 +853,7 @@ rechazo: se decomisan y el pasajero sigue.
     \textcolor{advertencia}{\textbf{Leves:}} se decomisan y el pasajero pasa
       & \textcolor{peligro}{\textbf{Graves:}} el pasajero se rechaza \\
     \midrule
-    botella de agua grande, tijeras, encendedor, fruta fresca, queso
+    botella de agua grande, tijeras, encendedor, fruta fresca, queso, vino
       & fuegos artificiales, navaja grande, gas pimienta, bengala \\
     \bottomrule
   \end{tabularx}
@@ -1153,6 +1154,14 @@ se acaba, o la maniobra es la equivocada, \textbf{interviene el copiloto}: esqui
   doble clic no te cueste, y dejar una tecla apretada es una sola maniobra.
 \end{importante}
 
+\begin{importante}[Aterrizaje de emergencia]
+  Si el tanque se vacía antes de llegar (porque se cargó de menos o por las maniobras sin alerta), el
+  vuelo termina ahí: el copiloto toma el control y baja en el aeropuerto más cercano. La ventana se pone
+  roja y un cartel dice a cuántos kilómetros del destino quedó y lo que cuesta (\$60 millones más
+  \$400.000 por pasajero). En el modo historia eso se cobra en el balance y, además, la noticia espanta a
+  los clientes: en la jornada siguiente se vende un 20~\% menos.
+\end{importante}
+
 \subsection{Partes de la pantalla}
 
 \begin{figure}[htbp]
@@ -1170,8 +1179,10 @@ se acaba, o la maniobra es la equivocada, \textbf{interviene el copiloto}: esqui
         jornada avisa menos), comenta lo que haces y, al final, cómo llegaron.
   \item[\marca{5}] \textbf{El radar}: la cola circular de seis casillas con los obstáculos detectados, su
         número, el \textbf{frente} (el próximo en llegar) y el \textbf{final} (donde entra el siguiente).
-  \item[\marca{6}] \textbf{Progreso.} Cuánto del vuelo va y cuántos segundos faltan.
-  \item[\marca{7}] \textbf{Combustible.} Cuánto queda y con cuánto llegarías; la raya marca la reserva.
+  \item[\marca{6}] \textbf{Progreso.} Cuánto del vuelo va y cuántos segundos faltan (tras un aterrizaje de
+        emergencia, a cuántos kilómetros del destino bajó).
+  \item[\marca{7}] \textbf{Combustible.} Cuánto queda y con cuánto llegarías, o cuánto falta si no alcanza;
+        la raya marca la reserva.
   \item[\marca{8}] \textbf{Alertas}: hay un obstáculo, el radar está lleno, se está gastando la reserva o
         no alcanza el combustible.
   \item[\marca{9}] \textbf{La cuenta}: obstáculos esquivados, intervenciones del copiloto y maniobras sin alerta.
@@ -1381,7 +1392,8 @@ están en \texttt{recursos/LEEME.md}.
     Los objetos de las maletas & \texttt{textos/objetos.txt}: los permitidos, los leves y los graves. El manual del oficial los muestra solos. Cada uno puede tener su dibujo en \texttt{sprites/objetos/}. \\
     Los obstáculos del vuelo & \texttt{textos/obstaculos.txt}: uno por renglón, con cómo lo nombra el copiloto, su dibujo (en \texttt{sprites/obstaculos/}) y qué tan seguido sale; por ejemplo, \texttt{una bandada de aves | aves | 2}. Uno nuevo sin dibujo se ve como una señal de peligro. \\
     Los retratos & \texttt{sprites/pasajeros/} (60 retratos) y \texttt{sprites/copiloto/} (4 gestos). \\
-    La interfaz en pixel art & \texttt{sprites/}: cualquier parte de la interfaz se puede cambiar por una imagen PNG: los botones, el menú y sus íconos, los fondos, los asientos, el mapa, los obstáculos del vuelo, el avión de la portada de Asientos\ldots \\
+    Los fondos & \texttt{sprites/ui/fondo.png} (las pantallas), \texttt{fondo\_menu.png} (el menú), \texttt{fondo\_lienzo.png} (las áreas de dibujo) y \texttt{sprites/vuelo/tablero.png}. Un dibujo pequeño (hasta 128 píxeles de lado) se repite; uno más grande es una \textbf{escena} que llena todo, sea cual sea el tamaño de la ventana: se agranda a un múltiplo exacto, para que los píxeles queden parejos, y lo que sobra se recorta por los bordes (lo importante va en el centro). Da igual si el PNG se exportó agrandado: se usa el tamaño real del dibujo. \\
+    La interfaz en pixel art & \texttt{sprites/}: cualquier parte de la interfaz se puede cambiar por una imagen PNG: los botones, el menú y sus íconos, las tarjetas, los asientos, el mapa, los obstáculos del vuelo, el avión de la portada de Asientos\ldots \\
     Colores, letras y estilo & \texttt{apariencia.txt}: los colores de todo, el tamaño de las letras y el estilo (\enquote{pixel} o \enquote{suave}). Las letras, en \texttt{fuentes/}. \\
     \bottomrule
   \end{tabularx}

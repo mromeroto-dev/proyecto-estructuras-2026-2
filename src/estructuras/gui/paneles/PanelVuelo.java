@@ -65,8 +65,14 @@ public class PanelVuelo extends PanelModulo {
             }
             vuelo.dejarAlCopiloto();
             historia.revisar();
-            mostrarMensaje("El copiloto voló el resto: esquivó " + vuelo.getIntervenciones() + " obstáculos y cobró "
-                    + Dinero.corto(vuelo.getCobrado()) + ". Pulsa «Ver el balance».");
+            if (vuelo.isEmergencia()) {
+                mostrarError("El copiloto tomó el control, pero no alcanzó el combustible: aterrizaje de emergencia a "
+                        + Dinero.numero(vuelo.getKmQueFaltaron()) + " km de " + vuelo.getDestino() + " ("
+                        + Dinero.corto(vuelo.getCostoEmergencia()) + "). Pulsa «Ver el balance».");
+            } else {
+                mostrarMensaje("El copiloto voló el resto: esquivó " + vuelo.getIntervenciones() + " obstáculos y cobró "
+                        + Dinero.corto(vuelo.getCobrado()) + ". Pulsa «Ver el balance».");
+            }
         });
         agregarBotonHistoria("Ver el balance →", () -> {
             if (historia.getEtapa().ordinal() < Historia.Etapa.VUELO.ordinal()) {
@@ -137,7 +143,7 @@ public class PanelVuelo extends PanelModulo {
         });
     }
 
-    /** Después de cada cuadro: cuenta abajo lo que acaba de pasar y, si el vuelo de la historia llegó, pasa al balance. */
+    /** Después de cada cuadro: cuenta abajo lo que acaba de pasar y, si el vuelo terminó, cómo llegó. */
     private void alAvanzar() {
         Suceso s = vuelo.getUltimoSuceso();
         if (s != null && s != contado && s.resultado() == Resultado.TARDE) {
@@ -145,9 +151,25 @@ public class PanelVuelo extends PanelModulo {
             mostrarError("No reaccionaste a tiempo a " + s.obstaculo().getTipo() + " " + s.obstaculo().getCarril()
                     + ": esquivó el copiloto y cobró " + Dinero.corto(vuelo.getCobroPorIntervencion()) + ".");
         }
-        if (vuelo.isTerminado() && historia.isActiva() && historia.getEtapa() == Historia.Etapa.VUELO && historia.revisar()) {
+        if (vuelo.isTerminado()) {
+            alTerminar();
+        }
+    }
+
+    /**
+     * El vuelo acaba de terminar (llegó, o se vació el tanque): en el modo
+     * historia pasa al balance, y abajo se cuenta cómo llegó.
+     */
+    private void alTerminar() {
+        boolean alBalance = historia.isActiva() && historia.getEtapa() == Historia.Etapa.VUELO && historia.revisar();
+        String balance = alBalance ? " Pulsa «Ver el balance»." : "";
+        if (vuelo.isEmergencia()) {
+            mostrarError("¡Aterrizaje de emergencia! Se acabó el combustible a " + Dinero.numero(vuelo.getKmQueFaltaron())
+                    + " km de " + vuelo.getDestino() + " y el copiloto bajó en otro aeropuerto ("
+                    + Dinero.corto(vuelo.getCostoEmergencia()) + ")." + balance);
+        } else if (alBalance) {
             mostrarMensaje("Aterrizaste en " + vuelo.getDestino() + ": esquivaste " + vuelo.getEsquivados() + " de "
-                    + vuelo.getResueltos() + ". Pulsa «Ver el balance».");
+                    + vuelo.getResueltos() + "." + balance);
         }
     }
 
@@ -161,7 +183,9 @@ public class PanelVuelo extends PanelModulo {
         Resultado r = vuelo.maniobrar(m);
         Suceso s = vuelo.getUltimoSuceso();
         contado = s;
-        if (r == null) {
+        if (vuelo.isTerminado()) {
+            alTerminar(); // esa maniobra sin alerta vació el tanque
+        } else if (r == null) {
             if (vuelo.getManiobrasSinAlerta() > sinAlertaAntes) {
                 mostrarError("Maniobraste sin alerta: " + Dinero.litros(vuelo.getLitrosPorManiobra()) + " de combustible (van "
                         + vuelo.getManiobrasSinAlerta() + ", " + Dinero.litros(vuelo.getLitrosDeManiobras())

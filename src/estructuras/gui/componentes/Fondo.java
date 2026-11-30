@@ -9,8 +9,9 @@ import java.awt.LayoutManager;
 import javax.swing.JPanel;
 
 /**
- * Un panel con fondo: un sprite en mosaico (ver Sprites) o, si no existe,
- * un color liso. Lo usan las pantallas (ui/fondo) y el menú (ui/fondo_menu).
+ * Un panel con fondo: un sprite (ver Sprites.fondo: pequeño, en mosaico;
+ * grande, una escena que llena el panel) o, si no existe, un color liso. Lo
+ * usan las pantallas (ui/fondo) y el menú (ui/fondo_menu).
  */
 public class Fondo extends JPanel {
 
@@ -21,7 +22,7 @@ public class Fondo extends JPanel {
      * Crea un panel con fondo.
      *
      * @param layout la distribución de sus componentes
-     * @param sprite el sprite del fondo (en mosaico)
+     * @param sprite el sprite del fondo (en mosaico o como escena)
      * @param color  el color si no hay sprite
      */
     public Fondo(LayoutManager layout, String sprite, Color color) {
@@ -34,7 +35,7 @@ public class Fondo extends JPanel {
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         Tema.configurar(g2);
-        if (!Sprites.mosaico(g2, sprite, 0, 0, getWidth(), getHeight())) {
+        if (!Sprites.fondo(g2, sprite, 0, 0, getWidth(), getHeight())) {
             g2.setColor(getBackground());
             g2.fillRect(0, 0, getWidth(), getHeight());
         }

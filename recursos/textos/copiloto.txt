@@ -15,6 +15,8 @@
 #     {cobrado}         lo que lleva cobrado el copiloto en el vuelo
 #     {litros}          los litros que gastó la maniobra sin alerta (o todas, al llegar)
 #     {sinalerta}       cuántas maniobras sin alerta van
+#   Y solo en [aterrizaje de emergencia]:
+#     {km}              cuántos kilómetros faltaban para llegar cuando se vació el tanque
 # - Guarda el archivo en UTF-8 (el bloc de notas lo hace solo) para que salgan las tildes.
 # - Mejor líneas cortas: en el tablero caben unas tres líneas de texto.
 
@@ -85,6 +87,12 @@ Si sigue maniobrando sin motivo, llegamos con la reserva comida.
 [sin combustible]
 Capitán... con lo que queda no llegamos. Voy buscando dónde aterrizar.
 No alcanza el combustible: nos toca un aterrizaje de emergencia.
+
+# Cuando se vacía el tanque: el copiloto toma el control y baja en otro aeropuerto (el vuelo termina ahí)
+[aterrizaje de emergencia]
+¡Tanque vacío! Tomo el control: aterrizaje de emergencia a {km} km de {destino}.
+Nos quedamos sin combustible. Bajamos en el aeropuerto más cercano, a {km} km de {destino}.
+Se acabó el combustible, capitán. Yo lo bajo: faltaban {km} km para {destino}.
 
 [lo deja volar]
 Entendido, yo lo llevo. Eso sí: cada maniobra mía se cobra.

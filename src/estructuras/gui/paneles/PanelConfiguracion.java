@@ -288,7 +288,7 @@ public class PanelConfiguracion extends Fondo {
         agregarDeslizador("El copiloto avisa", 0, 100, " %",
                 () -> vuelo.getAviso(jornadaVuelo), v -> vuelo.cambiarAviso(jornadaVuelo, v));
         agregarGrupo("Lo que cuesta fallar", "Si no esquivas, el copiloto toma el control y cobra; maniobrar sin "
-                + "alerta gasta combustible (y se puede ir la reserva).");
+                + "alerta gasta combustible (se puede ir la reserva y, si se vacía el tanque, hay aterrizaje de emergencia).");
         agregarDeslizador("El copiloto cobra por intervención", 0, ConfiguracionVuelo.COBRO_MAXIMO / PASO_COBRO,
                 v -> Dinero.pesos((long) v * PASO_COBRO), () -> vuelo.getCobroCopiloto(jornadaVuelo) / PASO_COBRO,
                 v -> vuelo.cambiarCobroCopiloto(jornadaVuelo, v * PASO_COBRO) / PASO_COBRO);
@@ -387,6 +387,14 @@ public class PanelConfiguracion extends Fondo {
                         + "mismo con las luces encendidas) y portada_nubes.png (el mar de nubes, 64 × 24); el cielo y "
                         + "las nubes sueltas son vuelo/cielo.png y vuelo/nube.png. Mientras falten, se dibujan solos.",
                 () -> portadaDeAsientos() + " de 3", () -> portadaDeAsientos() > 0);
+        agregarRecurso("Los fondos", "sprites/ui/fondo.png, fondo_menu.png y fondo_lienzo.png|sprites/vuelo/tablero.png",
+                "El de las pantallas, el del menú, el de las áreas de dibujo y el del tablero del vuelo. Un dibujo "
+                        + "pequeño (hasta " + Sprites.MAXIMO_MOSAICO + " px de lado) se repite. Uno más grande es una "
+                        + "escena, y llena todo sea cual sea el tamaño de la ventana: se agranda a un múltiplo exacto "
+                        + "(los píxeles quedan parejos) y se recorta por los bordes, centrada, así que lo importante va "
+                        + "en el medio. Da igual si se exporta agrandado (× 2, × 6...): se usa el tamaño real del dibujo. "
+                        + "Por ejemplo, 256 × 180 o 320 × 180.",
+                () -> fondos() + " de 4", () -> fondos() > 0);
         agregarRecurso("Las letras", "fuentes/principal.ttf|fuentes/titulos.ttf",
                 "principal.ttf: si existe, toda la aplicación usa esa letra. titulos.ttf: si existe, la de los títulos.",
                 () -> letras() + " de 2" + (letras() == 0 ? ": se usa la del sistema" : ""), () -> letras() > 0);
@@ -541,6 +549,14 @@ public class PanelConfiguracion extends Fondo {
     /** Cuántas de las dos letras (la principal y la de los títulos) hay en recursos/fuentes/. */
     private static int letras() {
         return (Recursos.existe("fuentes/principal.ttf") ? 1 : 0) + (Recursos.existe("fuentes/titulos.ttf") ? 1 : 0);
+    }
+
+    private static int fondos() {
+        int hay = 0;
+        for (String fondo : new String[] {"ui/fondo", "ui/fondo_menu", "ui/fondo_lienzo", "vuelo/tablero"}) {
+            hay += Sprites.existe(fondo) ? 1 : 0;
+        }
+        return hay;
     }
 
     private static int portadaDeAsientos() {

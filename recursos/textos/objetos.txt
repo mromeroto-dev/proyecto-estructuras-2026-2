@@ -29,6 +29,7 @@ tijeras
 encendedor
 fruta fresca
 queso
+vino
 
 [graves]
 fuegos artificiales

@@ -110,8 +110,11 @@ public class PanelAsientos extends PanelModulo {
         });
         historia.alCambiar(() -> {
             if (historia.getEtapa() == Historia.Etapa.ASIENTOS) {
+                double confianza = historia.factorConfianza();
                 mostrarMensaje("Jornada " + historia.getNumero() + " a " + destinos.getDestino().ciudad()
-                        + ": elige el avión, los precios y el combustible, y pulsa «Confirmar y seguir».");
+                        + ": elige el avión, los precios y el combustible, y pulsa «Confirmar y seguir»."
+                        + (confianza < 1 ? " Por el aterrizaje de emergencia de la jornada anterior, hoy se vende un "
+                                + Math.round((1 - confianza) * 100) + " % menos." : ""));
             }
         });
         destinos.alCambiar(lienzo::repaint);

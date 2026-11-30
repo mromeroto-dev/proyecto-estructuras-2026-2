@@ -116,7 +116,11 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
   **maniobra sin alerta** y **gasta combustible** (lo de 80 a 120 km de vuelo; así no sirve
   apretar las flechas a lo loco, y con varias se va la reserva); solo no cuenta en los 0,3 s
   después de resolver un obstáculo (`ModuloVuelo.GRACIA`), para no cobrar un doble clic, y dejar
-  una tecla apretada es una sola maniobra. El tablero tiene además la barra de progreso, la del
+  una tecla apretada es una sola maniobra. Si el tanque se vacía antes de llegar (se cargó de
+  menos, o las maniobras sin alerta se lo comieron), el vuelo termina ahí con un **aterrizaje de
+  emergencia** (`ModuloVuelo.isEmergencia`): el copiloto baja en el aeropuerto más cercano, lo que
+  quedaba en el radar se descarta y un cartel en rojo dice a cuántos km quedó y lo que cuesta. El
+  combustible nunca baja de cero. El tablero tiene además la barra de progreso, la del
   combustible con la reserva marcada, las alertas (obstáculo, radar lleno, reserva, sin
   combustible) y la cuenta de esquivados, intervenciones (con lo cobrado) y maniobras sin alerta. El
   **copiloto** tiene su retrato (cuatro sprites, uno por gesto; mientras no existan, se dibuja) y
@@ -200,7 +204,8 @@ muestra, el vuelo) son los de por defecto: se ajustan en **Configuración** (ver
    copiloto» termina el vuelo de una vez: él esquiva todo lo que falta y cobra cada obstáculo. Al
    aterrizar se vuelven a hacer las cuentas del combustible con lo que gastaron las maniobras sin
    alerta (`Jornada.aterrizar`): con unas tres a cinco (menos en cada jornada) se va la reserva, y
-   con más puede no alcanzar. Lo que cobró el copiloto se resta en el balance.
+   con más el tanque se vacía antes de llegar (aterrizaje de emergencia). Lo que cobró el copiloto
+   se resta en el balance.
 7. **Balance:** por zona, cuántos asientos hay, cuántos se vendieron, cuántos pasaron por
    migración, cuántos se aprobaron, cuántos viajan y cuántos asientos van vacíos; el dinero de la
    jornada, cómo llegó el vuelo con su combustible, a qué hora salió y cómo se arregló el índice.
@@ -224,6 +229,9 @@ aproximadas, en pesos colombianos, y sirven para el juego.
   de la zona). Cuánto pesa la hora también se ajusta (`ConfiguracionPista.getEfectoHora`: con 0 %
   todas las horas venden igual). La hora se pide en la Pista (`ModuloAsientos.setFactorDemanda`,
   que conecta `Historia`).
+- **Mala prensa:** si una jornada termina en aterrizaje de emergencia, en la siguiente lo vendido
+  se multiplica además por 0,8 (`Economia.MALA_PRENSA`, un 20 % menos; `Historia.factorConfianza`,
+  conectado con `ModuloAsientos.setFactorConfianza`). Asientos lo muestra junto a los tiquetes.
 - **Combustible:** cada modelo gasta unos litros por kilómetro vacío (`ModeloAvion.consumo`) y
   lleno gasta un 25 % más. Hay que llegar con la reserva de media hora de vuelo. Lo que cabe en
   el tanque define el alcance: los de un pasillo no llegan a Europa. «Cargar lo justo» carga lo
@@ -234,8 +242,10 @@ aproximadas, en pesos colombianos, y sirven para el juego.
   - **Operación:** tripulación, mantenimiento y tasas, por hora de vuelo (`ModeloAvion.costoHora`).
   - **Multas de migración:** por cada uno de la muestra que no debía pasar, dos tiquetes suyos por
     cada pasajero que representa en el vuelo; por cada error de procedimiento, 300.000.
-  - **Llegada:** si gastó parte de la reserva, una multa; si no alcanzó, aterrizaje de emergencia
-    (lo fijo más lo que se le paga a cada pasajero).
+  - **Llegada:** si gastó parte de la reserva, una multa; si el tanque se vació antes de llegar,
+    aterrizaje de emergencia (lo fijo más lo que se le paga a cada pasajero) y mala prensa en la
+    jornada siguiente. Lo gastado nunca pasa de lo cargado: el balance dice a cuántos km bajó y
+    cuántos litros faltaban.
   - **Espera en la pista:** cada minuto de retraso cuesta la mitad de un minuto de vuelo del avión
     y, desde la hora, a cada pasajero se le dan 150.000 de compensación (`Economia.costoRetraso`).
   - **Técnico del índice:** lo que cobró, si se le llamó (`Economia.costoTecnico`).
@@ -295,17 +305,24 @@ si caben y si no, una debajo de la otra:
 Toda la interfaz se puede pasar a pixel art sin tocar el código (los detalles y la lista de
 archivos están en [recursos/LEEME.md](../recursos/LEEME.md#la-interfaz-en-pixel-art)):
 
-- **`gui/Sprites`** tiene el catálogo de todo lo que se puede reemplazar (110 elementos con los
+- **`gui/Sprites`** tiene el catálogo de todo lo que se puede reemplazar (111 elementos con los
   `objetos.txt` y `obstaculos.txt` de ahora: botones, menú e íconos, fondos, tarjetas, barras, cajas
   por color, nodos, asientos (uno por clase, que también va en la leyenda de la ficha), el fuselaje,
   la portada de Asientos, el mapa, la mesa de migración con sus casillas y un dibujo por cada objeto
   de las maletas, la pista, la historia, el vuelo con un dibujo por cada obstáculo y el copiloto),
   cada uno con su tamaño sugerido.
-  Los dibuja de tres maneras: como imagen estirada, como marco en nueve trozos (las esquinas fijas
-  y el resto estirado, para tamaños variables) o en mosaico. Si el PNG no está, el que dibuja usa
-  su respaldo (lo de siempre). Lee cada archivo una vez, y «Volver a cargar» los vuelve a leer.
+  Los dibuja de cuatro maneras: como imagen estirada, como marco en nueve trozos (las esquinas fijas
+  y el resto estirado, para tamaños variables), en mosaico o como **fondo** (`Sprites.fondo`, para
+  los de las pantallas, el menú, los lienzos y el tablero del vuelo). Un fondo se mide por el
+  tamaño real del dibujo (`Sprites.real`: si el PNG se exportó agrandado, con cada píxel hecho un
+  cuadrito de 2 × 2, 6 × 6..., lo reduce); hasta 128 px de lado se repite en mosaico, y más
+  grande es una escena que cubre el área: se agranda al menor múltiplo entero de píxeles de
+  pantalla que la cubra (contando la escala de Windows), centrada y recortada, así que sirve para
+  cualquier tamaño de ventana. En los lienzos cubre la parte visible y no se mueve al desplazar
+  (`PanelModulo` redibuja toda la vista). Si el PNG no está, el que dibuja usa su respaldo (lo de
+  siempre). Lee cada archivo una vez, y «Volver a cargar» los vuelve a leer.
 - **Los componentes** usan sus sprites: `BotonRedondeado` (con estados), `BotonMenu` (con ícono
-  por sección), `Deslizador`, `Selector`, `Fondo` (paneles con fondo en mosaico), `BordeSprite`
+  por sección), `Deslizador`, `Selector`, `Fondo` (paneles con fondo en mosaico o escena), `BordeSprite`
   (el borde de las tarjetas) y `BarraDesplazamiento` (las barras de toda la ventana, que
   `VentanaPrincipal` registra en Swing junto con los colores de los mensajes emergentes).
   `PanelLienzo` los usa en el fondo de los dibujos, `dibujarCaja` (una caja por color de `Tema`),
@@ -354,7 +371,7 @@ sale abajo el mensaje "Pendiente de implementar: Clase.metodo", y así se sabe q
    `LienzoInicio` tiene un ejemplo, con animaciones que dependen solo del reloj. Los colores y
    las fuentes salen siempre de `Tema`, y el dibujo se hace con los métodos de `PanelLienzo`
    (`dibujarSprite`, `dibujarCaja`...). Cada cosa que tenga forma propia (un objeto, un botón, un
-   fondo) se dibuja con su sprite si existe (`Sprites.imagen`, `marco` o `mosaico`, que devuelven
+   fondo) se dibuja con su sprite si existe (`Sprites.imagen`, `marco`, `mosaico` o `fondo`, que devuelven
    false si no hay PNG) y, si no, con el dibujo de siempre; su ranura va en el catálogo de
    `Sprites` (ver [Apariencia y pixel art](#apariencia-y-pixel-art)).
 5. **Para agregar botones a un panel,** se usan `agregarTitulo` y `agregarBoton` de `PanelModulo`.

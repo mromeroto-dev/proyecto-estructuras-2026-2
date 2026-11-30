@@ -18,8 +18,8 @@ import java.util.Random;
  * Cada sección es un momento (ver Momento) y cada renglón, una línea
  * posible: se elige una al azar, sin repetir la última. En las líneas se
  * pueden usar comodines entre llaves ({destino}, {obstaculo}, {lado},
- * {maniobra}, {litros}, {intervenciones}, {cobro}, {cobrado}, {sinalerta}),
- * que se cambian por su valor.
+ * {maniobra}, {litros}, {intervenciones}, {cobro}, {cobrado}, {sinalerta} y,
+ * en el aterrizaje de emergencia, {km}), que se cambian por su valor.
  *
  * Si el archivo no existe, o a una sección le faltan líneas, se usan las de
  * respaldo de esa sección.
@@ -59,6 +59,9 @@ public final class DialogosCopiloto {
         /** Cuando el combustible ya no alcanza para llegar. */
         SIN_COMBUSTIBLE("sin combustible", "Capitán... con lo que queda no llegamos. Voy buscando dónde aterrizar.",
                 "No alcanza el combustible: nos toca un aterrizaje de emergencia."),
+        /** Cuando se vacía el tanque y el copiloto aterriza en otro aeropuerto. Comodines: {km}, {destino}. */
+        EMERGENCIA("aterrizaje de emergencia", "¡Tanque vacío! Tomo el control: aterrizaje de emergencia a {km} km de {destino}.",
+                "Nos quedamos sin combustible. Bajamos en el aeropuerto más cercano, a {km} km de {destino}."),
         /** Cuando el capitán le deja el vuelo al copiloto. */
         PILOTO_AUTOMATICO("lo deja volar", "Entendido, yo lo llevo. Eso sí: cada maniobra mía se cobra.",
                 "Mío el avión. Descanse, capitán."),

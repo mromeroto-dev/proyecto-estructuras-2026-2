@@ -307,13 +307,21 @@ class LienzoAsientos extends LienzoAvion {
         g2.setColor(Tema.TEXTO_SUAVE);
         alaDerecha(g2, "vendidos", xVendidos, y + 14);
         alaDerecha(g2, "entran", x + ancho, y + 14);
-        // La hora de salida (en Pista) también cambia lo que se vende
+        // La hora de salida (en Pista) también cambia lo que se vende, y la mala prensa de una emergencia
         double factor = asientos.factorDemanda();
-        String hora = LienzoPista.porcentaje(factor) + " por la hora";
-        if (Math.abs(factor - 1) > 0.001
-                && finEtiqueta + g2.getFontMetrics().stringWidth(hora) < xVendidos - g2.getFontMetrics().stringWidth("vendidos") - 8) {
+        double confianza = asientos.factorConfianza();
+        String hora = Math.abs(factor - 1) > 0.001 ? LienzoPista.porcentaje(factor) + " por la hora" : "";
+        String prensa = Math.abs(confianza - 1) > 0.001 ? LienzoPista.porcentaje(confianza) + " mala prensa" : "";
+        int cabe = xVendidos - g2.getFontMetrics().stringWidth("vendidos") - 8 - finEtiqueta;
+        int xNota = finEtiqueta;
+        if (!hora.isEmpty() && g2.getFontMetrics().stringWidth(hora + "  " + prensa) < cabe) {
             g2.setColor(factor > 1 ? Tema.EXITO : Tema.PELIGRO);
-            g2.drawString(hora, finEtiqueta, y + 14);
+            g2.drawString(hora, xNota, y + 14);
+            xNota += g2.getFontMetrics().stringWidth(hora + "  ");
+        }
+        if (!prensa.isEmpty() && xNota + g2.getFontMetrics().stringWidth(prensa) < finEtiqueta + cabe) {
+            g2.setColor(Tema.PELIGRO);
+            g2.drawString(prensa, xNota, y + 14);
         }
 
         int linea = y + 26 + 15;
