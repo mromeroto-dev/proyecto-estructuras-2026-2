@@ -102,7 +102,8 @@ public class Jornada {
     // Lo que sale al cerrar la migración (ya se sabe quiénes viajan)
     private long ingresos;
     private long multas;
-    private int litrosGastados;
+    private int litrosGastados;    // nunca más de lo cargado
+    private int litrosFaltantes;   // lo que faltó para llegar (0 si alcanzó)
     private int litrosReserva;
     private Llegada llegada;
     private long costoLlegada;   // la multa sin reserva o el aterrizaje de emergencia
@@ -122,6 +123,8 @@ public class Jornada {
     private double mejorReaccion;
     private int maniobrasSinAlerta;
     private long cobroCopiloto;
+    private int kmQueFaltaron;     // en un aterrizaje de emergencia, a cuántos km del destino bajó
+    private double confianza = 1.0; // lo que se vendió por la confianza de la gente (menos de 1 tras una emergencia)
 
     // El índice, si la jornada empezó con él averiado (averia null si no)
     private Averia averiaIndice;
@@ -324,8 +327,9 @@ public class Jornada {
         int viajan = totalABordo();
         int delViaje = Economia.litrosQueSeGastan(modelo, destino.distanciaKm(), viajan, capacidad);
         litrosReserva = Economia.litrosNecesarios(modelo, destino, viajan, capacidad) - delViaje;
-        litrosGastados = delViaje + litrosManiobras;
-        int sobran = litros - litrosGastados;
+        int sobran = litros - delViaje - litrosManiobras;
+        litrosGastados = Math.min(litros, delViaje + litrosManiobras); // no se puede gastar más de lo que había
+        litrosFaltantes = Math.max(0, -sobran);
         if (sobran < 0) {
             llegada = Llegada.EMERGENCIA;
             costoLlegada = Economia.costoEmergencia(viajan);
@@ -347,6 +351,11 @@ public class Jornada {
     void anotarHorario(int franja, double factor) {
         franjaPedida = franja;
         factorDemanda = factor;
+    }
+
+    /** Anota con qué confianza de la gente se vendió (menos de 1 si la jornada anterior tuvo una emergencia). */
+    void anotarConfianza(double factor) {
+        confianza = factor;
     }
 
     /** Anota cómo se arregló el índice averiado y lo que cobró el técnico. */
@@ -385,12 +394,14 @@ public class Jornada {
      * El vuelo llegó: anota los obstáculos esquivados, las intervenciones del
      * copiloto (y lo que cobró) y las maniobras sin alerta, y vuelve a hacer
      * las cuentas del combustible con lo que gastaron esas maniobras (pueden
-     * comerse la reserva, o no alcanzar).
+     * comerse la reserva, o no alcanzar: entonces el tanque se vació antes de
+     * llegar y hubo un aterrizaje de emergencia).
      *
      * @param vuelo el módulo del vuelo, ya terminado
      */
     void aterrizar(ModuloVuelo vuelo) {
         volo = true;
+        kmQueFaltaron = vuelo.isEmergencia() ? vuelo.getKmQueFaltaron() : 0;
         obstaculos = vuelo.getResueltos();
         esquivados = vuelo.getEsquivados();
         intervenciones = vuelo.getIntervenciones();
@@ -694,10 +705,38 @@ public class Jornada {
     /**
      * Devuelve los litros que se gastaron en el viaje.
      *
-     * @return los litros gastados
+     * @return los litros gastados (si no alcanzó, todos los cargados)
      */
     public int getLitrosGastados() {
         return litrosGastados;
+    }
+
+    /**
+     * Devuelve los litros que faltaron para llegar.
+     *
+     * @return lo que faltó (0 si alcanzó)
+     */
+    public int getLitrosFaltantes() {
+        return litrosFaltantes;
+    }
+
+    /**
+     * Devuelve a cuántos kilómetros del destino bajó el avión en el aterrizaje de emergencia.
+     *
+     * @return los km que faltaban (0 si llegó, o si todavía no vuela)
+     */
+    public int getKmQueFaltaron() {
+        return kmQueFaltaron;
+    }
+
+    /**
+     * Devuelve con qué confianza de la gente se vendieron los tiquetes: 1 normalmente, y menos si la
+     * jornada anterior terminó en un aterrizaje de emergencia (ver Economia.MALA_PRENSA).
+     *
+     * @return el factor (0,8 = se vendió un 20 % menos)
+     */
+    public double getConfianza() {
+        return confianza;
     }
 
     /**

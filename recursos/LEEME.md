@@ -104,7 +104,7 @@ copiloto sencillo (gorra, audífonos y uniforme):
 | `copiloto_normal.png` | callado |
 | `copiloto_habla.png` | diciendo algo (el saludo, un comentario, la llegada) |
 | `copiloto_alerta.png` | avisando de un obstáculo, del radar lleno o del combustible, o regañando por una maniobra sin alerta |
-| `copiloto_interviene.png` | cuando toma el control porque el capitán no esquivó |
+| `copiloto_interviene.png` | cuando toma el control porque el capitán no esquivó, o para el aterrizaje de emergencia |
 
 - **Tamaño:** 32 × 32 px, con fondo transparente. En pantalla se ve a ×3 (96 px), dentro de un
   cuadro con las esquinas redondeadas: lo importante tiene que quedar lejos de las esquinas.
@@ -114,9 +114,9 @@ copiloto sencillo (gorra, audífonos y uniforme):
 
 **Lo que dice.** Está en `textos/copiloto.txt`, que se edita con el bloc de notas y no hay que
 recompilar: basta volver a abrir la aplicación. Cada sección (`[saludo]`, `[al azar]`,
-`[aviso]`, `[interviene tarde]`...) es un momento del vuelo y cada renglón, una línea posible;
-el juego elige una al azar. Las instrucciones y los comodines (`{destino}`, `{obstaculo}`,
-`{litros}`...) están al principio del mismo archivo. Si el archivo falta, o una sección queda
+`[aviso]`, `[interviene tarde]`, `[aterrizaje de emergencia]`...) es un momento del vuelo y cada
+renglón, una línea posible; el juego elige una al azar. Las instrucciones y los comodines
+(`{destino}`, `{obstaculo}`, `{litros}`, `{km}`...) están al principio del mismo archivo. Si el archivo falta, o una sección queda
 vacía, se usan las líneas de respaldo de `simulacion/DialogosCopiloto`.
 
 ## Lo que dicen los pasajeros (`textos/pasajeros.txt`)
@@ -227,11 +227,13 @@ dibuja como siempre, así que se puede ir agregando de a poco.
 Cambia enseguida, y la elección se guarda al cerrar en `ajustes-guardados.txt` (que no se sube).
 
 **Qué arte está en el repositorio.** Por ahora, los dibujos de los objetos de las maletas
-(`objetos/`) y los primeros retratos de los pasajeros (`pasajeros/`, 5 de mujer y 5 de hombre).
-El resto de la interfaz todavía no tiene arte: se dibuja como siempre. Los sprites de prueba
-(dibujos de programador para probar que todo se puede cambiar) no se suben.
+(`objetos/`), los primeros retratos de los pasajeros (`pasajeros/`, 5 de mujer y 5 de hombre) y
+dos fondos: el de las pantallas (`ui/fondo.png`, que se repite) y el de las áreas de dibujo
+(`ui/fondo_lienzo.png`, una escena). El resto de la interfaz todavía no tiene arte: se dibuja
+como siempre. Los sprites de prueba (dibujos de programador para probar que todo se puede
+cambiar) no se suben.
 
-Hay tres maneras de usar un sprite:
+Hay cuatro maneras de usar un sprite:
 
 - **Imagen:** se estira al rectángulo que le toca, sin suavizar (un ave, un asiento, un ícono).
   Para que se vea nítido, lo mejor es que ese rectángulo mida un múltiplo del PNG.
@@ -241,6 +243,19 @@ Hay tres maneras de usar un sprite:
   va encima (el texto de un botón, el nombre de un objeto) lo pone el programa, en el color
   `TEXTO_SOBRE_COLOR`.
 - **Mosaico:** el PNG se repite para cubrir un fondo, a la `escala`.
+- **Mosaico o escena** (los fondos: `ui/fondo.png`, `ui/fondo_menu.png`, `ui/fondo_lienzo.png` y
+  `vuelo/tablero.png`): si el dibujo es pequeño, hasta 128 píxeles de lado, se repite como un
+  mosaico. Si es más grande, es una **escena** que llena todo, sea cual sea el tamaño de la ventana
+  o la pantalla:
+  - Se agranda al menor múltiplo exacto que cubra el área (× 3, × 4...), así que todos los píxeles
+    quedan del mismo tamaño, también con la escala de Windows al 125 % o al 150 %.
+  - Lo que sobra se recorta por los bordes, con la escena centrada: lo importante va en el medio, y
+    conviene dejar margen arriba, abajo y a los lados.
+  - No importa a qué tamaño se exportó: si cada píxel del dibujo quedó hecho un cuadrito (de 2 × 2,
+    de 6 × 6...), el programa lo reduce a su tamaño real. Un dibujo de 256 × 180 exportado a
+    1536 × 1080 se ve igual que el original.
+  - Un buen tamaño es 256 × 180 o 320 × 180. Las áreas de dibujo que se desplazan (por ejemplo, un
+    avión con muchas filas) dejan la escena quieta detrás.
 
 En **Configuración → Personalizar sin programar**:
 
@@ -259,9 +274,9 @@ para que quede alineado con los países.
 
 | Archivo | Cómo se usa | Tamaño sugerido | Qué es |
 |---|---|---|---|
-| `fondo.png` | mosaico | 32 × 32 | El fondo de todas las pantallas. |
-| `fondo_menu.png` | mosaico | 32 × 32 | El fondo del menú de la izquierda. |
-| `fondo_lienzo.png` | mosaico | 24 × 24 | El fondo de las áreas de dibujo (en vez de la cuadrícula). |
+| `fondo.png` | mosaico o escena | 32 × 32 | El fondo de todas las pantallas. Pequeño, se repite; grande (más de 128 px de lado), es una escena que lo llena todo a cualquier tamaño de ventana. |
+| `fondo_menu.png` | mosaico o escena | 32 × 32 | El fondo del menú de la izquierda. Pequeño, se repite; grande (más de 128 px de lado), es una escena que lo llena todo a cualquier tamaño de ventana. |
+| `fondo_lienzo.png` | mosaico o escena | 24 × 24 | El fondo de las áreas de dibujo (en vez de la cuadrícula). Pequeño, se repite; grande (más de 128 px de lado), es una escena que lo llena todo a cualquier tamaño de ventana. |
 | `tarjeta.png` | marco en 9 trozos | 12 × 12 | El marco de las tarjetas: la columna de botones, el área de dibujo y las de Configuración. |
 | `boton.png` | marco en 9 trozos | 12 × 12 | Los botones azules. |
 | `boton_encima.png` | marco en 9 trozos | 12 × 12 | Un botón azul con el mouse encima. |
@@ -395,7 +410,7 @@ para que quede alineado con los países.
 | `suelo.png` | imagen | 160 × 60 | Vuelo: la tierra (se estira del horizonte para abajo). |
 | `nube.png` | imagen | 48 × 16 | Vuelo: una nube. También las nubes de la portada de Asientos, a su tamaño. |
 | `cabina.png` | imagen | 320 × 180 | Vuelo: el marco de la cabina, encima de todo (con el centro transparente). |
-| `tablero.png` | mosaico | 32 × 32 | Vuelo: el fondo del tablero de abajo. |
+| `tablero.png` | mosaico o escena | 32 × 32 | Vuelo: el fondo del tablero de abajo. Pequeño, se repite; grande (más de 128 px de lado), es una escena que lo llena todo a cualquier tamaño de ventana. |
 | `flecha.png` | marco en 9 trozos | 12 × 12 | Vuelo: una flecha de maniobra apagada. |
 | `flecha_activa.png` | marco en 9 trozos | 12 × 12 | Vuelo: una flecha de maniobra encendida (hay que esquivar). |
 
@@ -426,6 +441,7 @@ para que quede alineado con los países.
 | `encendedor.png` | imagen | 32 × 32 | Migración: «encendedor», un objeto prohibido leve de las maletas. Se ve en su casilla, con el nombre debajo, agrandado a un múltiplo de su tamaño (también sirve de 16 × 16). |
 | `fruta_fresca.png` | imagen | 32 × 32 | Migración: «fruta fresca», un objeto prohibido leve de las maletas. Se ve en su casilla, con el nombre debajo, agrandado a un múltiplo de su tamaño (también sirve de 16 × 16). |
 | `queso.png` | imagen | 32 × 32 | Migración: «queso», un objeto prohibido leve de las maletas. Se ve en su casilla, con el nombre debajo, agrandado a un múltiplo de su tamaño (también sirve de 16 × 16). |
+| `vino.png` | imagen | 32 × 32 | Migración: «vino», un objeto prohibido leve de las maletas. Se ve en su casilla, con el nombre debajo, agrandado a un múltiplo de su tamaño (también sirve de 16 × 16). |
 | `fuegos_artificiales.png` | imagen | 32 × 32 | Migración: «fuegos artificiales», un objeto prohibido grave de las maletas. Se ve en su casilla, con el nombre debajo, agrandado a un múltiplo de su tamaño (también sirve de 16 × 16). |
 | `navaja_grande.png` | imagen | 32 × 32 | Migración: «navaja grande», un objeto prohibido grave de las maletas. Se ve en su casilla, con el nombre debajo, agrandado a un múltiplo de su tamaño (también sirve de 16 × 16). |
 | `gas_pimienta.png` | imagen | 32 × 32 | Migración: «gas pimienta», un objeto prohibido grave de las maletas. Se ve en su casilla, con el nombre debajo, agrandado a un múltiplo de su tamaño (también sirve de 16 × 16). |

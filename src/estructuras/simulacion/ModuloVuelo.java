@@ -28,7 +28,9 @@ import java.util.Random;
  *
  * Maniobrar cuando no hay alerta (nada en la distancia de reacción) es una
  * maniobra sin motivo y gasta combustible: así no sirve apretar las flechas
- * a lo loco, y con varias se puede ir la reserva. Lo que cambia de una
+ * a lo loco, y con varias se puede ir la reserva. Si el tanque se vacía antes
+ * de llegar, el vuelo termina ahí con un aterrizaje de emergencia en otro
+ * aeropuerto (ver isEmergencia), que se cobra. Lo que cambia de una
  * jornada a otra (el tiempo para reaccionar, cada cuánto viene un obstáculo,
  * lo que cobra el copiloto y lo que gasta una maniobra sin alerta) está en
  * Dificultad, y se ajusta en ConfiguracionVuelo.
@@ -281,6 +283,8 @@ public class ModuloVuelo {
     private int nivel = 1;
     private Dificultad dificultad = Dificultad.porDefecto(1);
     private String destino = "";
+    private int distanciaKm;
+    private int pasajeros;
     private double duracion;          // segundos que dura el vuelo
     private double t;                 // segundos que lleva
     private double paraElProximo;     // segundos que faltan para detectar otro obstáculo
@@ -307,6 +311,7 @@ public class ModuloVuelo {
     private boolean avisoReserva;
     private boolean avisoSinCombustible;
     private boolean avisoRadarLleno;
+    private boolean emergencia;       // el tanque se vació antes de llegar
 
     // El copiloto
     private String mensaje = "";
@@ -379,6 +384,8 @@ public class ModuloVuelo {
         this.nivel = Math.max(1, Math.min(NIVELES, nivel));
         dificultad = configuracion.dificultad(this.nivel);
         this.destino = destino.ciudad();
+        this.distanciaKm = destino.distanciaKm();
+        this.pasajeros = pasajeros;
         this.azar = azar;
         this.litrosCargados = litrosCargados;
         litrosDelViaje = Economia.litrosQueSeGastan(modelo, destino.distanciaKm(), pasajeros, capacidad);
@@ -405,6 +412,7 @@ public class ModuloVuelo {
         avisoReserva = false;
         avisoSinCombustible = false;
         avisoRadarLleno = false;
+        emergencia = false;
         protegidoHasta = 0;
         alertaPendiente = null;
         estado = Estado.VOLANDO;
@@ -417,6 +425,7 @@ public class ModuloVuelo {
     public void cancelar() {
         estado = Estado.EN_TIERRA;
         radar = new ColaCircular<>(CAPACIDAD_RADAR);
+        emergencia = false;
         cuandoSinAlerta = -10;
         mensaje = "";
         gesto = Gesto.NORMAL;
@@ -428,7 +437,8 @@ public class ModuloVuelo {
     /**
      * Hace pasar el tiempo del vuelo: los obstáculos se acercan, el radar
      * detecta los nuevos (si le caben) y, si al del frente se le acaba el
-     * tiempo, el copiloto interviene. Lo llama la pantalla en cada cuadro.
+     * tiempo, el copiloto interviene. Si el tanque se vacía, el vuelo termina
+     * con un aterrizaje de emergencia. Lo llama la pantalla en cada cuadro.
      *
      * @param segundos cuánto tiempo pasó desde la última vez (si es mucho, se toma un cuarto de segundo)
      */
@@ -438,6 +448,10 @@ public class ModuloVuelo {
         }
         double dt = Math.max(0, Math.min(0.25, segundos));
         t += dt;
+        if (litrosEnElTanque() < 0) {
+            aterrizarDeEmergencia();
+            return;
+        }
         for (int k = 0; k < radar.longitud(); k++) {
             radar.obtener(k).tiempo -= dt;
         }
@@ -544,11 +558,16 @@ public class ModuloVuelo {
     /**
      * Una maniobra sin alerta: gasta combustible y, si no está diciendo algo
      * más importante, el copiloto regaña (y avisa si ya se come la reserva).
+     * Si con ella se vacía el tanque, aterrizaje de emergencia.
      */
     private void maniobraSinAlerta() {
         sinAlerta++;
         litrosDeManiobras += litrosPorManiobra;
         cuandoSinAlerta = t;
+        if (litrosEnElTanque() < 0) {
+            aterrizarDeEmergencia();
+            return;
+        }
         if (t >= protegidoHasta) {
             decir(Momento.SIN_ALERTA, Gesto.ALERTA, "litros", numero(litrosPorManiobra));
             protegidoHasta = t + 1.2;
@@ -632,6 +651,21 @@ public class ModuloVuelo {
             antes = antes + " " + mensaje;
         }
         mensaje = antes;
+        mensajeHasta = Double.MAX_VALUE; // la última línea se queda
+        avisar();
+    }
+
+    /**
+     * Se vació el tanque antes de llegar: el copiloto toma el control y baja
+     * en el aeropuerto más cercano. El vuelo termina ahí; lo que quedaba en el
+     * radar ya no importa.
+     */
+    private void aterrizarDeEmergencia() {
+        estado = Estado.TERMINADO;
+        emergencia = true;
+        radar = new ColaCircular<>(CAPACIDAD_RADAR);
+        alertaPendiente = null;
+        decir(Momento.EMERGENCIA, Gesto.INTERVIENE, "km", numero(getKmQueFaltaron()));
         mensajeHasta = Double.MAX_VALUE; // la última línea se queda
         avisar();
     }
@@ -931,7 +965,43 @@ public class ModuloVuelo {
      * @return lo cargado menos lo que ya gastó el viaje y las maniobras (nunca negativo)
      */
     public int litrosAhora() {
-        return (int) Math.max(0, Math.round(litrosCargados - litrosDelViaje * progreso() - litrosDeManiobras));
+        return (int) Math.max(0, Math.round(litrosEnElTanque()));
+    }
+
+    /** Lo cargado menos lo que ya gastó el viaje y las maniobras: negativo si ya se vació el tanque. */
+    private double litrosEnElTanque() {
+        return litrosCargados - litrosDelViaje * progreso() - litrosDeManiobras;
+    }
+
+    /**
+     * Indica si el vuelo terminó con un aterrizaje de emergencia: el tanque se
+     * vació antes de llegar y el avión bajó en otro aeropuerto.
+     *
+     * @return true si no alcanzó el combustible
+     */
+    public boolean isEmergencia() {
+        return emergencia;
+    }
+
+    /**
+     * Devuelve cuántos kilómetros le faltaban para llegar cuando se vació el
+     * tanque (o, si sigue volando, cuántos le faltan).
+     *
+     * @return los kilómetros que faltaban
+     */
+    public int getKmQueFaltaron() {
+        return (int) Math.round(distanciaKm * (1 - progreso()));
+    }
+
+    /**
+     * Devuelve lo que cuesta un aterrizaje de emergencia con los que van a
+     * bordo: aterrizar en otro aeropuerto, volver a cargar y atender a los
+     * pasajeros (ver Economia.costoEmergencia).
+     *
+     * @return el costo, en pesos
+     */
+    public long getCostoEmergencia() {
+        return Economia.costoEmergencia(pasajeros);
     }
 
     /**

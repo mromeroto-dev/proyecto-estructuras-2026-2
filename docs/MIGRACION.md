@@ -107,7 +107,7 @@ necesita, lujo si viaja en primera o ejecutiva y, si no, económica.
 
 | Permitidos | Prohibidos leves (se decomisan) | Prohibidos graves (rechazo) |
 |---|---|---|
-| ropa, zapatos, cepillo de dientes, libro, cargador, portátil, sombrero vueltiao, gafas de sol | botella de agua grande, tijeras, encendedor, fruta fresca, queso | fuegos artificiales, navaja grande, gas pimienta, bengala |
+| ropa, zapatos, cepillo de dientes, libro, cargador, portátil, sombrero vueltiao, gafas de sol | botella de agua grande, tijeras, encendedor, fruta fresca, queso, vino | fuegos artificiales, navaja grande, gas pimienta, bengala |
 
 - Cada objeto puede tener su **sprite** en `recursos/sprites/objetos/`, con el nombre del objeto
   en minúsculas, sin tildes y con `_` en vez de espacios: "navaja grande" →

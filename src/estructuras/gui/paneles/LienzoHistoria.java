@@ -149,8 +149,9 @@ class LienzoHistoria extends PanelLienzo {
         y = escribir(g2, y + ALTO_ETAPA + 80, Tema.TEXTO_SUAVE,
                 "Los precios de cada clase y la hora de salida deciden cuántos tiquetes se venden: en las horas pico se",
                 "vende más, pero la pista de El Dorado está llena y el avión puede esperar en tierra (y esperar cuesta).",
-                "Con los que viajan se gasta más o menos combustible: si cargas de menos, el vuelo no llega; si cargas de",
-                "más, lo pagas igual.",
+                "Con los que viajan se gasta más o menos combustible: si cargas de menos, el tanque se vacía antes de",
+                "llegar y toca un aterrizaje de emergencia, que sale caro y espanta a los clientes de la jornada",
+                "siguiente; si cargas de más, lo pagas igual.",
                 "",
                 "Desde la segunda jornada, el índice de destinos amanece desequilibrado: hay que rotarlo hasta que vuelva a",
                 "ser un AVL. A mano es gratis; el técnico cobra por cada nivel de altura que le sobre.",
@@ -163,7 +164,7 @@ class LienzoHistoria extends PanelLienzo {
                 "",
                 "Después del abordaje, tú vuelas: el radar avisa lo que viene y hay que esquivarlo a tiempo. Si no, lo",
                 "esquiva el copiloto, pero cobra por cada intervención. Y no vale maniobrar a lo loco: cada maniobra",
-                "sin alerta gasta combustible (y se puede acabar la reserva).",
+                "sin alerta gasta combustible: se puede ir la reserva y, si se vacía el tanque, aterrizaje de emergencia.",
                 "",
                 "Al terminar la tercera jornada, la aerolínea decide tu futuro según tus aciertos.");
         escribir(g2, y + 16, Tema.TEXTO,
@@ -308,6 +309,9 @@ class LienzoHistoria extends PanelLienzo {
                 yield new String[] {"viajan " + j.totalABordo() + "/" + j.capacidad()};
             }
             case VUELO -> {
+                if (j != null && j.yaVolo() && j.getLlegada() == Jornada.Llegada.EMERGENCIA) {
+                    yield new String[] {"¡emergencia!", "a " + Dinero.numero(j.getKmQueFaltaron()) + " km"};
+                }
                 if (j != null && j.yaVolo()) {
                     yield new String[] {"esquivó " + j.getEsquivados() + "/" + j.getObstaculos(),
                         j.getIntervenciones() == 0 ? "sin el copiloto" : "copiloto: " + j.getIntervenciones()};
@@ -426,13 +430,27 @@ class LienzoHistoria extends PanelLienzo {
         g2.drawLine(MARGEN, y - 14, MARGEN + ANCHO_CUENTA, y - 14);
         y = cuenta(g2, y + 4, j.ganancia() >= 0 ? "Ganancia" : "Pérdida", j.ganancia(), true);
 
-        // El combustible, en una línea
+        // El combustible, en una línea (si no alcanzó, se gastó todo y el avión bajó antes)
+        boolean emergencia = j.getLlegada() == Jornada.Llegada.EMERGENCIA;
         int sobran = j.getLitros() - j.getLitrosGastados();
-        String combustible = j.getLlegada() + ": se gastaron " + Dinero.litros(j.getLitrosGastados())
-                + (sobran >= 0 ? " y sobraron " + Dinero.litros(sobran) + " (la reserva era de " + Dinero.litros(j.getLitrosReserva()) + ")"
-                        : " de los que había, y faltaron " + Dinero.litros(-sobran));
+        String combustible = emergencia
+                ? "Aterrizaje de emergencia: el tanque (" + Dinero.litros(j.getLitros()) + ") se vació a "
+                        + Dinero.numero(j.getKmQueFaltaron()) + " km de " + j.getDestino().ciudad() + "; para llegar faltaban "
+                        + Dinero.litros(j.getLitrosFaltantes()) + "."
+                : j.getLlegada() + ": se gastaron " + Dinero.litros(j.getLitrosGastados()) + " y sobraron "
+                        + Dinero.litros(sobran) + " (la reserva era de " + Dinero.litros(j.getLitrosReserva()) + ")";
         y = escribir(g2, y + 6, j.getLlegada() == Jornada.Llegada.CON_RESERVA ? Tema.TEXTO_SUAVE : Tema.PELIGRO,
                 combustible);
+        // La mala prensa: la de la jornada anterior (ya se vendió menos) y la que viene
+        int prensa = (int) Math.round(Economia.MALA_PRENSA * 100);
+        if (j.getConfianza() < 1) {
+            y = escribir(g2, y, Tema.PELIGRO, "Por el aterrizaje de emergencia de la jornada anterior, se vendieron un "
+                    + Math.round((1 - j.getConfianza()) * 100) + " % menos tiquetes.");
+        }
+        if (emergencia && j.getNumero() < Historia.JORNADAS) {
+            y = escribir(g2, y, Tema.PELIGRO, "La noticia espanta a los clientes: en la próxima jornada se venderá un "
+                    + prensa + " % menos.");
+        }
 
         // El vuelo, la pista y el índice, en una línea cada uno
         if (j.yaVolo()) {

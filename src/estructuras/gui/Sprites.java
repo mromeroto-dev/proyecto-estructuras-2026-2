@@ -9,7 +9,9 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Shape;
 import java.awt.TexturePaint;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
@@ -34,11 +36,17 @@ import javax.imageio.ImageIO;
  *   direcciones. Así un mismo PNG pequeño sirve para un botón o una tarjeta de
  *   cualquier tamaño.
  * - Mosaico: la imagen se repite para cubrir un fondo.
+ * - Fondo: si el dibujo es pequeño (hasta MAXIMO_MOSAICO píxeles por lado),
+ *   se repite como un mosaico; si es más grande, es una escena que cubre todo
+ *   el rectángulo, sea del tamaño que sea la ventana (ver fondo).
  *
  * Los marcos y los mosaicos se ven a Tema.ESCALA_PIXEL (cada píxel del PNG
- * ocupa esa cantidad de píxeles en pantalla). Las imágenes se cargan una vez y
- * quedan guardadas; recargar las vuelve a leer (por ejemplo, después de
- * agregar archivos con el programa abierto).
+ * ocupa esa cantidad de píxeles en pantalla). Los fondos se miden por el
+ * tamaño real del dibujo: si el PNG se exportó agrandado (cada píxel del
+ * dibujo hecho un cuadrito de 2 × 2, de 6 × 6...), primero se reduce a su
+ * tamaño real. Las imágenes se cargan una vez y quedan guardadas; recargar
+ * las vuelve a leer (por ejemplo, después de agregar archivos con el
+ * programa abierto).
  *
  * En Configuración se elige la apariencia (Tema.setPixelArt): en la clásica,
  * los sprites de la interfaz no se usan y todo se dibuja como siempre; el arte
@@ -53,7 +61,9 @@ public final class Sprites {
         /** Se parte en nueve trozos: las esquinas quedan fijas y el resto se estira. */
         MARCO("marco en 9 trozos"),
         /** Se repite para cubrir un fondo. */
-        MOSAICO("mosaico");
+        MOSAICO("mosaico"),
+        /** Un fondo: pequeño, se repite; grande, es una escena que lo cubre todo (ver fondo). */
+        FONDO("mosaico o escena");
 
         private final String nombre;
 
@@ -94,19 +104,33 @@ public final class Sprites {
         }
     }
 
+    /**
+     * Un fondo de hasta este tamaño (en píxeles del dibujo, por lado) se
+     * repite como un mosaico; uno más grande es una escena que cubre todo.
+     */
+    public static final int MAXIMO_MOSAICO = 128;
+
     private static final String CARPETA = "recursos/sprites/";
     /** Las carpetas de arte de contenido, que se usan también en la apariencia clásica (ver esContenido). */
     private static final String[] CONTENIDO = {"copiloto/", "objetos/", "obstaculos/"};
+    /** Lo que dice el catálogo de cada fondo, después de su descripción. */
+    private static final String DE_FONDO = " Pequeño, se repite; grande (más de " + MAXIMO_MOSAICO
+            + " px de lado), es una escena que lo llena todo a cualquier tamaño de ventana.";
+    /** Hasta qué tamaño de cuadrito se busca, al ver si un fondo se exportó agrandado. */
+    private static final int MAXIMO_AGRANDADO = 16;
     private static final Arreglo<Ranura> RANURAS = new Arreglo<>();
     /** Lo ya leído: la imagen, o FALTA si el archivo no existe. */
     private static final Map<String, BufferedImage> CARGADOS = new HashMap<>();
+    /** Los fondos ya reducidos a su tamaño real (ver real). */
+    private static final Map<String, BufferedImage> REALES = new HashMap<>();
     private static final BufferedImage FALTA = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
 
     static {
         // La interfaz general
-        ranura("ui/fondo", Tipo.MOSAICO, 32, 32, "El fondo de todas las pantallas.");
-        ranura("ui/fondo_menu", Tipo.MOSAICO, 32, 32, "El fondo del menú de la izquierda.");
-        ranura("ui/fondo_lienzo", Tipo.MOSAICO, 24, 24, "El fondo de las áreas de dibujo (en vez de la cuadrícula).");
+        ranura("ui/fondo", Tipo.FONDO, 32, 32, "El fondo de todas las pantallas." + DE_FONDO);
+        ranura("ui/fondo_menu", Tipo.FONDO, 32, 32, "El fondo del menú de la izquierda." + DE_FONDO);
+        ranura("ui/fondo_lienzo", Tipo.FONDO, 24, 24, "El fondo de las áreas de dibujo (en vez de la cuadrícula)."
+                + DE_FONDO);
         ranura("ui/tarjeta", Tipo.MARCO, 12, 12, "El marco de las tarjetas: la columna de botones, el área de dibujo y las de Configuración.");
         ranura("ui/boton", Tipo.MARCO, 12, 12, "Los botones azules.");
         ranura("ui/boton_encima", Tipo.MARCO, 12, 12, "Un botón azul con el mouse encima.");
@@ -191,7 +215,7 @@ public final class Sprites {
         ranura("vuelo/suelo", Tipo.IMAGEN, 160, 60, "Vuelo: la tierra (se estira del horizonte para abajo).");
         ranura("vuelo/nube", Tipo.IMAGEN, 48, 16, "Vuelo: una nube. También las nubes de la portada de Asientos, a su tamaño.");
         ranura("vuelo/cabina", Tipo.IMAGEN, 320, 180, "Vuelo: el marco de la cabina, encima de todo (con el centro transparente).");
-        ranura("vuelo/tablero", Tipo.MOSAICO, 32, 32, "Vuelo: el fondo del tablero de abajo.");
+        ranura("vuelo/tablero", Tipo.FONDO, 32, 32, "Vuelo: el fondo del tablero de abajo." + DE_FONDO);
         ranura("vuelo/flecha", Tipo.MARCO, 12, 12, "Vuelo: una flecha de maniobra apagada.");
         ranura("vuelo/flecha_activa", Tipo.MARCO, 12, 12, "Vuelo: una flecha de maniobra encendida (hay que esquivar).");
         // Los obstáculos del vuelo: uno por obstáculo de recursos/textos/obstaculos.txt
@@ -336,6 +360,71 @@ public final class Sprites {
     /** Olvida lo leído: la próxima vez cada sprite se vuelve a buscar en su archivo. */
     public static synchronized void recargar() {
         CARGADOS.clear();
+        REALES.clear();
+    }
+
+    /**
+     * Devuelve un fondo a su tamaño real: si el PNG se exportó agrandado (cada
+     * píxel del dibujo es un cuadrito de 2 × 2, 3 × 3... de un solo color), lo
+     * reduce para que cada cuadrito vuelva a ser un píxel. Así da igual a qué
+     * tamaño se exportó. Se calcula una vez por sprite.
+     *
+     * @param nombre el archivo dentro de recursos/sprites/, sin el .png
+     * @return el dibujo a su tamaño real, o null si no hay sprite
+     */
+    public static synchronized BufferedImage real(String nombre) {
+        BufferedImage img = de(nombre);
+        if (img == null) {
+            return null;
+        }
+        BufferedImage real = REALES.get(nombre);
+        if (real == null) {
+            int cuadrito = tamanoDeCuadrito(img);
+            real = cuadrito == 1 ? img : reducir(img, cuadrito);
+            REALES.put(nombre, real);
+        }
+        return real;
+    }
+
+    /**
+     * El lado de los cuadritos con que se exportó un dibujo: el mayor b (hasta
+     * MAXIMO_AGRANDADO) tal que la imagen está hecha de cuadritos de b × b de
+     * un solo color, contados desde la esquina de arriba a la izquierda (el
+     * último de cada fila o columna puede quedar cortado). 1 si no se agrandó.
+     */
+    private static int tamanoDeCuadrito(BufferedImage img) {
+        int w = img.getWidth();
+        int h = img.getHeight();
+        int[] p = img.getRGB(0, 0, w, h, null, 0, w);
+        for (int b = Math.min(MAXIMO_AGRANDADO, Math.min(w, h) / 2); b >= 2; b--) {
+            boolean parejo = true;
+            for (int y = 0; y < h && parejo; y++) {
+                int fila = (y - y % b) * w;
+                for (int x = 0; x < w; x++) {
+                    if (p[y * w + x] != p[fila + x - x % b]) {
+                        parejo = false;
+                        break;
+                    }
+                }
+            }
+            if (parejo) {
+                return b;
+            }
+        }
+        return 1;
+    }
+
+    /** Toma un píxel de cada cuadrito de b × b. */
+    private static BufferedImage reducir(BufferedImage img, int b) {
+        int w = (img.getWidth() + b - 1) / b;
+        int h = (img.getHeight() + b - 1) / b;
+        BufferedImage chica = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                chica.setRGB(x, y, img.getRGB(x * b, y * b));
+            }
+        }
+        return chica;
     }
 
     private static BufferedImage leer(File archivo) {
@@ -444,6 +533,44 @@ public final class Sprites {
         if (img == null) {
             return false;
         }
+        repetir(g2, img, x, y, ancho, alto);
+        return true;
+    }
+
+    /**
+     * Pinta un fondo en un rectángulo, a su tamaño real (ver real). Si el
+     * dibujo es pequeño (hasta MAXIMO_MOSAICO píxeles por lado), se repite
+     * como un mosaico, a Tema.ESCALA_PIXEL. Si es más grande, es una escena:
+     * se agranda lo justo para cubrir todo el rectángulo y lo que sobra se
+     * recorta por los bordes, con la escena centrada. Se agranda a un número
+     * entero de píxeles de pantalla por píxel del dibujo (contando la escala
+     * de Windows, por ejemplo 125 %), para que todos los píxeles queden del
+     * mismo tamaño; si el rectángulo es más pequeño que el dibujo, se ve a su
+     * tamaño, recortado. Así la misma escena sirve para cualquier ventana.
+     *
+     * @param g2     el lápiz
+     * @param nombre el elemento
+     * @param x      x de la esquina superior izquierda
+     * @param y      y de la esquina superior izquierda
+     * @param ancho  ancho en pantalla
+     * @param alto   alto en pantalla
+     * @return true si había sprite y se dibujó
+     */
+    public static boolean fondo(Graphics2D g2, String nombre, int x, int y, int ancho, int alto) {
+        BufferedImage img = real(nombre);
+        if (img == null) {
+            return false;
+        }
+        if (Math.max(img.getWidth(), img.getHeight()) <= MAXIMO_MOSAICO) {
+            repetir(g2, img, x, y, ancho, alto);
+        } else {
+            cubrir(g2, img, x, y, ancho, alto);
+        }
+        return true;
+    }
+
+    /** Repite la imagen a Tema.ESCALA_PIXEL, con el primer cuadro en (0, 0) del lápiz. */
+    private static void repetir(Graphics2D g2, BufferedImage img, int x, int y, int ancho, int alto) {
         Object antes = nitido(g2);
         java.awt.Paint pintura = g2.getPaint();
         g2.setPaint(new TexturePaint(img, new Rectangle(0, 0, img.getWidth() * Tema.ESCALA_PIXEL,
@@ -451,7 +578,30 @@ public final class Sprites {
         g2.fillRect(x, y, ancho, alto);
         g2.setPaint(pintura);
         restaurar(g2, antes);
-        return true;
+    }
+
+    /** Agranda la imagen a un múltiplo entero (en píxeles de pantalla) que cubra el rectángulo, centrada y recortada. */
+    private static void cubrir(Graphics2D g2, BufferedImage img, int x, int y, int ancho, int alto) {
+        if (ancho <= 0 || alto <= 0) {
+            return;
+        }
+        // Cuántos píxeles de pantalla son un píxel del lápiz (1 con la escala de Windows al 100 %, 1,25 al 125 %...)
+        double pantalla = Math.max(0.01, Math.abs(g2.getTransform().getScaleX()));
+        double justo = Math.max(ancho * pantalla / img.getWidth(), alto * pantalla / img.getHeight());
+        int veces = Math.max(1, (int) Math.ceil(justo - 1e-9));
+        double lado = veces / pantalla; // lo que mide un píxel del dibujo, en el lápiz
+        double ancho2 = img.getWidth() * lado;
+        double alto2 = img.getHeight() * lado;
+        // Centrada, y con la esquina en un píxel de pantalla exacto
+        double x0 = Math.floor((x + (ancho - ancho2) / 2) * pantalla) / pantalla;
+        double y0 = Math.floor((y + (alto - alto2) / 2) * pantalla) / pantalla;
+
+        Shape recorte = g2.getClip();
+        g2.clipRect(x, y, ancho, alto);
+        Object antes = nitido(g2);
+        g2.drawImage(img, new AffineTransform(lado, 0, 0, lado, x0, y0), null);
+        restaurar(g2, antes);
+        g2.setClip(recorte);
     }
 
     /**

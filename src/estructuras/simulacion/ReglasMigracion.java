@@ -32,7 +32,7 @@ public final class ReglasMigracion {
         "sombrero vueltiao", "gafas de sol"
     };
     private static final String[] RESPALDO_LEVES = {
-        "botella de agua grande", "tijeras", "encendedor", "fruta fresca", "queso"
+        "botella de agua grande", "tijeras", "encendedor", "fruta fresca", "queso", "vino"
     };
     private static final String[] RESPALDO_GRAVES = {
         "fuegos artificiales", "navaja grande", "gas pimienta", "bengala"

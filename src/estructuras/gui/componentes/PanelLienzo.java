@@ -61,8 +61,11 @@ public class PanelLienzo extends JPanel implements Scrollable {
         Graphics2D g2 = (Graphics2D) g.create();
         Tema.configurar(g2);
 
-        // El fondo: el sprite ui/fondo_lienzo en mosaico, o la cuadrícula
-        if (!Sprites.mosaico(g2, "ui/fondo_lienzo", 0, 0, getWidth(), getHeight())) {
+        // El fondo: el sprite ui/fondo_lienzo (en mosaico o como escena), o la cuadrícula. Se pinta
+        // en la parte que se ve: si el dibujo es más grande y se desplaza, la escena queda quieta
+        // (por eso PanelModulo redibuja toda la vista al desplazar)
+        Rectangle vista = getVisibleRect();
+        if (!Sprites.fondo(g2, "ui/fondo_lienzo", vista.x, vista.y, vista.width, vista.height)) {
             g2.setColor(Tema.CUADRICULA);
             for (int x = 0; x < getWidth(); x += TAM_CELDA) {
                 g2.drawLine(x, 0, x, getHeight());

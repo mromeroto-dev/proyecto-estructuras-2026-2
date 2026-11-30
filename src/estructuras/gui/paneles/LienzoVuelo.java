@@ -222,6 +222,20 @@ class LienzoVuelo extends PanelLienzo {
         dibujarTablero(g2, w, h);
         if (vuelo.getEstado() == Estado.EN_TIERRA) {
             dibujarCartel(g2, w, h, "En tierra", textoEnTierra.get());
+        } else if (vuelo.isEmergencia()) {
+            // Se vació el tanque: la ventana en rojo y el cartel de la emergencia, con lo que cuesta
+            conAlfa(g2, 0.22, () -> {
+                g2.setColor(Tema.PELIGRO);
+                g2.fillRect(0, 0, w, h);
+            });
+            String donde = "Se acabó el combustible a " + Dinero.numero(vuelo.getKmQueFaltaron()) + " km de "
+                    + vuelo.getDestino() + ".";
+            String copiloto = "El copiloto bajó en el aeropuerto más cercano.";
+            String costo = "Aterrizar allí y atender a los pasajeros cuesta " + Dinero.corto(vuelo.getCostoEmergencia()) + ".";
+            String sinAlerta = vuelo.getManiobrasSinAlerta() == 0 ? ""
+                    : "Maniobras sin alerta: " + vuelo.getManiobrasSinAlerta() + " (" + Dinero.litros(vuelo.getLitrosDeManiobras())
+                            + " de combustible).";
+            dibujarCartel(g2, w, h, Tema.PELIGRO, "Aterrizaje de emergencia", donde, copiloto, costo, sinAlerta);
         } else if (vuelo.getEstado() == Estado.TERMINADO) {
             String esquivados = "Esquivaste " + vuelo.getEsquivados() + " de " + vuelo.getResueltos() + " obstáculos"
                     + (vuelo.getEsquivados() == 0 ? "." : " (tu mejor reacción: " + Dinero.decimal(vuelo.getMejorReaccion())
@@ -256,6 +270,11 @@ class LienzoVuelo extends PanelLienzo {
                 }
                 default -> baja += 52 * f;
             }
+        }
+        // En el aterrizaje de emergencia, el avión queda bajando, con la nariz abajo y un ala caída
+        if (vuelo.isEmergencia()) {
+            ladeo += 0.07;
+            baja -= h * 0.16;
         }
         // Si acaba de intervenir el copiloto, la cabina se sacude
         Suceso s = vuelo.getUltimoSuceso();
@@ -606,9 +625,9 @@ class LienzoVuelo extends PanelLienzo {
     // --- El tablero ---
 
     private void dibujarTablero(Graphics2D g2, int w, int h) {
-        if (!Sprites.mosaico(g2, "vuelo/tablero", 0, h, w, ALTO_TABLERO + 400)) {
+        if (!Sprites.fondo(g2, "vuelo/tablero", 0, h, w, ALTO_TABLERO)) {
             g2.setColor(Tema.MENU_FONDO);
-            g2.fillRect(0, h, w, ALTO_TABLERO + 400);
+            g2.fillRect(0, h, w, ALTO_TABLERO);
         }
         g2.setColor(Tema.MENU_SELECCION);
         g2.fillRect(0, h, w, 4);
@@ -802,8 +821,10 @@ class LienzoVuelo extends PanelLienzo {
         double progreso = enTierra ? 0 : vuelo.progreso();
         String destino = enTierra || vuelo.getDestino().isEmpty() ? "destino" : vuelo.getDestino();
         g2.drawString("PROGRESO · Bogotá → " + destino, x, y + 8);
-        String porcentaje = enTierra ? "" : Math.round(progreso * 100) + " %  ·  faltan "
-                + Math.max(0, Math.round(vuelo.getDuracion() - vuelo.getTiempo())) + " s";
+        String porcentaje = enTierra ? "" : vuelo.isEmergencia()
+                ? Math.round(progreso * 100) + " %  ·  bajó a " + Dinero.numero(vuelo.getKmQueFaltaron()) + " km"
+                : Math.round(progreso * 100) + " %  ·  faltan " + Math.max(0, Math.round(vuelo.getDuracion() - vuelo.getTiempo()))
+                        + " s";
         g2.drawString(porcentaje, x + ancho - g2.getFontMetrics().stringWidth(porcentaje), y + 8);
         g2.setColor(Tema.MENU_SELECCION);
         g2.fillRoundRect(x, y + 14, ancho, 10, 8, 8);
@@ -821,8 +842,10 @@ class LienzoVuelo extends PanelLienzo {
         g2.setColor(Tema.MENU_TEXTO_SUAVE);
         g2.drawString("COMBUSTIBLE", x, yC + 8);
         if (!enTierra) {
-            String litros = Dinero.litros(ahora) + "  ·  " + (vuelo.litrosAlLlegar() >= 0
-                    ? "llegas con " + Dinero.litros(vuelo.litrosAlLlegar()) : "faltan " + Dinero.litros(-vuelo.litrosAlLlegar()));
+            String litros = vuelo.isEmergencia() ? "0 L  ·  tanque vacío"
+                    : Dinero.litros(ahora) + "  ·  " + (vuelo.litrosAlLlegar() >= 0
+                            ? "llegas con " + Dinero.litros(vuelo.litrosAlLlegar())
+                            : "faltan " + Dinero.litros(-vuelo.litrosAlLlegar()));
             g2.setColor(vuelo.alertaCombustible() ? Tema.PELIGRO : vuelo.alertaReserva() ? Tema.ADVERTENCIA : Tema.MENU_TEXTO_SUAVE);
             g2.drawString(litros, x + ancho - g2.getFontMetrics().stringWidth(litros), yC + 8);
         }
@@ -884,6 +907,11 @@ class LienzoVuelo extends PanelLienzo {
 
     /** Un cartel en medio de la ventana: en tierra, o al aterrizar con el resumen del vuelo (los renglones vacíos no van). */
     private void dibujarCartel(Graphics2D g2, int w, int h, String titulo, String... lineas) {
+        dibujarCartel(g2, w, h, null, titulo, lineas);
+    }
+
+    /** El mismo cartel, con un borde del color dado (null: sin borde) y el título de ese color. */
+    private void dibujarCartel(Graphics2D g2, int w, int h, Color color, String titulo, String... lineas) {
         g2.setFont(Tema.NORMAL);
         FontMetrics fm = g2.getFontMetrics();
         int masAncha = 0;
@@ -902,8 +930,15 @@ class LienzoVuelo extends PanelLienzo {
             g2.setColor(Tema.MENU_FONDO);
             g2.fillRoundRect(x, y, ancho, alto, 16, 16);
         });
+        if (color != null) {
+            Stroke anterior = g2.getStroke();
+            g2.setStroke(new BasicStroke(3f));
+            g2.setColor(color);
+            g2.drawRoundRect(x, y, ancho, alto, 16, 16);
+            g2.setStroke(anterior);
+        }
         g2.setFont(Tema.TITULO);
-        g2.setColor(Color.WHITE);
+        g2.setColor(color != null ? color : Color.WHITE);
         dibujarTextoCentrado(g2, titulo, w / 2, y + 30);
         g2.setFont(Tema.NORMAL);
         int yLinea = y + 62;

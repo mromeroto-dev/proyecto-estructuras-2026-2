@@ -27,6 +27,9 @@ import estructuras.simulacion.ModuloAsientos.ModeloAvion;
  *   a mano, el técnico cobra por cada nivel de altura que le sobre.
  * - Vuelo: el copiloto cobra por cada intervención y cada maniobra sin alerta
  *   gasta combustible; cuánto, depende de la jornada (ver ModuloVuelo.Dificultad).
+ * - Aterrizaje de emergencia: si el tanque se vacía antes de llegar, se paga
+ *   aterrizar en otro aeropuerto y atender a los pasajeros y, en la jornada
+ *   siguiente, se vende menos (MALA_PRENSA).
  */
 public final class Economia {
 
@@ -48,6 +51,12 @@ public final class Economia {
     public static final int EMERGENCIA_FIJA = 60_000_000;
     /** Lo que se le paga a cada pasajero en un aterrizaje de emergencia (hotel y comida). */
     public static final int EMERGENCIA_POR_PASAJERO = 400_000;
+    /**
+     * Mala prensa: después de un aterrizaje de emergencia, en la jornada
+     * siguiente se vende este tanto menos (0,20 = un 20 %), porque la noticia
+     * espanta a los clientes.
+     */
+    public static final double MALA_PRENSA = 0.20;
     /** Desde cuántos minutos de retraso se compensa a los pasajeros. */
     public static final int RETRASO_CON_COMPENSACION = 60;
     /** Lo que se le da a cada pasajero si el vuelo sale con una hora de retraso o más. */

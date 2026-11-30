@@ -99,6 +99,9 @@ public abstract class PanelModulo extends Fondo {
 
         // El lienzo va dentro de una barra de desplazamiento: solo aparece si el dibujo no cabe
         JScrollPane desplazamiento = new JScrollPane(lienzo);
+        // Al desplazar se redibuja toda la vista (no se copia lo que ya estaba): así un fondo
+        // que es una escena (ver Sprites.fondo) se queda quieto detrás del dibujo
+        desplazamiento.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
         desplazamiento.setBorder(BorderFactory.createEmptyBorder());
         desplazamiento.getViewport().setBackground(Tema.PANEL);
         desplazamiento.getVerticalScrollBar().setUnitIncrement(16);

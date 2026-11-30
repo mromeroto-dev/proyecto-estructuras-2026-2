@@ -238,6 +238,7 @@ public class Historia {
         this.azarVuelo = azarVuelo;
         this.fechaInicial = migracion.getFecha();
         asientos.setFactorDemanda(pista::factorDemanda);
+        asientos.setFactorConfianza(this::factorConfianza);
     }
 
     /**
@@ -362,6 +363,7 @@ public class Historia {
         }
         Jornada j = new Jornada(numero, fecha(), asientos, destino, porcentajeMuestra(), expedientes, pasajeros, azar);
         j.anotarHorario(pista.getPedida(), pista.factorDemanda());
+        j.anotarConfianza(factorConfianza());
         if (indiceAveriado) {
             j.anotarIndice(destinos.getAveria(), destinos.getRotacionesAMano(), destinos.getRotacionesDelTecnico(),
                     nivelesCobrados, costoIndice);
@@ -650,6 +652,22 @@ public class Historia {
      */
     public long costoTecnico() {
         return tecnicoLlamado ? costoIndice : Economia.costoTecnicoConTarifa(destinos.nivelesDeMas(), tecnicoPorNivel());
+    }
+
+    /**
+     * Devuelve cuánto se vende por la confianza de la gente en esta jornada:
+     * si la anterior terminó en un aterrizaje de emergencia, la noticia
+     * espanta a los clientes y se vende menos (ver Economia.MALA_PRENSA).
+     * Fuera del modo historia, o sin emergencia, es 1.
+     *
+     * @return el factor (1 = normal, 0,8 = un 20 % menos)
+     */
+    public double factorConfianza() {
+        if (!activa || numero < 2 || jornadas.longitud() < numero - 1) {
+            return 1.0;
+        }
+        Jornada anterior = jornadas.obtener(numero - 2);
+        return anterior.yaVolo() && anterior.getLlegada() == Jornada.Llegada.EMERGENCIA ? 1 - Economia.MALA_PRENSA : 1.0;
     }
 
     /**
