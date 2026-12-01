@@ -18,6 +18,7 @@ import estructuras.simulacion.ConfiguracionPista;
 import estructuras.simulacion.ConfiguracionVentas;
 import estructuras.simulacion.ConfiguracionVuelo;
 import estructuras.simulacion.DialogosCopiloto;
+import estructuras.simulacion.Economia;
 import estructuras.simulacion.FrasesPasajero;
 import estructuras.simulacion.ModuloPista;
 import estructuras.simulacion.ObstaculosDelVuelo;
@@ -202,6 +203,14 @@ public class PanelConfiguracion extends Fondo {
                     () -> historia.getMuestra(jornada), v -> historia.cambiarMuestra(jornada, v));
         }
 
+        agregarGrupo("Rutas cerradas", "Cuántas rutas directas amanecen cerradas (por una tormenta, una huelga...): "
+                + "obligan a volar por otro lado, con más escalas o más kilómetros. Nunca dejan a un destino sin camino.");
+        for (int j = 1; j <= ConfiguracionHistoria.JORNADAS; j++) {
+            int jornada = j;
+            agregarDeslizador("Jornada " + j, 0, ConfiguracionHistoria.RUTAS_CERRADAS_MAXIMO, v -> v + (v == 1 ? " ruta" : " rutas"),
+                    () -> historia.getRutasCerradas(jornada), v -> historia.cambiarRutasCerradas(jornada, v));
+        }
+
         agregarGrupo("Índice averiado", "Desde la jornada " + ConfiguracionHistoria.PRIMERA_CON_INDICE + ", una rama del "
                 + "índice de destinos amanece en mal orden. Más destinos en la rama: más rotaciones para arreglarla.");
         for (int j = ConfiguracionHistoria.PRIMERA_CON_INDICE; j <= ConfiguracionHistoria.JORNADAS; j++) {
@@ -239,8 +248,9 @@ public class PanelConfiguracion extends Fondo {
 
     /** Qué porcentaje de una zona se vende a un precio, en veces la referencia (sin la hora). */
     private int venta(double veces) {
-        double fraccion = ventas.getAlReferencia() / 100.0 - 2 * (ventas.getCaidaPorMitad() / 100.0) * (veces - 1);
-        return (int) Math.round(100 * Math.max(0.10, Math.min(1.0, fraccion)));
+        int referencia = 1_000_000;
+        return (int) Math.round(100 * Economia.demanda((int) Math.round(veces * referencia), referencia,
+                ventas.getAlReferencia(), ventas.getCaidaPorMitad()));
     }
 
     private void construirPista() {

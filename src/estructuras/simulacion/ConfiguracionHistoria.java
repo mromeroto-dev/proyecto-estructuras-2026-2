@@ -10,6 +10,8 @@ package estructuras.simulacion;
  *   es la rama que se carga en mal orden (de 5 a 7 en la segunda y de 6 a 9
  *   en la tercera, por defecto) y cuánto cobra el técnico por cada nivel de
  *   altura de más (5 millones, y el doble en la tercera).
+ * - Las rutas cerradas: cuántas rutas directas amanecen cerradas cada
+ *   jornada (2, 3 y 4 por defecto), que obligan a volar por otro lado.
  *
  * Como en ConfiguracionMigracion, los métodos cambiar... ajustan el valor
  * para que tenga sentido y devuelven el que quedó.
@@ -28,11 +30,14 @@ public class ConfiguracionHistoria {
     public static final int RAMA_MAXIMA = 15;
     /** Lo más que puede cobrar el técnico por nivel, en pesos. */
     public static final int TECNICO_MAXIMO = 30_000_000;
+    /** Cuántas rutas pueden amanecer cerradas en una jornada, como máximo. */
+    public static final int RUTAS_CERRADAS_MAXIMO = 10;
 
     private final int[] muestra = new int[JORNADAS];
     private final int[] ramaMinima = new int[JORNADAS];
     private final int[] ramaMaxima = new int[JORNADAS];
     private final int[] tecnico = new int[JORNADAS];
+    private final int[] rutasCerradas = new int[JORNADAS];
 
     /** Crea la configuración con los valores por defecto. */
     public ConfiguracionHistoria() {
@@ -44,10 +49,12 @@ public class ConfiguracionHistoria {
         int[] m = {5, 7, 10};
         int[] minima = {0, 5, 6};
         int[] maxima = {0, 7, 9};
+        int[] cerradas = {2, 3, 4};
         for (int k = 0; k < JORNADAS; k++) {
             muestra[k] = m[k];
             ramaMinima[k] = minima[k];
             ramaMaxima[k] = maxima[k];
+            rutasCerradas[k] = cerradas[k];
             tecnico[k] = k + 1 < PRIMERA_CON_INDICE ? 0 : Economia.TECNICO_POR_NIVEL * (k + 1 >= 3 ? 2 : 1);
         }
     }
@@ -109,7 +116,32 @@ public class ConfiguracionHistoria {
         return tecnico[k];
     }
 
+    /**
+     * Cambia cuántas rutas amanecen cerradas en una jornada (entre 0 y
+     * RUTAS_CERRADAS_MAXIMO). Si no se pueden cerrar tantas sin dejar a un
+     * aeropuerto sin camino, se cierran las que se puedan.
+     *
+     * @param jornada la jornada, de 1 a JORNADAS
+     * @param rutas   cuántas rutas
+     * @return el valor que quedó
+     */
+    public int cambiarRutasCerradas(int jornada, int rutas) {
+        int k = indice(jornada);
+        rutasCerradas[k] = limitar(rutas, 0, RUTAS_CERRADAS_MAXIMO);
+        return rutasCerradas[k];
+    }
+
     // --- Consultar ---
+
+    /**
+     * Devuelve cuántas rutas amanecen cerradas en una jornada.
+     *
+     * @param jornada la jornada, de 1 a JORNADAS (fuera de ese rango se usa la más cercana)
+     * @return cuántas rutas se cierran
+     */
+    public int getRutasCerradas(int jornada) {
+        return rutasCerradas[indice(jornada)];
+    }
 
     /**
      * Devuelve qué porcentaje de los que compraron pasa por migración.

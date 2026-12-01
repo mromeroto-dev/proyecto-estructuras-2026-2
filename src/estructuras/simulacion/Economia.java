@@ -2,6 +2,7 @@ package estructuras.simulacion;
 
 import estructuras.modelo.Destino;
 import estructuras.modelo.Grupo;
+import estructuras.modelo.Ruta;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
 
 /**
@@ -15,11 +16,17 @@ import estructuras.simulacion.ModuloAsientos.ModeloAvion;
  *   asiento, solo que sube primero).
  * - Demanda: al precio de referencia se vende el 75 % de una zona. Cada vez
  *   que el precio sube la mitad de la referencia, se vende un 25 % menos (y
- *   al revés), entre el 10 % y el 100 %.
+ *   al revés), entre el 0 % y el 100 %: a dos veces y media la referencia ya
+ *   no compra nadie. Y nadie paga más del triple (TOPE_DE_PRECIO), se
+ *   configure como se configure la demanda.
  * - Hora de salida: en las horas pico (de 7 a 9 y de 17 a 20) se vende hasta
  *   un 15 % más, y al mediodía hasta un 15 % menos (ver factorHorario).
  * - Combustible: cada avión gasta unos litros por kilómetro vacío, y lleno
  *   gasta un 25 % más. Hay que llegar con una reserva de media hora de vuelo.
+ * - Escalas (ver Ruta): en cada una el avión vuelve a llenar el tanque con lo
+ *   que se cargó en Bogotá (y esa recarga también se paga), así que tiene que
+ *   alcanzar para el tramo más largo, con su reserva. Cada escala es una hora
+ *   en tierra, que cuesta la mitad de una hora de vuelo (como el retraso).
  * - Retraso: si la pista está llena a la hora pedida, el avión espera en
  *   tierra; cada minuto cuesta la mitad de lo que cuesta un minuto de vuelo y,
  *   desde la hora de espera, a cada pasajero se le da una compensación.
@@ -67,6 +74,8 @@ public final class Economia {
     public static final int VENTA_A_REFERENCIA = 75;
     /** Por defecto: cuántos puntos menos se venden cada vez que el precio sube la mitad de la referencia. */
     public static final int CAIDA_POR_MITAD = 25;
+    /** Nadie compra un tiquete que cuesta más que estas veces el precio de referencia. */
+    public static final double TOPE_DE_PRECIO = 3.0;
 
     /** Cuánto se vende en cada hora de salida comparado con lo normal, de las 6 a las 21. */
     private static final double[] FACTOR_HORA = {
@@ -97,7 +106,7 @@ public final class Economia {
      *
      * @param precio     el precio del tiquete
      * @param referencia el precio de referencia de esa zona
-     * @return la fracción vendida, del 0,1 al 1
+     * @return la fracción vendida, del 0 al 1
      */
     public static double demanda(int precio, int referencia) {
         return demanda(precio, referencia, VENTA_A_REFERENCIA, CAIDA_POR_MITAD);
@@ -112,12 +121,15 @@ public final class Economia {
      * @param referencia    el precio de referencia de esa zona
      * @param alReferencia  el porcentaje que se vende al precio de referencia
      * @param caidaPorMitad cuántos puntos menos se venden cada vez que el precio sube la mitad
-     * @return la fracción vendida, del 0,1 al 1
+     * @return la fracción vendida, del 0 al 1 (0 si el precio pasa de TOPE_DE_PRECIO veces la referencia)
      */
     public static double demanda(int precio, int referencia, int alReferencia, int caidaPorMitad) {
         double r = precio / (double) referencia;
+        if (r > TOPE_DE_PRECIO) {
+            return 0; // nadie paga eso
+        }
         double fraccion = alReferencia / 100.0 - 2 * (caidaPorMitad / 100.0) * (r - 1);
-        return Math.max(0.10, Math.min(1.0, fraccion));
+        return Math.max(0, Math.min(1.0, fraccion));
     }
 
     /**
@@ -255,6 +267,43 @@ public final class Economia {
      */
     public static int litrosNecesarios(ModeloAvion modelo, Destino destino, int pasajeros, int capacidad) {
         return litrosQueSeGastan(modelo, destino.distanciaKm() + RESERVA_KM, pasajeros, capacidad);
+    }
+
+    /**
+     * Devuelve los litros que hay que cargar para hacer una ruta: como en cada
+     * escala se vuelve a llenar el tanque, los del tramo más largo con su reserva.
+     *
+     * @param modelo    el avión
+     * @param ruta      la ruta, con sus tramos
+     * @param pasajeros cuántos van a bordo
+     * @param capacidad cuántos asientos tiene el avión
+     * @return los litros del tramo más largo más los de su reserva
+     */
+    public static int litrosNecesarios(ModeloAvion modelo, Ruta ruta, int pasajeros, int capacidad) {
+        return litrosQueSeGastan(modelo, ruta.kmTramoMasLargo() + RESERVA_KM, pasajeros, capacidad);
+    }
+
+    /**
+     * Devuelve lo que cuesta cada escala: una hora en tierra (Ruta.HORAS_DE_ESCALA)
+     * a la mitad de lo que cuesta una hora de vuelo de ese avión.
+     *
+     * @param modelo el avión
+     * @return el costo de una escala, en pesos
+     */
+    public static long costoEscala(ModeloAvion modelo) {
+        return Math.round(modelo.costoHora() * Ruta.HORAS_DE_ESCALA * 0.5);
+    }
+
+    /**
+     * Devuelve lo que cuesta operar una ruta sin el combustible: las horas de
+     * vuelo de todos los tramos y el tiempo en tierra de las escalas.
+     *
+     * @param modelo el avión
+     * @param ruta   la ruta
+     * @return el costo de operación del vuelo
+     */
+    public static long costoOperacion(ModeloAvion modelo, Ruta ruta) {
+        return Math.round(modelo.costoHora() * ruta.horasDeVuelo()) + ruta.escalas() * costoEscala(modelo);
     }
 
     /**

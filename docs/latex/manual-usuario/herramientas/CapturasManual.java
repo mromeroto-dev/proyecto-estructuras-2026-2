@@ -293,6 +293,22 @@ public class CapturasManual {
         Thread.sleep(1500);
     }
 
+    /** Rutas: con Bogotá–Madrid y Bogotá–Lima cerradas, Dijkstra lleva a Madrid por Barcelona. */
+    static void capturasRutas() throws Exception {
+        enSwing(() -> {
+            clic("Rutas");
+            s.getRutas().cerrar("Bogotá", "Madrid", "por una tormenta");
+            s.getRutas().cerrar("Bogotá", "Lima", "por una huelga de controladores aéreos");
+            JComponent panel = buscarClase(raiz, "PanelRutas");
+            llamar(panel, "elegir", new Class<?>[] {Destino.class}, s.getDestinos().buscar("Madrid"));
+        });
+        Thread.sleep(4800); // la animación de Dijkstra (un aeropuerto cada 0,11 s) y la ruta
+        enSwing(() -> {
+            guardarVentana("rutas");
+            s.getRutas().abrirTodas();
+        });
+    }
+
     /** Pista: se pide salir a las 8:00 (está llena) y se consulta un rango de la tarde. */
     static void capturasPista() throws Exception {
         enSwing(() -> {
@@ -595,9 +611,9 @@ public class CapturasManual {
         enSwing(() -> {
             clic("Historia");
             guardarVentana("historia");
-            clic("Destinos");
-            JComponent panel = buscarClase(raiz, "PanelDestinos");
-            llamar(panel, "buscar", new Class<?>[] {String.class}, "Miami");
+            clic("Rutas");
+            JComponent panel = buscarClase(raiz, "PanelRutas");
+            llamar(panel, "elegir", new Class<?>[] {Destino.class}, s.getDestinos().buscar("Miami"));
         });
         Thread.sleep(1500);
         enSwing(() -> {
@@ -673,6 +689,7 @@ public class CapturasManual {
             capturasMigracion();
             capturasVuelo();
             capturasDestinos();
+            capturasRutas();
             capturasConfiguracion();
             capturasHistoria();
             System.out.println("capturas del manual listas");

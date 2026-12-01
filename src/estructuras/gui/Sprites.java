@@ -148,8 +148,8 @@ public final class Sprites {
         ranura("ui/selector_elegido", Tipo.MARCO, 12, 12, "La opción elegida del selector.");
         ranura("ui/barra", Tipo.MARCO, 6, 6, "El riel de las barras de desplazamiento.");
         ranura("ui/barra_perilla", Tipo.MARCO, 6, 6, "La parte que se arrastra de las barras de desplazamiento.");
-        for (String seccion : new String[] {"inicio", "historia", "indice", "destinos", "pista", "asientos", "migracion",
-            "abordaje", "vuelo", "configuracion"}) {
+        for (String seccion : new String[] {"inicio", "historia", "indice", "destinos", "rutas", "pista", "asientos",
+            "migracion", "abordaje", "vuelo", "configuracion"}) {
             ranura("iconos/" + seccion, Tipo.IMAGEN, 12, 12, "El ícono de la sección en el menú (se ve a 24 × 24).");
         }
 

@@ -5,7 +5,7 @@
 
 \begin{document}
 
-\portada{Manual de usuario}{Versión 7: el recorrido completo, el vuelo y el modo historia}
+\portada{Manual de usuario}{Versión 8: las rutas con escalas, el vuelo y el modo historia}
 
 \tableofcontents
 \newpage
@@ -27,8 +27,10 @@ y usa una estructura de datos distinta de las vistas en el curso de Estructuras 
     \midrule
     Índice & Los destinos se buscan por el nombre de la ciudad en un índice que hay que mantener equilibrado.
       & Árbol AVL \\
-    Destinos & Se elige a dónde va el vuelo: un país y uno de sus aeropuertos.
+    Destinos & El catálogo: los países y sus aeropuertos. Aquí se agregan y se borran.
       & Árbol n-ario \\
+    Rutas & Se elige a dónde va el vuelo, y la ruta es la más corta en horas, con escalas si hacen falta.
+      & Grafo ponderado \\
     Pista & Se elige la hora de salida, según el cupo de la pista en cada media hora.
       & Árbol de segmentos \\
     Asientos & Se elige el avión, sus filas por clase, el precio de los tiquetes y el combustible.
@@ -132,7 +134,7 @@ Todas las secciones comparten la misma organización (figura~\ref{fig:partes}).
 \begin{description}[leftmargin=2.2em, labelwidth=1.6em, labelsep=0.6em]
   \item[\marca{1}] \textbf{Menú lateral.} Arriba, el nombre de la aerolínea y el vuelo de este
         momento (de dónde sale y a dónde va). Debajo, las secciones: \menu{Inicio},
-        \menu{Historia}, \menu{Índice}, \menu{Destinos}, \menu{Pista}, \menu{Asientos},
+        \menu{Historia}, \menu{Índice}, \menu{Destinos}, \menu{Rutas}, \menu{Pista}, \menu{Asientos},
         \menu{Migración}, \menu{Abordaje} y \menu{Vuelo}, y abajo del todo \menu{Configuración}.
         Haz clic en una para abrirla; la sección abierta se marca con una barra azul a la
         izquierda. En el modo historia, un punto naranja señala la sección donde sigue la jornada.
@@ -157,7 +159,7 @@ de algo (un pasajero, un nodo, un asiento) aparece un recuadro con sus datos.
 \section{Inicio}
 % =============================================================================
 
-Es la primera pantalla que aparece. Arriba muestra, en siete tarjetas animadas, las etapas del
+Es la primera pantalla que aparece. Arriba muestra, en ocho tarjetas animadas, las etapas del
 recorrido y la estructura de datos de cada una, en el orden en que se juegan en la historia.
 Abajo está el \textbf{árbol de la historia}: las tres jornadas y los tres finales posibles. Mientras
 juegas el modo historia, el árbol marca el camino: lo jugado en verde, la jornada actual en azul y,
@@ -187,7 +189,8 @@ primera etapa.
     \midrule
     0. Índice & \menu{Índice} & Solo en las jornadas 2 y 3: una rama del índice amaneció desordenada y hay que
       volver a equilibrarlo, rotando a mano (gratis) o llamando al técnico (cobra). \\
-    1. Destino & \menu{Destinos} & Elegir a dónde va el vuelo. \\
+    1. Destino & \menu{Rutas} & Elegir a dónde va el vuelo. Algunas rutas amanecen cerradas: la ruta más corta
+      puede tener escalas. \\
     2. Pista & \menu{Pista} & Elegir la hora de salida. \\
     3. Asientos & \menu{Asientos} & Elegir el avión, sus filas por clase, los precios y el combustible. \\
     4. Migración & \menu{Migración} & Atender a una \textbf{muestra} de los que compraron tiquete. \\
@@ -200,8 +203,9 @@ primera etapa.
 \end{table}
 
 En cada sección, arriba de los controles, el botón naranja lleva a la etapa siguiente cuando ya
-está todo hecho: \botonhistoria{Seguir a Destinos $\rightarrow$} en Índice, \botonhistoria{Elegir y
-seguir $\rightarrow$} en Destinos, \botonhistoria{Confirmar y seguir $\rightarrow$} en Pista y en
+está todo hecho: \botonhistoria{Seguir a Destinos $\rightarrow$} en Índice, \botonhistoria{Ir a Rutas
+$\rightarrow$} en Destinos, \botonhistoria{Elegir y seguir $\rightarrow$} en Rutas,
+\botonhistoria{Confirmar y seguir $\rightarrow$} en Pista y en
 Asientos, \botonhistoria{Pasar a abordaje $\rightarrow$} en Migración, \botonhistoria{Despegar
 $\rightarrow$} en Abordaje y \botonhistoria{Ver el balance $\rightarrow$} en Vuelo. Si se te
 olvida dónde ibas, la sección \menu{Historia} lo dice en la franja negra \emph{Ahora:} y el menú
@@ -221,10 +225,14 @@ tiene un punto naranja junto a esa sección.
         más, pero la pista está más llena y, si la franja no tiene cupo, el avión espera en tierra
         (y la espera cuesta). Al confirmar el destino, los precios quedan en los de referencia de
         ese destino.
+  \item \textbf{Las rutas cerradas} (por defecto, 2 en la jornada 1, 3 en la 2 y 4 en la 3) obligan
+        a dar la vuelta: la ruta puede tener escalas o más kilómetros, y eso se paga en horas de
+        vuelo, en tiempo en tierra y en combustible. Nunca dejan a un destino sin camino.
   \item \textbf{El avión, los precios y el combustible} se confirman juntos y, desde ahí hasta el
         final del abordaje, ya no se pueden cambiar. No se puede confirmar un avión que no llega al
-        destino con los tiquetes vendidos (por ejemplo, el Boeing 737-800 a Madrid), ni uno sin
-        combustible.
+        destino con los tiquetes vendidos (por ejemplo, el Boeing 737-800 a Madrid; con escalas,
+        cuenta el tramo más largo), uno sin combustible, ni precios tan altos que no se venda ni un
+        tiquete.
   \item \textbf{En migración no pasan todos}: solo una muestra (por defecto, el 5\,\% de los que
         compraron en la jornada 1, el 7\,\% en la 2 y el 10\,\% en la 3), con al menos un pasajero de
         cada clase. Llegan solos a la fila al abrir la sección, y cada uno trae su asiento en el
@@ -262,8 +270,10 @@ con \$300 millones).
     Cuenta & Cómo se calcula \\
     \midrule
     Tiquetes & Lo que pagaron los que viajaron (a los rechazados se les devuelve). \\
-    Combustible & Todo lo que se cargó, aunque sobre, a \$3.500 el litro. \\
-    Operación & Tripulación, mantenimiento y tasas: un costo por cada hora de vuelo, según el avión. \\
+    Combustible & Todo lo que se cargó, aunque sobre, más lo que se volvió a cargar en las escalas, a
+      \$3.500 el litro. \\
+    Operación & Tripulación, mantenimiento y tasas: un costo por cada hora de vuelo, según el avión, y la
+      mitad de eso por cada hora en tierra de las escalas. \\
     Multas de migración & Por cada pasajero de la muestra que no debía pasar, dos tiquetes suyos por cada
       pasajero que representa en el vuelo; por cada error de procedimiento (por ejemplo, decomisar algo
       permitido), \$300.000. \\
@@ -407,10 +417,11 @@ una ciudad entre 27 basta con revisar unos 5 nodos, en vez de recorrerlos todos.
 \section{Destinos}
 % =============================================================================
 
-Aquí se elige a dónde va el vuelo. El catálogo de destinos es un \textbf{árbol n-ario} de tres
-niveles: la raíz es \enquote{Destinos}, sus hijos son los 13 países disponibles y los hijos de cada país
-son sus aeropuertos (27 en total). Cada país tiene los aeropuertos que necesite: Colombia tiene 5 y
-Panamá, uno.
+Aquí está el \textbf{catálogo} de destinos: se recorre, se buscan ciudades y se agregan o se borran
+aeropuertos. (El destino del vuelo se elige en la sección siguiente, \menu{Rutas}.) El catálogo es un
+\textbf{árbol n-ario} de tres niveles: la raíz es \enquote{Destinos}, sus hijos son los 13 países
+disponibles y los hijos de cada país son sus aeropuertos (27 en total). Cada país tiene los aeropuertos
+que necesite: Colombia tiene 5 y Panamá, uno.
 
 \begin{figure}[htbp]
   \centering
@@ -419,13 +430,13 @@ Panamá, uno.
     derecha el árbol marca su camino.}
 \end{figure}
 
-\subsection{Elegir el destino}
+\subsection{Recorrer el catálogo}
 
 \begin{enumerate}
   \item En el mapa, cada país disponible es un nodo con el número de aeropuertos que tiene. Haz clic en uno:
         el mapa se acerca y aparecen sus aeropuertos colgando de él.
-  \item Haz clic en un aeropuerto: ese es el destino del vuelo, y los precios de los tiquetes quedan en los
-        de referencia para esa distancia.
+  \item Haz clic en un aeropuerto para ver sus datos: su camino en el árbol, su distancia desde Bogotá y
+        cómo se llega en el mapa de rutas.
   \item Para volver a ver todos los países, pulsa \textsf{← Países} en el mapa o \boton{Ver todos los países}.
 \end{enumerate}
 
@@ -435,8 +446,24 @@ pasos la encontró.
 
 A la derecha, el mismo árbol aparece como una lista con sangría: la raíz, los países con cuántos
 aeropuertos tienen y, en el país abierto, sus aeropuertos con la distancia desde Bogotá. Debajo del mapa
-están los datos del destino elegido: el país, la distancia, las horas de vuelo, su camino en el árbol, el
-tiquete de referencia y qué aviones llegan hasta allá.
+están los datos del destino del vuelo: el país, la distancia, las horas de vuelo, su camino en el árbol,
+el tiquete de referencia y qué aviones llegan sin escalas.
+
+\subsection{Agregar y borrar aeropuertos}
+
+\boton{Agregar aeropuerto} pide el país, la ciudad, el código del aeropuerto (3 letras) y la distancia
+desde Bogotá o sus coordenadas (latitud y longitud): con las coordenadas, la distancia se calcula sola y
+el aeropuerto queda en su lugar del mapa; sin ellas, se pone cerca del centro de su país. El aeropuerto
+nuevo cuelga de su país en el árbol, entra al índice y, en el mapa de rutas, queda unido con sus rutas
+de \texttt{recursos/textos/rutas.txt} o, si no tiene, con los tres aeropuertos más cercanos. No se
+aceptan Bogotá (de ahí salen todos los vuelos), un código que ya tiene otro aeropuerto ni una distancia
+de más de 20.040~km, media vuelta a la Tierra.
+
+\boton{Borrar aeropuerto} lo quita del catálogo, del índice y del mapa de rutas, con sus rutas. No se
+puede borrar el destino del vuelo, ni un aeropuerto sin el cual no habría cómo llegar al destino (por
+ejemplo, Lima si el vuelo va a Cusco).
+
+En el modo historia, el catálogo solo se cambia mientras se elige el destino de la jornada.
 
 \subsection{Botones}
 
@@ -446,13 +473,12 @@ tiquete de referencia y qué aviones llegan hasta allá.
     \toprule
     Botón & Qué hace \\
     \midrule
-    \boton{Buscar destino} & Pide una ciudad, la busca en el índice y, si está, la elige como destino. \\
+    \boton{Buscar destino} & Pide una ciudad, la busca en el índice y, si está, la muestra en el mapa y en el árbol. \\
     \boton{Ver todos los países} & Vuelve a mostrar el mapa entero. \\
-    \multicolumn{2}{l}{\textit{Solo en el modo libre:}} \\
-    \boton{Agregar aeropuerto} & Pide el país, la ciudad, el código y la distancia desde Bogotá, y agrega el aeropuerto como hijo de ese país (y al índice). \\
-    \boton{Borrar aeropuerto} & Pide una ciudad y la quita del catálogo y del índice. \\
+    \boton{Agregar aeropuerto} & Pide sus datos y lo agrega como hijo de su país (y al índice y al mapa de rutas). \\
+    \boton{Borrar aeropuerto} & Pide una ciudad y la quita del catálogo, del índice y del mapa de rutas. \\
     \multicolumn{2}{l}{\textit{Solo en el modo historia:}} \\
-    \botonhistoria{Elegir y seguir $\rightarrow$} & Confirma el destino y pasa a la Pista. \\
+    \botonhistoria{Ir a Rutas $\rightarrow$} & Abre la sección Rutas, donde se elige el destino. \\
     \bottomrule
   \end{tabularx}
   \caption{Botones de la sección Destinos.}
@@ -466,7 +492,9 @@ tiquete de referencia y qué aviones llegan hasta allá.
     \midrule
     \mensaje{«\ldots» no está en el catálogo (el índice lo revisó en\ldots{} pasos)} & No hay un aeropuerto en esa ciudad: revisa cómo la escribiste. \\
     \mensaje{\ldots{} es el destino del vuelo: elige otro antes de borrarlo} & No se puede borrar el destino elegido. \\
-    \mensaje{El destino de hoy ya está elegido} & En la historia, el destino se elige una vez por jornada. \\
+    \mensaje{Sin\ldots{} no habría cómo llegar a\ldots} & Ese aeropuerto es la única escala hacia el destino: elige otro destino antes. \\
+    \mensaje{El código\ldots{} ya es de\ldots} & Cada aeropuerto tiene su código. \\
+    \mensaje{En la historia, el catálogo solo se cambia mientras se elige el destino} & Espera a la etapa de destino de la próxima jornada. \\
     \bottomrule
   \end{tabularx}
   \caption{Mensajes de la sección Destinos.}
@@ -476,6 +504,121 @@ tiquete de referencia y qué aviones llegan hasta allá.
   En un árbol binario cada nodo tiene a lo más dos hijos; en uno \textbf{n-ario}, los que necesite. Es lo
   natural para un catálogo: cada país tiene una cantidad distinta de aeropuertos. Agregar un aeropuerto es
   agregarle un hijo a su país, y borrar un país se lleva con él todo su subárbol.
+\end{nota}
+
+% =============================================================================
+\section{Rutas}
+% =============================================================================
+
+Aquí se elige a dónde va el vuelo y por dónde. Las rutas de la aerolínea forman un \textbf{grafo
+ponderado}: cada aeropuerto es un \textbf{vértice} (Bogotá, de donde salen todos los vuelos, y los del
+catálogo) y cada ruta directa es una \textbf{arista} que pesa sus \textbf{horas de vuelo}. Hay 66 rutas
+directas. La ruta del vuelo es el camino más corto en horas desde Bogotá: si no hay ruta directa, o está
+cerrada, el vuelo hace \textbf{escalas}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{rutas}
+  \caption{Con Bogotá–Madrid cerrada, la ruta a Madrid hace escala en Barcelona. A la derecha, la tabla de
+    Dijkstra: cada aeropuerto con sus horas desde Bogotá y de dónde se llega.}
+  \label{fig:rutas}
+\end{figure}
+
+\subsection{Cómo leer el mapa}
+
+\begin{itemize}
+  \item Cada ruta se dibuja como el camino más corto sobre la Tierra (un arco de círculo máximo), y por
+        eso en el mapa plano se ve curva.
+  \item \textcolor{primario}{\textbf{Bogotá}} va en azul y el \textbf{destino del vuelo}, en naranja. Los
+        aeropuertos a los que hoy no hay cómo llegar van en gris.
+  \item Las \textcolor{peligro}{\textbf{rutas cerradas}} van en rojo, punteadas y con una ×.
+  \item La \textbf{ruta del vuelo} va gruesa, en naranja, con las horas de cada tramo.
+  \item Al pasar el mouse por un aeropuerto se ven sus horas desde Bogotá y su ruta; por una ruta, sus
+        kilómetros, sus horas y si está cerrada (y por qué).
+  \item La rueda del mouse acerca y aleja el mapa, y arrastrando se mueve; \textsf{Ver todo} vuelve a
+        mostrarlo entero.
+\end{itemize}
+
+Debajo del mapa están los datos de la ruta: los tramos, las escalas, los kilómetros, las horas de vuelo
+más una hora en tierra por cada escala, el tramo más largo (el que decide qué aviones llegan) y las rutas
+cerradas con su motivo.
+
+\subsection{Elegir el destino}
+
+Haz clic en un aeropuerto del mapa, o pulsa \boton{Buscar destino} y escribe la ciudad. Ese es el destino
+del vuelo, los precios quedan en los de referencia (el precio depende de a dónde vas, no de por dónde) y
+se anima \textbf{Dijkstra}: los aeropuertos van quedando listos, del más cercano en horas al más lejano,
+cada uno con la ruta por la que se llegó a él, y al final se marca la ruta del vuelo. La tabla de la
+derecha va en ese mismo orden.
+
+\subsection{Las escalas}
+
+En cada escala el avión aterriza, vuelve a llenar el tanque con lo que se cargó en Bogotá y sigue. Por eso:
+
+\begin{itemize}
+  \item Al avión le tiene que alcanzar para el \textbf{tramo más largo}, no para toda la ruta: un avión
+        que no llega directo puede llegar con escalas cortas.
+  \item Cada escala dura una hora en tierra, que se cobra como la mitad de una hora de vuelo, y la
+        recarga de combustible también se paga.
+  \item En el vuelo, la barra de progreso marca las escalas, y la cuenta del combustible es la de la
+        próxima parada.
+\end{itemize}
+
+\subsection{Rutas cerradas}
+
+Una ruta cerrada sigue en el mapa, pero Dijkstra ya no pasa por ella y busca otro camino. En el modo
+historia, cada jornada amanece con algunas cerradas (por defecto, 2 en la jornada 1, 3 en la 2 y 4 en la
+3), cada una con su motivo: una tormenta, una huelga de controladores, ceniza volcánica\ldots{} Se eligen
+entre las que usan los caminos más cortos, así que se notan, pero nunca dejan a un aeropuerto sin camino.
+En el modo libre, haz clic en una ruta para cerrarla o abrirla, o usa los botones. No se puede cerrar una
+ruta si con eso el destino del vuelo se queda sin camino.
+
+\subsection{Botones}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{l X}
+    \toprule
+    Botón & Qué hace \\
+    \midrule
+    \boton{Buscar destino} & Pide una ciudad y, si hay cómo llegar, la elige como destino. \\
+    \boton{Ver todo el mapa} & Vuelve a mostrar el mapa entero. \\
+    \boton{Repetir Dijkstra} & Vuelve a animar Dijkstra desde Bogotá. \\
+    \multicolumn{2}{l}{\textit{Solo en el modo libre:}} \\
+    \boton{Cerrar una ruta} & Pide las dos ciudades de una ruta directa (y un motivo, si quieres) y la cierra. \\
+    \boton{Cerrar 3 al azar} & Abre todas y cierra tres al azar, como amanece una jornada de la historia. \\
+    \boton{Abrir todas} & Vuelve a abrir todas las rutas. \\
+    \multicolumn{2}{l}{\textit{Solo en el modo historia:}} \\
+    \botonhistoria{Elegir y seguir $\rightarrow$} & Confirma el destino (con su ruta) y pasa a la Pista. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Botones de la sección Rutas.}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.45\linewidth} X}
+    \toprule
+    Mensaje & Qué significa y qué hacer \\
+    \midrule
+    \mensaje{No hay cómo llegar a\ldots: todas sus rutas están cerradas} & Elige otro destino, o abre alguna de sus rutas (en el modo libre). \\
+    \mensaje{Si se cierra\ldots, no habría cómo llegar a\ldots} & Esa ruta es el único camino al destino del vuelo: elige otro destino antes de cerrarla. \\
+    \mensaje{No hay ruta directa entre\ldots} & Solo se cierran las rutas que existen (las líneas del mapa). \\
+    \mensaje{El destino de hoy ya está elegido} & En la historia, el destino se elige una vez por jornada. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Mensajes de la sección Rutas.}
+\end{table}
+
+\begin{nota}[¿Por qué un grafo, y cómo funciona Dijkstra?]
+  Un árbol tiene un solo camino entre dos nodos; un \textbf{grafo}, los que haya. Las rutas de una
+  aerolínea son un grafo: a Madrid se llega directo, por Barcelona o por Miami. Cada vértice guarda en una
+  lista sus aristas (\textbf{listas de adyacencia}), así que mirar los vecinos de un aeropuerto cuesta lo
+  que tiene. \textbf{Dijkstra} empieza con Bogotá a 0~h y todos los demás a infinito. En cada vuelta deja
+  listo, de los que faltan, el de menos horas (esas ya no pueden bajar, porque ningún peso es negativo), y
+  mira a sus vecinos por las rutas abiertas: si pasando por él se llega más rápido, esas son sus nuevas
+  horas y él es su \enquote{viene de}. Al final, el camino a cualquier aeropuerto se arma de atrás hacia
+  adelante, siguiendo los \enquote{viene de}.
 \end{nota}
 
 % =============================================================================
@@ -641,7 +784,8 @@ Cada clase tiene el \textbf{precio de su tiquete}, y de él depende cuántos se 
         75\,\% de la clase. La referencia de económica crece con la distancia; la de lujo es 3,5 veces esa,
         y la de asistencia, igual a la de económica.
   \item Cada vez que el precio sube la mitad de la referencia, se vende un 25\,\% menos; al bajarlo, se
-        vende más. Nunca se vende menos del 10\,\% ni más del 100\,\%.
+        vende más, hasta el 100\,\%. A dos veces y media la referencia ya no compra nadie, y nadie paga más
+        del triple, aunque la demanda se configure de otra manera.
   \item La \textbf{hora de salida} elegida en la Pista multiplica la venta (hasta un 15\,\% más en las
         horas pico).
 \end{itemize}
@@ -657,7 +801,9 @@ El litro cuesta \$3.500. Cada avión gasta unos litros por kilómetro, y lleno g
 llegar con la \textbf{reserva}: lo que se gasta en media hora de vuelo. Con \boton{\textminus} y \boton{+}
 de \emph{Cargado} cargas de a poco, y \boton{Cargar lo justo} carga lo necesario si viajan todos los que
 compraron. Si el avión no puede cargar tanto, el mensaje lo dice: elige uno más grande o sube los precios
-(se venden menos tiquetes y pesa menos).
+(se venden menos tiquetes y pesa menos). Si la ruta tiene escalas, en cada una se vuelve a llenar el
+tanque, así que lo justo es lo del \textbf{tramo más largo}; la ficha del vuelo muestra la ruta con los
+códigos de sus paradas, y las cuentas incluyen las recargas y el tiempo en tierra de las escalas.
 
 \begin{figure}[htbp]
   \centering
@@ -1180,9 +1326,11 @@ se acaba, o la maniobra es la equivocada, \textbf{interviene el copiloto}: esqui
   \item[\marca{5}] \textbf{El radar}: la cola circular de seis casillas con los obstáculos detectados, su
         número, el \textbf{frente} (el próximo en llegar) y el \textbf{final} (donde entra el siguiente).
   \item[\marca{6}] \textbf{Progreso.} Cuánto del vuelo va y cuántos segundos faltan (tras un aterrizaje de
-        emergencia, a cuántos kilómetros del destino bajó).
-  \item[\marca{7}] \textbf{Combustible.} Cuánto queda y con cuánto llegarías, o cuánto falta si no alcanza;
-        la raya marca la reserva.
+        emergencia, a cuántos kilómetros de la próxima parada bajó). Si la ruta tiene escalas, arriba
+        van los códigos de sus paradas y una raya blanca marca cada escala: al llegar a una, el tanque
+        se vuelve a llenar y el copiloto lo dice.
+  \item[\marca{7}] \textbf{Combustible.} Cuánto queda y con cuánto llegarías a la próxima parada, o cuánto
+        falta si no alcanza; la raya marca la reserva.
   \item[\marca{8}] \textbf{Alertas}: hay un obstáculo, el radar está lleno, se está gastando la reserva o
         no alcanza el combustible.
   \item[\marca{9}] \textbf{La cuenta}: obstáculos esquivados, intervenciones del copiloto y maniobras sin alerta.
@@ -1305,6 +1453,7 @@ de lo que significan los valores (por ejemplo, cuántos de cada 100 pasajeros de
     Ajuste & Jornada 1 & Jornada 2 & Jornada 3 & Rango \\
     \midrule
     Muestra de migración & 5\,\% & 7\,\% & 10\,\% & 1--30\,\% \\
+    Rutas cerradas & 2 & 3 & 4 & 0--10 \\
     Índice averiado: destinos en la rama & --- & 5 a 7 & 6 a 9 & 3--15 \\
     El técnico cobra por nivel de más & --- & \$5.000.000 & \$10.000.000 & \$0--30.000.000 \\
     \bottomrule
@@ -1391,10 +1540,11 @@ están en \texttt{recursos/LEEME.md}.
     Lo que dicen los pasajeros & \texttt{textos/pasajeros.txt}: lo que dicen al llegar a la ventanilla y sus reclamos. \\
     Los objetos de las maletas & \texttt{textos/objetos.txt}: los permitidos, los leves y los graves. El manual del oficial los muestra solos. Cada uno puede tener su dibujo en \texttt{sprites/objetos/}. \\
     Los obstáculos del vuelo & \texttt{textos/obstaculos.txt}: uno por renglón, con cómo lo nombra el copiloto, su dibujo (en \texttt{sprites/obstaculos/}) y qué tan seguido sale; por ejemplo, \texttt{una bandada de aves | aves | 2}. Uno nuevo sin dibujo se ve como una señal de peligro. \\
+    Las rutas & \texttt{textos/rutas.txt}: las rutas directas, una por renglón con sus dos ciudades (por ejemplo, \texttt{Bogotá - Madrid}), y los motivos por los que se cierra una ruta en la historia. Las horas salen solas de la distancia. \\
     Los retratos & \texttt{sprites/pasajeros/} (60 retratos) y \texttt{sprites/copiloto/} (4 gestos). \\
     Los fondos & \texttt{sprites/ui/fondo.png} (las pantallas), \texttt{fondo\_menu.png} (el menú), \texttt{fondo\_lienzo.png} (las áreas de dibujo) y \texttt{sprites/vuelo/tablero.png}. Un dibujo pequeño (hasta 128 píxeles de lado) se repite; uno más grande es una \textbf{escena} que llena todo, sea cual sea el tamaño de la ventana: se agranda a un múltiplo exacto, para que los píxeles queden parejos, y lo que sobra se recorta por los bordes (lo importante va en el centro). Da igual si el PNG se exportó agrandado: se usa el tamaño real del dibujo. \\
     La interfaz en pixel art & \texttt{sprites/}: cualquier parte de la interfaz se puede cambiar por una imagen PNG: los botones, el menú y sus íconos, las tarjetas, los asientos, el mapa, los obstáculos del vuelo, el avión de la portada de Asientos\ldots \\
-    Colores, letras y estilo & \texttt{apariencia.txt}: los colores de todo, el tamaño de las letras y el estilo (\enquote{pixel} o \enquote{suave}). Las letras, en \texttt{fuentes/}. \\
+    Colores, letras y estilo & \texttt{apariencia.txt}: los colores de todo, el tamaño de las letras y el estilo (\enquote{pixel} o \enquote{suave}). Las letras, en \texttt{fuentes/}. Con un fondo oscuro, \texttt{velo} (de 0 a 100) tapa el fondo de los dibujos y el de los títulos con una capa clara, para que el texto se lea; con 0, el fondo se ve tal cual. \\
     \bottomrule
   \end{tabularx}
   \caption{Lo que se puede personalizar.}
@@ -1435,8 +1585,14 @@ dibuja como siempre.
     El vuelo solo corre mientras se ve la sección \menu{Vuelo}. Si el teclado no responde, haz clic una vez
     en el dibujo del vuelo.
   \item[No me deja confirmar el avión en la historia.]
-    El avión no llega al destino con los tiquetes vendidos, o el tanque está vacío: carga combustible con
-    \boton{Cargar lo justo}, sube los precios o elige un avión más grande.
+    El avión no llega al destino (o, con escalas, no hace el tramo más largo) con los tiquetes vendidos, el
+    tanque está vacío o los precios son tan altos que no se vende ni un tiquete: carga combustible con
+    \boton{Cargar lo justo}, ajusta los precios o elige un avión más grande.
+  \item[No me deja elegir un destino.]
+    Todas sus rutas están cerradas: elige otro, o en el modo libre abre sus rutas en \menu{Rutas}.
+  \item[Con mi fondo no se leen los textos.]
+    Sube \texttt{velo} en \texttt{apariencia.txt} (de 0 a 100), o aclara los colores \texttt{TEXTO} y
+    \texttt{TEXTO\_SUAVE}.
   \item[Cambié un texto o un sprite y no se ve.]
     Los textos se leen al abrir la aplicación: ciérrala y ábrela de nuevo. Los sprites se pueden volver a
     leer con \boton{Volver a cargar los sprites}, en \menu{Configuración}.
@@ -1466,6 +1622,13 @@ dibuja como siempre.
   \item[Factor de equilibrio] La altura del lado izquierdo de un nodo menos la de su lado derecho. En un AVL está entre $-1$ y 1.
   \item[Rotación] Cambio que sube un hijo al lugar de su padre sin cambiar el orden del árbol. La doble son dos seguidas, para los zigzag.
   \item[Árbol de segmentos] Árbol en el que cada nodo guarda un resumen (en la pista, el mayor cupo) de un rango, para responder preguntas sobre rangos sin recorrerlos.
+  \item[Grafo] Conjunto de vértices unidos por aristas, sin jerarquía: entre dos vértices puede haber varios caminos. Son las rutas de la aerolínea.
+  \item[Vértice y arista] Un vértice es un punto del grafo (un aeropuerto); una arista une dos vértices (una ruta directa).
+  \item[Grafo ponderado] Grafo en el que cada arista tiene un peso. En las rutas, las horas de vuelo.
+  \item[Lista de adyacencia] La lista de las aristas que tocan a un vértice. El grafo guarda una por vértice.
+  \item[Dijkstra] Algoritmo que encuentra el camino de menor peso desde un vértice a todos los demás, dejando listo cada vez el más cercano de los que faltan.
+  \item[Recorrido en anchura] Recorrido de un grafo por niveles, con una cola: primero los vecinos del inicio, después los vecinos de esos\ldots{} Sirve para saber a qué vértices se puede llegar.
+  \item[Escala] Parada en un aeropuerto intermedio de la ruta, donde el avión vuelve a cargar combustible.
   \item[Franja] Media hora del día de la pista.
   \item[Muestra] Los pasajeros que pasan por migración en el modo historia: una parte de los que compraron.
   \item[Decomisar] Quitarle al pasajero un objeto prohibido leve para que pueda seguir.

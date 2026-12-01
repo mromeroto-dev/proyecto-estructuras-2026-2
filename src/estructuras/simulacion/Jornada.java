@@ -7,6 +7,7 @@ import estructuras.modelo.Destino;
 import estructuras.modelo.Expediente;
 import estructuras.modelo.Grupo;
 import estructuras.modelo.Pasajero;
+import estructuras.modelo.Ruta;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
 import estructuras.simulacion.ModuloDestinos.Averia;
 import estructuras.simulacion.ModuloMigracion.ResultadoDecision;
@@ -34,6 +35,10 @@ import java.util.Random;
  * - Vuelo y dinero: con los que viajan se sabe cuánto combustible se gastó y
  *   si alcanzó. Al despegar se sabe cuánto esperó en la pista. Con eso (y lo
  *   que cobró el técnico del índice, si se le llamó), cuánto se ganó o se perdió.
+ * - Ruta: el vuelo sigue la ruta que se eligió (ver Ruta y ModuloRutas). En
+ *   cada escala se vuelve a llenar el tanque (y esa recarga se paga), así que
+ *   el combustible se revisa tramo por tramo: si en uno no alcanza, el avión
+ *   no llega a la parada siguiente y hay aterrizaje de emergencia.
  */
 public class Jornada {
 
@@ -71,6 +76,7 @@ public class Jornada {
 
     private final int numero;
     private final LocalDate fecha;
+    private final Ruta ruta;
     private final Destino destino;
     private final ModeloAvion modelo;
     private final int capacidad;
@@ -102,9 +108,15 @@ public class Jornada {
     // Lo que sale al cerrar la migración (ya se sabe quiénes viajan)
     private long ingresos;
     private long multas;
-    private int litrosGastados;    // nunca más de lo cargado
+    private int litrosGastados;    // en cada tramo, nunca más de lo cargado
+    private int litrosRecargados;  // lo que se volvió a cargar en las escalas a las que llegó
     private int litrosFaltantes;   // lo que faltó para llegar (0 si alcanzó)
-    private int litrosReserva;
+    private int litrosReserva;     // la del tramo más largo
+    private int tramoEmergencia = -1; // en qué tramo se vació el tanque (-1 si alcanzó)
+    private int tramoSinReserva = -1; // el primer tramo al que se llegó sin la reserva (-1 si ninguno)
+    private int sobraronSinReserva;   // lo que sobró al llegar en ese tramo
+    private int reservaSinReserva;    // y la reserva que pedía ese tramo
+    private int litrosAlLlegar;       // lo que sobró al llegar al destino (0 si no llegó)
     private Llegada llegada;
     private long costoLlegada;   // la multa sin reserva o el aterrizaje de emergencia
 
@@ -120,10 +132,11 @@ public class Jornada {
     private int esquivados;
     private int intervenciones;
     private int litrosManiobras;
+    private int[] maniobrasPorTramo;   // los litros de las maniobras sin alerta en cada tramo
     private double mejorReaccion;
     private int maniobrasSinAlerta;
     private long cobroCopiloto;
-    private int kmQueFaltaron;     // en un aterrizaje de emergencia, a cuántos km del destino bajó
+    private int kmQueFaltaron;     // en un aterrizaje de emergencia, a cuántos km de la parada a la que iba bajó
     private double confianza = 1.0; // lo que se vendió por la confianza de la gente (menos de 1 tras una emergencia)
 
     // El índice, si la jornada empezó con él averiado (averia null si no)
@@ -148,12 +161,33 @@ public class Jornada {
      */
     public Jornada(int numero, LocalDate fecha, ModuloAsientos asientos, Destino destino, int porcentaje,
             GeneradorExpedientes expedientes, GeneradorPasajeros generador, Random azar) {
+        this(numero, fecha, asientos, Ruta.directa(ModuloRutas.ORIGEN, destino), porcentaje, expedientes, generador, azar);
+    }
+
+    /**
+     * Crea la jornada con una ruta que puede tener escalas: vende los tiquetes
+     * (con el precio de referencia de su destino) y arma la muestra de pasajeros para migración.
+     *
+     * @param numero      el número de la jornada, desde 1
+     * @param fecha       la fecha del día (define qué pasaportes están vencidos)
+     * @param asientos    el módulo de asientos, con el avión, sus zonas, los precios y el combustible
+     * @param ruta        por dónde va el vuelo, de Bogotá a su destino
+     * @param porcentaje  qué porcentaje de los tiquetes vendidos pasa por migración
+     * @param expedientes de dónde salen los pasajeros de la muestra
+     * @param generador   de dónde salen los demás pasajeros que viajan
+     * @param azar        para elegir los asientos y el orden de llegada
+     * @throws IllegalStateException si no hay un modelo elegido o el avión no tiene asientos
+     */
+    public Jornada(int numero, LocalDate fecha, ModuloAsientos asientos, Ruta ruta, int porcentaje,
+            GeneradorExpedientes expedientes, GeneradorPasajeros generador, Random azar) {
         if (!asientos.hayModelo() || asientos.capacidad() == 0) {
             throw new IllegalStateException("La jornada necesita un avión con asientos");
         }
         this.numero = numero;
         this.fecha = fecha;
-        this.destino = destino;
+        this.ruta = ruta;
+        this.destino = ruta.destino();
+        this.maniobrasPorTramo = new int[ruta.tramos()];
         this.modelo = asientos.getModelo();
         this.capacidad = asientos.capacidad();
         this.litros = asientos.getLitros();
@@ -321,24 +355,51 @@ public class Jornada {
 
     /**
      * El combustible que se gasta con los que viajan (más el de las maniobras
-     * sin alerta, cuando ya se voló), si alcanzó, y lo que cuesta si no.
+     * sin alerta, cuando ya se voló), tramo por tramo: cada tramo sale con el
+     * tanque como se cargó en Bogotá (en cada escala se recarga lo que gastó
+     * el anterior). Si en un tramo no alcanza, ahí hay aterrizaje de
+     * emergencia y los que siguen no se vuelan; si en alguno se llega con
+     * menos que su reserva, hay multa (una sola).
      */
     private void calcularVuelo() {
         int viajan = totalABordo();
-        int delViaje = Economia.litrosQueSeGastan(modelo, destino.distanciaKm(), viajan, capacidad);
-        litrosReserva = Economia.litrosNecesarios(modelo, destino, viajan, capacidad) - delViaje;
-        int sobran = litros - delViaje - litrosManiobras;
-        litrosGastados = Math.min(litros, delViaje + litrosManiobras); // no se puede gastar más de lo que había
-        litrosFaltantes = Math.max(0, -sobran);
-        if (sobran < 0) {
-            llegada = Llegada.EMERGENCIA;
-            costoLlegada = Economia.costoEmergencia(viajan);
-        } else if (sobran < litrosReserva) {
-            llegada = Llegada.SIN_RESERVA;
-            costoLlegada = Economia.MULTA_SIN_RESERVA;
-        } else {
-            llegada = Llegada.CON_RESERVA;
-            costoLlegada = 0;
+        litrosGastados = 0;
+        litrosRecargados = 0;
+        litrosFaltantes = 0;
+        tramoEmergencia = -1;
+        tramoSinReserva = -1;
+        litrosAlLlegar = 0;
+        llegada = Llegada.CON_RESERVA;
+        costoLlegada = 0;
+        int largo = ruta.tramoMasLargo();
+        litrosReserva = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(largo) + Economia.RESERVA_KM, viajan, capacidad)
+                - Economia.litrosQueSeGastan(modelo, ruta.kmTramo(largo), viajan, capacidad);
+        for (int i = 0; i < ruta.tramos(); i++) {
+            int delTramo = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(i), viajan, capacidad);
+            int reserva = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(i) + Economia.RESERVA_KM, viajan, capacidad)
+                    - delTramo;
+            int gasta = delTramo + maniobrasPorTramo[i];
+            int sobran = litros - gasta;
+            litrosGastados += Math.min(litros, gasta); // no se puede gastar más de lo que había
+            if (sobran < 0) {
+                tramoEmergencia = i;
+                litrosFaltantes = -sobran;
+                llegada = Llegada.EMERGENCIA;
+                costoLlegada = Economia.costoEmergencia(viajan);
+                return;
+            }
+            if (sobran < reserva && llegada == Llegada.CON_RESERVA) {
+                llegada = Llegada.SIN_RESERVA;
+                costoLlegada = Economia.MULTA_SIN_RESERVA;
+                tramoSinReserva = i;
+                sobraronSinReserva = sobran;
+                reservaSinReserva = reserva;
+            }
+            if (i < ruta.tramos() - 1) {
+                litrosRecargados += gasta; // en la escala se llena otra vez
+            } else {
+                litrosAlLlegar = sobran;
+            }
         }
     }
 
@@ -387,7 +448,7 @@ public class Jornada {
      * @param azar  de dónde salen los obstáculos
      */
     void volar(ModuloVuelo vuelo, Random azar) {
-        vuelo.empezar(numero, destino, modelo, totalABordo(), capacidad, litros, azar);
+        vuelo.empezar(numero, ruta, modelo, totalABordo(), capacidad, litros, azar);
     }
 
     /**
@@ -406,6 +467,9 @@ public class Jornada {
         esquivados = vuelo.getEsquivados();
         intervenciones = vuelo.getIntervenciones();
         litrosManiobras = vuelo.getLitrosDeManiobras();
+        for (int i = 0; i < maniobrasPorTramo.length; i++) {
+            maniobrasPorTramo[i] = vuelo.getLitrosDeManiobrasEnTramo(i);
+        }
         mejorReaccion = vuelo.getMejorReaccion();
         maniobrasSinAlerta = vuelo.getManiobrasSinAlerta();
         cobroCopiloto = vuelo.getCobrado();
@@ -439,6 +503,15 @@ public class Jornada {
      */
     public Destino getDestino() {
         return destino;
+    }
+
+    /**
+     * Devuelve por dónde va el vuelo: de Bogotá al destino, con sus escalas.
+     *
+     * @return la ruta
+     */
+    public Ruta getRuta() {
+        return ruta;
     }
 
     /**
@@ -703,12 +776,75 @@ public class Jornada {
     // --- Consultas: combustible y dinero (se saben al cerrar la migración) ---
 
     /**
-     * Devuelve los litros que se gastaron en el viaje.
+     * Devuelve los litros que se gastaron en el viaje, en todos sus tramos.
      *
-     * @return los litros gastados (si no alcanzó, todos los cargados)
+     * @return los litros gastados (en el tramo donde no alcanzó, todos los que llevaba)
      */
     public int getLitrosGastados() {
         return litrosGastados;
+    }
+
+    /**
+     * Devuelve lo que se volvió a cargar en las escalas a las que llegó el avión.
+     *
+     * @return los litros recargados (0 si el vuelo es directo)
+     */
+    public int getLitrosRecargados() {
+        return litrosRecargados;
+    }
+
+    /**
+     * Devuelve lo que sobró en el tanque al llegar al destino.
+     *
+     * @return los litros que sobraron (0 si no llegó)
+     */
+    public int getLitrosAlLlegar() {
+        return litrosAlLlegar;
+    }
+
+    /**
+     * Devuelve el primer tramo al que se llegó sin la reserva mínima.
+     *
+     * @return el tramo, desde 0 (-1 si en todos se llegó con la reserva, o si no alcanzó)
+     */
+    public int getTramoSinReserva() {
+        return tramoSinReserva;
+    }
+
+    /**
+     * Devuelve lo que sobró al llegar en el tramo sin reserva.
+     *
+     * @return los litros que sobraron en ese tramo (0 si no hubo)
+     */
+    public int getSobraronSinReserva() {
+        return tramoSinReserva < 0 ? 0 : sobraronSinReserva;
+    }
+
+    /**
+     * Devuelve la reserva que pedía el tramo sin reserva.
+     *
+     * @return los litros de su reserva (0 si no hubo)
+     */
+    public int getReservaSinReserva() {
+        return tramoSinReserva < 0 ? 0 : reservaSinReserva;
+    }
+
+    /**
+     * Devuelve en qué tramo se vació el tanque.
+     *
+     * @return el tramo, desde 0 (-1 si alcanzó)
+     */
+    public int getTramoEmergencia() {
+        return tramoEmergencia;
+    }
+
+    /**
+     * Devuelve a qué parada iba el avión cuando se vació el tanque.
+     *
+     * @return la escala o el destino al que no llegó (null si alcanzó)
+     */
+    public Destino getParadaQueNoAlcanzo() {
+        return tramoEmergencia < 0 ? null : ruta.parada(tramoEmergencia + 1);
     }
 
     /**
@@ -721,7 +857,8 @@ public class Jornada {
     }
 
     /**
-     * Devuelve a cuántos kilómetros del destino bajó el avión en el aterrizaje de emergencia.
+     * Devuelve a cuántos kilómetros de la parada a la que iba (la escala o el
+     * destino, ver getParadaQueNoAlcanzo) bajó el avión en el aterrizaje de emergencia.
      *
      * @return los km que faltaban (0 si llegó, o si todavía no vuela)
      */
@@ -740,7 +877,7 @@ public class Jornada {
     }
 
     /**
-     * Devuelve los litros de la reserva de media hora, con la carga que llevó el avión.
+     * Devuelve los litros de la reserva de media hora del tramo más largo, con la carga que llevó el avión.
      *
      * @return los litros de la reserva
      */
@@ -767,21 +904,22 @@ public class Jornada {
     }
 
     /**
-     * Devuelve lo que costó el combustible que se cargó.
+     * Devuelve lo que costó el combustible que se cargó en Bogotá y en las escalas.
      *
      * @return el costo del combustible, en pesos
      */
     public long costoCombustible() {
-        return (long) litros * Economia.PRECIO_LITRO;
+        return (long) (litros + litrosRecargados) * Economia.PRECIO_LITRO;
     }
 
     /**
-     * Devuelve lo que costó operar el vuelo (tripulación, mantenimiento y tasas).
+     * Devuelve lo que costó operar el vuelo (tripulación, mantenimiento y
+     * tasas, por hora de vuelo, y el tiempo en tierra de las escalas).
      *
      * @return el costo de operación, en pesos
      */
     public long costoOperacion() {
-        return Economia.costoOperacion(modelo, destino);
+        return Economia.costoOperacion(modelo, ruta);
     }
 
     /**

@@ -85,13 +85,13 @@ public class ModuloDestinos {
     private static final Destino[] DESTINOS = {
         new Destino("Barcelona", "BCN", "España", 8550, 41.30, 2.08),
         new Destino("Buenos Aires", "EZE", "Argentina", 4660, -34.82, -58.54),
-        new Destino("Cali", "CLO", "Colombia", 300, 3.54, -76.38),
-        new Destino("Cancún", "CUN", "México", 2410, 21.04, -86.87),
+        new Destino("Cali", "CLO", "Colombia", 280, 3.54, -76.38),
+        new Destino("Cancún", "CUN", "México", 2280, 21.04, -86.87),
         new Destino("Cartagena", "CTG", "Colombia", 660, 10.44, -75.51),
         new Destino("Ciudad de México", "MEX", "México", 3160, 19.44, -99.07),
         new Destino("Cusco", "CUZ", "Perú", 2000, -13.54, -71.94),
         new Destino("Guadalajara", "GDL", "México", 3640, 20.52, -103.31),
-        new Destino("Guayaquil", "GYE", "Ecuador", 860, -2.16, -79.88),
+        new Destino("Guayaquil", "GYE", "Ecuador", 990, -2.16, -79.88),
         new Destino("Lima", "LIM", "Perú", 1880, -12.02, -77.11),
         new Destino("Lisboa", "LIS", "Portugal", 7640, 38.77, -9.13),
         new Destino("Los Ángeles", "LAX", "Estados Unidos", 5600, 33.94, -118.41),
@@ -100,7 +100,7 @@ public class ModuloDestinos {
         new Destino("Miami", "MIA", "Estados Unidos", 2430, 25.79, -80.29),
         new Destino("Montreal", "YUL", "Canadá", 4460, 45.47, -73.74),
         new Destino("Nueva York", "JFK", "Estados Unidos", 3990, 40.64, -73.78),
-        new Destino("Orlando", "MCO", "Estados Unidos", 2620, 28.43, -81.31),
+        new Destino("Orlando", "MCO", "Estados Unidos", 2740, 28.43, -81.31),
         new Destino("Panamá", "PTY", "Panamá", 760, 9.07, -79.38),
         new Destino("París", "CDG", "Francia", 8630, 49.01, 2.55),
         new Destino("Quito", "UIO", "Ecuador", 720, -0.13, -78.36),
@@ -114,6 +114,10 @@ public class ModuloDestinos {
 
     /** El destino con el que arranca el vuelo. */
     public static final String DESTINO_INICIAL = "Madrid";
+    /** De dónde salen los vuelos (no puede ser un destino). */
+    public static final String ORIGEN = "Bogotá";
+    /** Lo más lejos que puede estar un lugar de Bogotá: media vuelta a la Tierra, en km. */
+    public static final int DISTANCIA_MAXIMA = 20_040;
 
     private final Catalogo raiz = new Catalogo();
     private final ArbolNario<Lugar> catalogo = new ArbolNario<>(raiz);
@@ -266,15 +270,34 @@ public class ModuloDestinos {
      * Agrega un aeropuerto a su país (que ya tiene que estar en el catálogo).
      *
      * @param d el aeropuerto nuevo
-     * @throws IllegalArgumentException si su país no está o ya hay un destino con esa ciudad
+     * @throws IllegalArgumentException si su país no está, ya hay un destino con esa ciudad o con ese
+     *                                  código, es Bogotá (de ahí salen los vuelos) o la distancia no es posible
      */
     public void agregar(Destino d) {
         Pais pais = buscarPais(d.pais());
         if (pais == null) {
             throw new IllegalArgumentException("«" + d.pais() + "» no está en el catálogo de países");
         }
+        if (d.clave().equals(Destino.normalizar(ORIGEN))) {
+            throw new IllegalArgumentException("Bogotá es de donde salen todos los vuelos: no puede ser un destino");
+        }
         if (buscar(d.ciudad()) != null) {
             throw new IllegalArgumentException(d.ciudad() + " ya está en el catálogo");
+        }
+        if (d.distanciaKm() <= 0 || d.distanciaKm() > DISTANCIA_MAXIMA) {
+            throw new IllegalArgumentException("La distancia desde Bogotá va de 1 a " + DISTANCIA_MAXIMA
+                    + " km: ningún lugar de la Tierra está más lejos que eso");
+        }
+        if (!d.codigo().isEmpty()) {
+            Arreglo<Destino> todos = indice.inorden();
+            for (int k = 0; k < todos.longitud(); k++) {
+                if (todos.obtener(k).codigo().equals(d.codigo())) {
+                    throw new IllegalArgumentException("El código " + d.codigo() + " ya es de " + todos.obtener(k).ciudad());
+                }
+            }
+            if (d.codigo().equals("BOG")) {
+                throw new IllegalArgumentException("El código BOG es de Bogotá, de donde salen los vuelos");
+            }
         }
         Destino conPais = new Destino(d.ciudad(), d.codigo(), pais.nombre(), d.distanciaKm(), d.latitud(), d.longitud());
         catalogo.agregar(pais, conPais);

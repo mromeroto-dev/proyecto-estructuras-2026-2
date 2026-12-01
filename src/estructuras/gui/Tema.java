@@ -45,6 +45,15 @@ public final class Tema {
     /** Tamaño base de los sprites en píxeles (ver recursos/LEEME.md). */
     public static final int TAM_SPRITE = 32;
 
+    /**
+     * Qué tan tapado queda un fondo de sprite detrás de los textos, de 0 a 100:
+     * sobre ui/fondo_lienzo (el fondo de los dibujos) y detrás del título y de
+     * los mensajes de cada pantalla se pone un velo del color PANEL con esa opacidad, para que
+     * el texto oscuro se lea aunque el fondo sea oscuro. Con 0, el fondo se ve
+     * tal cual. En el archivo: «velo».
+     */
+    public static final int VELO = entero("velo", 75, 0, 100);
+
     /** Fondo general de las pantallas. */
     public static final Color FONDO = color("FONDO", 0xF4F5F7);
     /** Fondo de tarjetas y paneles (blanco). */

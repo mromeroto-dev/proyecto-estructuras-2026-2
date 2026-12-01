@@ -6,6 +6,7 @@ import estructuras.gui.Dinero;
 import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
+import estructuras.modelo.Ruta;
 import estructuras.simulacion.ModuloVuelo;
 import estructuras.simulacion.ModuloVuelo.Carril;
 import estructuras.simulacion.ModuloVuelo.Estado;
@@ -18,9 +19,9 @@ import estructuras.simulacion.ModuloVuelo.Tipo;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.FontMetrics;
 import java.awt.Composite;
 import java.awt.Dimension;
-import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.Polygon;
@@ -229,7 +230,8 @@ class LienzoVuelo extends PanelLienzo {
                 g2.fillRect(0, 0, w, h);
             });
             String donde = "Se acabó el combustible a " + Dinero.numero(vuelo.getKmQueFaltaron()) + " km de "
-                    + vuelo.getDestino() + ".";
+                    + vuelo.getProximaParada() + (vuelo.getProximaParada().equals(vuelo.getDestino()) ? "."
+                            : " (la escala hacia " + vuelo.getDestino() + ").");
             String copiloto = "El copiloto bajó en el aeropuerto más cercano.";
             String costo = "Aterrizar allí y atender a los pasajeros cuesta " + Dinero.corto(vuelo.getCostoEmergencia()) + ".";
             String sinAlerta = vuelo.getManiobrasSinAlerta() == 0 ? ""
@@ -819,17 +821,37 @@ class LienzoVuelo extends PanelLienzo {
         g2.setFont(Tema.DIMINUTA);
         g2.setColor(Tema.MENU_TEXTO_SUAVE);
         double progreso = enTierra ? 0 : vuelo.progreso();
-        String destino = enTierra || vuelo.getDestino().isEmpty() ? "destino" : vuelo.getDestino();
-        g2.drawString("PROGRESO · Bogotá → " + destino, x, y + 8);
+        Ruta ruta = vuelo.getRuta();
+        String destino = enTierra || ruta == null ? "Bogotá → destino"
+                : ruta.esDirecta() ? "Bogotá → " + vuelo.getDestino() : ruta.codigos();
         String porcentaje = enTierra ? "" : vuelo.isEmergencia()
                 ? Math.round(progreso * 100) + " %  ·  bajó a " + Dinero.numero(vuelo.getKmQueFaltaron()) + " km"
                 : Math.round(progreso * 100) + " %  ·  faltan " + Math.max(0, Math.round(vuelo.getDuracion() - vuelo.getTiempo()))
                         + " s";
-        g2.drawString(porcentaje, x + ancho - g2.getFontMetrics().stringWidth(porcentaje), y + 8);
+        // Con una ruta larga no cabe todo: primero se quita «PROGRESO», y si aún no cabe, va solo la próxima parada
+        FontMetrics fm = g2.getFontMetrics();
+        int cabe = ancho - fm.stringWidth(porcentaje) - 10;
+        String izquierda = "PROGRESO · " + destino;
+        if (fm.stringWidth(izquierda) > cabe) {
+            izquierda = destino;
+        }
+        if (fm.stringWidth(izquierda) > cabe && ruta != null) {
+            izquierda = "→ " + codigoDe(vuelo.getProximaParada());
+        }
+        g2.drawString(izquierda, x, y + 8);
+        g2.drawString(porcentaje, x + ancho - fm.stringWidth(porcentaje), y + 8);
         g2.setColor(Tema.MENU_SELECCION);
         g2.fillRoundRect(x, y + 14, ancho, 10, 8, 8);
         g2.setColor(Tema.PRIMARIO);
         g2.fillRoundRect(x, y + 14, (int) (ancho * progreso), 10, 8, 8);
+        // Las escalas: una raya donde termina cada tramo (menos el último)
+        if (!enTierra && ruta != null) {
+            g2.setColor(Color.WHITE);
+            for (int i = 0; i < ruta.tramos() - 1; i++) {
+                int xEscala = x + (int) Math.round(ancho * vuelo.finDeTramo(i));
+                g2.fillRect(xEscala - 1, y + 12, 2, 14);
+            }
+        }
         int xAvion = x + (int) (ancho * progreso);
         g2.setColor(Color.WHITE);
         g2.fillPolygon(new int[] {xAvion - 7, xAvion + 5, xAvion - 7}, new int[] {y + 11, y + 19, y + 27}, 3);
@@ -840,14 +862,22 @@ class LienzoVuelo extends PanelLienzo {
         int ahora = enTierra ? 0 : vuelo.litrosAhora();
         g2.setFont(Tema.DIMINUTA);
         g2.setColor(Tema.MENU_TEXTO_SUAVE);
-        g2.drawString("COMBUSTIBLE", x, yC + 8);
+        String litros = "";
         if (!enTierra) {
-            String litros = vuelo.isEmergencia() ? "0 L  ·  tanque vacío"
+            boolean conEscalas = ruta != null && !ruta.esDirecta();
+            litros = vuelo.isEmergencia() ? "0 L  ·  tanque vacío"
                     : Dinero.litros(ahora) + "  ·  " + (vuelo.litrosAlLlegar() >= 0
-                            ? "llegas con " + Dinero.litros(vuelo.litrosAlLlegar())
+                            ? (conEscalas ? "a " + codigoDe(vuelo.getProximaParada()) + ": " : "llegas con ")
+                                    + Dinero.litros(vuelo.litrosAlLlegar())
                             : "faltan " + Dinero.litros(-vuelo.litrosAlLlegar()));
+        }
+        // La etiqueta, solo si no la tapan los litros
+        if (fm.stringWidth("COMBUSTIBLE") + 10 + fm.stringWidth(litros) <= ancho) {
+            g2.drawString("COMBUSTIBLE", x, yC + 8);
+        }
+        if (!enTierra) {
             g2.setColor(vuelo.alertaCombustible() ? Tema.PELIGRO : vuelo.alertaReserva() ? Tema.ADVERTENCIA : Tema.MENU_TEXTO_SUAVE);
-            g2.drawString(litros, x + ancho - g2.getFontMetrics().stringWidth(litros), yC + 8);
+            g2.drawString(litros, x + ancho - fm.stringWidth(litros), yC + 8);
         }
         g2.setColor(Tema.MENU_SELECCION);
         g2.fillRoundRect(x, yC + 14, ancho, 10, 8, 8);
@@ -886,6 +916,17 @@ class LienzoVuelo extends PanelLienzo {
         g2.drawString(enTierra ? "Sin alerta: –"
                 : "Sin alerta: " + vuelo.getManiobrasSinAlerta()
                         + (vuelo.getManiobrasSinAlerta() > 0 ? " (" + Dinero.litros(vuelo.getLitrosDeManiobras()) + ")" : ""), x, y + 163);
+    }
+
+    /** El código de una parada de la ruta (para que quepa en el tablero), o la ciudad si no tiene. */
+    private String codigoDe(String ciudad) {
+        Ruta ruta = vuelo.getRuta();
+        for (int i = 0; ruta != null && i < ruta.cantidadParadas(); i++) {
+            if (ruta.parada(i).ciudad().equals(ciudad) && !ruta.parada(i).codigo().isEmpty()) {
+                return ruta.parada(i).codigo();
+            }
+        }
+        return ciudad;
     }
 
     /** Una luz del tablero: apagada (color null) o encendida de un color. */

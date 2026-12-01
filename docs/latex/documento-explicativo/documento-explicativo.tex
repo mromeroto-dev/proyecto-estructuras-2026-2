@@ -14,7 +14,8 @@
 
 El proyecto consiste en un \textbf{simulador de aerolínea}: una aplicación de escritorio, hecha
 en Java, que recrea un vuelo de principio a fin. Primero se elige a dónde va, buscando el destino en
-un índice; después, a qué hora sale, según el cupo de la pista; luego, el avión, su mapa de asientos
+un índice, y por dónde: la ruta más corta, con escalas si hacen falta, sale de un grafo; después, a
+qué hora sale, según el cupo de la pista; luego, el avión, su mapa de asientos
 y el precio de los tiquetes. En el control de migración se revisan el pasaporte y la maleta de cada
 pasajero, en el abordaje suben por grupos de prioridad y, por último, se vuela esquivando los
 obstáculos que detecta el radar. Cada etapa usa una de las estructuras de datos vistas en el curso.
@@ -23,22 +24,25 @@ obstáculos que detecta el radar. Cada etapa usa una de las estructuras de datos
   \centering
   \begin{tikzpicture}[
       etapa/.style={rectangle, rounded corners=4pt, fill=primario, text=white,
-        font=\sffamily\bfseries, minimum width=3.4cm, minimum height=1.2cm, align=center},
+        font=\sffamily\bfseries, minimum width=3cm, minimum height=1.2cm, align=center},
       estructura/.style={font=\sffamily\small, text=suave, align=center},
       flecha/.style={-{Stealth[length=3mm]}, thick, draw=suave}]
     \node[etapa] (destinos) {Destinos\\e índice};
-    \node[etapa, right=1.4cm of destinos] (pista) {Pista};
-    \node[etapa, right=1.4cm of pista] (asientos) {Asientos};
+    \node[etapa, right=0.9cm of destinos] (rutas) {Rutas};
+    \node[etapa, right=0.9cm of rutas] (pista) {Pista};
+    \node[etapa, right=0.9cm of pista] (asientos) {Asientos};
     \node[etapa, below=1.6cm of asientos] (migracion) {Control de\\migración};
-    \node[etapa, left=1.4cm of migracion] (abordaje) {Abordaje};
-    \node[etapa, left=1.4cm of abordaje] (vuelo) {Vuelo};
-    \node[estructura, below=2mm of destinos] {Árbol n-ario y árbol AVL};
+    \node[etapa, left=0.9cm of migracion] (abordaje) {Abordaje};
+    \node[etapa, left=0.9cm of abordaje] (vuelo) {Vuelo};
+    \node[estructura, below=2mm of destinos] {Árbol n-ario\\y árbol AVL};
+    \node[estructura, below=2mm of rutas] {Grafo ponderado};
     \node[estructura, below=2mm of pista] {Árbol de segmentos};
     \node[estructura, below=2mm of asientos] {Arreglo dinámico};
     \node[estructura, below=2mm of migracion] {Cola y pila};
     \node[estructura, below=2mm of abordaje] {Cola con prioridad};
     \node[estructura, below=2mm of vuelo] {Cola circular};
-    \draw[flecha] (destinos) -- (pista);
+    \draw[flecha] (destinos) -- (rutas);
+    \draw[flecha] (rutas) -- (pista);
     \draw[flecha] (pista) -- (asientos);
     \draw[flecha] (asientos.east) -- ++(0.5,0) |- (migracion.east);
     \draw[flecha] (migracion) -- (abordaje);
@@ -164,6 +168,28 @@ primero en llegar, así que es una cola; pero tiene un tamaño fijo, seis casill
 nueva: es un arreglo en el que el frente y el final dan la vuelta. Encolar y desencolar son $O(1)$, y
 cuando el radar está lleno el siguiente obstáculo espera a que pase el del frente.
 
+\subsection{Grafo ponderado}
+
+Se usa para las rutas de la aerolínea. Cada aeropuerto es un \textbf{vértice} (Bogotá, de donde salen
+todos los vuelos, y los 27 del catálogo) y cada ruta directa es una \textbf{arista}, 66 en total, que pesa
+sus \textbf{horas de vuelo}. El grafo no es dirigido (cada ruta sirve en los dos sentidos) y se guarda
+con \textbf{listas de adyacencia}: cada vértice tiene la lista de las aristas que lo tocan, así que mirar
+los vecinos de un aeropuerto cuesta lo que tiene, y no hace falta una matriz de $V \times V$ casi vacía.
+
+La ruta del vuelo es el camino más corto en horas desde Bogotá, que se halla con \textbf{Dijkstra}: en
+cada vuelta se deja listo, de los vértices que faltan, el de menor distancia, y se revisan sus vecinos
+por si pasando por él se llega más rápido. Cada escala suma una hora en tierra, así que entre dos caminos
+parecidos gana el de menos escalas, y el camino se arma de atrás hacia adelante con una pila. En el juego,
+algunas rutas amanecen \textbf{cerradas} (una tormenta, una huelga\ldots): siguen en el grafo, pero
+Dijkstra ya no pasa por ellas y busca otro camino. Antes de cerrar una, un \textbf{recorrido en anchura}
+(con una cola) revisa que todos los aeropuertos sigan teniendo camino.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{rutas}
+  \caption{El grafo de rutas: con Bogotá--Madrid cerrada, Dijkstra lleva a Madrid por Barcelona.}
+\end{figure}
+
 % =============================================================================
 \section{Resumen}
 % =============================================================================
@@ -190,6 +216,8 @@ cuando el radar está lleno el siguiente obstáculo espera a que pase el del fre
       & En un arreglo, como el montículo; cada nodo guarda el mayor cupo de su rango. \\
     Cola circular & Radar del vuelo
       & Arreglo fijo en el que el frente y el final dan la vuelta. \\
+    Grafo ponderado & Rutas y escalas
+      & Listas de adyacencia; el camino más corto, con Dijkstra. \\
     \bottomrule
   \end{tabularx}
   \caption{Las estructuras de datos del simulador.}

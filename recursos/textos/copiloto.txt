@@ -7,6 +7,7 @@
 # - Los renglones que empiezan con # son comentarios, y los renglones vacíos no cuentan.
 # - Lo que va entre llaves se cambia por su valor. Sirven en cualquier línea:
 #     {destino}         la ciudad a la que va el vuelo
+#     {parada}          la próxima parada: la siguiente escala o, si no quedan escalas, el destino
 #     {obstaculo}       lo que viene: "una bandada de aves", "una tormenta"...
 #     {lado}            por dónde viene: "a la izquierda", "al frente", "a la derecha"
 #     {maniobra}        lo que había que hacer: "girar a la derecha", "subir"...
@@ -15,14 +16,17 @@
 #     {cobrado}         lo que lleva cobrado el copiloto en el vuelo
 #     {litros}          los litros que gastó la maniobra sin alerta (o todas, al llegar)
 #     {sinalerta}       cuántas maniobras sin alerta van
+#   Solo en [escala]:
+#     {escala}          la ciudad donde el avión hizo escala (y {litros}, lo que se volvió a cargar)
 #   Y solo en [aterrizaje de emergencia]:
 #     {km}              cuántos kilómetros faltaban para llegar cuando se vació el tanque
+#     {destino}         aquí es la parada a la que iba (la escala o el destino)
 # - Guarda el archivo en UTF-8 (el bloc de notas lo hace solo) para que salgan las tildes.
 # - Mejor líneas cortas: en el tablero caben unas tres líneas de texto.
 
 [saludo]
 Buenos días, capitán. Rumbo a {destino}: yo vigilo el radar.
-Despegue limpio. Próxima parada: {destino}.
+Despegue limpio. Próxima parada: {parada}.
 Tren arriba. {destino} nos espera, capitán.
 Listo el plan de vuelo a {destino}. Usted manda.
 
@@ -87,6 +91,12 @@ Si sigue maniobrando sin motivo, llegamos con la reserva comida.
 [sin combustible]
 Capitán... con lo que queda no llegamos. Voy buscando dónde aterrizar.
 No alcanza el combustible: nos toca un aterrizaje de emergencia.
+
+# En cada escala de la ruta: el avión aterriza, vuelve a llenar el tanque y sigue
+[escala]
+Escala en {escala}: tanque lleno otra vez ({litros} L). Seguimos a {parada}.
+Aterrizamos en {escala}, cargamos {litros} L y despegamos. Próxima parada: {parada}.
+{escala}, escala técnica. Combustible al tope y seguimos rumbo a {destino}.
 
 # Cuando se vacía el tanque: el copiloto toma el control y baja en otro aeropuerto (el vuelo termina ahí)
 [aterrizaje de emergencia]

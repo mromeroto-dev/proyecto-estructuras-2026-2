@@ -2,8 +2,10 @@ package estructuras.gui.componentes;
 
 import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Composite;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -65,7 +67,16 @@ public class PanelLienzo extends JPanel implements Scrollable {
         // en la parte que se ve: si el dibujo es más grande y se desplaza, la escena queda quieta
         // (por eso PanelModulo redibuja toda la vista al desplazar)
         Rectangle vista = getVisibleRect();
-        if (!Sprites.fondo(g2, "ui/fondo_lienzo", vista.x, vista.y, vista.width, vista.height)) {
+        if (Sprites.fondo(g2, "ui/fondo_lienzo", vista.x, vista.y, vista.width, vista.height)) {
+            // Un velo encima del fondo (ver Tema.VELO): así los textos oscuros se leen aunque el fondo sea oscuro
+            if (Tema.VELO > 0) {
+                Composite antes = g2.getComposite();
+                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Tema.VELO / 100f));
+                g2.setColor(Tema.PANEL);
+                g2.fillRect(vista.x, vista.y, vista.width, vista.height);
+                g2.setComposite(antes);
+            }
+        } else {
             g2.setColor(Tema.CUADRICULA);
             for (int x = 0; x < getWidth(); x += TAM_CELDA) {
                 g2.drawLine(x, 0, x, getHeight());

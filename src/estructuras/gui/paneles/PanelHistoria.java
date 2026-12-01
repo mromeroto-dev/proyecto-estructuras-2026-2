@@ -58,7 +58,7 @@ public class PanelHistoria extends PanelModulo {
     public static String seccionDe(Etapa etapa) {
         return switch (etapa) {
             case INDICE -> "Índice";
-            case DESTINO -> "Destinos";
+            case DESTINO -> "Rutas";
             case PISTA -> "Pista";
             case ASIENTOS -> "Asientos";
             case MIGRACION -> "Migración";
