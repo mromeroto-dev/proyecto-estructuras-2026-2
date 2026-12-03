@@ -3,6 +3,7 @@ package estructuras.gui.paneles;
 import estructuras.datos.ColaCircular;
 import estructuras.gui.Dinero;
 import estructuras.modelo.Destino;
+import estructuras.modelo.Ruta;
 import estructuras.simulacion.Economia;
 import estructuras.simulacion.Historia;
 import estructuras.simulacion.ModuloAsientos;
@@ -67,7 +68,7 @@ public class PanelVuelo extends PanelModulo {
             historia.revisar();
             if (vuelo.isEmergencia()) {
                 mostrarError("El copiloto tomó el control, pero no alcanzó el combustible: aterrizaje de emergencia a "
-                        + Dinero.numero(vuelo.getKmQueFaltaron()) + " km de " + vuelo.getDestino() + " ("
+                        + Dinero.numero(vuelo.getKmQueFaltaron()) + " km de " + vuelo.getProximaParada() + " ("
                         + Dinero.corto(vuelo.getCostoEmergencia()) + "). Pulsa «Ver el balance».");
             } else {
                 mostrarMensaje("El copiloto voló el resto: esquivó " + vuelo.getIntervenciones() + " obstáculos y cobró "
@@ -165,7 +166,7 @@ public class PanelVuelo extends PanelModulo {
         String balance = alBalance ? " Pulsa «Ver el balance»." : "";
         if (vuelo.isEmergencia()) {
             mostrarError("¡Aterrizaje de emergencia! Se acabó el combustible a " + Dinero.numero(vuelo.getKmQueFaltaron())
-                    + " km de " + vuelo.getDestino() + " y el copiloto bajó en otro aeropuerto ("
+                    + " km de " + vuelo.getProximaParada() + " y el copiloto bajó en otro aeropuerto ("
                     + Dinero.corto(vuelo.getCostoEmergencia()) + ")." + balance);
         } else if (alBalance) {
             mostrarMensaje("Aterrizaste en " + vuelo.getDestino() + ": esquivaste " + vuelo.getEsquivados() + " de "
@@ -200,23 +201,44 @@ public class PanelVuelo extends PanelModulo {
         }
     }
 
-    /** En el modo libre: despega con el destino del vuelo y el avión de Asientos (o un A320, si no se ha elegido). */
+    /**
+     * En el modo libre: despega con la ruta del vuelo y el avión de Asientos.
+     * Si no se ha elegido avión, va el primero al que le alcanza el tanque
+     * para el tramo más largo; si no se ha cargado combustible, lo justo (y
+     * nunca más de lo que le cabe al tanque).
+     */
     private void despegarLibre() {
         if (historia.isActiva()) {
             throw new IllegalStateException("En el modo historia, el vuelo sale solo al terminar el abordaje");
         }
         ModuloAsientos asientos = simulador.getAsientos();
         Destino destino = simulador.getDestinos().getDestino();
-        ModeloAvion modelo = asientos.hayModelo() ? asientos.getModelo() : ModuloAsientos.MODELOS[1];
+        Ruta ruta = simulador.getRutas().getRuta();
+        if (ruta == null) {
+            throw new IllegalStateException(simulador.getRutas().sinCamino(destino) + ": elige otro destino en Rutas");
+        }
+        ModeloAvion modelo = asientos.hayModelo() ? asientos.getModelo() : null;
+        if (modelo == null) {
+            for (ModeloAvion m : ModuloAsientos.MODELOS) {
+                if (Economia.litrosNecesarios(m, ruta, m.filas() * m.columnas() * 3 / 4, m.filas() * m.columnas()) <= m.tanque()) {
+                    modelo = m;
+                    break;
+                }
+            }
+            if (modelo == null) {
+                throw new IllegalStateException("Ningún avión llega a " + destino.ciudad() + " por esta ruta");
+            }
+        }
         int capacidad = asientos.hayModelo() ? asientos.capacidad() : modelo.filas() * modelo.columnas();
         int pasajeros = asientos.hayModelo() ? asientos.vendidos(destino) : capacidad * 3 / 4;
-        int justo = Economia.litrosNecesarios(modelo, destino, pasajeros, capacidad);
+        int justo = Math.min(modelo.tanque(), Economia.litrosNecesarios(modelo, ruta, pasajeros, capacidad));
         int litros = asientos.hayModelo() && asientos.getLitros() > 0 ? asientos.getLitros() : justo;
         contado = null;
-        vuelo.empezar(nivelLibre, destino, modelo, pasajeros, capacidad, litros, azar);
+        vuelo.empezar(nivelLibre, ruta, modelo, pasajeros, capacidad, litros, azar);
         dibujo.requestFocusInWindow();
-        mostrarMensaje("Despegaste rumbo a " + destino.ciudad() + " en un " + modelo.nombre() + " con "
-                + Dinero.litros(litros) + ". Tienes " + Dinero.decimal(vuelo.ventana()) + " s para esquivar cada obstáculo;"
+        mostrarMensaje("Despegaste rumbo a " + destino.ciudad() + (ruta.esDirecta() ? "" : " (" + ruta.codigos() + ")")
+                + " en un " + modelo.nombre() + " con " + Dinero.litros(vuelo.getLitrosCargados()) + ". Tienes "
+                + Dinero.decimal(vuelo.ventana()) + " s para esquivar cada obstáculo;"
                 + " si no, el copiloto cobra " + Dinero.corto(vuelo.getCobroPorIntervencion())
                 + ", y maniobrar sin alerta gasta " + Dinero.litros(vuelo.getLitrosPorManiobra()) + ".");
     }

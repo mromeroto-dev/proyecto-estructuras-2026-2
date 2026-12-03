@@ -4,8 +4,8 @@ El simulador sigue el recorrido de un pasajero por el aeropuerto. Cada etapa
 es un módulo, y cada módulo usa una estructura de datos distinta de las vistas en clase.
 
 ```
-  Destinos e índice   →       Pista        →     Asientos      →  Control de migración  →  Abordaje            →  Vuelo
-(árbol n-ario + AVL)   (árbol de segmentos)   (arreglo dinámico)      (cola + pila)       (cola con prioridad)   (cola circular)
+  Destinos e índice   →       Rutas        →       Pista        →     Asientos      →  Control de migración  →  Abordaje            →  Vuelo
+(árbol n-ario + AVL)   (grafo ponderado)    (árbol de segmentos)   (arreglo dinámico)      (cola + pila)       (cola con prioridad)   (cola circular)
 ```
 
 La aerolínea se llama **奇迹祖国 Airlines** (`Simulador.AEROLINEA`). Hay dos formas de usar el
@@ -18,6 +18,7 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
 |---|---|---|---|---|
 | Destinos | `ArbolNario` | `simulacion/ModuloDestinos` | `gui/paneles/PanelDestinos` | mromeroto |
 | Índice de destinos | `ArbolAVL` (hereda de `ArbolBinarioBusqueda`) | `simulacion/ModuloDestinos` | `gui/paneles/PanelIndice` | mromeroto |
+| Rutas | `Grafo` (ponderado, con listas de adyacencia) | `simulacion/ModuloRutas` | `gui/paneles/PanelRutas` | mromeroto |
 | Pista | `ArbolSegmentos` (de máximos) | `simulacion/ModuloPista` | `gui/paneles/PanelPista` | mromeroto |
 | Asientos | `Matriz` (sobre `Arreglo`) | `simulacion/ModuloAsientos` | `gui/paneles/PanelAsientos` | HannaMesa |
 | Control de migración | `Cola` + `Pila` | `simulacion/ModuloMigracion` | `gui/paneles/PanelMigracion` | mromeroto |
@@ -29,11 +30,17 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
   aeropuertos (`modelo/Destino`), 27 en total: cada país tiene los que necesite (Colombia 5,
   Panamá 1). Se ve sobre un **mapa del mundo** (`gui/paneles/Mapa` tiene los contornos): cada
   país es un nodo con cuántos aeropuertos tiene; al hacer clic en uno, el mapa se acerca con zoom
-  y aparecen sus aeropuertos colgando de él, y al hacer clic en un aeropuerto, ese es el destino
-  del vuelo. A la derecha está el mismo árbol como lista con sangría. «Buscar destino» busca por
-  el nombre de la ciudad, sin tildes ni mayúsculas, en el **índice** (ver el punto siguiente),
-  que encuentra la ciudad en O(log n) en vez de recorrer todo el árbol n-ario. En el modo libre
-  también se agregan aeropuertos a un país y se borran.
+  y aparecen sus aeropuertos colgando de él, y al hacer clic en un aeropuerto se ven sus datos
+  (dónde está en el árbol, su distancia y cómo se llega en el grafo de rutas). A la derecha está
+  el mismo árbol como lista con sangría. «Buscar destino» busca por el nombre de la ciudad, sin
+  tildes ni mayúsculas, en el **índice** (ver el punto siguiente), que encuentra la ciudad en
+  O(log n) en vez de recorrer todo el árbol n-ario. Destinos es el **catálogo**: aquí se agregan
+  aeropuertos a un país y se borran (en el modo historia, solo mientras se elige el destino de la
+  jornada), y el destino del vuelo se elige en **Rutas**. Un aeropuerto nuevo pide la distancia
+  desde Bogotá o sus coordenadas (con ellas se calcula la distancia); no se aceptan Bogotá (de ahí
+  salen los vuelos), un código repetido ni una distancia de más de media vuelta a la Tierra
+  (20.040 km). Uno que se borra se lleva sus rutas, salvo que sin él el destino del vuelo se quede
+  sin camino.
 - **Índice de destinos:** es un **árbol AVL** por nombre de ciudad (`datos/ArbolAVL`). Es el mismo
   árbol binario de búsqueda de antes, pero al volver de la recursión de insertar y borrar cada
   nodo del camino recalcula su altura y, si quedó con factor de equilibrio 2 o −2, se arregla con
@@ -54,6 +61,33 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
   revés, en zigzag, saltando de punta a punta al azar o en desorden (`ModuloDestinos.Averia`). El
   resto del índice queda igual: se arma insertando en preorden, con los de la rama, que en el
   preorden van seguidos, en el mal orden. En el modo libre, «Desordenar una rama» la avería al azar.
+- **Rutas:** un **grafo ponderado no dirigido** (`datos/Grafo`, con **listas de adyacencia**: los
+  vértices en un `Arreglo` y, en la misma posición de otro, la `Lista` de las aristas que tocan a
+  cada uno). Los vértices son Bogotá (`ModuloRutas.ORIGEN`, de donde salen todos los vuelos) y los
+  aeropuertos del catálogo; las aristas son las **rutas directas** de la aerolínea (66, en
+  `recursos/textos/rutas.txt`, que se edita sin tocar el código), y cada una **pesa sus horas de
+  vuelo** a 850 km/h: las de Bogotá, con la distancia del catálogo; las demás, con la del círculo
+  máximo entre los dos aeropuertos (`Destino.kmHasta`, con la fórmula del haversine). La **ruta**
+  del vuelo (`modelo/Ruta`) es el camino más corto en horas de Bogotá al destino, con
+  **Dijkstra** (`Grafo.dijkstra`): cada vuelta deja listo, de los que faltan, el de menor
+  distancia (recorriendo el arreglo: O(V² + A); con un montículo sería O((V + A) log V)) y relaja
+  sus aristas abiertas, y el camino se arma de atrás hacia adelante con los previos, en una `Pila`.
+  Cada **escala** suma una hora en tierra (`Ruta.HORAS_DE_ESCALA`): Dijkstra la cuenta como un
+  costo por cada vértice intermedio, así que entre dos caminos de casi las mismas horas gana el de
+  menos escalas. Una ruta se puede **cerrar** (una tormenta, una huelga...): sigue en el grafo,
+  pero los recorridos no pasan por ella y Dijkstra busca otro camino. Nunca se deja al destino del
+  vuelo sin camino: antes de cerrar una ruta o de borrar un aeropuerto se revisa con un
+  **recorrido en anchura** (BFS, con una `Cola`) que se siga llegando a él. En el modo historia,
+  cada jornada amanece con algunas rutas cerradas (2, 3 y 4 por defecto, con su motivo), elegidas
+  al azar entre las que usan los caminos más cortos desde Bogotá, y sin dejar a ningún aeropuerto
+  sin camino; en el modo libre se cierran y abren con un clic en la ruta o con los botones. El
+  mapa (`gui/paneles/LienzoRutas`) dibuja cada ruta como el arco de círculo máximo (en el mapa
+  plano se ve curvo, por la forma de la Tierra), las cerradas en rojo con una ×, y la ruta del
+  vuelo en naranja con las horas de cada tramo; se acerca con la rueda del mouse y se arrastra. Al
+  elegir un destino se anima Dijkstra: los aeropuertos van quedando listos del más cercano al más
+  lejano, con la arista por la que se llegó a cada uno, y a la derecha está la **tabla de
+  Dijkstra** en ese orden (horas desde Bogotá y de dónde se llega). Un aeropuerto nuevo del
+  catálogo se une con sus rutas del archivo o, si no tiene, con los tres más cercanos.
 - **Pista:** el día de la pista de El Dorado, de 6:00 a 22:00 en **32 franjas de media hora**. En
   cada franja hay operaciones de otras aerolíneas (más en las horas pico y más cada jornada) y la
   pista aguanta 6 por franja (3 si llueve). Se pide una hora de salida con un clic en la gráfica:
@@ -77,9 +111,11 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
   se corre es el límite de las zonas, así que la clase gana o pierde una fila y las otras quedan
   igual. Cada zona tiene el **precio de su tiquete**, y de él depende cuántos se venden (ver
   [Dinero y combustible](#dinero-y-combustible)). También se carga el **combustible**, que cuesta
-  $3.500 el litro. Junto al avión, la ficha del vuelo muestra los tiquetes vendidos por clase, el
-  tanque y las cuentas si viajan todos, con la base de cada costo (horas × costo por hora, litros
-  × precio del litro). La sobreventa quedó como idea para más adelante (ver [IDEAS.md](IDEAS.md)).
+  $3.500 el litro. Junto al avión, la ficha del vuelo muestra la ruta (con escalas, los códigos de
+  sus paradas), los tiquetes vendidos por clase, el tanque y las cuentas si viajan todos, con la
+  base de cada costo (horas × costo por hora, litros × precio del litro, contando las recargas de
+  las escalas). Con escalas, lo justo es lo del tramo más largo. La sobreventa quedó como idea para
+  más adelante (ver [IDEAS.md](IDEAS.md)).
 - **Migración:** los pasajeros hacen fila (cola, en orden de llegada), cada uno con el color de
   su prioridad (la misma del abordaje, aunque aquí no cambia el orden) y una frase al llegar a la
   ventanilla (de `recursos/textos/pasajeros.txt`, que se edita sin tocar el código; las lee
@@ -99,7 +135,9 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
   pasajero sube hasta su puesto) y cada abordaje (el del frente cruza la pasarela y camina
   hasta su asiento).
 - **Vuelo (el minijuego):** el vuelo se ve desde la cabina en falso 3D y dura de 30 a 60 segundos,
-  según la distancia. El **radar** detecta los obstáculos que vienen (por defecto aves, tormentas,
+  según la distancia de toda la ruta. Si la ruta tiene escalas, la barra de progreso las marca y,
+  al llegar a cada una, el avión vuelve a llenar el tanque y el copiloto lo dice; la cuenta del
+  combustible (y la del tramo que se puede vaciar) es la de la próxima parada. El **radar** detecta los obstáculos que vienen (por defecto aves, tormentas,
   turbulencia, otro avión y un globo; la lista, con cómo los nombra el copiloto, su sprite y qué tan
   seguido sale cada uno, está en `recursos/textos/obstaculos.txt`, que lee
   `simulacion/ObstaculosDelVuelo`) y los guarda en una **cola circular** de 6 casillas (`datos/ColaCircular`:
@@ -119,8 +157,9 @@ historia**, que encadena los módulos (ver [Modo historia](#modo-historia)).
   una tecla apretada es una sola maniobra. Si el tanque se vacía antes de llegar (se cargó de
   menos, o las maniobras sin alerta se lo comieron), el vuelo termina ahí con un **aterrizaje de
   emergencia** (`ModuloVuelo.isEmergencia`): el copiloto baja en el aeropuerto más cercano, lo que
-  quedaba en el radar se descarta y un cartel en rojo dice a cuántos km quedó y lo que cuesta. El
-  combustible nunca baja de cero. El tablero tiene además la barra de progreso, la del
+  quedaba en el radar se descarta y un cartel en rojo dice a cuántos km de la próxima parada quedó
+  y lo que cuesta. El combustible nunca baja de cero, ni se carga más de lo que le cabe al tanque
+  (en el modo libre, sin avión elegido, despega el primero que llega). El tablero tiene además la barra de progreso, la del
   combustible con la reserva marcada, las alertas (obstáculo, radar lleno, reserva, sin
   combustible) y la cuenta de esquivados, intervenciones (con lo cobrado) y maniobras sin alerta. El
   **copiloto** tiene su retrato (cuatro sprites, uno por gesto; mientras no existan, se dibuja) y
@@ -143,12 +182,13 @@ muestra la etapa actual, qué hay que hacer, el balance y la caja de la aerolín
 con un punto la sección donde sigue la jornada. Para no tener que ir al menú, cada sección tiene
 arriba, en naranja y solo en el modo historia, el botón que lleva a la siguiente etapa
 (`PanelModulo.agregarBotonHistoria`): «Llamar al técnico» y «Seguir a Destinos» en Índice,
-«Elegir y seguir» en Destinos, «Confirmar y seguir» en Pista y en Asientos, «Pasar a abordaje» en
+«Ir a Rutas» en Destinos, «Elegir y seguir» en Rutas, «Confirmar y seguir» en Pista y en Asientos, «Pasar a abordaje» en
 Migración, «Despegar» en Abordaje, «Dejar al copiloto» y «Ver el balance» en Vuelo y «Siguiente jornada»
 en Historia. Los botones que en la
 historia sobran se esconden mientras se juega (`PanelModulo.soloEnModoLibre`): volver a cargar el
-índice y el técnico gratis en Índice, agregar y borrar aeropuertos en Destinos, el tráfico de la
-Pista, las llegadas de Migración, todos los de Abordaje y el vuelo libre de Vuelo.
+índice y el técnico gratis en Índice, cerrar y abrir rutas a mano en Rutas, el tráfico de la
+Pista, las llegadas de Migración, todos los de Abordaje y el vuelo libre de Vuelo. Agregar y
+borrar aeropuertos en Destinos se puede solo mientras se elige el destino (`Historia.catalogoBloqueado`).
 
 Los números de dificultad que siguen (la rama del índice y el técnico, la lluvia y el tráfico, la
 muestra, el vuelo) son los de por defecto: se ajustan en **Configuración** (ver
@@ -162,15 +202,21 @@ muestra, el vuelo) son los de por defecto: se ajustan en **Configuración** (ver
    estar equilibrado. Rotar a mano es gratis; el **técnico** cobra por cada nivel de altura que le
    sobre al índice cuando se le llama (altura actual − 5, a $5 millones el nivel, y el doble en la
    jornada 3), así que lo que ya se rotó a mano se ahorra.
-1. **Destino:** se elige a dónde va el vuelo en el mapa (un país y luego su aeropuerto) o se busca
-   por su nombre. Al confirmarlo, los precios quedan en los de referencia de ese destino.
+1. **Destino:** se elige a dónde va el vuelo en el mapa de **Rutas** (con un clic en el aeropuerto,
+   o buscándolo por su nombre), y la ruta es la más corta en horas desde Bogotá (Dijkstra). La
+   jornada amanece con rutas cerradas (2 en la jornada 1, 3 en la 2 y 4 en la 3, cada una con su
+   motivo: una tormenta, una huelga de controladores...), elegidas entre las que usan los caminos
+   más cortos, así que a algunos destinos hay que llegar con escalas o por más kilómetros. Nunca
+   queda un destino sin camino. Al confirmarlo, los precios quedan en los de referencia de ese
+   destino (el precio depende de a dónde se va, no de por dónde).
 2. **Pista:** se elige la hora de salida. En las horas pico se venden más tiquetes (hasta un 15 %
    más), pero la pista está más llena y, si la franja no tiene cupo, el avión espera en tierra. El
    pronóstico avisa si puede llover: en la jornada 2, un 50 % durante hora y media por la tarde; en
    la 3, un 70 % durante dos horas a cualquier hora.
 3. **Asientos:** se elige el avión (modelo, filas y zonas), el precio de cada clase y el
    combustible, y se confirma. No se puede confirmar un avión que no llega con los tiquetes
-   vendidos (por ejemplo, el 737 a Madrid) ni uno sin combustible. Desde ahí hasta el final del
+   vendidos (por ejemplo, el 737 a Madrid; con escalas cuenta el tramo más largo), uno sin
+   combustible ni uno con precios a los que no se vende ni un tiquete. Desde ahí hasta el final del
    abordaje, nada de esto se puede cambiar.
 4. **Migración:** llega a la fila una **muestra** de los que compraron: el 5 % en la jornada 1, el
    7 % en la 2 y el 10 % en la 3. Se reparte entre las zonas en proporción a lo vendido (método del
@@ -187,7 +233,7 @@ muestra, el vuelo) son los de por defecto: se ajustan en **Configuración** (ver
    cual sea el avión, y «Despegar» lo termina de una vez si no se quiere esperar. Cuando
    suben todos, el avión **despega**: si el pronóstico lo dice, llueve, y sale en la primera franja
    con cupo desde la hora pedida (`ModuloPista.despegar`).
-6. **Vuelo:** el minijuego, con el avión, el destino, los pasajeros y el combustible de la jornada.
+6. **Vuelo:** el minijuego, con el avión, la ruta, los pasajeros y el combustible de la jornada.
    Cada jornada es más difícil (`ModuloVuelo.Dificultad.porDefecto`; se ajusta en `ConfiguracionVuelo`):
 
    | | Jornada 1 | Jornada 2 | Jornada 3 |
@@ -222,8 +268,12 @@ aproximadas, en pesos colombianos, y sirven para el juego.
 - **Precio de referencia** (lo que la gente espera pagar): económica, 120.000 más 400 por
   kilómetro; lujo, 3,5 veces eso; asistencia, lo mismo que económica.
 - **Venta:** al precio de referencia se vende el 75 % de la zona. Cada vez que el precio sube la
-  mitad de la referencia se vende un 25 % menos, y al bajar, más (entre el 10 % y el 100 %). Los
-  dos números se ajustan en Configuración (`ConfiguracionVentas`, de `ModuloAsientos`).
+  mitad de la referencia se vende un 25 % menos, y al bajar, más (entre el 0 % y el 100 %: a dos
+  veces y media la referencia ya no compra nadie). Los dos números se ajustan en Configuración
+  (`ConfiguracionVentas`, de `ModuloAsientos`), pero nadie paga más del triple de la referencia
+  (`Economia.TOPE_DE_PRECIO`), se configure como se configure. Antes había un piso del 10 %, y con
+  el precio máximo ($60 millones) un vuelo a Medellín vendía 17 tiquetes y dejaba más de $1.000
+  millones.
 - **Hora de salida:** lo vendido se multiplica por el factor de la hora (`Economia.factorHorario`):
   1,15 de 7 a 9 y a las 18 (un 15 % más), 1 a las 10 y a las 16, 0,85 a las 13 (sin pasar del 100 %
   de la zona). Cuánto pesa la hora también se ajusta (`ConfiguracionPista.getEfectoHora`: con 0 %
@@ -236,10 +286,19 @@ aproximadas, en pesos colombianos, y sirven para el juego.
   lleno gasta un 25 % más. Hay que llegar con la reserva de media hora de vuelo. Lo que cabe en
   el tanque define el alcance: los de un pasillo no llegan a Europa. «Cargar lo justo» carga lo
   necesario si viajan todos los que compraron.
+- **Escalas** (`modelo/Ruta`): en cada una el avión vuelve a llenar el tanque con lo que se cargó
+  en Bogotá (la recarga, lo que gastó el tramo, también se paga), así que lo justo es lo del
+  **tramo más largo** con su reserva, y un avión que no llega directo puede llegar por una ruta de
+  tramos cortos. Cada escala es una hora en tierra, que cuesta la mitad de una hora de vuelo del
+  avión (`Economia.costoEscala`, como el retraso). Las horas de operación son las de todos los
+  tramos. El combustible se revisa tramo por tramo (`Jornada.calcularVuelo`): si en uno no
+  alcanza, el avión no llega a la parada siguiente.
 - **Dinero de la jornada:**
   - **Tiquetes:** solo pagan los que viajan; a los rechazados se les devuelve.
-  - **Combustible:** todo lo que se cargó, aunque sobre, a $3.500 el litro (`Economia.PRECIO_LITRO`).
-  - **Operación:** tripulación, mantenimiento y tasas, por hora de vuelo (`ModeloAvion.costoHora`).
+  - **Combustible:** todo lo que se cargó, aunque sobre, más lo que se recargó en las escalas, a
+    $3.500 el litro (`Economia.PRECIO_LITRO`).
+  - **Operación:** tripulación, mantenimiento y tasas, por hora de vuelo (`ModeloAvion.costoHora`),
+    más el tiempo en tierra de cada escala.
   - **Multas de migración:** por cada uno de la muestra que no debía pasar, dos tiquetes suyos por
     cada pasajero que representa en el vuelo; por cada error de procedimiento, 300.000.
   - **Llegada:** si gastó parte de la reserva, una multa; si el tanque se vació antes de llegar,
@@ -257,12 +316,14 @@ aproximadas, en pesos colombianos, y sirven para el juego.
 Cada jornada vacía la migración (`ModuloMigracion.reiniciar`, con la fecha un día después) y el
 abordaje (`ModuloAbordaje.vaciar`) y arma un día nuevo en la pista (`ModuloPista.nuevoDia`, con
 más tráfico cada jornada y su propio `Random`, para que con la misma semilla todo lo demás salga
-igual). Al salir de la historia, la pista vuelve al día del modo libre y el índice queda
+igual) y cierra sus rutas (`ModuloRutas.cerrarAlAzar`, también con su propio `Random`). Al salir
+de la historia, la pista vuelve al día del modo libre, todas las rutas se abren y el índice queda
 equilibrado. Las demás secciones siguen funcionando igual en el modo libre.
 
 **El árbol de la historia** está en la pantalla de **Inicio** (`gui/paneles/LienzoInicio`), debajo de
-la infografía animada de las siete secciones (dos filas de tarjetas: Destinos, Índice, Pista,
-Asientos, Migración, Abordaje y Vuelo). Se dibuja con los datos de `Historia` (`JORNADAS`,
+la infografía animada de las ocho secciones (dos filas de cuatro tarjetas: Destinos, Índice, Rutas,
+Pista, Asientos, Migración, Abordaje y Vuelo; la de Rutas corre Dijkstra con el `Grafo` de verdad,
+cierra la ruta directa y lo vuelve a correr). Se dibuja con los datos de `Historia` (`JORNADAS`,
 `porcentajeMuestra(k)` y los valores de `Historia.Final`, cada uno con su mínimo de aciertos), así
 que al agregar jornadas o finales el árbol cambia solo. Mientras se juega marca el camino: lo
 jugado en verde, la jornada actual en azul y, con borde punteado, el final al que va el jugador.
@@ -280,7 +341,7 @@ si caben y si no, una debajo de la otra:
   | Módulo | Clase (de quién es) | Qué se ajusta | Desde cuándo |
   |---|---|---|---|
   | Migración | `ConfiguracionMigracion` (`ModuloMigracion`) | problemas del pasaporte, la maleta y sus objetos, los reclamos | los pasajeros que lleguen después |
-  | Modo historia | `ConfiguracionHistoria` (`Historia`) | la muestra de cada jornada; la rama averiada del índice (mínimo y máximo de destinos) y lo que cobra el técnico, en las jornadas 2 y 3 | la próxima jornada |
+  | Modo historia | `ConfiguracionHistoria` (`Historia`) | la muestra de cada jornada; cuántas rutas amanecen cerradas (de 0 a 10); la rama averiada del índice (mínimo y máximo de destinos) y lo que cobra el técnico, en las jornadas 2 y 3 | la próxima jornada |
   | Venta de tiquetes | `ConfiguracionVentas` (`ModuloAsientos`) | cuánto se vende al precio de referencia y cuánto cae cada vez que sube la mitad; el peso de la hora de salida (`ConfiguracionPista`) | enseguida |
   | Pista | `ConfiguracionPista` (`ModuloPista`) | por jornada: el tráfico de las demás aerolíneas y la lluvia (probabilidad, entre qué horas puede empezar y cuánto dura) | el próximo día de la pista |
   | Vuelo | `ConfiguracionVuelo` (`ModuloVuelo`) | por jornada: todo lo de la tabla de la etapa Vuelo | el próximo despegue |
@@ -293,7 +354,7 @@ si caben y si no, una debajo de la otra:
   ella, qué son y cuántos hay ahora (se vuelven a contar cada vez que se abre la sección): las líneas del
   copiloto (`textos/copiloto.txt`), las frases de los pasajeros (`textos/pasajeros.txt`), los
   objetos de las maletas (`textos/objetos.txt`), los obstáculos del vuelo (`textos/obstaculos.txt`),
-  los retratos de los pasajeros y del copiloto, la
+  las rutas directas y los motivos de cierre (`textos/rutas.txt`), los retratos de los pasajeros y del copiloto, la
   portada de Asientos, la letra, los sprites de la interfaz
   y `apariencia.txt` (ver [Apariencia y pixel art](#apariencia-y-pixel-art)). Tiene botones para
   abrir la carpeta, exportar las plantillas de los sprites y volver a cargarlos. Los textos los lee
@@ -305,7 +366,7 @@ si caben y si no, una debajo de la otra:
 Toda la interfaz se puede pasar a pixel art sin tocar el código (los detalles y la lista de
 archivos están en [recursos/LEEME.md](../recursos/LEEME.md#la-interfaz-en-pixel-art)):
 
-- **`gui/Sprites`** tiene el catálogo de todo lo que se puede reemplazar (111 elementos con los
+- **`gui/Sprites`** tiene el catálogo de todo lo que se puede reemplazar (112 elementos con los
   `objetos.txt` y `obstaculos.txt` de ahora: botones, menú e íconos, fondos, tarjetas, barras, cajas
   por color, nodos, asientos (uno por clase, que también va en la leyenda de la ficha), el fuselaje,
   la portada de Asientos, el mapa, la mesa de migración con sus casillas y un dibujo por cada objeto
@@ -328,8 +389,11 @@ archivos están en [recursos/LEEME.md](../recursos/LEEME.md#la-interfaz-en-pixel
   `PanelLienzo` los usa en el fondo de los dibujos, `dibujarCaja` (una caja por color de `Tema`),
   `dibujarNodo` y `dibujarAvatar`.
 - **`Tema`** lee `recursos/apariencia.txt` al abrir el programa: el estilo (pixel o suave), la
-  escala de los marcos y mosaicos, el tamaño de las letras y cada color. La letra de los títulos
-  puede ser otra (`fuentes/titulos.ttf`).
+  escala de los marcos y mosaicos, el **velo**, el tamaño de las letras y cada color. La letra de los títulos
+  puede ser otra (`fuentes/titulos.ttf`). El velo (`Tema.VELO`, 75 % por defecto) es una capa del
+  color PANEL que va sobre el fondo de los dibujos (`ui/fondo_lienzo`) y detrás del título y de la
+  línea de mensajes de cada pantalla (`Encabezado` y `LineaMensaje`, sobre `ui/fondo`): así el texto oscuro se lee aunque el fondo sea oscuro.
+  Con 0 el fondo se ve tal cual.
 - **Las dos apariencias.** En Configuración, arriba a la derecha, se elige entre **Pixel art** y
   **Clásica** (`Tema.setPixelArt`). En la clásica, `Sprites.de` no da los sprites de la interfaz
   (todo se dibuja con su respaldo) y el dibujo va suavizado; el arte de contenido (`copiloto/`,
@@ -355,6 +419,7 @@ archivos están en [recursos/LEEME.md](../recursos/LEEME.md#la-interfaz-en-pixel
 | `ArbolBinarioBusqueda` | ✅ lista (nodos con dos hijos y su altura; insertar, buscar y borrar en O(h); cuatro recorridos; factor de equilibrio) | la base del AVL |
 | `ArbolAVL` | ✅ lista (el ABB, equilibrando al volver de la recursión con rotaciones simples y dobles; se puede apagar el equilibrio, rotar a mano y equilibrar de a un paso) | índice de destinos |
 | `ArbolSegmentos` | ✅ lista (en un arreglo, como el montículo; con la operación que se quiera: suma, máximo o mínimo; consultar un rango y cambiar un valor en O(log n); primera posición que cumple algo) | pista (el de máximos) |
+| `Grafo` | ✅ lista (no dirigido y ponderado, con listas de adyacencia; agregar y borrar vértices y aristas, cerrar y abrir aristas, vecinos y grado; recorrido en anchura con una `Cola`; Dijkstra en O(V² + A), con un costo opcional por parada, y el camino armado con una `Pila`) | rutas |
 
 Los métodos pendientes lanzan `UnsupportedOperationException`. Al usarlos desde la GUI
 sale abajo el mensaje "Pendiente de implementar: Clase.metodo", y así se sabe qué falta.

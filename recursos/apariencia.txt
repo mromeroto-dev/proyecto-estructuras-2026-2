@@ -12,6 +12,9 @@
 estilo = pixel
 # Cuántos píxeles de pantalla ocupa cada píxel de los marcos y fondos en mosaico (de 1 a 8).
 escala = 2
+# Qué tan tapado queda un fondo de sprite (ui/fondo_lienzo, y detrás del título y los mensajes) con
+# una capa del color PANEL, para que los textos se lean sobre un fondo oscuro: de 0 (el fondo tal cual) a 100.
+velo = 75
 
 # --- Letras (en puntos) ---
 # La letra es recursos/fuentes/principal.ttf (si existe); los títulos usan recursos/fuentes/titulos.ttf.

@@ -5,10 +5,12 @@ import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.modelo.Destino;
 import estructuras.modelo.Grupo;
+import estructuras.modelo.Ruta;
 import estructuras.simulacion.Economia;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
 import estructuras.simulacion.ModuloDestinos;
+import estructuras.simulacion.ModuloRutas;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
@@ -57,14 +59,16 @@ class LienzoAsientos extends LienzoAvion {
 
     private final ModuloAsientos asientos;
     private final ModuloDestinos destinos;
+    private final ModuloRutas rutas;
     private final PortadaAsientos portada = new PortadaAsientos();
     private final long inicio = System.nanoTime();
     /** Mueve la portada (unos 20 cuadros por segundo) mientras se ve y no hay modelo. */
     private final Timer reloj = new Timer(50, e -> animarPortada());
 
-    LienzoAsientos(ModuloAsientos asientos, ModuloDestinos destinos) {
+    LienzoAsientos(ModuloAsientos asientos, ModuloDestinos destinos, ModuloRutas rutas) {
         super("Elige un modelo de avión en los botones de la izquierda", Y_LETRAS_AL_LADO);
         this.asientos = asientos;
+        this.rutas = rutas;
         this.destinos = destinos;
         // Al salir de la sección, la portada queda quieta; al volver, se dibuja y su reloj arranca solo
         addHierarchyListener(e -> {
@@ -285,10 +289,14 @@ class LienzoAsientos extends LienzoAvion {
     /** El modelo y a dónde va. */
     private void dibujarEncabezado(Graphics2D g2, int x, int y, int ancho) {
         Destino destino = destinos.getDestino();
+        Ruta r = rutas.getRuta();
         g2.setFont(Tema.SUBTITULO);
         g2.setColor(Tema.TEXTO);
         g2.drawString(asientos.getModelo().nombre(), x, y + 17);
-        String ruta = "Bogotá → " + destino + " · " + Dinero.numero(destino.distanciaKm()) + " km";
+        String ruta = r == null ? "Bogotá → " + destino + " · sin camino (ver Rutas)"
+                : r.esDirecta() ? "Bogotá → " + destino + " · " + Dinero.numero(destino.distanciaKm()) + " km"
+                : r.codigos() + " · " + Dinero.numero(r.kmTotal()) + " km · " + r.escalas()
+                        + (r.escalas() == 1 ? " escala" : " escalas");
         g2.setFont(Tema.NORMAL);
         if (g2.getFontMetrics().stringWidth(ruta) > ancho) {
             g2.setFont(Tema.PEQUENA); // las ciudades de nombre largo
@@ -352,13 +360,16 @@ class LienzoAsientos extends LienzoAvion {
 
     /**
      * El tanque: lo cargado en azul (en rojo si no alcanza para todos los que
-     * compraron), con una marca donde está lo justo para llegar con la reserva.
-     * Arriba, a la derecha, lo que cuesta el litro.
+     * compraron), con una marca donde está lo justo para llegar con la reserva
+     * (con escalas, lo justo para el tramo más largo: en cada escala se vuelve
+     * a llenar). Arriba, a la derecha, lo que cuesta el litro.
      */
     private void dibujarCombustible(Graphics2D g2, int x, int y, int ancho) {
         ModeloAvion modelo = asientos.getModelo();
         Destino destino = destinos.getDestino();
-        int justo = Economia.litrosNecesarios(modelo, destino, asientos.vendidos(destino), asientos.capacidad());
+        Ruta r = rutas.getRuta();
+        int justo = r == null ? Economia.litrosNecesarios(modelo, destino, asientos.vendidos(destino), asientos.capacidad())
+                : Economia.litrosNecesarios(modelo, r, asientos.vendidos(destino), asientos.capacidad());
         int cargado = asientos.getLitros();
         boolean llega = justo <= modelo.tanque();
         boolean alcanza = llega && cargado >= justo;
@@ -395,11 +406,13 @@ class LienzoAsientos extends LienzoAvion {
         g2.setFont(Tema.PEQUENA_NEGRITA);
         if (!llega) {
             g2.setColor(Tema.PELIGRO);
-            g2.drawString("No llega: con el tanque lleno vuela " + Dinero.numero(Economia.alcanceKm(modelo)) + " km",
+            g2.drawString("No llega: con el tanque lleno vuela " + Dinero.numero(Economia.alcanceKm(modelo)) + " km"
+                    + (r != null && !r.esDirecta() ? " (el tramo más largo: " + Dinero.numero(r.kmTramoMasLargo()) + ")" : ""),
                     x, linea);
         } else if (alcanza) {
             g2.setColor(Tema.EXITO);
-            g2.drawString("Alcanza: lo justo (la marca) son " + Dinero.litros(justo), x, linea);
+            g2.drawString("Alcanza: lo justo (la marca) son " + Dinero.litros(justo)
+                    + (r != null && !r.esDirecta() ? " por tramo" : ""), x, linea);
         } else {
             g2.setColor(Tema.PELIGRO);
             g2.drawString("Faltan " + Dinero.litros(justo - cargado) + ": lo justo son " + Dinero.litros(justo), x, linea);
@@ -414,8 +427,16 @@ class LienzoAsientos extends LienzoAvion {
         for (Grupo zona : ZONAS) {
             ingresos += (long) asientos.vendidos(zona, destino) * asientos.getPrecio(zona);
         }
-        long operacion = Economia.costoOperacion(modelo, destino);
-        long combustible = (long) asientos.getLitros() * Economia.PRECIO_LITRO;
+        Ruta r = rutas.getRuta() != null ? rutas.getRuta() : Ruta.directa(ModuloRutas.ORIGEN, destino);
+        long operacion = Economia.costoOperacion(modelo, r);
+        // En cada escala se vuelve a cargar lo que gastó el tramo (si viajan todos los que compraron)
+        int recargas = 0;
+        for (int i = 0; i < r.tramos() - 1; i++) {
+            recargas += Math.min(asientos.getLitros(), Economia.litrosQueSeGastan(modelo, r.kmTramo(i), asientos.vendidos(destino),
+                    asientos.capacidad()));
+        }
+        int litros = asientos.getLitros() + recargas;
+        long combustible = (long) litros * Economia.PRECIO_LITRO;
         long queda = ingresos - operacion - combustible;
 
         etiqueta(g2, "CUENTAS", x, y + 14);
@@ -426,10 +447,11 @@ class LienzoAsientos extends LienzoAvion {
         int linea = y + 26 + 15;
         cuenta(g2, x, linea, ancho, "Tiquetes", null, ingresos, false);
         linea += ALTO_LINEA;
-        cuenta(g2, x, linea, ancho, "Operación", Dinero.decimal(destino.horasDeVuelo()) + " h × "
-                + Dinero.corto(modelo.costoHora()), -operacion, false);
+        cuenta(g2, x, linea, ancho, "Operación", Dinero.decimal(r.horasDeVuelo()) + " h × "
+                + Dinero.corto(modelo.costoHora()) + (r.esDirecta() ? "" : " + " + r.escalas()
+                        + (r.escalas() == 1 ? " escala" : " escalas")), -operacion, false);
         linea += ALTO_LINEA;
-        cuenta(g2, x, linea, ancho, "Combustible", Dinero.litros(asientos.getLitros()) + " × "
+        cuenta(g2, x, linea, ancho, "Combustible", Dinero.litros(litros) + " × "
                 + Dinero.pesos(Economia.PRECIO_LITRO), -combustible, false);
         raya(g2, x, linea + 8, ancho);
         linea += ALTO_LINEA + 6;

@@ -13,7 +13,8 @@ recursos/
 ├── plantillas/     un PNG de muestra de cada sprite (lo crea Configuración; no se sube a GitHub)
 └── textos/    textos que se pueden cambiar sin tocar el código (copiloto.txt: lo que dice el copiloto;
                pasajeros.txt: lo que dicen los pasajeros en migración; objetos.txt: lo que traen
-               en las maletas; obstaculos.txt: lo que puede venir en el vuelo)
+               en las maletas; obstaculos.txt: lo que puede venir en el vuelo; rutas.txt: las
+               rutas directas de la aerolínea y por qué se cierran)
 ```
 
 En el programa, la sección **Configuración** tiene una tarjeta, «Personalizar sin programar», con
@@ -187,6 +188,29 @@ Todos se esquivan igual: depende del carril por donde vienen, no de qué son. Si
 o no deja ningún obstáculo que salga, se usan los cinco de respaldo de
 `simulacion/ObstaculosDelVuelo`. Como los demás textos, se lee al abrir el programa.
 
+## Las rutas (`textos/rutas.txt`)
+
+Las rutas directas de la aerolínea: las aristas del grafo de la sección **Rutas**. En la sección
+`[rutas]`, una ruta por renglón, con las dos ciudades separadas por un guion con espacios:
+
+```
+Bogotá - Madrid
+Miami - Madrid
+```
+
+- Las ciudades son las del catálogo de **Destinos** (con o sin tildes), más Bogotá, de donde salen
+  todos los vuelos. Un renglón con una ciudad que no está en el catálogo no cuenta.
+- Cada ruta sirve en los dos sentidos.
+- Las horas salen solas de la distancia, a 850 km/h: si una punta es Bogotá, la del catálogo; si
+  no, la distancia en línea recta sobre la Tierra (el círculo máximo).
+- Un aeropuerto que se agregue en Destinos sin rutas en este archivo queda unido con los tres más
+  cercanos.
+- En `[motivos de cierre]` van las razones por las que amanece cerrada una ruta en el modo
+  historia («por una tormenta»); se elige una al azar.
+
+Si la sección `[rutas]` queda vacía o el archivo falta, se usan las de siempre (las 66 que trae el
+archivo, también escritas en `simulacion/ModuloRutas`). Se lee al abrir el programa.
+
 ## Fuente (`fuentes/`)
 
 - Si existe `fuentes/principal.ttf`, toda la aplicación la usa automáticamente; si además existe
@@ -205,6 +229,11 @@ queda como viene en el programa, y los cambios se ven al volver a abrirlo.
   Los sprites nunca se suavizan, sea cual sea el estilo.
 - `escala`: cuántos píxeles de pantalla ocupa cada píxel de los marcos y de los fondos en mosaico
   (de 1 a 8; por defecto, 2).
+- `velo`: qué tan tapado queda un fondo de sprite detrás de los textos, de 0 a 100 (por defecto,
+  75). Sobre el fondo de las áreas de dibujo (`ui/fondo_lienzo`) y detrás del título y de la
+  línea de mensajes de cada pantalla (sobre `ui/fondo`) va una capa del color `PANEL` con esa opacidad, para que el texto
+  oscuro se lea aunque el fondo sea oscuro. Con 0, el fondo se ve tal cual (y con un fondo oscuro
+  conviene aclarar los colores `TEXTO` y `TEXTO_SUAVE`).
 - `letra_titulo`, `letra_subtitulo`, `letra_normal`, `letra_pequena` y `letra_diminuta`: el
   tamaño de cada letra, en puntos.
 - Cada color de la interfaz en `#RRGGBB`: `FONDO`, `PANEL`, `TEXTO`, `PRIMARIO`, `MENU_FONDO`,
@@ -303,6 +332,7 @@ para que quede alineado con los países.
 | `historia.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
 | `indice.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
 | `destinos.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
+| `rutas.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
 | `pista.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
 | `asientos.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
 | `migracion.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |

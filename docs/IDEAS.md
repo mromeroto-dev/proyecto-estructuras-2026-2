@@ -9,7 +9,8 @@ en el que eres oficial de migración.
 
 ## Plan para la segunda entrega (alrededor del 15 de noviembre)
 
-En esta entrega se cierran las estructuras del curso (menos grafos). Una rama y un PR por fase:
+En esta entrega se cierran las estructuras del curso (menos grafos, que llegaron después, en la
+fase 7). Una rama y un PR por fase:
 
 1. ✅ **Retratos de los pasajeros:** el código está listo; faltan los 60 sprites de Hanna (ver
    [recursos/LEEME.md](../recursos/LEEME.md)).
@@ -36,6 +37,11 @@ En esta entrega se cierran las estructuras del curso (menos grafos). Una rama y 
    [DISENO.md](DISENO.md#modo-historia)).
 6. ⬜ **Eventos fijos y finales** que dependan del dinero y de las decisiones. (El manual ya está al
    día: versión 7, con todas las secciones.)
+7. ✅ **Rutas con un grafo ponderado:** los aeropuertos son vértices y las rutas directas, aristas
+   que pesan sus horas de vuelo. El destino se elige en la sección Rutas y la ruta es la más corta
+   desde Bogotá (Dijkstra), con escalas en las que se vuelve a cargar combustible. Cada jornada de
+   la historia amanece con rutas cerradas que obligan a dar la vuelta, y Destinos pasó a ser el
+   catálogo (agregar y borrar aeropuertos) (ver [DISENO.md](DISENO.md#módulos)).
 
 ## Migración
 

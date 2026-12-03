@@ -17,9 +17,10 @@ import java.util.Random;
  *
  * Cada sección es un momento (ver Momento) y cada renglón, una línea
  * posible: se elige una al azar, sin repetir la última. En las líneas se
- * pueden usar comodines entre llaves ({destino}, {obstaculo}, {lado},
- * {maniobra}, {litros}, {intervenciones}, {cobro}, {cobrado}, {sinalerta} y,
- * en el aterrizaje de emergencia, {km}), que se cambian por su valor.
+ * pueden usar comodines entre llaves ({destino}, {parada}, {obstaculo},
+ * {lado}, {maniobra}, {litros}, {intervenciones}, {cobro}, {cobrado},
+ * {sinalerta}; en el aterrizaje de emergencia, {km}, y en las escalas,
+ * {escala}), que se cambian por su valor.
  *
  * Si el archivo no existe, o a una sección le faltan líneas, se usan las de
  * respaldo de esa sección.
@@ -33,7 +34,7 @@ public final class DialogosCopiloto {
     public enum Momento {
         /** Al despegar. Comodín: {destino}. */
         SALUDO("saludo", "Buenos días, capitán. Rumbo a {destino}: yo vigilo el radar.",
-                "Despegue limpio. Próxima parada: {destino}."),
+                "Despegue limpio. Próxima parada: {parada}."),
         /** Cada tanto, cuando no pasa nada. Comodín: {destino}. */
         AL_AZAR("al azar", "Todo en orden por aquí.", "¿Ya probó el café de a bordo? Yo tampoco lo recomiendo.",
                 "Buen día para volar.", "Los pasajeros van tranquilos."),
@@ -59,7 +60,16 @@ public final class DialogosCopiloto {
         /** Cuando el combustible ya no alcanza para llegar. */
         SIN_COMBUSTIBLE("sin combustible", "Capitán... con lo que queda no llegamos. Voy buscando dónde aterrizar.",
                 "No alcanza el combustible: nos toca un aterrizaje de emergencia."),
-        /** Cuando se vacía el tanque y el copiloto aterriza en otro aeropuerto. Comodines: {km}, {destino}. */
+        /**
+         * En cada escala, después de aterrizar y volver a llenar el tanque.
+         * Comodines: {escala} (donde aterrizó), {litros} (lo que se cargó), {parada} y {destino}.
+         */
+        ESCALA("escala", "Escala en {escala}: tanque lleno otra vez ({litros} L). Seguimos a {parada}.",
+                "Aterrizamos en {escala}, cargamos {litros} L y despegamos. Próxima parada: {parada}."),
+        /**
+         * Cuando se vacía el tanque y el copiloto aterriza en otro aeropuerto.
+         * Comodines: {km} y {destino} (aquí, la parada a la que iba: la escala o el destino).
+         */
         EMERGENCIA("aterrizaje de emergencia", "¡Tanque vacío! Tomo el control: aterrizaje de emergencia a {km} km de {destino}.",
                 "Nos quedamos sin combustible. Bajamos en el aeropuerto más cercano, a {km} km de {destino}."),
         /** Cuando el capitán le deja el vuelo al copiloto. */

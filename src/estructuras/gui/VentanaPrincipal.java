@@ -14,7 +14,9 @@ import estructuras.gui.paneles.PanelInicio;
 import estructuras.gui.paneles.PanelMigracion;
 import estructuras.gui.paneles.PanelModulo;
 import estructuras.gui.paneles.PanelPista;
+import estructuras.gui.paneles.PanelRutas;
 import estructuras.gui.paneles.PanelVuelo;
+import estructuras.modelo.Ruta;
 import estructuras.simulacion.Historia;
 import estructuras.simulacion.Simulador;
 import java.awt.BorderLayout;
@@ -73,6 +75,7 @@ public class VentanaPrincipal extends JFrame {
         agregarSeccion("Historia", new PanelHistoria(simulador));
         agregarSeccion("Índice", new PanelIndice(simulador));
         agregarSeccion("Destinos", new PanelDestinos(simulador));
+        agregarSeccion("Rutas", new PanelRutas(simulador));
         agregarSeccion("Pista", new PanelPista(simulador));
         agregarSeccion("Asientos", new PanelAsientos(simulador));
         agregarSeccion("Migración", new PanelMigracion(simulador));
@@ -147,11 +150,15 @@ public class VentanaPrincipal extends JFrame {
         vuelo.setForeground(Tema.MENU_TEXTO_SUAVE);
         vuelo.setBorder(BorderFactory.createEmptyBorder(4, 4, 0, 0));
         vuelo.setAlignmentX(Component.LEFT_ALIGNMENT);
-        // La ruta cambia cuando se elige otro destino
-        Runnable escribirRuta = () -> vuelo.setText("<html>Vuelo " + simulador.getVuelo().getCodigo() + "<br>"
-                + simulador.getVuelo().getOrigen() + " → " + simulador.getVuelo().getDestino() + "</html>");
+        // La ruta cambia cuando se elige otro destino o se cierra una ruta (con escalas, van los códigos)
+        Runnable escribirRuta = () -> {
+            Ruta r = simulador.getRutas().getRuta();
+            vuelo.setText("<html>Vuelo " + simulador.getVuelo().getCodigo() + "<br>" + (r == null || r.esDirecta()
+                    ? simulador.getVuelo().getOrigen() + " → " + simulador.getVuelo().getDestino() : r.codigos()) + "</html>");
+        };
         escribirRuta.run();
         simulador.getDestinos().alCambiar(escribirRuta);
+        simulador.getRutas().alCambiar(escribirRuta);
         menu.add(vuelo);
         menu.add(Box.createVerticalStrut(24));
     }

@@ -38,8 +38,8 @@ import javax.swing.Timer;
  * Desde lejos se ve el mapa con la raíz («Destinos») y un nodo por país (sus hijos), que
  * lleva cuántos aeropuertos tiene. Al hacer clic en un país, el mapa se
  * acerca hasta él y aparecen sus aeropuertos (los hijos del país), unidos a
- * él. Al hacer clic en un aeropuerto, se elige como destino del vuelo. «←
- * Países», o un clic en el mar, vuelve a alejarse.
+ * él. Al hacer clic en un aeropuerto, se ven sus datos (el destino del vuelo
+ * se elige en Rutas). «← Países», o un clic en el mar, vuelve a alejarse.
  *
  * A la derecha está el mismo árbol como lista con sangría (la raíz, los
  * países y, abiertos, los aeropuertos del país que se ve), y abajo los datos
@@ -91,7 +91,7 @@ class LienzoDestinos extends PanelLienzo {
     private long inicioCamino;
 
     private Consumer<Pais> alAbrirPais = p -> { };
-    private Consumer<Destino> alElegirAeropuerto = d -> { };
+    private Consumer<Destino> alTocarAeropuerto = d -> { };
     private Runnable alVolverATodos = () -> { };
 
     LienzoDestinos(ModuloDestinos destinos) {
@@ -109,9 +109,9 @@ class LienzoDestinos extends PanelLienzo {
     // --- Lo que llama PanelDestinos ---
 
     /** Qué hacer cuando el usuario abre un país, elige un aeropuerto o vuelve a ver todos los países. */
-    void alHacerClic(Consumer<Pais> alAbrirPais, Consumer<Destino> alElegirAeropuerto, Runnable alVolverATodos) {
+    void alHacerClic(Consumer<Pais> alAbrirPais, Consumer<Destino> alTocarAeropuerto, Runnable alVolverATodos) {
         this.alAbrirPais = alAbrirPais;
-        this.alElegirAeropuerto = alElegirAeropuerto;
+        this.alTocarAeropuerto = alTocarAeropuerto;
         this.alVolverATodos = alVolverATodos;
     }
 
@@ -281,7 +281,7 @@ class LienzoDestinos extends PanelLienzo {
 
     @Override
     public Dimension getPreferredSize() {
-        int ancho = 700;
+        int ancho = 540; // cabe en la ventana más pequeña (1100 de ancho) sin barra horizontal
         int alto = (int) Math.round((ancho - ANCHO_ARBOL - 3 * MARGEN) / ASPECTO);
         return new Dimension(ancho, Y_MAPA + alto + ALTO_DATOS + MARGEN);
     }
@@ -354,7 +354,7 @@ class LienzoDestinos extends PanelLienzo {
         String texto = abierto == null
                 ? "Destinos: " + destinos.paises().longitud() + " países disponibles (nivel 1). Haz clic en uno para acercarte."
                 : "Destinos › " + abierto.nombre() + ": " + destinos.aeropuertosDe(abierto).longitud()
-                        + " aeropuertos (nivel 2). Haz clic en uno para volar allá.";
+                        + " aeropuertos (nivel 2). Haz clic en uno para ver sus datos.";
         g2.drawString(texto, xMapa(), 50);
     }
 
@@ -668,12 +668,12 @@ class LienzoDestinos extends PanelLienzo {
         }
     }
 
-    /** Debajo del mapa: el destino del vuelo, su camino en el árbol, sus precios y qué aviones llegan. */
+    /** Debajo del mapa: el destino del vuelo, su camino en el árbol, sus precios y qué aviones llegan sin escalas. */
     private void dibujarDatos(Graphics2D g2, int y) {
         Destino d = destinos.getDestino();
         g2.setFont(Tema.NEGRITA);
         g2.setColor(Tema.PRIMARIO);
-        g2.drawString("Destino del vuelo: " + d, xMapa(), y);
+        g2.drawString("Destino del vuelo: " + d + " (se elige en Rutas)", xMapa(), y);
         g2.setFont(Tema.NORMAL);
         g2.setColor(Tema.TEXTO);
         g2.drawString(d.pais() + " · " + Dinero.numero(d.distanciaKm()) + " km · " + Dinero.decimal(d.horasDeVuelo())
@@ -687,7 +687,7 @@ class LienzoDestinos extends PanelLienzo {
                 llegan.append(llegan.length() == 0 ? "" : ", ").append(m.nombre());
             }
         }
-        g2.drawString("Llegan: " + (llegan.length() == 0 ? "ningún avión lleno" : llegan), xMapa(), y + 62);
+        g2.drawString("Sin escalas llegan: " + (llegan.length() == 0 ? "ningún avión lleno" : llegan), xMapa(), y + 62);
     }
 
     // --- Clics y tooltips ---
@@ -702,7 +702,7 @@ class LienzoDestinos extends PanelLienzo {
                     if (l instanceof Pais p) {
                         abrir(p);
                     } else if (l instanceof Destino d) {
-                        alElegirAeropuerto.accept(d);
+                        alTocarAeropuerto.accept(d);
                     } else {
                         irATodos();
                     }
@@ -720,7 +720,7 @@ class LienzoDestinos extends PanelLienzo {
         }
         Lugar l = lugarEn(x, y);
         if (l instanceof Destino d) {
-            alElegirAeropuerto.accept(d);
+            alTocarAeropuerto.accept(d);
         } else if (l instanceof Pais p && !p.equals(abierto)) {
             abrir(p);
         } else if (l == null && abierto != null) {

@@ -3,6 +3,7 @@ package estructuras.simulacion;
 import estructuras.datos.Arreglo;
 import estructuras.datos.ColaCircular;
 import estructuras.modelo.Destino;
+import estructuras.modelo.Ruta;
 import estructuras.simulacion.DialogosCopiloto.Momento;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
 import java.util.Random;
@@ -30,7 +31,12 @@ import java.util.Random;
  * maniobra sin motivo y gasta combustible: así no sirve apretar las flechas
  * a lo loco, y con varias se puede ir la reserva. Si el tanque se vacía antes
  * de llegar, el vuelo termina ahí con un aterrizaje de emergencia en otro
- * aeropuerto (ver isEmergencia), que se cobra. Lo que cambia de una
+ * aeropuerto (ver isEmergencia), que se cobra.
+ *
+ * El vuelo sigue la ruta de la jornada (ver Ruta): si tiene escalas, en cada
+ * una el tanque se vuelve a llenar con lo que se cargó en Bogotá, y la cuenta
+ * del combustible (y de las maniobras sin alerta) vuelve a empezar para el
+ * tramo que sigue. Así, lo que importa es llegar a la próxima parada. Lo que cambia de una
  * jornada a otra (el tiempo para reaccionar, cada cuánto viene un obstáculo,
  * lo que cobra el copiloto y lo que gasta una maniobra sin alerta) está en
  * Dificultad, y se ajusta en ConfiguracionVuelo.
@@ -283,7 +289,9 @@ public class ModuloVuelo {
     private int nivel = 1;
     private Dificultad dificultad = Dificultad.porDefecto(1);
     private String destino = "";
-    private int distanciaKm;
+    private Ruta ruta;                // la que se vuela (null si nunca ha despegado)
+    private int tramo;                // el tramo que se está volando, desde 0
+    private double[] finDeTramo = {1}; // qué parte del vuelo va al terminar cada tramo (el último, 1)
     private int pasajeros;
     private double duracion;          // segundos que dura el vuelo
     private double t;                 // segundos que lleva
@@ -303,11 +311,13 @@ public class ModuloVuelo {
     private long cobrado;             // lo que lleva cobrado el copiloto por sus intervenciones, en pesos
 
     // Combustible (en litros)
-    private int litrosCargados;
-    private int litrosDelViaje;       // lo que gasta el viaje sin maniobras
-    private int litrosDeReserva;
+    private int litrosCargados;       // con eso sale de Bogotá, y con eso sale de cada escala
+    private int[] delTramo = {0};     // lo que gasta cada tramo sin maniobras
+    private int[] reservaDelTramo = {0};
+    private int[] maniobrasDelTramo = {0}; // lo que gastaron las maniobras sin alerta en cada tramo
     private int litrosPorManiobra;    // lo que gasta cada maniobra sin alerta
-    private int litrosDeManiobras;    // lo que llevan gastado las maniobras sin alerta
+    private int litrosDeManiobras;    // lo que llevan gastado las maniobras sin alerta, en todo el vuelo
+    private int litrosRecargados;     // lo que se volvió a cargar en las escalas
     private boolean avisoReserva;
     private boolean avisoSinCombustible;
     private boolean avisoRadarLleno;
@@ -366,12 +376,9 @@ public class ModuloVuelo {
     }
 
     /**
-     * Despega: el vuelo dura de 30 a 60 segundos según la distancia; cada
-     * maniobra sin alerta gasta lo que el avión gasta en los kilómetros de la
-     * dificultad de la jornada, y cada intervención del copiloto se cobra (ver
-     * Dificultad y ConfiguracionVuelo).
+     * Despega en un vuelo directo de Bogotá a un destino (ver el otro empezar).
      *
-     * @param nivel          la dificultad, de 1 a NIVELES (la jornada): menos tiempo para reaccionar y más obstáculos
+     * @param nivel          la dificultad, de 1 a NIVELES (la jornada)
      * @param destino        a dónde va
      * @param modelo         el avión
      * @param pasajeros      cuántos van a bordo
@@ -381,17 +388,50 @@ public class ModuloVuelo {
      */
     public void empezar(int nivel, Destino destino, ModeloAvion modelo, int pasajeros, int capacidad, int litrosCargados,
             Random azar) {
+        empezar(nivel, Ruta.directa(ModuloRutas.ORIGEN, destino), modelo, pasajeros, capacidad, litrosCargados, azar);
+    }
+
+    /**
+     * Despega: el vuelo dura de 30 a 60 segundos según la distancia de toda la
+     * ruta; cada maniobra sin alerta gasta lo que el avión gasta en los
+     * kilómetros de la dificultad de la jornada, y cada intervención del
+     * copiloto se cobra (ver Dificultad y ConfiguracionVuelo). En cada escala
+     * se vuelve a llenar el tanque.
+     *
+     * @param nivel          la dificultad, de 1 a NIVELES (la jornada): menos tiempo para reaccionar y más obstáculos
+     * @param ruta           por dónde va, con sus escalas
+     * @param modelo         el avión
+     * @param pasajeros      cuántos van a bordo (de 0 a la capacidad)
+     * @param capacidad      cuántos asientos tiene el avión
+     * @param litrosCargados el combustible que se cargó (nunca más de lo que le cabe al avión)
+     * @param azar           de dónde salen los obstáculos
+     */
+    public void empezar(int nivel, Ruta ruta, ModeloAvion modelo, int pasajeros, int capacidad, int litrosCargados,
+            Random azar) {
         this.nivel = Math.max(1, Math.min(NIVELES, nivel));
         dificultad = configuracion.dificultad(this.nivel);
-        this.destino = destino.ciudad();
-        this.distanciaKm = destino.distanciaKm();
-        this.pasajeros = pasajeros;
+        this.ruta = ruta;
+        this.destino = ruta.destino().ciudad();
+        this.pasajeros = Math.max(0, Math.min(capacidad, pasajeros));
         this.azar = azar;
-        this.litrosCargados = litrosCargados;
-        litrosDelViaje = Economia.litrosQueSeGastan(modelo, destino.distanciaKm(), pasajeros, capacidad);
-        litrosDeReserva = Economia.litrosNecesarios(modelo, destino, pasajeros, capacidad) - litrosDelViaje;
-        litrosPorManiobra = Economia.litrosQueSeGastan(modelo, dificultad.kmSinAlerta(), pasajeros, capacidad);
-        duracion = Math.max(30, Math.min(60, 28 + destino.distanciaKm() / 280.0));
+        this.litrosCargados = Math.max(0, Math.min(modelo.tanque(), litrosCargados));
+        int tramos = ruta.tramos();
+        delTramo = new int[tramos];
+        reservaDelTramo = new int[tramos];
+        maniobrasDelTramo = new int[tramos];
+        finDeTramo = new double[tramos];
+        int recorridos = 0;
+        for (int i = 0; i < tramos; i++) {
+            delTramo[i] = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(i), this.pasajeros, capacidad);
+            reservaDelTramo[i] = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(i) + Economia.RESERVA_KM, this.pasajeros,
+                    capacidad) - delTramo[i];
+            recorridos += ruta.kmTramo(i);
+            finDeTramo[i] = i == tramos - 1 ? 1.0 : recorridos / (double) ruta.kmTotal();
+        }
+        tramo = 0;
+        litrosRecargados = 0;
+        litrosPorManiobra = Economia.litrosQueSeGastan(modelo, dificultad.kmSinAlerta(), this.pasajeros, capacidad);
+        duracion = Math.max(30, Math.min(60, 28 + ruta.kmTotal() / 280.0));
         radar = new ColaCircular<>(CAPACIDAD_RADAR);
         t = 0;
         paraElProximo = 0.4;
@@ -448,6 +488,14 @@ public class ModuloVuelo {
         }
         double dt = Math.max(0, Math.min(0.25, segundos));
         t += dt;
+        // ¿Llegó a una escala? Si el tanque se vació antes, no alcanzó a llegar
+        while (tramo < finDeTramo.length - 1 && progreso() >= finDeTramo[tramo]) {
+            if (litrosAlLlegar() < 0) {
+                aterrizarDeEmergencia();
+                return;
+            }
+            hacerEscala();
+        }
         if (litrosEnElTanque() < 0) {
             aterrizarDeEmergencia();
             return;
@@ -563,6 +611,7 @@ public class ModuloVuelo {
     private void maniobraSinAlerta() {
         sinAlerta++;
         litrosDeManiobras += litrosPorManiobra;
+        maniobrasDelTramo[tramo] += litrosPorManiobra;
         cuandoSinAlerta = t;
         if (litrosEnElTanque() < 0) {
             aterrizarDeEmergencia();
@@ -609,6 +658,23 @@ public class ModuloVuelo {
     }
 
     /**
+     * Escala: el avión aterriza en la parada que sigue, vuelve a llenar el
+     * tanque (lo que gastó el tramo) y sale al siguiente tramo. El copiloto lo
+     * dice, y las alertas de combustible vuelven a empezar.
+     */
+    private void hacerEscala() {
+        int recarga = delTramo[tramo] + maniobrasDelTramo[tramo];
+        litrosRecargados += recarga;
+        tramo++;
+        avisoReserva = false;
+        avisoSinCombustible = false;
+        alertaPendiente = null;
+        decir(Momento.ESCALA, Gesto.HABLA, "escala", ruta.parada(tramo).ciudad(), "litros", numero(recarga));
+        protegidoHasta = t + 2.0;
+        avisar();
+    }
+
+    /**
      * La primera vez que las maniobras sin alerta se comen la reserva, y la
      * primera vez que ya no alcanza, el copiloto lo dice (cuando termine la frase que está diciendo).
      */
@@ -617,7 +683,7 @@ public class ModuloVuelo {
             avisoSinCombustible = true;
             avisoReserva = true;
             alertaPendiente = Momento.SIN_COMBUSTIBLE;
-        } else if (!avisoReserva && litrosAlLlegar() < litrosDeReserva) {
+        } else if (!avisoReserva && litrosAlLlegar() < getLitrosDeReserva()) {
             avisoReserva = true;
             alertaPendiente = Momento.RESERVA;
         }
@@ -665,7 +731,7 @@ public class ModuloVuelo {
         emergencia = true;
         radar = new ColaCircular<>(CAPACIDAD_RADAR);
         alertaPendiente = null;
-        decir(Momento.EMERGENCIA, Gesto.INTERVIENE, "km", numero(getKmQueFaltaron()));
+        decir(Momento.EMERGENCIA, Gesto.INTERVIENE, "km", numero(getKmQueFaltaron()), "destino", getProximaParada());
         mensajeHasta = Double.MAX_VALUE; // la última línea se queda
         avisar();
     }
@@ -673,6 +739,7 @@ public class ModuloVuelo {
     private void decir(Momento momento, Gesto cara, String... reemplazos) {
         String[] generales = {
             "destino", destino,
+            "parada", getProximaParada(),
             "intervenciones", String.valueOf(getIntervenciones()),
             "litros", numero(litrosDeManiobras),
             "cobro", "$" + numero(dificultad.cobroCopiloto()),
@@ -728,6 +795,43 @@ public class ModuloVuelo {
      */
     public String getDestino() {
         return destino;
+    }
+
+    /**
+     * Devuelve la ruta que se vuela.
+     *
+     * @return la ruta, o null si nunca ha despegado
+     */
+    public Ruta getRuta() {
+        return ruta;
+    }
+
+    /**
+     * Devuelve el tramo que se está volando (o en el que terminó el vuelo).
+     *
+     * @return el tramo, desde 0
+     */
+    public int getTramo() {
+        return tramo;
+    }
+
+    /**
+     * Devuelve qué parte del vuelo va cuando termina un tramo (para marcar las escalas).
+     *
+     * @param i el tramo
+     * @return de 0 a 1 (el último tramo termina en 1)
+     */
+    public double finDeTramo(int i) {
+        return finDeTramo[i];
+    }
+
+    /**
+     * Devuelve a qué ciudad va el tramo de ahora: la próxima escala o el destino.
+     *
+     * @return la ciudad ("" si nunca ha despegado)
+     */
+    public String getProximaParada() {
+        return ruta == null ? "" : ruta.parada(tramo + 1).ciudad();
     }
 
     /**
@@ -968,9 +1072,16 @@ public class ModuloVuelo {
         return (int) Math.max(0, Math.round(litrosEnElTanque()));
     }
 
-    /** Lo cargado menos lo que ya gastó el viaje y las maniobras: negativo si ya se vació el tanque. */
+    /** Lo cargado menos lo que ya gastó este tramo y sus maniobras: negativo si ya se vació el tanque. */
     private double litrosEnElTanque() {
-        return litrosCargados - litrosDelViaje * progreso() - litrosDeManiobras;
+        return litrosCargados - delTramo[tramo] * progresoDelTramo() - maniobrasDelTramo[tramo];
+    }
+
+    /** Qué parte del tramo de ahora va, de 0 a 1. */
+    private double progresoDelTramo() {
+        double inicio = tramo == 0 ? 0 : finDeTramo[tramo - 1];
+        double fin = finDeTramo[tramo];
+        return fin <= inicio ? 1 : Math.max(0, Math.min(1, (progreso() - inicio) / (fin - inicio)));
     }
 
     /**
@@ -987,10 +1098,10 @@ public class ModuloVuelo {
      * Devuelve cuántos kilómetros le faltaban para llegar cuando se vació el
      * tanque (o, si sigue volando, cuántos le faltan).
      *
-     * @return los kilómetros que faltaban
+     * @return los kilómetros que faltaban para la próxima parada (la escala o el destino)
      */
     public int getKmQueFaltaron() {
-        return (int) Math.round(distanciaKm * (1 - progreso()));
+        return ruta == null ? 0 : (int) Math.round(ruta.kmTramo(tramo) * (1 - progresoDelTramo()));
     }
 
     /**
@@ -1010,7 +1121,7 @@ public class ModuloVuelo {
      * @return lo cargado menos todo el viaje y las maniobras hasta ahora (negativo si no alcanza)
      */
     public int litrosAlLlegar() {
-        return litrosCargados - litrosDelViaje - litrosDeManiobras;
+        return litrosCargados - delTramo[tramo] - maniobrasDelTramo[tramo];
     }
 
     /**
@@ -1028,7 +1139,26 @@ public class ModuloVuelo {
      * @return los litros de la reserva de media hora
      */
     public int getLitrosDeReserva() {
-        return litrosDeReserva;
+        return reservaDelTramo[tramo];
+    }
+
+    /**
+     * Devuelve lo que se volvió a cargar en las escalas.
+     *
+     * @return los litros recargados (0 si no ha hecho escalas)
+     */
+    public int getLitrosRecargados() {
+        return litrosRecargados;
+    }
+
+    /**
+     * Devuelve lo que gastaron las maniobras sin alerta en un tramo.
+     *
+     * @param i el tramo
+     * @return los litros de más de ese tramo
+     */
+    public int getLitrosDeManiobrasEnTramo(int i) {
+        return i >= 0 && i < maniobrasDelTramo.length ? maniobrasDelTramo[i] : 0;
     }
 
     /**
@@ -1055,7 +1185,7 @@ public class ModuloVuelo {
      * @return true si llegaría con menos que la reserva
      */
     public boolean alertaReserva() {
-        return estado != Estado.EN_TIERRA && litrosAlLlegar() < litrosDeReserva;
+        return estado != Estado.EN_TIERRA && litrosAlLlegar() < getLitrosDeReserva();
     }
 
     /**

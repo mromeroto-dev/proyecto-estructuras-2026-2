@@ -3,6 +3,9 @@ package estructuras.gui.paneles;
 import estructuras.datos.ArbolSegmentos;
 import estructuras.datos.Arreglo;
 import estructuras.datos.ColaCircular;
+import estructuras.datos.Grafo;
+import estructuras.datos.Grafo.Caminos;
+import estructuras.gui.Dinero;
 import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
@@ -24,7 +27,7 @@ import javax.swing.Timer;
 /**
  * Dibujo de la pantalla de inicio: una infografía animada, con muy poco texto.
  *
- * Arriba, en dos filas, las siete secciones del recorrido, cada una con su
+ * Arriba, en dos filas, las ocho secciones del recorrido, cada una con su
  * estructura de datos en movimiento (si las tarjetas son chicas, la animación
  * se achica):
  * - Destinos: en el árbol n-ario, la raíz («Destinos») tiene países y cada
@@ -32,6 +35,9 @@ import javax.swing.Timer;
  * - Índice: en el AVL, tres destinos que llegan en orden alfabético forman
  *   una lista, y una rotación a la izquierda la equilibra (los nodos no
  *   cambian de columna: la rotación conserva el orden).
+ * - Rutas: en el grafo ponderado por horas, Dijkstra deja listos los
+ *   aeropuertos del más cercano al más lejano y marca la ruta a Madrid;
+ *   después se cierra la ruta directa y Dijkstra encuentra otra, con escala.
  * - Pista: en el árbol de segmentos de los cupos libres, la búsqueda de la
  *   primera franja con cupo baja de la raíz hasta su hoja.
  * - Asientos: la matriz del avión gana una fila al final y después la pierde.
@@ -59,7 +65,7 @@ class LienzoInicio extends PanelLienzo {
     private static final int SEPARACION = 28;       // entre una tarjeta y la siguiente, con la flecha
     private static final int ALTO_TARJETA = 190;
     private static final int ENTRE_FILAS = 14;
-    private static final int POR_FILA = 4;          // las siete tarjetas van en dos filas: cuatro y tres
+    private static final int POR_FILA = 4;          // las ocho tarjetas van en dos filas de cuatro
     private static final int ALTO_ARBOL = 230;      // como mínimo
     private static final int ALTO_ANIMACION = 134;  // el alto para el que están pensadas las animaciones
     private static final int ANCHO_FINAL = 172;
@@ -69,9 +75,18 @@ class LienzoInicio extends PanelLienzo {
     private static final double ESCALA_MAXIMA = 1.6;   // ...y en pantallas grandes crece hasta esto
     private static final int ANCHO_MAXIMO = 1300;      // si aun así sobra ancho, se centra
 
-    private static final String[] ETAPAS = {"Destinos", "Índice", "Pista", "Asientos", "Migración", "Abordaje", "Vuelo"};
-    private static final String[] ESTRUCTURAS = {"Árbol n-ario", "Árbol AVL", "Árbol de segmentos", "Matriz dinámica",
-        "Cola + pila", "Cola con prioridad", "Cola circular"};
+    private static final String[] ETAPAS = {"Destinos", "Índice", "Rutas", "Pista", "Asientos", "Migración", "Abordaje",
+        "Vuelo"};
+    private static final String[] ESTRUCTURAS = {"Árbol n-ario", "Árbol AVL", "Grafo ponderado", "Árbol de segmentos",
+        "Matriz dinámica", "Cola + pila", "Cola con prioridad", "Cola circular"};
+
+    /** El grafo de la animación de rutas: los aeropuertos, dónde van (de 0 a 1) y las rutas con sus horas. */
+    private static final String[] AEROPUERTOS_GRAFO = {"BOG", "MIA", "BCN", "MAD"};
+    private static final double[][] POSICIONES_GRAFO = {{0.08, 0.80}, {0.36, 0.16}, {0.86, 0.14}, {0.92, 0.72}};
+    private static final double[][] RUTAS_GRAFO = {{0, 3, 9.4}, {0, 2, 10.1}, {2, 3, 0.6}, {0, 1, 2.9}, {1, 3, 8.4}};
+    /** Dijkstra con todas abiertas y con la ruta directa (la primera) cerrada; la escala suma 1 h. */
+    private static final Caminos<Integer> ABIERTAS = dijkstraInicio(false);
+    private static final Caminos<Integer> SIN_DIRECTA = dijkstraInicio(true);
 
     /** El guion de la cola circular del vuelo: true entra uno por el final, false sale el del frente. */
     private static final boolean[] EVENTOS_VUELO = {true, true, true, false, true, true, false, false, true, true, true,
@@ -175,10 +190,11 @@ class LienzoInicio extends PanelLienzo {
             switch (i) {
                 case 0 -> animarDestinos(g2, 0, 0, w, h, t);
                 case 1 -> animarIndice(g2, 0, 0, w, h, t);
-                case 2 -> animarPista(g2, 0, 0, w, h, t);
-                case 3 -> animarAsientos(g2, 0, 0, w, h, t);
-                case 4 -> animarMigracion(g2, 0, 0, w, h, t);
-                case 5 -> animarAbordaje(g2, 0, 0, w, h, t);
+                case 2 -> animarRutas(g2, 0, 0, w, h, t);
+                case 3 -> animarPista(g2, 0, 0, w, h, t);
+                case 4 -> animarAsientos(g2, 0, 0, w, h, t);
+                case 5 -> animarMigracion(g2, 0, 0, w, h, t);
+                case 6 -> animarAbordaje(g2, 0, 0, w, h, t);
                 default -> animarVuelo(g2, 0, 0, w, h, t);
             }
             g2.setTransform(antes);
@@ -294,6 +310,112 @@ class LienzoInicio extends PanelLienzo {
     /** x de un país: el centro del espacio de sus aeropuertos. */
     private static int xPais(int x, double espacio, int primeraHoja, int cuantas) {
         return (int) Math.round(x + (primeraHoja + cuantas / 2.0) * espacio);
+    }
+
+    // --- Rutas: grafo ponderado; Dijkstra marca la ruta, se cierra la directa y sale otra (8 s) ---
+
+    /** El grafo de la animación, armado con el Grafo de verdad, y Dijkstra desde BOG. */
+    private static Caminos<Integer> dijkstraInicio(boolean sinDirecta) {
+        Grafo<Integer> g = new Grafo<>();
+        for (int i = 0; i < AEROPUERTOS_GRAFO.length; i++) {
+            g.agregarVertice(i);
+        }
+        for (double[] r : RUTAS_GRAFO) {
+            g.agregarArista((int) r[0], (int) r[1], r[2]);
+        }
+        if (sinDirecta) {
+            g.cerrar((int) RUTAS_GRAFO[0][0], (int) RUTAS_GRAFO[0][1]);
+        }
+        return g.dijkstra(0, 1.0);
+    }
+
+    private void animarRutas(Graphics2D g2, int x, int y, int w, int h, long t) {
+        long ciclo = 8000;
+        long enCiclo = t % ciclo;
+        boolean cerrada = enCiclo >= 3600;
+        Caminos<Integer> caminos = cerrada ? SIN_DIRECTA : ABIERTAS;
+        long desde = cerrada ? 4400 : 0;                 // cuándo empieza este Dijkstra
+        long paso = 520;
+        int listos = enCiclo < desde ? 0 : (int) Math.min(AEROPUERTOS_GRAFO.length, (enCiclo - desde) / paso + 1);
+        boolean conRuta = enCiclo >= desde + AEROPUERTOS_GRAFO.length * paso;
+        Arreglo<Integer> orden = caminos.orden();
+        Arreglo<Integer> ruta = caminos.camino(3);
+
+        int[] px = new int[AEROPUERTOS_GRAFO.length];
+        int[] py = new int[AEROPUERTOS_GRAFO.length];
+        for (int i = 0; i < px.length; i++) {
+            px[i] = x + 14 + (int) Math.round(POSICIONES_GRAFO[i][0] * (w - 28));
+            py[i] = y + 14 + (int) Math.round(POSICIONES_GRAFO[i][1] * (h - 28));
+        }
+        Stroke anterior = g2.getStroke();
+        for (int k = 0; k < RUTAS_GRAFO.length; k++) {
+            int a = (int) RUTAS_GRAFO[k][0];
+            int b = (int) RUTAS_GRAFO[k][1];
+            boolean esLaCerrada = k == 0 && cerrada;
+            boolean enRuta = conRuta && seguidos(ruta, a, b);
+            if (esLaCerrada) {
+                g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 1, new float[] {4, 3}, 0));
+                g2.setColor(Tema.PELIGRO);
+            } else {
+                g2.setStroke(new BasicStroke(enRuta ? 3.2f : 1.5f));
+                g2.setColor(enRuta ? Tema.ADVERTENCIA : Tema.BORDE);
+            }
+            g2.drawLine(px[a], py[a], px[b], py[b]);
+            g2.setStroke(anterior);
+            int mx = (px[a] + px[b]) / 2;
+            int my = (py[a] + py[b]) / 2;
+            if (esLaCerrada) {
+                g2.setColor(Tema.PANEL);
+                g2.fillOval(mx - 7, my - 7, 14, 14);
+                g2.setColor(Tema.PELIGRO);
+                g2.setStroke(new BasicStroke(2f));
+                g2.drawLine(mx - 3, my - 3, mx + 3, my + 3);
+                g2.drawLine(mx - 3, my + 3, mx + 3, my - 3);
+                g2.setStroke(anterior);
+            } else if (k != 2) { // BCN–MAD es muy corta: su peso no cabe
+                g2.setFont(Tema.DIMINUTA);
+                g2.setColor(enRuta ? Tema.ADVERTENCIA : Tema.TEXTO_SUAVE);
+                dibujarTextoCentrado(g2, Dinero.decimal(RUTAS_GRAFO[k][2]), mx, my - 7);
+            }
+        }
+        for (int i = 0; i < px.length; i++) {
+            int lugar = posicion(orden, i);
+            boolean listo = lugar >= 0 && lugar < listos;
+            boolean actual = lugar == listos - 1 && !conRuta;
+            Color fondo = i == 0 ? Tema.PRIMARIO : actual ? Tema.ADVERTENCIA : listo ? Tema.EXITO : Tema.PANEL;
+            g2.setColor(fondo);
+            g2.fillOval(px[i] - 13, py[i] - 13, 26, 26);
+            g2.setStroke(new BasicStroke(1.5f));
+            g2.setColor(i == 0 || listo || actual ? fondo : Tema.BORDE);
+            g2.drawOval(px[i] - 13, py[i] - 13, 26, 26);
+            g2.setStroke(anterior);
+            g2.setFont(Tema.DIMINUTA);
+            g2.setColor(i == 0 || listo || actual ? Color.WHITE : Tema.TEXTO);
+            dibujarTextoCentrado(g2, AEROPUERTOS_GRAFO[i], px[i], py[i]);
+            if (listo) {
+                g2.setColor(Tema.TEXTO_SUAVE);
+                // Las horas, debajo del nodo (arriba si el nodo está en la mitad de arriba, para no tapar los pesos)
+                int yHoras = POSICIONES_GRAFO[i][1] < 0.5 ? py[i] - 20 : py[i] + 21;
+                dibujarTextoCentrado(g2, Dinero.decimal(caminos.distancia(i)) + " h", px[i], yHoras);
+            }
+        }
+        g2.setFont(Tema.PEQUENA);
+        g2.setColor(cerrada && enCiclo < desde ? Tema.PELIGRO : Tema.TEXTO_SUAVE);
+        String texto = cerrada && enCiclo < desde ? "¡Cerrada BOG–MAD!" : conRuta ? "BOG → MAD: "
+                + Dinero.decimal(caminos.distancia(3)) + " h" : "Dijkstra…";
+        g2.drawString(texto, x + w / 2 - g2.getFontMetrics().stringWidth(texto) / 2, y + h - 2);
+    }
+
+    /** Si a y b van seguidos en el camino (en cualquier orden). */
+    private static boolean seguidos(Arreglo<Integer> camino, int a, int b) {
+        for (int k = 1; k < camino.longitud(); k++) {
+            int u = camino.obtener(k - 1);
+            int v = camino.obtener(k);
+            if (u == a && v == b || u == b && v == a) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // --- Índice: AVL; tres destinos en orden forman una lista y una rotación la equilibra (6 s) ---

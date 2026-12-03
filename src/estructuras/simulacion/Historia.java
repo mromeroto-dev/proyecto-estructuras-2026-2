@@ -3,6 +3,7 @@ package estructuras.simulacion;
 import estructuras.datos.Arreglo;
 import estructuras.modelo.Destino;
 import estructuras.modelo.Expediente;
+import estructuras.modelo.Ruta;
 import java.time.LocalDate;
 import java.util.Random;
 
@@ -17,7 +18,11 @@ import java.util.Random;
  *    saltando o en desorden (hacen falta rotaciones dobles). Hay que dejarlo
  *    equilibrado: rotando a mano, gratis, o llamando al técnico, que cobra
  *    por cada nivel de altura que le sobre.
- * 1. Destino: se elige a dónde va el vuelo, en el catálogo de destinos.
+ * 1. Destino: se elige a dónde va el vuelo en el mapa de rutas (un grafo).
+ *    La ruta es la más corta en horas desde Bogotá (Dijkstra), y cada
+ *    jornada amanecen algunas rutas cerradas (por una tormenta, una
+ *    huelga...): hay que dar la vuelta por otro lado, con más escalas o más
+ *    kilómetros. En cada escala se vuelve a cargar combustible.
  * 2. Pista: se elige la hora de salida. En las horas pico se venden más
  *    tiquetes, pero si la franja está llena el avión espera.
  * 3. Asientos: se elige el avión (modelo, filas y zonas), el precio de cada
@@ -54,7 +59,7 @@ public class Historia {
     public enum Etapa {
         /** Arreglar el índice de destinos en Índice (solo en la segunda y la tercera jornada). */
         INDICE("Índice"),
-        /** Elegir el destino en Destinos. */
+        /** Elegir el destino (y con él la ruta) en Rutas. */
         DESTINO("Destino"),
         /** Elegir la hora de salida en Pista. */
         PISTA("Pista"),
@@ -157,6 +162,7 @@ public class Historia {
     }
 
     private final ModuloDestinos destinos;
+    private final ModuloRutas rutas;
     private final ModuloPista pista;
     private final ModuloAsientos asientos;
     private final ModuloMigracion migracion;
@@ -168,6 +174,7 @@ public class Historia {
     private final Random azarPista;                    // aparte, para que el resto salga igual con la misma semilla
     private final Random azarIndice;                   // la rama que se avería y cómo
     private final Random azarVuelo;                    // los obstáculos del vuelo
+    private final Random azarRutas;                    // las rutas que amanecen cerradas
     private final LocalDate fechaInicial;
     private final ConfiguracionHistoria configuracion = new ConfiguracionHistoria();
     private final Arreglo<Runnable> oyentes = new Arreglo<>();
@@ -187,18 +194,19 @@ public class Historia {
      * Crea la historia sin empezar, sobre los módulos de la simulación. Conecta
      * la pista con los asientos: la hora de salida cambia cuántos tiquetes se venden.
      *
-     * @param destinos  el módulo de destinos (de ahí sale el destino de cada jornada, y su índice se avería)
+     * @param destinos  el módulo de destinos (su índice se avería)
+     * @param rutas     el módulo de rutas (de ahí salen el destino y la ruta de cada jornada, y sus rutas se cierran)
      * @param pista     el módulo de la pista (de ahí sale la hora de salida y el retraso)
      * @param asientos  el módulo de asientos (de ahí salen el avión, los precios y el combustible)
      * @param migracion el módulo de migración (sus probabilidades se usan para la muestra)
      * @param abordaje  el módulo de abordaje
      * @param vuelo     el módulo del vuelo (el minijuego, después del abordaje)
      */
-    public Historia(ModuloDestinos destinos, ModuloPista pista, ModuloAsientos asientos, ModuloMigracion migracion,
-            ModuloAbordaje abordaje, ModuloVuelo vuelo) {
-        this(destinos, pista, asientos, migracion, abordaje, vuelo,
+    public Historia(ModuloDestinos destinos, ModuloRutas rutas, ModuloPista pista, ModuloAsientos asientos,
+            ModuloMigracion migracion, ModuloAbordaje abordaje, ModuloVuelo vuelo) {
+        this(destinos, rutas, pista, asientos, migracion, abordaje, vuelo,
                 new GeneradorExpedientes(migracion.getConfiguracion()), new GeneradorPasajeros(), new Random(),
-                new Random(), new Random(), new Random());
+                new Random(), new Random(), new Random(), new Random());
     }
 
     /**
@@ -207,6 +215,7 @@ public class Historia {
      * (útil para probar).
      *
      * @param destinos  el módulo de destinos
+     * @param rutas     el módulo de rutas
      * @param pista     el módulo de la pista
      * @param asientos  el módulo de asientos
      * @param migracion el módulo de migración
@@ -214,17 +223,20 @@ public class Historia {
      * @param vuelo     el módulo del vuelo
      * @param semilla   la semilla de los generadores de números aleatorios
      */
-    public Historia(ModuloDestinos destinos, ModuloPista pista, ModuloAsientos asientos, ModuloMigracion migracion,
-            ModuloAbordaje abordaje, ModuloVuelo vuelo, long semilla) {
-        this(destinos, pista, asientos, migracion, abordaje, vuelo,
+    public Historia(ModuloDestinos destinos, ModuloRutas rutas, ModuloPista pista, ModuloAsientos asientos,
+            ModuloMigracion migracion, ModuloAbordaje abordaje, ModuloVuelo vuelo, long semilla) {
+        this(destinos, rutas, pista, asientos, migracion, abordaje, vuelo,
                 new GeneradorExpedientes(semilla, migracion.getConfiguracion()), new GeneradorPasajeros(semilla + 3),
-                new Random(semilla + 4), new Random(semilla + 5), new Random(semilla + 6), new Random(semilla + 7));
+                new Random(semilla + 4), new Random(semilla + 5), new Random(semilla + 6), new Random(semilla + 7),
+                new Random(semilla + 8));
     }
 
-    private Historia(ModuloDestinos destinos, ModuloPista pista, ModuloAsientos asientos, ModuloMigracion migracion,
-            ModuloAbordaje abordaje, ModuloVuelo vuelo, GeneradorExpedientes expedientes, GeneradorPasajeros pasajeros,
-            Random azar, Random azarPista, Random azarIndice, Random azarVuelo) {
+    private Historia(ModuloDestinos destinos, ModuloRutas rutas, ModuloPista pista, ModuloAsientos asientos,
+            ModuloMigracion migracion, ModuloAbordaje abordaje, ModuloVuelo vuelo, GeneradorExpedientes expedientes,
+            GeneradorPasajeros pasajeros, Random azar, Random azarPista, Random azarIndice, Random azarVuelo,
+            Random azarRutas) {
         this.destinos = destinos;
+        this.rutas = rutas;
         this.pista = pista;
         this.asientos = asientos;
         this.migracion = migracion;
@@ -236,6 +248,7 @@ public class Historia {
         this.azarPista = azarPista;
         this.azarIndice = azarIndice;
         this.azarVuelo = azarVuelo;
+        this.azarRutas = azarRutas;
         this.fechaInicial = migracion.getFecha();
         asientos.setFactorDemanda(pista::factorDemanda);
         asientos.setFactorConfianza(this::factorConfianza);
@@ -266,7 +279,8 @@ public class Historia {
 
     /**
      * Sale de la historia y vuelve al modo libre, con la migración y el
-     * abordaje vacíos, la pista como al principio y el índice equilibrado.
+     * abordaje vacíos, la pista como al principio, todas las rutas abiertas y
+     * el índice equilibrado.
      */
     public void salir() {
         activa = false;
@@ -277,6 +291,7 @@ public class Historia {
         abordaje.vaciar();
         vuelo.cancelar();
         pista.reiniciar();
+        rutas.abrirTodas();
         if (!destinos.getIndice().isAutomatico()) {
             destinos.recargarIndice();
         }
@@ -305,15 +320,18 @@ public class Historia {
     }
 
     /**
-     * Confirma el destino elegido en Destinos y pasa a la etapa de la pista.
-     * Los precios de cada clase quedan en los de referencia de ese destino
-     * (después se pueden cambiar en Asientos).
+     * Confirma el destino elegido en Rutas (con su ruta) y pasa a la etapa de
+     * la pista. Los precios de cada clase quedan en los de referencia de ese
+     * destino (después se pueden cambiar en Asientos).
      *
      * @return el destino de la jornada
-     * @throws IllegalStateException si no es la etapa de destino
+     * @throws IllegalStateException si no es la etapa de destino o el destino no tiene ruta
      */
     public Destino confirmarDestino() {
         verificarEtapa(Etapa.DESTINO);
+        if (rutas.getRuta() == null) {
+            throw new IllegalStateException(rutas.sinCamino(destinos.getDestino()) + ": elige otro destino");
+        }
         asientos.ponerPreciosDe(destinos.getDestino());
         etapa = Etapa.PISTA;
         avisar();
@@ -339,8 +357,8 @@ public class Historia {
      *
      * @return la jornada que empieza
      * @throws IllegalStateException si no es la etapa de asientos, si no hay un avión con asientos, si
-     *                               no le cabe el combustible para llegar con los que compraron o si no
-     *                               tiene combustible
+     *                               no le cabe el combustible para llegar con los que compraron, si no
+     *                               tiene combustible o si no se vendió ningún tiquete
      */
     public Jornada confirmarAvion() {
         verificarEtapa(Etapa.ASIENTOS);
@@ -351,17 +369,27 @@ public class Historia {
             throw new IllegalStateException("El avión no tiene asientos: crea al menos una fila en Asientos");
         }
         Destino destino = destinos.getDestino();
-        int necesarios = Economia.litrosNecesarios(asientos.getModelo(), destino, asientos.vendidos(destino),
+        Ruta ruta = rutas.getRuta();
+        if (ruta == null) {
+            throw new IllegalStateException(rutas.sinCamino(destino));
+        }
+        int necesarios = Economia.litrosNecesarios(asientos.getModelo(), ruta, asientos.vendidos(destino),
                 asientos.capacidad());
         if (necesarios > asientos.getModelo().tanque()) {
-            throw new IllegalStateException("El " + asientos.getModelo().nombre() + " no llega a " + destino.ciudad()
-                    + ": con los tiquetes vendidos necesita " + necesarios + " L y le caben "
+            int largo = ruta.tramoMasLargo();
+            throw new IllegalStateException("El " + asientos.getModelo().nombre() + " no llega a "
+                    + ruta.parada(largo + 1).ciudad() + (ruta.esDirecta() ? "" : " (desde " + ruta.parada(largo).ciudad()
+                    + ", el tramo más largo)") + ": con los tiquetes vendidos necesita " + necesarios + " L y le caben "
                     + asientos.getModelo().tanque() + ". Elige un avión más grande o sube los precios");
         }
         if (asientos.getLitros() == 0) {
             throw new IllegalStateException("El avión no tiene combustible: cárgalo en Asientos");
         }
-        Jornada j = new Jornada(numero, fecha(), asientos, destino, porcentajeMuestra(), expedientes, pasajeros, azar);
+        if (asientos.vendidos(destino) == 0) {
+            throw new IllegalStateException("Con estos precios no se vende ni un tiquete: bájalos en Asientos (nadie paga"
+                    + " mucho más que el precio de referencia)");
+        }
+        Jornada j = new Jornada(numero, fecha(), asientos, ruta, porcentajeMuestra(), expedientes, pasajeros, azar);
         j.anotarHorario(pista.getPedida(), pista.factorDemanda());
         j.anotarConfianza(factorConfianza());
         if (indiceAveriado) {
@@ -617,6 +645,17 @@ public class Historia {
     }
 
     /**
+     * Devuelve true si ahora no se puede cambiar el catálogo de destinos
+     * (agregar o borrar aeropuertos): en la historia, solo mientras se elige
+     * el destino (antes, el índice puede estar averiado; después, el vuelo ya tiene su ruta).
+     *
+     * @return true si la historia está activa y no es la etapa de destino
+     */
+    public boolean catalogoBloqueado() {
+        return activa && etapa != Etapa.DESTINO;
+    }
+
+    /**
      * Devuelve true si ahora no se puede cambiar la hora de salida: en la
      * historia, solo se elige en la etapa de la pista.
      *
@@ -699,7 +738,7 @@ public class Historia {
             case INDICE -> tecnicoLlamado
                     ? "El técnico está equilibrando el índice de destinos"
                     : "Arregla el índice de destinos en Índice: rótalo a mano o llama al técnico";
-            case DESTINO -> "Elige a dónde va el vuelo en Destinos y pulsa «Elegir y seguir»";
+            case DESTINO -> "Elige a dónde va el vuelo en Rutas y pulsa «Elegir y seguir»";
             case PISTA -> "Elige la hora de salida en Pista y pulsa «Confirmar y seguir»";
             case ASIENTOS -> asientos.hayModelo()
                     ? "Confirma el avión con «Confirmar y seguir», en Asientos"
@@ -771,6 +810,7 @@ public class Historia {
         abordaje.vaciar();
         vuelo.cancelar();
         pista.nuevoDia(numero, azarPista);
+        rutas.cerrarAlAzar(configuracion.getRutasCerradas(numero), azarRutas);
         tecnicoLlamado = false;
         nivelesCobrados = 0;
         costoIndice = 0;

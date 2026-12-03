@@ -1,0 +1,104 @@
+# Las rutas directas de la aerolínea: las aristas del grafo de la sección Rutas.
+#
+# Cómo se edita:
+# - Una ruta por renglón, debajo de [rutas]: las dos ciudades separadas por un guion con espacios,
+#   por ejemplo   Bogotá - Madrid
+# - Las ciudades son las del catálogo de Destinos (con o sin tildes), más Bogotá, que es de donde
+#   salen todos los vuelos. Si una ciudad no está en el catálogo, ese renglón no cuenta.
+# - Cada ruta sirve en los dos sentidos: con Bogotá - Madrid también se vuela de Madrid a Bogotá.
+# - Las horas de cada ruta salen solas de la distancia, a 850 km/h: si una punta es Bogotá, la
+#   distancia del catálogo; si no, la distancia en línea recta sobre la Tierra (el círculo máximo,
+#   que en el mapa plano se ve curvo).
+# - Un aeropuerto que agregues en Destinos y que no tenga rutas aquí queda unido con los tres más
+#   cercanos. Si quieres darle otras, agrégalas aquí con su nombre.
+# - En [motivos de cierre] van las razones por las que amanece cerrada una ruta en el modo historia;
+#   se elige una al azar y sale después del nombre de la ruta: "Bogotá – Madrid, por una tormenta".
+# - Si la sección [rutas] queda vacía, se usan las de siempre (las que están aquí).
+# - Los renglones que empiezan con # son comentarios, y los renglones vacíos no cuentan.
+# - Guarda el archivo en UTF-8 (el bloc de notas lo hace solo). Los cambios se ven al volver a abrir el programa.
+
+[rutas]
+# Colombia
+Bogotá - Medellín
+Bogotá - Cali
+Bogotá - Cartagena
+Bogotá - Santa Marta
+Bogotá - San Andrés
+Medellín - Cartagena
+Medellín - San Andrés
+Medellín - Cali
+Medellín - Santa Marta
+
+# Centro y Suramérica
+Bogotá - Panamá
+Medellín - Panamá
+Cartagena - Panamá
+Bogotá - Quito
+Bogotá - Guayaquil
+Quito - Guayaquil
+Bogotá - Lima
+Quito - Lima
+Lima - Cusco
+Lima - Santiago
+Lima - Buenos Aires
+Lima - São Paulo
+Bogotá - São Paulo
+Bogotá - Buenos Aires
+Bogotá - Santiago
+Santiago - Buenos Aires
+Buenos Aires - São Paulo
+São Paulo - Río de Janeiro
+Buenos Aires - Río de Janeiro
+
+# Norteamérica
+Bogotá - Cancún
+Bogotá - Ciudad de México
+Panamá - Cancún
+Panamá - Ciudad de México
+Ciudad de México - Cancún
+Ciudad de México - Guadalajara
+Guadalajara - Los Ángeles
+Ciudad de México - Los Ángeles
+Bogotá - Los Ángeles
+Bogotá - Miami
+Panamá - Miami
+Medellín - Miami
+Miami - Orlando
+Bogotá - Orlando
+Miami - Cancún
+Bogotá - Nueva York
+Miami - Nueva York
+Nueva York - Los Ángeles
+Nueva York - Toronto
+Nueva York - Montreal
+Toronto - Montreal
+Bogotá - Toronto
+
+# Sobre el Atlántico
+Bogotá - Madrid
+Bogotá - Barcelona
+Bogotá - París
+Miami - Madrid
+Nueva York - París
+Nueva York - Lisboa
+Montreal - París
+São Paulo - Lisboa
+Río de Janeiro - Lisboa
+São Paulo - Madrid
+Ciudad de México - Madrid
+Lima - Madrid
+
+# Europa
+Madrid - Barcelona
+Madrid - Lisboa
+Madrid - París
+Barcelona - París
+
+[motivos de cierre]
+por una tormenta
+por una huelga de controladores aéreos
+por ceniza volcánica
+porque cerraron el espacio aéreo
+por un huracán
+por niebla
+por una visita presidencial

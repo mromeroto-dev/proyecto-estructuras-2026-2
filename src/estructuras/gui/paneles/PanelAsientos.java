@@ -4,11 +4,13 @@ import estructuras.gui.Dinero;
 import estructuras.gui.Tema;
 import estructuras.modelo.Destino;
 import estructuras.modelo.Grupo;
+import estructuras.modelo.Ruta;
 import estructuras.simulacion.Economia;
 import estructuras.simulacion.Historia;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
 import estructuras.simulacion.ModuloDestinos;
+import estructuras.simulacion.ModuloRutas;
 import estructuras.simulacion.Simulador;
 import java.awt.GridLayout;
 import javax.swing.JLabel;
@@ -33,6 +35,8 @@ public class PanelAsientos extends PanelModulo {
     private final ModuloAsientos asientos;
     /** El catálogo de destinos: de ahí sale el destino del vuelo. */
     private final ModuloDestinos destinos;
+    /** Las rutas: con escalas, el combustible alcanza si alcanza para el tramo más largo. */
+    private final ModuloRutas rutas;
     /** El modo historia: mientras dura una jornada, su avión no se puede cambiar. */
     private final Historia historia;
 
@@ -44,10 +48,11 @@ public class PanelAsientos extends PanelModulo {
     public PanelAsientos(Simulador simulador) {
         super(simulador, "Asientos",
                 "Arreglo dinámico: el mapa de asientos es una matriz a la que se le agregan o quitan filas.",
-                new LienzoAsientos(simulador.getAsientos(), simulador.getDestinos()));
+                new LienzoAsientos(simulador.getAsientos(), simulador.getDestinos(), simulador.getRutas()));
 
         asientos = simulador.getAsientos();
         destinos = simulador.getDestinos();
+        rutas = simulador.getRutas();
         historia = simulador.getHistoria();
 
         agregarTitulo("Modelo de avión");
@@ -56,8 +61,8 @@ public class PanelAsientos extends PanelModulo {
                 verificarAvionLibre();
                 asientos.elegirModelo(modelo);
                 mostrarMensaje(modelo.nombre() + ": " + modelo.filas() + " filas de " + modelo.columnas()
-                        + " asientos (" + asientos.capacidad() + " en total) y llega hasta "
-                        + Dinero.numero(Economia.alcanceKm(modelo)) + " km. El tanque está vacío.");
+                        + " asientos (" + asientos.capacidad() + " en total) y, lleno, vuela hasta "
+                        + Dinero.numero(Economia.alcanceKm(modelo)) + " km sin escalas. El tanque está vacío.");
             });
         }
 
@@ -118,6 +123,7 @@ public class PanelAsientos extends PanelModulo {
             }
         });
         destinos.alCambiar(lienzo::repaint);
+        rutas.alCambiar(lienzo::repaint);
     }
 
     /** En el modo historia, el avión no se cambia mientras dura su jornada. */
@@ -166,23 +172,42 @@ public class PanelAsientos extends PanelModulo {
     private void mostrarCombustible() {
         int justo = litrosJustos();
         int cargado = asientos.getLitros();
-        String como = cargado >= justo ? "alcanza, con la reserva"
-                : "no alcanza si viajan todos los que compraron (hacen falta " + Dinero.litros(justo) + ")";
+        boolean conEscalas = !ruta().esDirecta();
+        String como = justo > asientos.getModelo().tanque() ? "con todos los que compraron, este avión no llega"
+                + (conEscalas ? " ni con escalas" : "") + " (hacen falta " + Dinero.litros(justo) + ")"
+                : cargado >= justo ? "alcanza, con la reserva" + (conEscalas ? ", para cada tramo (en cada escala se vuelve a llenar)" : "")
+                : "no alcanza si viajan todos los que compraron (hacen falta " + Dinero.litros(justo)
+                        + (conEscalas ? " para el tramo más largo" : "") + ")";
         mostrarMensaje("Combustible: " + Dinero.litros(cargado) + " (" + Dinero.corto((long) cargado * Economia.PRECIO_LITRO)
                 + "): " + como + ".");
     }
 
-    /** Lo que hay que cargar para llegar con la reserva si viajan todos los que compraron. */
+    /**
+     * Lo que hay que cargar para llegar con la reserva si viajan todos los que
+     * compraron (con escalas, para el tramo más largo: en cada escala se vuelve a llenar).
+     */
     private int litrosJustos() {
         if (!asientos.hayModelo()) {
             throw new IllegalStateException("Primero elige un modelo de avión");
         }
-        return Economia.litrosNecesarios(asientos.getModelo(), destinos.getDestino(),
-                asientos.vendidos(destinos.getDestino()), asientos.capacidad());
+        Ruta r = ruta();
+        return Economia.litrosNecesarios(asientos.getModelo(), r, asientos.vendidos(destinos.getDestino()), asientos.capacidad());
+    }
+
+    /** La ruta del vuelo; si el destino se quedó sin camino, un error que lo dice. */
+    private Ruta ruta() {
+        Ruta r = rutas.getRuta();
+        if (r == null) {
+            throw new IllegalStateException(rutas.sinCamino(destinos.getDestino()) + ": elige otro destino en Rutas");
+        }
+        return r;
     }
 
     private String noLlega(int justo) {
-        return "El " + asientos.getModelo().nombre() + " no llega a " + destinos.getDestino().ciudad() + ": necesita "
+        Ruta r = ruta();
+        int largo = r.tramoMasLargo();
+        return "El " + asientos.getModelo().nombre() + " no llega a " + r.parada(largo + 1).ciudad()
+                + (r.esDirecta() ? "" : " desde " + r.parada(largo).ciudad() + " (el tramo más largo)") + ": necesita "
                 + Dinero.litros(justo) + " y le caben " + Dinero.litros(asientos.getModelo().tanque())
                 + ". Elige un avión más grande o sube los precios";
     }

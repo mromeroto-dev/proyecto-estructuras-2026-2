@@ -6,6 +6,7 @@ import estructuras.gui.componentes.BotonRedondeado;
 import estructuras.gui.componentes.Encabezado;
 import estructuras.gui.componentes.BordeSprite;
 import estructuras.gui.componentes.Fondo;
+import estructuras.gui.componentes.LineaMensaje;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.simulacion.Historia;
 import estructuras.simulacion.Simulador;
@@ -54,7 +55,7 @@ public abstract class PanelModulo extends Fondo {
     /** Columna de controles de la izquierda. */
     private final JPanel controles = new ColumnaControles();
     /** Línea de mensajes de abajo. */
-    private final JLabel mensaje = new JLabel(" ");
+    private final JLabel mensaje = new LineaMensaje();
     /** Acciones que vuelven a leer los valores de los contadores (tras cada acción). */
     private final Arreglo<Runnable> refrescos = new Arreglo<>();
     /** Abre una sección de la ventana por su nombre (lo pone VentanaPrincipal). */

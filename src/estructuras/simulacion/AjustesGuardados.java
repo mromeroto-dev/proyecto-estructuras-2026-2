@@ -65,6 +65,8 @@ public final class AjustesGuardados {
         for (int j = 1; j <= ConfiguracionHistoria.JORNADAS; j++) {
             int jornada = j;
             agregar("historia.muestra." + j, () -> historia.getMuestra(jornada), v -> historia.cambiarMuestra(jornada, v));
+            agregar("historia.rutasCerradas." + j, () -> historia.getRutasCerradas(jornada),
+                    v -> historia.cambiarRutasCerradas(jornada, v));
         }
         for (int j = ConfiguracionHistoria.PRIMERA_CON_INDICE; j <= ConfiguracionHistoria.JORNADAS; j++) {
             int jornada = j;

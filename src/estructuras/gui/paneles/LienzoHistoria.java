@@ -6,6 +6,7 @@ import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Destino;
 import estructuras.modelo.Grupo;
+import estructuras.modelo.Ruta;
 import estructuras.simulacion.Economia;
 import estructuras.simulacion.Historia;
 import estructuras.simulacion.Historia.Etapa;
@@ -15,6 +16,7 @@ import estructuras.simulacion.ModuloAbordaje;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloDestinos;
 import estructuras.simulacion.ModuloPista;
+import estructuras.simulacion.ModuloRutas;
 import estructuras.simulacion.ModuloVuelo;
 import estructuras.simulacion.Simulador;
 import java.awt.Color;
@@ -50,8 +52,8 @@ class LienzoHistoria extends PanelLienzo {
     private static final Etapa[] ETAPAS = {Etapa.INDICE, Etapa.DESTINO, Etapa.PISTA, Etapa.ASIENTOS, Etapa.MIGRACION,
         Etapa.ABORDAJE, Etapa.VUELO, Etapa.BALANCE};
     /** Debajo de cada etapa, en la presentación: qué se hace en ella. */
-    private static final String[][] QUE = {{"arreglar el AVL", "(días 2 y 3)"}, {"a dónde va"}, {"a qué hora sale"},
-        {"avión, precios", "y combustible"}, {"atiendes", "una muestra"}, {"suben y", "despega"},
+    private static final String[][] QUE = {{"arreglar el AVL", "(días 2 y 3)"}, {"a dónde va", "y por dónde"},
+        {"a qué hora sale"}, {"avión, precios", "y combustible"}, {"atiendes", "una muestra"}, {"suben y", "despega"},
         {"esquivas los", "obstáculos"}, {"el resumen", "del día"}};
     private static final String[] COLUMNAS = {"Asientos", "Vendidos", "Muestra", "Aprobados", "Viajan", "Vacíos"};
     /** Las columnas que se saben desde el principio (las demás salen de las decisiones). */
@@ -59,6 +61,7 @@ class LienzoHistoria extends PanelLienzo {
 
     private final Historia historia;
     private final ModuloDestinos destinos;
+    private final ModuloRutas rutas;
     private final ModuloPista pista;
     private final ModuloAsientos asientos;
     private final ModuloAbordaje abordaje;
@@ -68,6 +71,7 @@ class LienzoHistoria extends PanelLienzo {
         super("");
         historia = simulador.getHistoria();
         destinos = simulador.getDestinos();
+        rutas = simulador.getRutas();
         pista = simulador.getPista();
         asientos = simulador.getAsientos();
         abordaje = simulador.getAbordaje();
@@ -155,6 +159,10 @@ class LienzoHistoria extends PanelLienzo {
                 "",
                 "Desde la segunda jornada, el índice de destinos amanece desequilibrado: hay que rotarlo hasta que vuelva a",
                 "ser un AVL. A mano es gratis; el técnico cobra por cada nivel de altura que le sobre.",
+                "",
+                "El destino se elige en el mapa de rutas: la ruta es la más corta en horas desde Bogotá (Dijkstra). Cada",
+                "jornada amanecen rutas cerradas (tormentas, huelgas...) y hay que dar la vuelta, con escalas: en cada",
+                "una se vuelve a llenar el tanque, pero las horas de más y el tiempo en tierra también se pagan.",
                 "",
                 "Migración no atiende a todos los que compraron, sino a una muestra: del " + historia.porcentajeMuestra(1)
                         + " % el primer día al " + historia.porcentajeMuestra(Historia.JORNADAS) + " % el",
@@ -282,8 +290,11 @@ class LienzoHistoria extends PanelLienzo {
             }
             case DESTINO -> {
                 Destino destino = j != null ? j.getDestino() : destinos.getDestino();
-                yield new String[] {destino.toString(), Dinero.numero(destino.distanciaKm()) + " km"
-                    + (historia.getEtapa() == Etapa.DESTINO ? ", sin confirmar" : "")};
+                Ruta ruta = j != null ? j.getRuta() : rutas.getRuta();
+                String como = ruta == null ? "sin camino"
+                        : ruta.esDirecta() ? Dinero.numero(destino.distanciaKm()) + " km"
+                        : ruta.escalas() + (ruta.escalas() == 1 ? " escala, " : " escalas, ") + Dinero.decimal(ruta.horasTotales()) + " h";
+                yield new String[] {destino.toString(), como + (historia.getEtapa() == Etapa.DESTINO ? ", sin confirmar" : "")};
             }
             case ASIENTOS -> j != null
                     ? new String[] {j.getModelo(), "vendió " + j.totalVendidos() + "/" + j.capacidad()}
@@ -400,9 +411,11 @@ class LienzoHistoria extends PanelLienzo {
         dibujarEtiqueta(g2, "DINERO DE LA JORNADA", MARGEN, y);
         y += 24;
         y = cuenta(g2, y, "Tiquetes de los " + j.totalABordo() + " que viajaron", j.getIngresos(), false);
-        y = cuenta(g2, y, "Combustible (" + Dinero.litros(j.getLitros()) + " cargados)", -j.costoCombustible(), false);
-        y = cuenta(g2, y, "Operación (" + Dinero.decimal(j.getDestino().horasDeVuelo()) + " h de vuelo)",
-                -j.costoOperacion(), false);
+        Ruta ruta = j.getRuta();
+        y = cuenta(g2, y, "Combustible (" + Dinero.litros(j.getLitros()) + " cargados" + (j.getLitrosRecargados() > 0
+                ? " + " + Dinero.litros(j.getLitrosRecargados()) + " en las escalas" : "") + ")", -j.costoCombustible(), false);
+        y = cuenta(g2, y, "Operación (" + Dinero.decimal(ruta.horasDeVuelo()) + " h de vuelo" + (ruta.esDirecta() ? ""
+                : " + " + ruta.escalas() + (ruta.escalas() == 1 ? " escala" : " escalas")) + ")", -j.costoOperacion(), false);
         ModuloPista.Despegue despegue = j.getDespegue();
         if (despegue != null && despegue.retraso() > 0) {
             y = cuenta(g2, y, "Espera en la pista (" + despegue.retraso() + " min" + (despegue.llovio() ? ", llovió" : "")
@@ -432,13 +445,23 @@ class LienzoHistoria extends PanelLienzo {
 
         // El combustible, en una línea (si no alcanzó, se gastó todo y el avión bajó antes)
         boolean emergencia = j.getLlegada() == Jornada.Llegada.EMERGENCIA;
-        int sobran = j.getLitros() - j.getLitrosGastados();
-        String combustible = emergencia
-                ? "Aterrizaje de emergencia: el tanque (" + Dinero.litros(j.getLitros()) + ") se vació a "
-                        + Dinero.numero(j.getKmQueFaltaron()) + " km de " + j.getDestino().ciudad() + "; para llegar faltaban "
-                        + Dinero.litros(j.getLitrosFaltantes()) + "."
-                : j.getLlegada() + ": se gastaron " + Dinero.litros(j.getLitrosGastados()) + " y sobraron "
-                        + Dinero.litros(sobran) + " (la reserva era de " + Dinero.litros(j.getLitrosReserva()) + ")";
+        String tramos = ruta.esDirecta() ? "" : " en " + ruta.tramos() + " tramos";
+        String combustible;
+        if (emergencia) {
+            Destino parada = j.getParadaQueNoAlcanzo();
+            combustible = "Aterrizaje de emergencia: el tanque (" + Dinero.litros(j.getLitros()) + ") se vació a "
+                    + Dinero.numero(j.getKmQueFaltaron()) + " km de " + parada.ciudad()
+                    + (parada.equals(j.getDestino()) ? "" : " (una escala)") + "; para llegar faltaban "
+                    + Dinero.litros(j.getLitrosFaltantes()) + ".";
+        } else if (j.getTramoSinReserva() >= 0) {
+            int t = j.getTramoSinReserva();
+            combustible = j.getLlegada() + (ruta.esDirecta() ? "" : " en " + ruta.parada(t).codigo() + " → "
+                    + ruta.parada(t + 1).codigo()) + ": sobraron " + Dinero.litros(j.getSobraronSinReserva())
+                    + " y la reserva era de " + Dinero.litros(j.getReservaSinReserva()) + ".";
+        } else {
+            combustible = j.getLlegada() + ": se gastaron " + Dinero.litros(j.getLitrosGastados()) + tramos
+                    + " y al llegar sobraron " + Dinero.litros(j.getLitrosAlLlegar()) + ".";
+        }
         y = escribir(g2, y + 6, j.getLlegada() == Jornada.Llegada.CON_RESERVA ? Tema.TEXTO_SUAVE : Tema.PELIGRO,
                 combustible);
         // La mala prensa: la de la jornada anterior (ya se vendió menos) y la que viene

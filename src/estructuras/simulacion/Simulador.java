@@ -14,12 +14,13 @@ public class Simulador {
 
     private final GeneradorPasajeros generador = new GeneradorPasajeros();
     private final ModuloDestinos destinos = new ModuloDestinos();
+    private final ModuloRutas rutas = new ModuloRutas(destinos);
     private final ModuloPista pista = new ModuloPista();
     private final ModuloAsientos asientos = new ModuloAsientos();
     private final ModuloMigracion migracion = new ModuloMigracion();
     private final ModuloAbordaje abordaje = new ModuloAbordaje();
     private final ModuloVuelo vuelo = new ModuloVuelo();
-    private final Historia historia = new Historia(destinos, pista, asientos, migracion, abordaje, vuelo);
+    private final Historia historia = new Historia(destinos, rutas, pista, asientos, migracion, abordaje, vuelo);
     private final AjustesGuardados ajustes = new AjustesGuardados(migracion.getConfiguracion(), historia.getConfiguracion(),
             asientos.getVentas(), pista.getConfiguracion(), vuelo.getConfiguracion());
 
@@ -44,6 +45,16 @@ public class Simulador {
      */
     public ModuloDestinos getDestinos() {
         return destinos;
+    }
+
+    /**
+     * Devuelve el módulo de rutas: el grafo de las rutas directas, las que
+     * están cerradas y la ruta más corta del vuelo.
+     *
+     * @return el módulo de rutas
+     */
+    public ModuloRutas getRutas() {
+        return rutas;
     }
 
     /**
