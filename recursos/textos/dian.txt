@@ -1,0 +1,59 @@
+# Las visitas de la DIAN en migración. Se pueden cambiar sin tocar el código (en UTF-8; se lee al entrar a una partida).
+#
+# Cada sección es el ciclo de una visita: [ciclo 3], [ciclo 5]... La conversación es un árbol: la DIAN empieza,
+# tú eliges una respuesta (bajas por una rama) y al llegar a una hoja se va.
+#   quien       cómo se llama quien viene
+#   dibujo      su sprite: sprites/especiales/ (en la fila) y sprites/personajes/ (de cuerpo entero, dian_normal.png)
+#   frase       lo que dice al llegar a la ventanilla
+#   empieza     lo primero que dice: la raíz del árbol
+#
+# Las respuestas empiezan con > según su nivel: las de > cuelgan de la raíz; las de >>, de la última de >; etc.
+#   > lo que respondes | lo que contesta la DIAN | lo que pasa
+# Lo que pasa, separado con comas (puede no ir):
+#   sospecha +10, sospecha -20     sube o baja la sospecha (de 0 a 100)
+#   paga 8.000.000                 cuesta eso
+#   declara 30                     paga ese porcentaje de la plata de Máximo que no has declarado, y queda limpia
+#   soborno                        cuenta como intento de soborno
+# Con [<50] o [>=50] al principio, la respuesta solo sale si la sospecha es menor, o igual o mayor, que eso.
+# Con [sucia] o [limpia], solo si hay o no plata de Máximo sin declarar. Se pueden poner varias: [sucia] [<50]
+# Comodines: {jugador}, {aerolinea}, {sospecha} (en porcentaje) y {sucia} (la plata de Máximo sin declarar).
+
+[ciclo 3]
+quien = Inspectora Rubiela
+dibujo = dian
+frase = DIAN. No vengo a viajar.
+empieza = Buenas tardes, inspección de la DIAN. Es que tengo aquí una aerolínea que nadie sabe de dónde salió. ¿Usted quién es?
+> Yo solo estudio Ingeniería de Sistemas. | ¿De Sistemas? Ah, entonces venga y me arregla la impresora. | sospecha -5
+>> Claro, se la arreglo. | ...Imprimió. Llevaba tres años así. Voy a hacerme la que no vio la mitad. | sospecha -20
+>> Señora, eso no es lo que yo estudio. | Todos dicen lo mismo. Entonces hablemos de las facturas. | sospecha +5
+>>> Las facturas son una pila: la última está encima. | Y la primera está bien al fondo, ¿no? Ya volveré por ella. | sospecha +5
+>>> Aquí están todas, en orden. | Ordenadas y todo. Con n log n, espero. Firme aquí. | sospecha -10, paga 5.000.000
+> [limpia] Soy quien dirige {aerolinea}. Siga, los libros están abiertos. | Todo cuadra. Qué raro. Voy a tener que ponerme a trabajar en otra parte. | sospecha -20
+> [sucia] Soy quien dirige {aerolinea}. Siga, los libros están abiertos. | Eso me gusta. Pero aquí faltan {sucia} que entraron por la ventana. ¿Los declara?
+>> Sí. Los declaro ya. | Le voy a tomar una foto, porque esto no lo había visto nunca. | declara 35, sospecha -40
+>> ¿Cuál plata? | La que no está. Esa es la que más me interesa. | sospecha +15
+>> [<50] ¿Y si le invito un tintico? | Con dos de azúcar... y lo demás en un sobre. Yo aquí no estuve. | soborno, paga 18.000.000, sospecha -25
+>> [>=50] ¿Y si le invito un tintico? | ¿Me está sobornando con la sospecha en {sospecha}? Anote: multa, y con recargo. | soborno, paga 35.000.000, sospecha +10
+> Eso es de un amigo. | ¿Y el amigo cómo se llama?
+>> Máximo. | Máximo cuánto. Máximo común divisor, me imagino. Ya lo tengo anotado. | sospecha +10
+>> No me acuerdo, se lo juro. | Qué memoria tan volátil. Como la RAM. | sospecha +15
+>> null. | Muy chistoso. NullPointerException: le apunto la multa a usted. | sospecha +5, paga 6.000.000
+
+[ciclo 5]
+quien = Inspectora Rubiela
+dibujo = dian
+frase = Otra vez yo. Y hoy traje el sello.
+empieza = Volví. Hoy vengo con orden de revisar todo: la sospecha va en {sospecha}. Tiene una oportunidad de contarme la verdad.
+> [limpia] La verdad es que aquí no hay nada raro. | Déjeme ver... Pues sí. Todo está bien para que esté bien. Le debo una disculpa. | sospecha -30
+> [sucia] La verdad: hay {sucia} de Máximo sin declarar. | Mire, por fin alguien que hace las cosas bien para que estén bien.
+>> Cóbreme lo que sea. | Treinta y cinco por ciento, y duerme tranquilo. ¿Duerme en clase también? | declara 35, sospecha -60
+>> ¿Me hace descuento por ser de la Nacional? | Por ser de la Nacional le hago el descuento del 20. Y no le diga a nadie. | declara 28, sospecha -50
+> Todo lo maneja el técnico del SENA. | Ya hablé con él. Dice que usted le debe tres arreglos del índice.
+>> Está bien, le muestro los libros. | Así sí. Le falta el de atrás, pero se lo recibo. | paga 10.000.000, sospecha -20
+>> Ese señor miente. | Los de la llave inglesa no mienten. Suba la sospecha. | sospecha +15
+> Le hago una oferta: recorra este árbol y si llega a la raíz me voy. | ¿En preorden, inorden o posorden?
+>> Posorden. | Entonces la raíz la visito de última... Se la dejo pasar: me cayó bien. | sospecha -25
+>> Inorden. | Eso es para los binarios, y esta conversación es n-aria. Le falta repasar. | sospecha +10
+>> Por niveles. | Yo reviso por niveles: primero el dueño, después los gerentes y después usted. | sospecha +5
+> [<60] Aquí hay un sobre que se le cayó. | Qué pena, sí, es mío. Que tenga buen vuelo. | soborno, paga 40.000.000, sospecha -35
+> [>=60] Aquí hay un sobre que se le cayó. | Ese sobre es la prueba que me faltaba. Gracias por ahorrarme la tarde. | soborno, sospecha +30

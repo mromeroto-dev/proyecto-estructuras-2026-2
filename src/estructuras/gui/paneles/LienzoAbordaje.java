@@ -105,6 +105,11 @@ public class LienzoAbordaje extends LienzoAvion {
     }
 
     @Override
+    String modelo() {
+        return abordaje.getModelo();
+    }
+
+    @Override
     int filas() {
         return abordaje.filas();
     }

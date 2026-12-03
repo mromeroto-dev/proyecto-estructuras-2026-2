@@ -1,6 +1,13 @@
 package estructuras.gui;
 
 import estructuras.datos.Arreglo;
+import estructuras.simulacion.Copilotos;
+import estructuras.simulacion.Encargo;
+import estructuras.simulacion.Encargos;
+import estructuras.simulacion.Flota;
+import estructuras.simulacion.Logro;
+import estructuras.simulacion.ModuloAsientos;
+import estructuras.simulacion.ModuloAsientos.ModeloAvion;
 import estructuras.simulacion.ModuloVuelo;
 import estructuras.simulacion.ObstaculosDelVuelo;
 import estructuras.simulacion.ReglasMigracion;
@@ -112,7 +119,8 @@ public final class Sprites {
 
     private static final String CARPETA = "recursos/sprites/";
     /** Las carpetas de arte de contenido, que se usan también en la apariencia clásica (ver esContenido). */
-    private static final String[] CONTENIDO = {"copiloto/", "objetos/", "obstaculos/", "personajes/"};
+    private static final String[] CONTENIDO = {"copiloto/", "objetos/", "obstaculos/", "personajes/", "especiales/", "aviones/",
+        "logros/"};
     /** Lo que dice el catálogo de cada fondo, después de su descripción. */
     private static final String DE_FONDO = " Pequeño, se repite; grande (más de " + MAXIMO_MOSAICO
             + " px de lado), es una escena que lo llena todo a cualquier tamaño de ventana.";
@@ -166,9 +174,10 @@ public final class Sprites {
         // El juego: los personajes (de cuerpo entero, de cualquier proporción), los fondos y la interfaz
         String[][] personajes = {{"millonario", "Máximo, el millonario: puede ser bien alto y angosto", "64", "192"},
             {"tecnico", "el técnico (explica el tutorial y arregla el índice)", "64", "128"},
-            {"profesor", "el profesor", "64", "128"}, {"jugador", "el jugador", "64", "120"}};
+            {"profesor", "el profesor", "64", "128"}, {"jugador", "el jugador", "64", "120"},
+            {"dian", "quien viene de la DIAN", "64", "124"}};
         String[][] gestos = {{"normal", "contento", "enojado", "telefono"}, {"normal", "contento"}, {"normal"},
-            {"normal", "dormido"}};
+            {"normal", "dormido"}, {"normal"}};
         for (int p = 0; p < personajes.length; p++) {
             for (String gesto : gestos[p]) {
                 ranura("personajes/" + personajes[p][0] + "_" + gesto, Tipo.IMAGEN, Integer.parseInt(personajes[p][2]),
@@ -283,10 +292,49 @@ public final class Sprites {
                 }
             }
         }
-        ranura("copiloto/copiloto_normal", Tipo.IMAGEN, 32, 32, "El copiloto callado (se ve a × 3).");
-        ranura("copiloto/copiloto_habla", Tipo.IMAGEN, 32, 32, "El copiloto diciendo algo.");
-        ranura("copiloto/copiloto_alerta", Tipo.IMAGEN, 32, 32, "El copiloto avisando de algo.");
-        ranura("copiloto/copiloto_interviene", Tipo.IMAGEN, 32, 32, "El copiloto con el control del avión.");
+        // Los copilotos: uno por ciclo (recursos/textos/copilotos.txt)
+        Copilotos copilotos = new Copilotos();
+        for (int ciclo = 1; ciclo <= ModuloVuelo.NIVELES; ciclo++) {
+            String dibujo = copilotos.de(ciclo).dibujo();
+            if (buscar("copiloto/" + dibujo + "_normal") == null) {
+                String quien = "Vuelo: " + copilotos.de(ciclo).nombre() + ", copiloto del ciclo " + ciclo;
+                ranura("copiloto/" + dibujo + "_normal", Tipo.IMAGEN, 32, 32, quien + ", en silencio (se ve a × 3).");
+                ranura("copiloto/" + dibujo + "_habla", Tipo.IMAGEN, 32, 32, quien + ", diciendo algo.");
+                ranura("copiloto/" + dibujo + "_alerta", Tipo.IMAGEN, 32, 32, quien + ", avisando de algo.");
+                ranura("copiloto/" + dibujo + "_interviene", Tipo.IMAGEN, 32, 32, quien + ", con el control del avión.");
+            }
+        }
+        // Los aviones: cada modelo puede tener el suyo (ver Aviones)
+        for (ModeloAvion m : ModuloAsientos.MODELOS) {
+            String llave = Flota.llaveDe(m) == null ? "" : " Se desbloquea con el final «" + Flota.llaveDe(m).getTitulo() + "».";
+            ranura(Aviones.de(m.nombre()), Tipo.IMAGEN, 60, 21, "El " + m.nombre() + " de perfil, mirando a la derecha: en la portada"
+                    + " de Asientos, la ficha del vuelo, el tablero, el menú y los logros. Sin él se usa asientos/portada_avion." + llave);
+            ranura(Aviones.de(m.nombre()) + "_luces", Tipo.IMAGEN, 60, 21, "El mismo, con las luces encendidas.");
+            ranura(Aviones.de(m.nombre()) + "_fuselaje", Tipo.MARCO, 48, 48, "El " + m.nombre() + " desde arriba: el marco"
+                    + " alrededor de los asientos. Sin él se usa asientos/fuselaje.");
+        }
+        // La gente de Máximo y la DIAN (recursos/textos/encargos.txt y dian.txt), y lo que llevan
+        Encargos encargos = new Encargos();
+        for (int k = 0; k < encargos.getTodos().longitud(); k++) {
+            Encargo e = encargos.getTodos().obtener(k);
+            if (buscar("especiales/" + e.getEspecial().dibujo()) == null) {
+                ranura("especiales/" + e.getEspecial().dibujo(), Tipo.IMAGEN, 32, 32, "Migración: «" + e.getEspecial().nombre()
+                        + "», de parte de Máximo (ciclo " + e.getCiclo() + ").");
+            }
+            for (int i = 0; i < e.getIlegales().longitud(); i++) {
+                String objeto = e.getIlegales().obtener(i);
+                if (buscar(deObjeto(objeto)) == null) {
+                    ranura(deObjeto(objeto), Tipo.IMAGEN, 32, 32, "Migración: «" + objeto + "», en la maleta de alguien de parte de"
+                            + " Máximo.");
+                }
+            }
+        }
+        ranura("especiales/dian", Tipo.IMAGEN, 32, 32, "Migración: quien viene de la DIAN, en la fila y en la ventanilla.");
+        // Los logros
+        ranura("juego/logro", Tipo.MARCO, 24, 24, "La tarjeta de un logro (en la vitrina y cuando se consigue).");
+        for (Logro l : Logro.values()) {
+            ranura("logros/" + l.name().toLowerCase(), Tipo.IMAGEN, 32, 32, "El logro «" + l.getTitulo() + "». Sin él, una medalla.");
+        }
     }
 
     private Sprites() {

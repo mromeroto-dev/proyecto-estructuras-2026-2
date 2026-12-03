@@ -93,7 +93,7 @@ final class Personajes {
      * Dibuja un personaje de pie.
      *
      * @param g2     el lápiz
-     * @param dibujo quién es («millonario», «tecnico», «profesor» o «jugador»; otro se dibuja como el jugador)
+     * @param dibujo quién es («millonario», «tecnico», «profesor», «dian» o «jugador»; otro se dibuja como el jugador)
      * @param gesto  el gesto («» = normal)
      * @param cx     x del centro
      * @param piso   y de los pies
@@ -179,6 +179,7 @@ final class Personajes {
             case "millonario" -> 1.0;
             case "profesor" -> 0.78;
             case "tecnico" -> 0.75;
+            case "dian" -> 0.76;
             default -> 0.72;
         };
     }
@@ -196,6 +197,7 @@ final class Personajes {
             case "millonario" -> millonario(g2, gesto, boca);
             case "profesor" -> profesor(g2, boca);
             case "tecnico" -> tecnico(g2, gesto, boca);
+            case "dian" -> dian(g2, boca);
             default -> jugador(g2, gesto, boca, t);
         }
     }
@@ -343,6 +345,58 @@ final class Personajes {
             g2.fill(new Arc2D.Double(-3, -81.6, 6, 5, 180, 180, Arc2D.CHORD));
         } else {
             g2.draw(new Arc2D.Double(-2.4, -80.6, 4.8, 2.6, 200, 140, Arc2D.OPEN));
+        }
+    }
+
+    /** La inspectora de la DIAN: chaleco, moño, gafas, el carné y una carpeta gorda. */
+    private static void dian(Graphics2D g2, boolean boca) {
+        Color chaleco = Tema.ESPECIAL_DIAN;
+        rect(g2, Tema.JUEGO_BORDE, -8.6, -3.4, 8, 3.4, 2);
+        rect(g2, Tema.JUEGO_BORDE, 0.6, -3.4, 8, 3.4, 2);
+        rect(g2, Lapiz.oscurecer(chaleco, 0.45), -8, -42, 16, 40, 3);
+        rect(g2, Color.WHITE, -12, -71, 24, 34, 8);
+        rect(g2, chaleco, -12, -70, 9, 32, 4);
+        rect(g2, chaleco, 3, -70, 9, 32, 4);
+        g2.setColor(Tema.JUEGO_ORO);
+        g2.setFont(Tema.DIMINUTA.deriveFont(2.9f));
+        g2.drawString("DIAN", -11.2f, -58);
+        // El carné
+        g2.setStroke(new BasicStroke(0.8f));
+        g2.setColor(Tema.PELIGRO);
+        linea(g2, -3, -70, 0, -57);
+        linea(g2, 3, -70, 0, -57);
+        rect(g2, Tema.PANEL, -2.6, -57, 5.2, 6.4, 1);
+        rect(g2, chaleco, -1.4, -55.4, 2.8, 2.4, 1);
+        rect(g2, Color.WHITE, -16, -70, 6, 27, 4);
+        circulo(g2, Tema.PERSONAJE_PIEL, -13, -42, 3);
+        // El otro brazo, con la carpeta
+        poligono(g2, Color.WHITE, 9, -70, 14.5, -69, 17, -50, 11.5, -49);
+        rect(g2, Tema.ADVERTENCIA, 4, -56, 17, 13, 1);
+        rect(g2, Color.WHITE, 5.4, -57.6, 14, 3, 0);
+        rect(g2, Lapiz.oscurecer(Tema.ADVERTENCIA, 0.15), 4, -54, 17, 11, 1);
+        circulo(g2, Tema.PERSONAJE_PIEL, 13, -44, 2.8);
+        // La cabeza, con el moño
+        rect(g2, Tema.PERSONAJE_PIEL, -2.6, -75, 5.2, 6, 2);
+        circulo(g2, Tema.PERSONAJE_PELO, 0, -97, 5);
+        g2.setColor(Tema.PERSONAJE_PELO);
+        g2.fill(new Ellipse2D.Double(-10.4, -97, 20.8, 22));
+        g2.setColor(Tema.PERSONAJE_PIEL);
+        g2.fill(new Ellipse2D.Double(-9, -93, 18, 20));
+        g2.setColor(Tema.PERSONAJE_PELO);
+        g2.fill(new Arc2D.Double(-9.6, -96, 19.2, 14, 0, 180, Arc2D.CHORD));
+        ojos(g2, 0, -84, 3.6, 1.1, false);
+        g2.setColor(Tema.JUEGO_BORDE);
+        g2.setStroke(new BasicStroke(0.9f));
+        g2.draw(new RoundRectangle2D.Double(-7.2, -87, 6.2, 5, 2, 2));
+        g2.draw(new RoundRectangle2D.Double(1, -87, 6.2, 5, 2, 2));
+        linea(g2, -1, -85, 1, -85);
+        linea(g2, -6.4, -89, -2, -88);
+        linea(g2, 6.4, -89, 2, -88);
+        g2.setColor(Lapiz.oscurecer(Tema.PELIGRO, 0.3));
+        if (boca) {
+            g2.fill(new Ellipse2D.Double(-1.8, -79.6, 3.6, 2.8));
+        } else {
+            linea(g2, -2, -78, 2, -78.4);
         }
     }
 

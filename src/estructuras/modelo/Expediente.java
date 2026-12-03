@@ -14,6 +14,7 @@ public class Expediente {
     private final Pasajero pasajero;
     private final Pasaporte pasaporte;
     private final Pila<ObjetoMaleta> maleta; // null si no lleva maleta
+    private final Especial especial;         // null si es un pasajero cualquiera
 
     /**
      * Crea un expediente.
@@ -23,9 +24,31 @@ public class Expediente {
      * @param maleta    su maleta como pila de objetos (la cima es lo último empacado), o null si no lleva
      */
     public Expediente(Pasajero pasajero, Pasaporte pasaporte, Pila<ObjetoMaleta> maleta) {
+        this(pasajero, pasaporte, maleta, null);
+    }
+
+    /**
+     * Crea el expediente de alguien especial (solo en la historia).
+     *
+     * @param pasajero  el pasajero
+     * @param pasaporte el pasaporte que presenta
+     * @param maleta    su maleta, o null si no lleva
+     * @param especial  lo que lo distingue, o null si es un pasajero cualquiera
+     */
+    public Expediente(Pasajero pasajero, Pasaporte pasaporte, Pila<ObjetoMaleta> maleta, Especial especial) {
         this.pasajero = pasajero;
         this.pasaporte = pasaporte;
         this.maleta = maleta;
+        this.especial = especial;
+    }
+
+    /**
+     * Devuelve lo que distingue a alguien que no es un pasajero cualquiera.
+     *
+     * @return lo que lo distingue, o null si es un pasajero cualquiera
+     */
+    public Especial getEspecial() {
+        return especial;
     }
 
     /**

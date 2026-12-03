@@ -2,11 +2,13 @@ package estructuras.gui.paneles;
 
 import estructuras.datos.Arreglo;
 import estructuras.datos.ColaCircular;
+import estructuras.gui.Aviones;
 import estructuras.gui.Dinero;
 import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Ruta;
+import estructuras.simulacion.Copilotos.Copiloto;
 import estructuras.simulacion.ModuloVuelo;
 import estructuras.simulacion.ModuloVuelo.Carril;
 import estructuras.simulacion.ModuloVuelo.Estado;
@@ -72,7 +74,8 @@ public class LienzoVuelo extends PanelLienzo {
     private static final int ANCHO_BOTON = 96;
     private static final int ALTO_BOTON = 50;
     private static final int ENTRE_BOTONES = 14;
-    private static final int RETRATO = 96;           // el del copiloto: un sprite de 32 px a escala 3
+    private static final int RETRATO = RetratoCopiloto.LADO;
+    private static final int ANCHO_AVION = 45;       // el del progreso, si el avión tiene sprite
     private static final double DURACION_MANIOBRA = 0.7;   // segundos que dura el ladeo del avión
     private static final double DURACION_PASO = 0.45;      // lo que tarda en irse el obstáculo resuelto
     private static final double DURACION_AVISO = 1.1;      // el cartel de «esquivado» o «copiloto al mando»
@@ -696,11 +699,9 @@ public class LienzoVuelo extends PanelLienzo {
     /** El retrato del copiloto y, a su derecha, lo que dice. */
     private void dibujarCopiloto(Graphics2D g2, int x, int y, int ancho) {
         Gesto gesto = vuelo.getGesto();
-        // Su retrato según el gesto (ver Sprites); si falta el del gesto, el normal; si falta ese, se dibuja
-        BufferedImage sprite = Sprites.de("copiloto/copiloto_" + gesto.name().toLowerCase());
-        if (sprite == null) {
-            sprite = Sprites.de("copiloto/copiloto_normal");
-        }
+        // El retrato del copiloto de esta jornada, según el gesto (ver RetratoCopiloto)
+        Copiloto copiloto = vuelo.getCopiloto();
+        BufferedImage sprite = RetratoCopiloto.sprite(copiloto.dibujo(), gesto);
         Color aro = switch (gesto) {
             case HABLA -> Tema.PRIMARIO;
             case ALERTA -> Tema.ADVERTENCIA;
@@ -712,7 +713,7 @@ public class LienzoVuelo extends PanelLienzo {
         if (sprite != null) {
             dibujarSprite(g2, sprite, x, y, RETRATO, RETRATO, "", Tema.MENU_SELECCION);
         } else {
-            dibujarCopilotoDeRespaldo(g2, x, y, gesto);
+            RetratoCopiloto.dibujar(g2, copiloto.dibujo(), x, y, gesto, segundos());
         }
         Stroke anterior = g2.getStroke();
         g2.setStroke(new BasicStroke(3f));
@@ -721,7 +722,8 @@ public class LienzoVuelo extends PanelLienzo {
         g2.setStroke(anterior);
         g2.setFont(Tema.DIMINUTA);
         g2.setColor(Tema.MENU_TEXTO_SUAVE);
-        dibujarTextoCentrado(g2, gesto == Gesto.INTERVIENE ? "COPILOTO AL MANDO" : "COPILOTO", x + RETRATO / 2, y + RETRATO + 12);
+        dibujarTextoCentrado(g2, gesto == Gesto.INTERVIENE ? "COPILOTO AL MANDO" : copiloto.nombre().toUpperCase(),
+                x + RETRATO / 2, y + RETRATO + 12);
 
         // El globo de lo que dice
         int xGlobo = x + RETRATO + 16;
@@ -767,45 +769,6 @@ public class LienzoVuelo extends PanelLienzo {
         }
         lineas.agregar(linea.toString());
         return lineas;
-    }
-
-    /** El copiloto dibujado, mientras no exista su sprite: la cara, la gorra, los audífonos y la boca según el gesto. */
-    private void dibujarCopilotoDeRespaldo(Graphics2D g2, int x, int y, Gesto gesto) {
-        int cx = x + RETRATO / 2;
-        // Los hombros (la camisa del uniforme) y la cara
-        g2.setColor(Tema.PANEL);
-        g2.fillRoundRect(x + 14, y + 70, RETRATO - 28, 26, 22, 22);
-        g2.setColor(Tema.MENU_FONDO);
-        g2.fillRect(cx - 3, y + 74, 6, 22); // la corbata
-        g2.setColor(Tema.CIELO_BAJO);
-        g2.fillOval(cx - 22, y + 24, 44, 50);
-        // La gorra
-        g2.setColor(Tema.MENU_FONDO);
-        g2.fillRoundRect(cx - 26, y + 14, 52, 20, 14, 14);
-        g2.fillRect(cx - 30, y + 30, 60, 5);
-        g2.setColor(Tema.ADVERTENCIA);
-        g2.fillOval(cx - 5, y + 18, 10, 10);
-        // Los audífonos y el micrófono
-        Stroke anterior = g2.getStroke();
-        g2.setStroke(new BasicStroke(3f));
-        g2.setColor(Tema.TORMENTA);
-        g2.fillRoundRect(cx - 28, y + 42, 8, 16, 6, 6);
-        g2.fillRoundRect(cx + 20, y + 42, 8, 16, 6, 6);
-        g2.drawLine(cx + 22, y + 56, cx + 8, y + 66);
-        g2.setStroke(anterior);
-        // Los ojos y la boca
-        g2.setColor(Tema.TEXTO);
-        int ojo = gesto == Gesto.ALERTA || gesto == Gesto.INTERVIENE ? 6 : 4;
-        g2.fillOval(cx - 11 - ojo / 2, y + 46 - ojo / 2, ojo, ojo);
-        g2.fillOval(cx + 11 - ojo / 2, y + 46 - ojo / 2, ojo, ojo);
-        if (gesto == Gesto.NORMAL) {
-            g2.drawArc(cx - 7, y + 54, 14, 8, 200, 140);
-        } else if (gesto == Gesto.INTERVIENE) {
-            g2.fillRect(cx - 7, y + 60, 14, 3);
-        } else {
-            boolean abierta = Math.sin(segundos() * 14) > 0;
-            g2.fillOval(cx - 5, y + 58, 10, abierta ? 9 : 4);
-        }
     }
 
     /**
@@ -905,8 +868,12 @@ public class LienzoVuelo extends PanelLienzo {
             }
         }
         int xAvion = x + (int) (ancho * progreso);
-        g2.setColor(Color.WHITE);
-        g2.fillPolygon(new int[] {xAvion - 7, xAvion + 5, xAvion - 7}, new int[] {y + 11, y + 19, y + 27}, 3);
+        if (Aviones.haySprite(vuelo.getModelo())) {
+            Aviones.dibujar(g2, vuelo.getModelo(), xAvion, y + 18, ANCHO_AVION);
+        } else {
+            g2.setColor(Color.WHITE);
+            g2.fillPolygon(new int[] {xAvion - 7, xAvion + 5, xAvion - 7}, new int[] {y + 11, y + 19, y + 27}, 3);
+        }
 
         // El combustible, con la reserva marcada
         int yC = y + 44;

@@ -13,6 +13,7 @@ import java.awt.geom.RoundRectangle2D;
 import javax.swing.AbstractAction;
 import javax.swing.JComponent;
 import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 
 /**
  * Los créditos: salen de recursos/textos/creditos.txt y suben solos por la
@@ -29,10 +30,17 @@ final class PantallaCreditos extends Animada {
 
     private final BotonJuego volver = new BotonJuego("← Menú", Tema.PUESTO_RUTAS);
     private Secciones secciones = new Secciones(ARCHIVO);
+    private final Runnable alVerlos;
     private Runnable alVolver = () -> { };
+    private boolean vistos;
 
-    /** Crea la pantalla de los créditos. */
-    public PantallaCreditos() {
+    /**
+     * Crea la pantalla de los créditos.
+     *
+     * @param alVerlos qué hacer cuando pasan enteros
+     */
+    public PantallaCreditos(Runnable alVerlos) {
+        this.alVerlos = alVerlos;
         add(volver);
         volver.addActionListener(e -> alVolver.run());
         getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "volver");
@@ -54,6 +62,7 @@ final class PantallaCreditos extends Animada {
     public void empezar(Runnable alVolver) {
         this.alVolver = alVolver;
         secciones = new Secciones(ARCHIVO);
+        vistos = false;
         reiniciarTiempo();
     }
 
@@ -95,6 +104,10 @@ final class PantallaCreditos extends Animada {
         int alto = 0;
         for (int s = 0; s < nombres.longitud(); s++) {
             alto += 96 + 34 * secciones.lineas(nombres.obtener(s)).longitud();
+        }
+        if (!vistos && !nombres.esVacio() && t * VELOCIDAD > alto + h - Y_LISTA) {
+            vistos = true;
+            SwingUtilities.invokeLater(alVerlos);
         }
         double recorrido = (t * VELOCIDAD) % (alto + h - Y_LISTA + 60.0);
         double y = h - 10 - recorrido;

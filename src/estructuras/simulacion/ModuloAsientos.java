@@ -78,6 +78,7 @@ public class ModuloAsientos {
     private DoubleSupplier factorDemanda = () -> 1.0; // por la hora de salida (lo pone Simulador)
     private DoubleSupplier factorConfianza = () -> 1.0; // por la mala prensa de una emergencia (lo pone Historia)
     private final ConfiguracionVentas ventas = new ConfiguracionVentas();
+    private final Flota flota = new Flota();
 
     /** Crea el módulo sin ningún avión elegido, con precios de un millón (y de 3,5 millones en lujo). */
     public ModuloAsientos() {
@@ -94,6 +95,15 @@ public class ModuloAsientos {
      */
     public ConfiguracionVentas getVentas() {
         return ventas;
+    }
+
+    /**
+     * Devuelve los aviones que se pueden elegir (en el juego, algunos se desbloquean).
+     *
+     * @return la flota
+     */
+    public Flota getFlota() {
+        return flota;
     }
 
     /**

@@ -55,11 +55,11 @@ final class PantallaBalance extends Animada {
         });
     }
 
-    /** Muestra el balance del ciclo que acaba de terminar, con lo que dice Máximo (o null). */
-    void mostrar(Guion.Linea dice) {
+    /** Muestra el balance del ciclo que acaba de terminar, con lo que dice Máximo (o null) y quién fue el copiloto. */
+    void mostrar(Guion.Linea dice, String copiloto) {
         this.dice = dice;
         jornada = historia.getJornada();
-        cuentas = cuentas(jornada);
+        cuentas = cuentas(jornada, copiloto);
         nota = nota(jornada);
         completo = false;
         seguir.setText(historia.getNumero() == Historia.JORNADAS ? "Ver el final →" : "Siguiente ciclo →");
@@ -70,7 +70,7 @@ final class PantallaBalance extends Animada {
 
     // --- Las cuentas ---
 
-    private static Arreglo<Cuenta> cuentas(Jornada j) {
+    private static Arreglo<Cuenta> cuentas(Jornada j, String copiloto) {
         Arreglo<Cuenta> c = new Arreglo<>();
         Ruta ruta = j.getRuta();
         c.agregar(new Cuenta("Tiquetes de los " + j.totalABordo() + " que viajaron", j.getIngresos()));
@@ -88,8 +88,17 @@ final class PantallaBalance extends Animada {
             c.agregar(new Cuenta("Multas de migración", -j.getMultas()));
         }
         if (j.getCobroCopiloto() > 0) {
-            c.agregar(new Cuenta("El copiloto (" + j.getIntervenciones() + (j.getIntervenciones() == 1 ? " intervención)"
-                    : " intervenciones)"), -j.getCobroCopiloto()));
+            c.agregar(new Cuenta("Copiloto: " + copiloto + " (" + j.getIntervenciones() + (j.getIntervenciones() == 1
+                    ? " intervención)" : " intervenciones)"), -j.getCobroCopiloto()));
+        }
+        if (j.getIngresosEncargos() > 0) {
+            c.agregar(new Cuenta("Los encargos de Máximo", j.getIngresosEncargos()));
+        }
+        if (j.getDescuentosEncargos() > 0) {
+            c.agregar(new Cuenta("Máximo descontó por su gente", -j.getDescuentosEncargos()));
+        }
+        if (j.getPagosDian() > 0) {
+            c.agregar(new Cuenta("La visita de la DIAN", -j.getPagosDian()));
         }
         if (j.getLlegada() != Jornada.Llegada.CON_RESERVA) {
             c.agregar(new Cuenta(j.getLlegada() == Jornada.Llegada.EMERGENCIA ? "Aterrizaje de emergencia" : "Llegó sin la reserva",

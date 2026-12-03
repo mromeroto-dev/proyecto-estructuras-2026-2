@@ -268,12 +268,7 @@ final class PantallaDialogo extends Animada {
             if (!Sprites.marco(g2, "juego/nombre", nx, ny, an, 38)) {
                 g2.setColor(Tema.JUEGO_BORDE);
                 g2.fill(new RoundRectangle2D.Double(nx - 2, ny - 2, an + 4, 42, 20, 20));
-                g2.setColor(switch (l.dibujo()) {
-                    case "millonario" -> Tema.PUESTO_INDICE;
-                    case "jugador" -> Tema.PUESTO_RUTAS;
-                    case "tecnico" -> Tema.PUESTO_HECHO;
-                    default -> Tema.PUESTO_PISTA;
-                });
+                g2.setColor(colorDe(l.dibujo()));
                 g2.fill(new RoundRectangle2D.Double(nx, ny, an, 38, 18, 18));
             }
             g2.setColor(Tema.JUEGO_TEXTO);
@@ -307,6 +302,17 @@ final class PantallaDialogo extends Animada {
             g2.setColor(Tema.ACENTO);
             g2.fill(flecha);
         }
+    }
+
+    /** El color del letrero con el nombre de cada personaje. */
+    static Color colorDe(String dibujo) {
+        return switch (dibujo) {
+            case "millonario" -> Tema.PUESTO_INDICE;
+            case "jugador" -> Tema.PUESTO_RUTAS;
+            case "tecnico" -> Tema.PUESTO_HECHO;
+            case "dian" -> Tema.ESPECIAL_DIAN;
+            default -> Tema.PUESTO_PISTA;
+        };
     }
 
     /** Zetas que suben y se van borrando. */

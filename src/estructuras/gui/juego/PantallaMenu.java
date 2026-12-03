@@ -30,7 +30,7 @@ import javax.swing.KeyStroke;
 
 /**
  * El menú inicial del juego: el título, las tres casillas de guardado y, abajo,
- * los créditos, la consola y salir. Una casilla vacía pide el nombre del
+ * los logros, los créditos, la consola y salir. Una casilla vacía pide el nombre del
  * jugador y empieza una partida; una ocupada la retoma (o, si ya terminó,
  * muestra su final) y se puede borrar con la caneca, que pide confirmación.
  */
@@ -43,6 +43,7 @@ final class PantallaMenu extends Animada {
     private final Partidas partidas;
     private final Consumer<Partida> alJugar;
     private final TarjetaCasilla[] casillas = new TarjetaCasilla[Partidas.CASILLAS];
+    private final BotonJuego logros = new BotonJuego("Logros", Tema.PUESTO_ABORDAJE);
     private final BotonJuego creditos = new BotonJuego("Créditos", Tema.PUESTO_INDICE);
     private final BotonJuego consola = new BotonJuego("Consola", Tema.PUESTO_RUTAS);
     private final BotonJuego salir = new BotonJuego("Salir", Tema.PUESTO_BLOQUEADO);
@@ -54,10 +55,12 @@ final class PantallaMenu extends Animada {
      * @param partidas   las casillas de guardado
      * @param alJugar    qué hacer con la partida que se elige (nueva o guardada)
      * @param alCreditos qué hacer al pulsar «Créditos»
+     * @param alLogros   qué hacer al pulsar «Logros»
      * @param alConsola  qué hacer al pulsar «Consola»
      * @param alSalir    qué hacer al pulsar «Salir»
      */
-    public PantallaMenu(Partidas partidas, Consumer<Partida> alJugar, Runnable alCreditos, Runnable alConsola, Runnable alSalir) {
+    public PantallaMenu(Partidas partidas, Consumer<Partida> alJugar, Runnable alCreditos, Runnable alLogros, Runnable alConsola,
+            Runnable alSalir) {
         this.partidas = partidas;
         this.alJugar = alJugar;
         add(aviso);
@@ -65,6 +68,9 @@ final class PantallaMenu extends Animada {
             casillas[c] = new TarjetaCasilla(c + 1);
             add(casillas[c]);
         }
+        logros.addActionListener(e -> alLogros.run());
+        logros.setToolTipText("Los logros, los finales y los aviones desbloqueados");
+        add(logros);
         creditos.addActionListener(e -> alCreditos.run());
         consola.addActionListener(e -> alConsola.run());
         salir.addActionListener(e -> alSalir.run());
@@ -99,9 +105,9 @@ final class PantallaMenu extends Animada {
         int bw = 190;
         int bh = creditos.getPreferredSize().height + 6;
         int yb = Math.min(h - bh - 28, y + ALTO_CASILLA + Math.max(26, (h - y - ALTO_CASILLA - bh) / 2));
-        BotonJuego[] abajo = {creditos, consola, salir};
+        BotonJuego[] abajo = {logros, creditos, consola, salir};
         for (int k = 0; k < abajo.length; k++) {
-            abajo[k].setBounds(w / 2 - (3 * bw + 2 * 20) / 2 + k * (bw + 20), yb, bw, bh);
+            abajo[k].setBounds(w / 2 - (abajo.length * bw + (abajo.length - 1) * 20) / 2 + k * (bw + 20), yb, bw, bh);
         }
     }
 

@@ -1,5 +1,6 @@
 package estructuras.gui.paneles;
 
+import estructuras.gui.Aviones;
 import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
@@ -61,6 +62,9 @@ abstract class LienzoAvion extends PanelLienzo {
     /** @return true si hay un avión para dibujar */
     abstract boolean hayAvion();
 
+    /** @return el nombre del modelo del avión (para su sprite) */
+    abstract String modelo();
+
     /** @return cuántas filas tiene el avión */
     abstract int filas();
 
@@ -90,7 +94,7 @@ abstract class LienzoAvion extends PanelLienzo {
         int yFuselaje = yLetras() - ALTO_NARIZ / 2;
         int anchoFuselaje = anchoMapa() + 2 * MARGEN_FUSELAJE;
         int altoFuselaje = (yAsientos() - yFuselaje) + filas() * (ALTO_ASIENTO + SEPARACION) + ALTO_NARIZ / 2;
-        if (!Sprites.marco(g2, "asientos/fuselaje", xFuselaje, yFuselaje, anchoFuselaje, altoFuselaje)) {
+        if (!Sprites.marco(g2, Aviones.fuselaje(modelo()), xFuselaje, yFuselaje, anchoFuselaje, altoFuselaje)) {
             g2.setColor(Tema.PANEL);
             g2.fillRoundRect(xFuselaje, yFuselaje, anchoFuselaje, altoFuselaje, anchoFuselaje, ALTO_NARIZ * 2);
             g2.setColor(Tema.BORDE);

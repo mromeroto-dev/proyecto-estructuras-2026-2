@@ -1,38 +1,54 @@
 package estructuras.gui.juego;
 
 import estructuras.datos.Arreglo;
+import estructuras.gui.Aviones;
 import estructuras.gui.Dinero;
 import estructuras.simulacion.AjustesGuardados;
+import estructuras.simulacion.Flota;
 import estructuras.simulacion.Guion;
 import estructuras.simulacion.Historia;
 import estructuras.simulacion.Historia.Etapa;
+import estructuras.simulacion.Historia.Final;
+import estructuras.simulacion.Logro;
+import estructuras.simulacion.ModuloAsientos.ModeloAvion;
 import estructuras.simulacion.Partida;
 import estructuras.simulacion.Partidas;
+import estructuras.simulacion.Progreso;
 import estructuras.simulacion.Simulador;
 import java.awt.CardLayout;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.util.function.Consumer;
+import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
 
 /**
- * El juego: el menú inicial, los créditos, las escenas del guion y la partida.
- * Muestra una pantalla a la vez y decide cuál sigue: de una partida nueva, la
- * introducción; al empezar cada ciclo, su escena (si la tiene) y los puestos;
- * y al terminar el último, el final y los créditos.
+ * El juego: el menú inicial, los créditos, los logros, las escenas del guion y
+ * la partida. Muestra una pantalla a la vez y decide cuál sigue: de una
+ * partida nueva, la introducción; al empezar cada ciclo, su escena (si la
+ * tiene) y los puestos; y al terminar el último, el final, el avión que
+ * desbloquea (si es nuevo) y los créditos. Encima de todo salen los logros que
+ * se van consiguiendo.
  *
  * @serial exclude
  */
-public final class Juego extends JPanel {
+public final class Juego extends JLayeredPane {
 
     private final CardLayout tarjetas = new CardLayout();
+    private final JPanel pantallas = new JPanel(tarjetas);
+    private final AvisoLogro aviso = new AvisoLogro();
     private final Partidas partidas;
+    private final Progreso progreso;
     private final AjustesGuardados ajustes;
     private final Consumer<Runnable> telon;
     private final PantallaMenu menu;
-    private final PantallaCreditos creditos = new PantallaCreditos();
+    private final PantallaCreditos creditos;
+    private final PantallaLogros logros;
+    private final PantallaDesbloqueo desbloqueo = new PantallaDesbloqueo();
     private final PantallaDialogo dialogo = new PantallaDialogo();
     private Guion guion = new Guion();
     private PantallaJuego pantalla;   // la partida en juego, o null
+    private boolean fueALaConsola;
 
     /**
      * Crea el juego, en el menú inicial.
@@ -44,20 +60,55 @@ public final class Juego extends JPanel {
      * @param alSalir   qué hacer al pulsar «Salir»
      */
     public Juego(Partidas partidas, AjustesGuardados ajustes, Consumer<Runnable> telon, Runnable alConsola, Runnable alSalir) {
-        setLayout(tarjetas);
         this.partidas = partidas;
         this.ajustes = ajustes;
         this.telon = telon;
-        menu = new PantallaMenu(partidas, this::jugar, () -> telon.accept(this::verCreditos), alConsola, alSalir);
-        add(menu, "menu");
-        add(creditos, "creditos");
-        add(dialogo, "dialogo");
+        progreso = partidas.getProgreso();
+        progreso.alLograr(aviso::agregar);
+        creditos = new PantallaCreditos(() -> progreso.lograr(Logro.LECTOR));
+        logros = new PantallaLogros(progreso);
+        ponerInsignia();
+        menu = new PantallaMenu(partidas, this::jugar, () -> telon.accept(this::verCreditos), () -> telon.accept(this::verLogros),
+                () -> {
+                    fueALaConsola = true;
+                    alConsola.run();
+                }, alSalir);
+        pantallas.add(menu, "menu");
+        pantallas.add(creditos, "creditos");
+        pantallas.add(logros, "logros");
+        pantallas.add(desbloqueo, "desbloqueo");
+        pantallas.add(dialogo, "dialogo");
+        add(pantallas, Integer.valueOf(0));
+        add(aviso, Integer.valueOf(100));
+    }
+
+    @Override
+    public void doLayout() {
+        pantallas.setBounds(0, 0, getWidth(), getHeight());
+        aviso.setBounds(0, 0, getWidth(), getHeight());
+    }
+
+    @Override
+    public Dimension getPreferredSize() {
+        return pantallas.getPreferredSize();
     }
 
     private void ver(String pantalla) {
-        tarjetas.show(this, pantalla);
-        revalidate();
-        repaint();
+        aviso.setDetenido(pantalla.equals("desbloqueo") || pantalla.equals("logros"));
+        tarjetas.show(pantallas, pantalla);
+        pantallas.revalidate();
+        pantallas.repaint();
+    }
+
+    /** El avión del menú es el último que se desbloqueó. */
+    private void ponerInsignia() {
+        Arreglo<Final> finales = progreso.getFinales();
+        for (int k = 0; k < finales.longitud(); k++) {
+            Arreglo<ModeloAvion> suyos = Flota.desbloquea(finales.obtener(k));
+            if (!suyos.esVacio()) {
+                Aviones.setInsignia(suyos.obtener(suyos.longitud() - 1).nombre());
+            }
+        }
     }
 
     /** Vuelve al menú inicial (deja la partida que haya: ya está guardada). */
@@ -65,6 +116,10 @@ public final class Juego extends JPanel {
         quitarPartida();
         menu.refrescar();
         ver("menu");
+        if (fueALaConsola) {
+            fueALaConsola = false;
+            progreso.lograr(Logro.HACKER); // al volver: allá no se vería
+        }
     }
 
     private void verCreditos() {
@@ -72,10 +127,15 @@ public final class Juego extends JPanel {
         ver("creditos");
     }
 
+    private void verLogros() {
+        logros.empezar(() -> telon.accept(this::verMenu));
+        ver("logros");
+    }
+
     private void quitarPartida() {
         if (pantalla != null) {
             pantalla.cerrar();
-            remove(pantalla);
+            pantallas.remove(pantalla);
             pantalla = null;
         }
     }
@@ -114,7 +174,7 @@ public final class Juego extends JPanel {
                     partida.guardar();
                 }
             });
-            add(pantalla, "juego");
+            pantallas.add(pantalla, "juego");
             if (partida.isIntroVista()) {
                 empezarCiclo(partida);
             } else {
@@ -153,17 +213,27 @@ public final class Juego extends JPanel {
         });
     }
 
-    /** La escena del final y, después, los créditos. */
-    private void verFinal(Partida partida, Historia.Final fin, int aciertos, int decisiones, long caja) {
+    /** La escena del final y, después, el avión que desbloquea (la primera vez) y los créditos. */
+    private void verFinal(Partida partida, Final fin, int aciertos, int decisiones, long caja) {
+        Runnable despues = this::verCreditos;
+        if (progreso.agregarFinal(fin) && !Flota.desbloquea(fin).esVacio()) {
+            ModeloAvion modelo = Flota.desbloquea(fin).obtener(0);
+            ponerInsignia();
+            despues = () -> {
+                desbloqueo.mostrar(modelo, fin, () -> telon.accept(this::verCreditos));
+                ver("desbloqueo");
+            };
+        }
+        Runnable alTerminar = despues;
         Arreglo<Guion.Linea> lineas = guion.escena("final " + fin.name().toLowerCase(), "jugador", partida.getJugador(),
                 "aerolinea", Simulador.AEROLINEA, "ciclo", String.valueOf(Historia.JORNADAS), "caja", Dinero.corto(caja),
                 "aciertos", (decisiones == 0 ? 0 : Math.round(100f * aciertos / decisiones)) + " %", "final", fin.getDescripcion());
         if (lineas.esVacio()) {
-            verCreditos();
+            alTerminar.run();
             return;
         }
         ver("dialogo");
-        dialogo.mostrar(lineas, () -> telon.accept(this::verCreditos));
+        dialogo.mostrar(lineas, () -> telon.accept(alTerminar));
     }
 
     /** Muestra una escena del guion. Devuelve false (y no hace nada) si el guion no la tiene. */
@@ -186,7 +256,7 @@ public final class Juego extends JPanel {
 
     /** Las pantallas que se están viendo (para las pruebas). */
     Component visible() {
-        for (Component c : getComponents()) {
+        for (Component c : pantallas.getComponents()) {
             if (c.isVisible()) {
                 return c;
             }

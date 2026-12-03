@@ -6,6 +6,7 @@ import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Asiento;
+import estructuras.modelo.Especial;
 import estructuras.modelo.Expediente;
 import estructuras.modelo.Grupo;
 import estructuras.modelo.ObjetoMaleta;
@@ -24,6 +25,7 @@ import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.Stroke;
 import java.awt.event.MouseEvent;
+import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
@@ -230,11 +232,41 @@ public class LienzoMigracion extends PanelLienzo {
     }
 
     private static Color colorDe(Expediente e) {
+        if (e.getEspecial() != null) {
+            return e.getEspecial().tipo() == Especial.Tipo.DIAN ? Tema.ESPECIAL_DIAN : Tema.ESPECIAL_RECOMENDADO;
+        }
         return LienzoAbordaje.colorDe(Grupo.de(e.getPasajero()));
     }
 
-    private static BufferedImage retrato(Expediente e) {
-        return Retratos.de(e.getPasajero().getFigura());
+    /** Una persona: su retrato en el círculo de su color. Los especiales (ver Especial) tienen el suyo. */
+    private void dibujarPersona(Graphics2D g2, Expediente e, int cx, int cy, int diametro) {
+        Especial especial = e.getEspecial();
+        BufferedImage retrato = especial == null ? Retratos.de(e.getPasajero().getFigura())
+                : Sprites.de("especiales/" + especial.dibujo());
+        dibujarPasajero(g2, retrato, cx, cy, diametro, colorDe(e));
+        if (especial == null) {
+            return;
+        }
+        double d = diametro;
+        if (retrato == null && especial.tipo() == Especial.Tipo.RECOMENDADO) {
+            // Mientras no tenga su sprite: las gafas oscuras de incógnito
+            g2.setColor(Tema.MENU_FONDO);
+            g2.fill(new RoundRectangle2D.Double(cx - 0.2 * d, cy - 0.21 * d, 0.17 * d, 0.1 * d, 0.06 * d, 0.06 * d));
+            g2.fill(new RoundRectangle2D.Double(cx + 0.03 * d, cy - 0.21 * d, 0.17 * d, 0.1 * d, 0.06 * d, 0.06 * d));
+            g2.fill(new RoundRectangle2D.Double(cx - 0.2 * d, cy - 0.21 * d, 0.4 * d, 0.03 * d, 0, 0));
+        }
+        if (especial.tipo() == Especial.Tipo.DIAN) {
+            // El letrero, abajo
+            double w = 0.72 * d;
+            double h = Math.max(11, 0.24 * d);
+            g2.setColor(Tema.MENU_FONDO);
+            g2.fill(new RoundRectangle2D.Double(cx - w / 2 - 1, cy + 0.5 * d - h + 1, w + 2, h + 2, 6, 6));
+            g2.setColor(Tema.JUEGO_ORO);
+            g2.fill(new RoundRectangle2D.Double(cx - w / 2, cy + 0.5 * d - h + 2, w, h, 6, 6));
+            g2.setFont(Tema.DIMINUTA.deriveFont((float) (0.78 * h)));
+            g2.setColor(Tema.MENU_FONDO);
+            dibujarTextoCentrado(g2, "DIAN", cx, (int) (cy + 0.5 * d - h / 2 + 2));
+        }
     }
 
     // --- Dibujo ---
@@ -411,7 +443,7 @@ public class LienzoMigracion extends PanelLienzo {
             g2.drawOval(centroX - TAM_FILA / 2 - 3, centroY - TAM_FILA / 2 - 3, TAM_FILA + 6, TAM_FILA + 6);
             g2.setStroke(anterior);
         }
-        dibujarPasajero(g2, retrato(e), centroX, centroY, TAM_FILA, colorDe(e));
+        dibujarPersona(g2, e, centroX, centroY, TAM_FILA);
         g2.setFont(Tema.PEQUENA);
         g2.setColor(siguiente ? Tema.TEXTO : Tema.TEXTO_SUAVE);
         dibujarTextoCentrado(g2, primerNombre(e), centroX, Y_FILA + TAM_FILA + 10);
@@ -463,8 +495,7 @@ public class LienzoMigracion extends PanelLienzo {
         double x1 = MARGEN + TAM_VENTANILLA / 2.0;
         double y1 = Y_SECCIONES + 10 + TAM_VENTANILLA / 2.0;
         int diametro = (int) Math.round(TAM_FILA + u * (TAM_VENTANILLA - TAM_FILA));
-        dibujarPasajero(g2, retrato(llamado), (int) Math.round(x0 + u * (x1 - x0)), (int) Math.round(y0 + u * (y1 - y0)),
-                diametro, colorDe(llamado));
+        dibujarPersona(g2, llamado, (int) Math.round(x0 + u * (x1 - x0)), (int) Math.round(y0 + u * (y1 - y0)), diametro);
     }
 
     // --- Ventanilla: el pasajero, el pasaporte y el tiquete ---
@@ -510,10 +541,23 @@ public class LienzoMigracion extends PanelLienzo {
     /** El pasajero de la ventanilla: su retrato con lo que dice al lado. */
     private void dibujarPasajeroEnVentanilla(Graphics2D g2, Expediente e, int x, int yPasajero, int anchoGlobo, String dice,
             boolean esReclamo) {
-        dibujarPasajero(g2, retrato(e), x + TAM_VENTANILLA / 2, yPasajero + TAM_VENTANILLA / 2, TAM_VENTANILLA, colorDe(e));
+        dibujarPersona(g2, e, x + TAM_VENTANILLA / 2, yPasajero + TAM_VENTANILLA / 2, TAM_VENTANILLA);
         if (dice != null) {
             dibujarGlobo(g2, x + TAM_VENTANILLA + 6, yPasajero + TAM_VENTANILLA / 2, anchoGlobo, dice,
                     esReclamo ? Tema.ADVERTENCIA : Tema.BORDE);
+        }
+        if (e.getEspecial() != null) {
+            // Al lado del globo, de parte de quién viene
+            boolean dian = e.getEspecial().tipo() == Especial.Tipo.DIAN;
+            String letrero = dian ? "VISITA DE LA DIAN" : "DE PARTE DE MÁXIMO";
+            g2.setFont(Tema.PEQUENA_NEGRITA);
+            int xl = x + TAM_VENTANILLA + 6 + anchoGlobo + 12;
+            int w = Math.min(g2.getFontMetrics().stringWidth(letrero) + 24, anchoEscena() - MARGEN - xl);
+            int yl = yPasajero + TAM_VENTANILLA / 2 - 15;
+            g2.setColor(colorDe(e));
+            g2.fillRoundRect(xl, yl, w, 30, 14, 14);
+            g2.setColor(Tema.TEXTO_SOBRE_COLOR);
+            dibujarTextoCentrado(g2, letrero, xl + w / 2, yl + 15);
         }
     }
 
@@ -549,6 +593,16 @@ public class LienzoMigracion extends PanelLienzo {
     /** El pasaporte y, debajo, el tiquete de un pasajero. */
     private void dibujarDocumentos(Graphics2D g2, Expediente e, int x, int yPasaporte) {
         Pasaporte p = e.getPasaporte();
+        if (e.getEspecial() != null && e.getEspecial().tipo() == Especial.Tipo.DIAN) {
+            // La DIAN no trae pasaporte ni tiquete: trae un carné y preguntas
+            dibujarTarjeta(g2, x, yPasaporte, "CARNÉ · DIAN", Tema.ESPECIAL_DIAN, 3);
+            g2.setFont(Tema.NORMAL);
+            g2.setColor(Tema.TEXTO);
+            g2.drawString("Nombre: " + p.getNombre(), x + 10, linea(yPasaporte, 0));
+            g2.drawString("Motivo: inspección", x + 10, linea(yPasaporte, 1));
+            g2.drawString("Viaja: no. Pregunta.", x + 10, linea(yPasaporte, 2));
+            return;
+        }
         int altoPasaporte = dibujarTarjeta(g2, x, yPasaporte, "PASAPORTE", Tema.PRIMARIO_PRESIONADO, 3);
         g2.setFont(Tema.NORMAL);
         g2.setColor(Tema.TEXTO);
@@ -562,8 +616,8 @@ public class LienzoMigracion extends PanelLienzo {
         int yTiquete = yPasaporte + altoPasaporte + 10;
         // En el juego, el pasajero ya trae su asiento
         Asiento asiento = e.getPasajero().getAsiento();
-        dibujarTarjeta(g2, x, yTiquete, asiento == null ? "TIQUETE" : "TIQUETE · ASIENTO " + asiento.codigo(),
-                Tema.MENU_SELECCION, 2);
+        dibujarTarjeta(g2, x, yTiquete, e.getEspecial() != null ? "TIQUETE · CORTESÍA"
+                : asiento == null ? "TIQUETE" : "TIQUETE · ASIENTO " + asiento.codigo(), Tema.MENU_SELECCION, 2);
         g2.setFont(Tema.NORMAL);
         g2.setColor(Tema.TEXTO);
         g2.drawString("Nombre: " + e.getPasajero().getNombre(), x + 10, linea(yTiquete, 0));
@@ -1120,6 +1174,10 @@ public class LienzoMigracion extends PanelLienzo {
     }
 
     private static String descripcion(Expediente e) {
+        if (e.getEspecial() != null) {
+            return e.getEspecial().nombre() + (e.getEspecial().tipo() == Especial.Tipo.DIAN ? " · de la DIAN"
+                    : " · de parte de Máximo");
+        }
         Grupo grupo = Grupo.de(e.getPasajero());
         return e.getPasajero().getNombre() + " · " + grupo + " (prioridad " + grupo.prioridad() + ")";
     }
@@ -1133,6 +1191,9 @@ public class LienzoMigracion extends PanelLienzo {
     }
 
     private static String primerNombre(Expediente e) {
+        if (e.getEspecial() != null && e.getEspecial().tipo() == Especial.Tipo.DIAN) {
+            return "DIAN";
+        }
         return e.getPasajero().getNombre().split(" ")[0];
     }
 }

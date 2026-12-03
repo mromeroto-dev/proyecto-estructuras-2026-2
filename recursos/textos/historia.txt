@@ -20,40 +20,43 @@ Profe Jonatan = profesor
 {jugador} = jugador
 Máximo = millonario
 Técnico = tecnico
+Inspectora Rubiela = dian
 
 [intro]
 @escena salon
-Narrador: Martes, siete de la mañana. Universidad Nacional, clase de Estructuras de Datos.
-Profe Jonatan: ...entonces, si el nodo queda desbalanceado, rotamos. Y si el hijo pesa para el otro lado, rotamos dos veces.
+Narrador: Martes, once de la mañana, con cuatro horas de clase antes. Universidad Nacional, clase de Estructuras de Datos.
+Profe Jonatan: ...entonces, usted piensa que está bien para que esté bien y listo, ahi queda.
 Profe Jonatan: ¿Alguna duda?
-Narrador: Nadie tiene dudas. Nadie tiene los ojos abiertos.
-{jugador}: Relax... esto del AVL ya casi lo entiendo...
-Profe Jonatan: Y ahora sí, la demostración por inducción de la altura máxima. Paso uno de treinta y siete.
+Narrador: Unos andan dormidos, otros viendo Twitter, y otros no preguntan porque les dan tabla.
+{jugador}: Por fin acabamos árboles, que cantidad tan absurda
+Profe Jonatan: Y ahora sí, arboles AVL
+{jugador}: MÁS ARBOLES?? AAA SAQUENME DE INGENIERIAAAAA
+{jugador} (dormido): agh, me parcho, eso debe ser igual que los otros árboles
 @efecto zzz
-{jugador} (dormido): Nodo... raíz... hoja... zzzzzzz...
-Profe Jonatan: Paso dos de treinta y siete.
+Profe Jonatan: ...mínimo de la derecha o máximo de la izquierda... ...rota a la derecha bajando el padre...
 {jugador} (dormido): zzzzzzzzzzzzzzz...
 @efecto celular
 Narrador: Bzzz. Bzzz. Bzzz.
-{jugador}: ¿Ah? ¿Quién llama a esta hora?
+{jugador}: ¿Otra vez llamadas de spam?
+Profe Jonatan: Apenas pa darle tabla, cuando regrese pasa al tablero a equilibrar ese arbol
+{jugador}: Uy no profe, cual es esa
 Narrador: En la pantalla dice «Máximo (el de la plata)».
-{jugador}: Profe, ya vuelvo. Es una urgencia... familiar.
 @escena pasillo
 Máximo (telefono): ¡{jugador}! ¿Qué más pues? ¿Interrumpo?
-{jugador}: Nada, estaba en lo más emocionante de una inducción.
-Máximo (telefono): Entonces no interrumpo. Te cuento: compré una aerolínea.
+{jugador}: ....Máximo?
+Máximo (telefono): Tengo una platica que legalizar y pues...compré una aerolínea
 {jugador}: ¿Una aerolínea? ¿Entera?
-Máximo (telefono): Estaba en promoción. Se llama {aerolinea}. No sé qué quiere decir, pero los aviones ya venían pintados.
-Máximo (telefono): El problema es que no tengo ni idea de cómo se maneja. Y me acordé de que tú estudias eso de las estructuras.
-{jugador}: Estructuras de DATOS, Máximo.
-Máximo (telefono): ¡Eso! Destinos, filas, maletas, pasajeros... Todo eso son datos, ¿o no?
-{jugador}: Pues... visto así...
-Máximo (telefono): No se diga más: la vas a dirigir tú. Cinco ciclos, cinco vuelos. Si sale bien, somos leyenda. Si sale mal, decimos que era un trabajo de la universidad.
+Máximo (telefono): Se llama {aerolinea}. Letras chinas que nadie se tomará la delicadeza de traducir
+Máximo (telefono): El problema es que no tengo ni idea de cómo se maneja. Y ando buscando alg-
+{jugador}: No, ni a palo en negocios turbios, bye bye.
 @efecto colgar
-Narrador: Colgó. No preguntó si querías.
+Narrador: Pero Máximo insiste
+@efecto celular
+Máximo (telefono): Le pongo todas sus citas de inscripción con los PAES y PEAMA
+{jugador}: Dónde hay que firmar
 @escena aeropuerto
-Narrador: Y así, sin llegar al paso tres de la inducción, {jugador} aterrizó en El Dorado.
-Máximo (contento): ¡Esta es tu aerolínea! Como yo no sé ni prender los aviones, te presento al técnico.
+Narrador: Y así, omitiendo la tabla de Jonatan, {jugador} cogió un transmi al Dorado.
+Máximo (contento): Este es el técnico del SENA, él sabe mas que yo
 Técnico: Quiubo. Yo arreglo lo que se dañe. Hoy te explico puesto por puesto, por cuenta de Don Máximo.
 Técnico (contento): De mañana en adelante, si me llamas, cobro.
 
@@ -118,3 +121,28 @@ Máximo (enojado): {aciertos} de aciertos. Decimos que era un trabajo de la univ
 @efecto zzz
 {jugador} (dormido): zzzzz... ¿o será que todo fue un sueño?
 Profe Jonatan: Paso tres de treinta y siete.
+
+# Los dos finales de los encargos (ver encargos.txt y dian.txt): el del socio, si se le hicieron a Máximo los favores
+# que hacían falta, y el de la DIAN, si la sospecha llegó al 100 %.
+[final socio]
+@escena oficina
+Narrador: {final}
+Máximo (contento): Socio, firme aquí, aquí y aquí. No lea la letra chiquita, que está en chino.
+{jugador}: ¿Y las citas de inscripción?
+Máximo (telefono): Todas a las siete de la mañana y con los PAES. Yo cumplo.
+@escena salon
+Profe Jonatan: ¿Y esa camioneta que está parqueada encima del pasto es suya?
+{jugador}: Es de un amigo, profe.
+
+[final dian]
+@escena oficina
+@efecto temblor
+Inspectora Rubiela: Buenas. Vengo con el sello, con la policía y con hambre.
+Narrador: {final}
+Máximo (telefono): ¿Aló? No, no conozco a ningún {jugador}. Número equivocado.
+@efecto colgar
+Inspectora Rubiela: Firme aquí. Tiene derecho a una llamada.
+@escena salon
+@efecto celular
+{jugador}: ...¿Profe? ¿Todavía puedo pasar al tablero a equilibrar ese árbol?
+Profe Jonatan: Apenas para darle tabla.

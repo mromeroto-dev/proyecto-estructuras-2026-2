@@ -43,7 +43,7 @@ public final class Guion {
         "Máximo: ¡{jugador}! Compré una aerolínea y no sé manejarla. ¿La diriges por mí?",
     };
     private static final String[][] PERSONAJES_DE_RESPALDO = {{"Profe Jonatan", "profesor"}, {"{jugador}", "jugador"},
-        {"Máximo", "millonario"}, {"Técnico", "tecnico"}};
+        {"Máximo", "millonario"}, {"Técnico", "tecnico"}, {"DIAN", "dian"}};
 
     /** Qué es un renglón de una escena. */
     public enum Tipo {
@@ -117,6 +117,18 @@ public final class Guion {
     public Linea alAzar(String nombre, java.util.Random azar, String... reemplazos) {
         Arreglo<String> renglones = secciones.lineas(nombre);
         return renglones.esVacio() ? null : entender(renglones.obtener(azar.nextInt(renglones.longitud())), reemplazos);
+    }
+
+    /**
+     * Entiende un renglón suelto, que no está en el archivo del guion (por
+     * ejemplo, lo que dice Máximo al pedir un encargo).
+     *
+     * @param renglon    el renglón, por ejemplo "Máximo (contento): ¡Plata!"
+     * @param reemplazos los comodines y sus valores, de a pares
+     * @return el renglón, listo para mostrarlo
+     */
+    public Linea linea(String renglon, String... reemplazos) {
+        return entender(renglon, reemplazos);
     }
 
     private Linea entender(String renglon, String[] reemplazos) {
