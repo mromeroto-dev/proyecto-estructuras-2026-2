@@ -34,7 +34,7 @@ public class PanelPista extends PanelModulo {
     public PanelPista(Simulador simulador) {
         super(simulador, "Pista",
                 "Árbol de segmentos: cuántos vuelos hay en cada media hora y dónde queda cupo para salir.",
-                new LienzoPista(simulador.getPista()));
+                new LienzoPista(simulador.getPista(), true));
 
         pista = simulador.getPista();
         dibujo = (LienzoPista) lienzo;

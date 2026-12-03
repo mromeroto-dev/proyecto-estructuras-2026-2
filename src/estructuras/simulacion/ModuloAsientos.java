@@ -12,21 +12,26 @@ import java.util.function.DoubleSupplier;
  *
  * Basado en la parte de asientos de Hanna Mesa: se elige un modelo de avión,
  * con eso se arma el mapa de asientos (filas x columnas, con un pasillo cada
- * tres asientos) y se le pueden agregar o quitar filas. Cada zona tiene el
- * precio de su tiquete, y el avión, el combustible que se le carga.
+ * tres asientos) y se le pueden quitar filas, y volver a ponerlas sin pasar de
+ * las que le caben. Cada zona tiene el precio de su tiquete, y el avión, el
+ * combustible que se le carga.
  *
  * El avión se divide en zonas por rangos de filas: adelante las de clase de
  * lujo, luego las de quienes necesitan asistencia y el resto de económica.
- * Cada modelo trae sus rangos por defecto, y se pueden cambiar. Las filas
- * nuevas se agregan atrás, así que son de económica.
+ * Cada modelo viene con todas las filas que le caben, repartidas entre las
+ * zonas. Para darle una fila a una zona hay que quitársela a otra, y de lujo y
+ * de asistencia hay un tope, que se ajusta en Configuración (ver filasMaximas).
  */
 public class ModuloAsientos {
 
     /**
      * Un modelo de avión: la distribución de sus asientos y lo que gasta.
      *
+     * Las filas que trae son también las que le caben: se pueden quitar, o
+     * cambiar de una clase a otra, pero no poner más.
+     *
      * @param nombre          el nombre comercial, por ejemplo "Airbus A320neo"
-     * @param filas           cuántas filas de asientos tiene
+     * @param filas           cuántas filas de asientos tiene (y cuántas le caben)
      * @param columnas        cuántos asientos hay por fila
      * @param filasLujo       cuántas de las primeras filas son de clase de lujo, por defecto
      * @param filasAsistencia cuántas filas, después de las de lujo, son para quienes necesitan asistencia, por defecto
@@ -36,6 +41,15 @@ public class ModuloAsientos {
      */
     public record ModeloAvion(String nombre, int filas, int columnas, int filasLujo, int filasAsistencia,
             double consumo, int tanque, int costoHora) {
+
+        /**
+         * Devuelve cuántos asientos le caben.
+         *
+         * @return las filas por los asientos de cada una
+         */
+        public int capacidad() {
+            return filas * columnas;
+        }
     }
 
     /** Los modelos que se pueden elegir. Los de un pasillo no llegan a Europa; los de dos, sí. */
@@ -73,7 +87,8 @@ public class ModuloAsientos {
     }
 
     /**
-     * Devuelve qué tanto se venden los tiquetes, que se ajusta en Configuración (aplica enseguida).
+     * Devuelve los topes de cada clase y qué tanto se venden los tiquetes, que se ajustan en Configuración
+     * (aplica enseguida; si se bajan los topes, hay que llamar a respetarTopes).
      *
      * @return la configuración de las ventas
      */
@@ -100,12 +115,34 @@ public class ModuloAsientos {
     }
 
     /**
+     * Devuelve cuántas filas de una clase le caben como mucho al avión elegido, con los topes de Configuración.
+     *
+     * @param zona la clase
+     * @return sus filas, como máximo (0 si no hay modelo)
+     */
+    public int filasMaximas(Grupo zona) {
+        return modelo == null ? 0 : ventas.filasMaximas(modelo, zona);
+    }
+
+    /** Si al bajar los topes quedaron filas de más en lujo o en asistencia, pasan a económica. */
+    public void respetarTopes() {
+        if (modelo != null) {
+            filasLujo = Math.min(filasLujo, filasMaximas(Grupo.LUJO));
+            filasAsistencia = Math.min(filasAsistencia, filasMaximas(Grupo.ASISTENCIA));
+        }
+    }
+
+    /**
      * Agrega una fila de asientos libres al final del avión.
      *
-     * @throws IllegalStateException si todavía no se ha elegido un modelo
+     * @throws IllegalStateException si todavía no se ha elegido un modelo o ya tiene todas las filas que le caben
      */
     public void agregarFila() {
         verificarModelo();
+        if (mapa.filas() >= modelo.filas()) {
+            throw new IllegalStateException("Al " + modelo.nombre() + " no le caben más de " + modelo.filas()
+                    + " filas: quita una de otra clase para poder agregar");
+        }
         mapa.agregarFila();
         int fila = mapa.filas() - 1;
         for (int j = 0; j < mapa.columnas(); j++) {
@@ -139,9 +176,15 @@ public class ModuloAsientos {
      * quede con una fila más y las otras con las mismas.
      *
      * @param zona la zona que gana una fila
-     * @throws IllegalStateException si todavía no se ha elegido un modelo
+     * @throws IllegalStateException si todavía no se ha elegido un modelo, ya tiene todas las filas que le
+     *                               caben o la zona ya tiene todas las suyas (ver filasMaximas)
      */
     public void agregarFila(Grupo zona) {
+        verificarModelo();
+        if (filasEn(zona) >= filasMaximas(zona)) {
+            throw new IllegalStateException("El " + modelo.nombre() + " lleva como mucho " + filasMaximas(zona)
+                    + " filas de " + nombreDe(zona));
+        }
         agregarFila();
         switch (zona) {
             case LUJO -> filasLujo++;
@@ -160,12 +203,7 @@ public class ModuloAsientos {
     public void borrarFila(Grupo zona) {
         verificarModelo();
         if (filasEn(zona) == 0) {
-            String nombre = switch (zona) {
-                case LUJO -> "lujo";
-                case ASISTENCIA -> "asistencia";
-                case ECONOMICA -> "económica";
-            };
-            throw new IllegalStateException("Ya no quedan filas de " + nombre + " para quitar");
+            throw new IllegalStateException("Ya no quedan filas de " + nombreDe(zona) + " para quitar");
         }
         mapa.borrarFila();
         switch (zona) {
@@ -177,7 +215,7 @@ public class ModuloAsientos {
 
     /**
      * Cambia cuántas de las primeras filas son de clase de lujo, sin pasar
-     * de las filas que no son de asistencia.
+     * de las filas que no son de asistencia ni de su tope.
      *
      * @param v las filas que se quieren
      * @return las filas de lujo que quedaron
@@ -185,13 +223,13 @@ public class ModuloAsientos {
      */
     public int cambiarFilasLujo(int v) {
         verificarModelo();
-        filasLujo = Math.max(0, Math.min(v, filas() - filasAsistencia));
+        filasLujo = Math.max(0, Math.min(Math.min(v, filasMaximas(Grupo.LUJO)), filas() - filasAsistencia));
         return filasLujo;
     }
 
     /**
      * Cambia cuántas filas, justo después de las de lujo, son para quienes
-     * necesitan asistencia, sin pasar de las filas que no son de lujo.
+     * necesitan asistencia, sin pasar de las filas que no son de lujo ni de su tope.
      *
      * @param v las filas que se quieren
      * @return las filas de asistencia que quedaron
@@ -199,7 +237,7 @@ public class ModuloAsientos {
      */
     public int cambiarFilasAsistencia(int v) {
         verificarModelo();
-        filasAsistencia = Math.max(0, Math.min(v, filas() - filasLujo));
+        filasAsistencia = Math.max(0, Math.min(Math.min(v, filasMaximas(Grupo.ASISTENCIA)), filas() - filasLujo));
         return filasAsistencia;
     }
 
@@ -460,6 +498,14 @@ public class ModuloAsientos {
      */
     public int getLitros() {
         return litros;
+    }
+
+    private static String nombreDe(Grupo zona) {
+        return switch (zona) {
+            case LUJO -> "lujo";
+            case ASISTENCIA -> "asistencia";
+            case ECONOMICA -> "económica";
+        };
     }
 
     private void verificarModelo() {

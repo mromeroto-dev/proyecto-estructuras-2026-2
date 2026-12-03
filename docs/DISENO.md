@@ -107,13 +107,17 @@ módulo funciona por su cuenta, con todos sus controles, y está la configuraci�
   pequeña que se agranda sin suavizar). Se elige uno de cinco modelos de avión y con eso se arma su mapa de asientos,
   una matriz dinámica (filas x columnas, con un pasillo cada tres asientos). El avión se divide
   en zonas por rangos de filas: adelante clase de lujo, luego asistencia y el resto económica.
-  Cada modelo trae sus filas por defecto, y en «Filas por clase» se cambian con − y +, con el
-  total de filas y de asientos debajo. La matriz siempre crece o se achica por el final; lo que
+  Cada modelo viene ya con todas las filas que le caben (`ModeloAvion.filas`), y en «Filas por
+  clase» se quitan con − o se pasan de una clase a otra (− en una y + en la otra), con el total de
+  filas y de asientos debajo. Nunca hay más filas que las del modelo, y cada clase tiene además su
+  máximo (`ModeloAvion.filasMaximas`): un tercio de las filas en lujo y un quinto en asistencia, así
+  que no se puede llenar un avión de puestos de lujo. La matriz siempre crece o se achica por el final; lo que
   se corre es el límite de las zonas, así que la clase gana o pierde una fila y las otras quedan
   igual. Cada zona tiene el **precio de su tiquete**, y de él depende cuántos se venden (ver
   [Dinero y combustible](#dinero-y-combustible)). También se carga el **combustible**, que cuesta
   $3.500 el litro. Junto al avión, la ficha del vuelo muestra la ruta (con escalas, los códigos de
-  sus paradas), los tiquetes vendidos por clase, el tanque y las cuentas si viajan todos, con la
+  sus paradas), los tiquetes vendidos por clase, el tanque (con lo mínimo a cargar: lo del avión solo más
+  lo de cada pasajero) y las cuentas si viajan todos, con la
   base de cada costo (horas × costo por hora, litros × precio del litro, contando las recargas de
   las escalas). Con escalas, lo justo es lo del tramo más largo. La sobreventa quedó como idea para
   más adelante (ver [IDEAS.md](IDEAS.md)).
@@ -210,10 +214,13 @@ Está en `gui/juego/` y tiene el aspecto de un videojuego de atender puestos (co
 
 Cada puesto es una `Estacion`: el **mismo lienzo** de la consola (`LienzoIndice`, `LienzoRutas`...),
 a casi toda la pantalla, y a la derecha el mostrador con los pocos controles que hacen falta. Abordaje
-y Vuelo no tienen mostrador.
+y Vuelo no tienen mostrador. El de la Pista no muestra el árbol de segmentos ni las consultas de
+rangos, que solo están en la consola: la gráfica ocupa su lugar.
 
-**El tutorial** es el primer ciclo, con la dificultad más suave: en cada puesto, Máximo explica paso
-por paso (`CapaTutorial`, con los textos de `recursos/textos/tutorial.txt`). Se oscurece todo menos lo
+**El tutorial** es el primer ciclo, con la dificultad más suave: en cada puesto, **el técnico** (el mismo
+que se puede llamar para equilibrar el índice) explica paso
+por paso (`CapaTutorial`, con los textos de `recursos/textos/tutorial.txt`, donde también se elige quién
+explica). Se oscurece todo menos lo
 que se señala, con un aro que late y una flecha que salta; los pasos que esperan siguen cuando el
 jugador hace lo que piden. Mientras explica, el juego está en pausa, y se puede saltar.
 
@@ -256,7 +263,7 @@ tráfico, la muestra, el vuelo) son los de por defecto: se ajustan en **Configur
    más), pero la pista está más llena y, si la franja no tiene cupo, el avión espera en tierra. El
    pronóstico avisa si puede llover: en el ciclo 1 no llueve; en el 2 y el 3, un 40 y un 50 % durante
    hora y media por la tarde; en el 4, un 60 % durante dos horas, y en el 5, un 70 % a cualquier hora.
-3. **Asientos:** se elige el avión (modelo, filas y zonas), el precio de cada clase y el
+3. **Asientos:** se elige el avión (modelo y cuántas de sus filas van en cada clase), el precio de cada clase y el
    combustible, y se confirma. No se puede confirmar un avión que no llega con los tiquetes
    vendidos (por ejemplo, el 737 a Madrid; con escalas cuenta el tramo más largo), uno sin
    combustible ni uno con precios a los que no se vende ni un tiquete. Desde ahí hasta el final del
@@ -325,7 +332,12 @@ aproximadas, en pesos colombianos, y sirven para el juego.
   se multiplica además por 0,8 (`Economia.MALA_PRENSA`, un 20 % menos; `Historia.factorConfianza`,
   conectado con `ModuloAsientos.setFactorConfianza`). Asientos lo muestra junto a los tiquetes.
 - **Combustible:** cada modelo gasta unos litros por kilómetro vacío (`ModeloAvion.consumo`) y
-  lleno gasta un 25 % más. Hay que llegar con la reserva de media hora de vuelo. Lo que cabe en
+  con todos los puestos que le caben ocupados gasta un 25 % más: cada pasajero suma lo mismo
+  (`Economia.litrosPorPasajero`), así que **lo mínimo a cargar depende de cuántos compraron**. Vender
+  menos (subiendo precios o quitando filas) baja lo mínimo, y vender más lo sube: si al cambiar un
+  precio o una fila lo cargado deja de alcanzar, el puesto avisa. Antes se contaba la proporción de
+  sillas ocupadas de las que había puestas, y quitar puestos no cambiaba nada. Hay que llegar con la
+  reserva de media hora de vuelo. Lo que cabe en
   el tanque define el alcance: los de un pasillo no llegan a Europa. «Cargar lo justo» carga lo
   necesario si viajan todos los que compraron.
 - **Escalas** (`modelo/Ruta`): en cada una el avión vuelve a llenar el tanque con lo que se cargó
@@ -416,7 +428,7 @@ si caben y si no, una debajo de la otra:
 Toda la interfaz se puede pasar a pixel art sin tocar el código (los detalles y la lista de
 archivos están en [recursos/LEEME.md](../recursos/LEEME.md#la-interfaz-en-pixel-art)):
 
-- **`gui/Sprites`** tiene el catálogo de todo lo que se puede reemplazar (148 elementos con los
+- **`gui/Sprites`** tiene el catálogo de todo lo que se puede reemplazar (150 elementos con los
   `objetos.txt` y `obstaculos.txt` de ahora: el juego con sus personajes, escenarios, puestos e
   íconos, botones, menú e íconos, fondos, tarjetas, barras, cajas
   por color, nodos, asientos (uno por clase, que también va en la leyenda de la ficha), el fuselaje,

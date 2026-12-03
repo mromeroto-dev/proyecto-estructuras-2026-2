@@ -11,6 +11,7 @@ import estructuras.gui.componentes.Deslizador;
 import estructuras.gui.componentes.Encabezado;
 import estructuras.gui.componentes.Fondo;
 import estructuras.gui.componentes.Selector;
+import estructuras.modelo.Grupo;
 import estructuras.simulacion.AjustesGuardados;
 import estructuras.simulacion.ConfiguracionHistoria;
 import estructuras.simulacion.ConfiguracionMigracion;
@@ -21,6 +22,7 @@ import estructuras.simulacion.DialogosCopiloto;
 import estructuras.simulacion.Economia;
 import estructuras.simulacion.FrasesPasajero;
 import estructuras.simulacion.Guion;
+import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloPista;
 import estructuras.simulacion.ObstaculosDelVuelo;
 import estructuras.simulacion.ReglasMigracion;
@@ -101,7 +103,7 @@ public class PanelConfiguracion extends Fondo {
     private final ConfiguracionMigracion migracion;
     /** La muestra, las rutas cerradas y el índice averiado de cada ciclo. */
     private final ConfiguracionHistoria historia;
-    /** Qué tanto se venden los tiquetes. */
+    /** Los topes de filas de cada clase y qué tanto se venden los tiquetes. */
     private final ConfiguracionVentas ventas;
     /** El tráfico y la lluvia de cada ciclo, y el peso de la hora de salida. */
     private final ConfiguracionPista pista;
@@ -234,7 +236,14 @@ public class PanelConfiguracion extends Fondo {
     }
 
     private void construirVentas() {
-        agregarModulo("Venta de tiquetes", "Aplica enseguida: en Asientos se ve el cambio (en el juego, al retomar la partida).");
+        agregarModulo("Asientos y venta de tiquetes", "Aplica enseguida: en Asientos se ve el cambio (en el juego, al retomar "
+                + "la partida).");
+        agregarGrupo("Filas por clase", "Hasta cuánto del avión puede ser de lujo y de asistencia. El resto es económica, que "
+                + "no tiene tope. Si bajas un tope, las filas que sobren pasan a económica.");
+        agregarDeslizador("De lujo, como mucho", 0, 100, " %", ventas::getTopeLujo, v -> conTopes(ventas.cambiarTopeLujo(v)));
+        agregarDeslizador("De asistencia, como mucho", 0, 100, " %", ventas::getTopeAsistencia,
+                v -> conTopes(ventas.cambiarTopeAsistencia(v)));
+        agregarResumen(this::resumenDeTopes);
         agregarGrupo("Precio", "El precio de referencia es lo que la gente espera pagar por cada clase y destino.");
         agregarDeslizador("Se vende al precio de referencia", ConfiguracionVentas.A_REFERENCIA_MINIMA, 100, " %",
                 ventas::getAlReferencia, ventas::cambiarAlReferencia);
@@ -245,6 +254,22 @@ public class PanelConfiguracion extends Fondo {
                 pista::getEfectoHora, pista::cambiarEfectoHora);
         agregarResumen(() -> "Con esto, de cada zona se vende el " + venta(0.5) + " % a mitad de precio, el " + venta(1.0)
                 + " % al de referencia y el " + venta(2.0) + " % al doble.");
+    }
+
+    /** Después de cambiar un tope: las filas que sobren en el avión de la consola pasan a económica. */
+    private int conTopes(int quedo) {
+        simulador.getAsientos().respetarTopes();
+        return quedo;
+    }
+
+    /** Lo que les cabe de lujo y de asistencia al avión más chico y al más grande. */
+    private String resumenDeTopes() {
+        ModuloAsientos.ModeloAvion chico = ModuloAsientos.MODELOS[0];
+        ModuloAsientos.ModeloAvion grande = ModuloAsientos.MODELOS[ModuloAsientos.MODELOS.length - 1];
+        return "Con esto, el " + chico.nombre() + " (" + chico.filas() + " filas) lleva hasta "
+                + ventas.filasMaximas(chico, Grupo.LUJO) + " de lujo y " + ventas.filasMaximas(chico, Grupo.ASISTENCIA)
+                + " de asistencia; el " + grande.nombre() + " (" + grande.filas() + "), hasta "
+                + ventas.filasMaximas(grande, Grupo.LUJO) + " y " + ventas.filasMaximas(grande, Grupo.ASISTENCIA) + ".";
     }
 
     /** Qué porcentaje de una zona se vende a un precio, en veces la referencia (sin la hora). */
@@ -319,6 +344,7 @@ public class PanelConfiguracion extends Fondo {
             migracion.restaurar();
             historia.restaurar();
             ventas.restaurar();
+            simulador.getAsientos().respetarTopes();
             pista.restaurar();
             vuelo.restaurar();
             refrescar();
@@ -363,17 +389,17 @@ public class PanelConfiguracion extends Fondo {
                 () -> new Secciones(Guion.ARCHIVO).isLeido() ? "leído" : "no está: solo queda una introducción corta",
                 () -> new Secciones(Guion.ARCHIVO).isLeido());
         agregarRecurso("El tutorial y los créditos", "textos/tutorial.txt|textos/creditos.txt",
-                "tutorial.txt: lo que explica Máximo en cada puesto del primer ciclo, «lugar: texto» por paso. creditos.txt: "
+                "tutorial.txt: lo que explica el técnico en cada puesto del primer ciclo, «lugar: texto» por paso. creditos.txt: "
                         + "una sección por título; las que empiezan con un porcentaje arman la barra.",
                 () -> (Recursos.existe("textos/tutorial.txt") ? "tutorial leído" : "sin tutorial") + " y "
                         + (Recursos.existe("textos/creditos.txt") ? "créditos leídos" : "sin créditos"),
                 () -> Recursos.existe("textos/tutorial.txt") && Recursos.existe("textos/creditos.txt"));
         agregarRecurso("Los personajes y los escenarios", "sprites/personajes/|sprites/escenas/",
-                "Personajes: millonario, profesor y jugador, cada uno con _normal y sus gestos (millonario_contento.png...), de "
+                "Personajes: millonario, tecnico, profesor y jugador, cada uno con _normal y sus gestos (millonario_contento.png...), de "
                         + "cuerpo entero y con los pies abajo. Pueden tener cualquier proporción (Máximo, bien alto): no se "
                         + "deforman, y en una escena todos se agrandan igual. Escenas: salon, pasillo, oficina, aeropuerto y "
                         + "menu (320 × 180). Mientras falten, se dibujan solos.",
-                () -> cuantos("personajes/") + " de 7 y " + cuantos("escenas/") + " de 5",
+                () -> cuantos("personajes/") + " de 9 y " + cuantos("escenas/") + " de 5",
                 () -> cuantos("personajes/") + cuantos("escenas/") > 0);
         agregarRecurso("Las rutas", "textos/rutas.txt",
                 "[rutas]: qué ciudades tienen ruta directa («Bogotá - Madrid»). [motivos de cierre]: por qué amanecen "

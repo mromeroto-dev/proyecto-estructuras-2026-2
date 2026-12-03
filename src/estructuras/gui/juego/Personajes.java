@@ -29,8 +29,6 @@ import java.awt.image.BufferedImage;
  */
 final class Personajes {
 
-    /** Los gestos que tiene cada personaje, además de «normal». */
-    static final String[][] GESTOS = {{"millonario", "contento", "enojado", "telefono"}, {"jugador", "dormido"}, {"profesor"}};
     /** Si al agrandar todos igual alguno queda más bajo que esta parte del alto, se agranda por su cuenta. */
     private static final double MINIMO = 0.4;
     /** El alto (parte del alto disponible) de uno que se agranda por su cuenta. */
@@ -95,7 +93,7 @@ final class Personajes {
      * Dibuja un personaje de pie.
      *
      * @param g2     el lápiz
-     * @param dibujo quién es («millonario», «profesor» o «jugador»; otro se dibuja como el jugador)
+     * @param dibujo quién es («millonario», «tecnico», «profesor» o «jugador»; otro se dibuja como el jugador)
      * @param gesto  el gesto («» = normal)
      * @param cx     x del centro
      * @param piso   y de los pies
@@ -180,6 +178,7 @@ final class Personajes {
         return switch (dibujo) {
             case "millonario" -> 1.0;
             case "profesor" -> 0.78;
+            case "tecnico" -> 0.75;
             default -> 0.72;
         };
     }
@@ -196,6 +195,7 @@ final class Personajes {
         switch (dibujo) {
             case "millonario" -> millonario(g2, gesto, boca);
             case "profesor" -> profesor(g2, boca);
+            case "tecnico" -> tecnico(g2, gesto, boca);
             default -> jugador(g2, gesto, boca, t);
         }
     }
@@ -290,6 +290,59 @@ final class Personajes {
             g2.fill(new Ellipse2D.Double(-2, -80, 4, 3));
         } else {
             linea(g2, -2, -78.6, 2, -78.6);
+        }
+    }
+
+    /** El técnico: overol, gorra y una llave inglesa. */
+    private static void tecnico(Graphics2D g2, String gesto, boolean boca) {
+        Color overol = Tema.PERSONAJE_OVEROL;
+        Color camisa = Lapiz.mezclar(Tema.PERSONAJE_ROPA, Tema.JUEGO_BORDE, 0.35);
+        rect(g2, Tema.JUEGO_BORDE, -9, -4, 8.6, 4, 2);
+        rect(g2, Tema.JUEGO_BORDE, 0.6, -4, 8.6, 4, 2);
+        rect(g2, Lapiz.oscurecer(overol, 0.12), -8, -40, 7.4, 38, 2);
+        rect(g2, Lapiz.oscurecer(overol, 0.12), 0.8, -40, 7.4, 38, 2);
+        rect(g2, camisa, -12, -71, 24, 34, 8);
+        // La pechera del overol, con sus tirantas y su bolsillo
+        rect(g2, overol, -9, -60, 18, 26, 4);
+        rect(g2, overol, -9, -71, 4, 14, 1);
+        rect(g2, overol, 5, -71, 4, 14, 1);
+        rect(g2, Lapiz.oscurecer(overol, 0.2), -4, -55, 8, 6, 2);
+        rect(g2, Tema.JUEGO_ORO, -8, -60, 2.2, 2.2, 2);
+        rect(g2, Tema.JUEGO_ORO, 5.8, -60, 2.2, 2.2, 2);
+        // El cinturón de herramientas
+        rect(g2, Tema.MALETA, -12, -40, 24, 4, 1);
+        rect(g2, Lapiz.oscurecer(Tema.MALETA, 0.3), 6, -40, 5, 9, 2);
+        // Los brazos: uno levanta la llave
+        rect(g2, camisa, -16, -70, 6, 27, 4);
+        circulo(g2, Tema.PERSONAJE_PIEL, -13, -42, 3);
+        poligono(g2, camisa, 9, -70, 14.5, -69, 21, -60, 16, -56.5);
+        poligono(g2, camisa, 16, -56.5, 21, -60, 22.5, -73, 18, -73.5);
+        circulo(g2, Tema.PERSONAJE_PIEL, 20.2, -75, 3);
+        rect(g2, Tema.BORDE, 19.1, -92, 2.4, 18, 1);
+        g2.setColor(Tema.BORDE);
+        g2.setStroke(new BasicStroke(2.6f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
+        g2.draw(new Arc2D.Double(16.7, -99, 7.2, 7.2, 130, 280, Arc2D.OPEN));
+        // La cabeza, con gorra y barba de tres días
+        rect(g2, Tema.PERSONAJE_PIEL, -2.6, -75, 5.2, 6, 2);
+        g2.setColor(Tema.PERSONAJE_PIEL);
+        g2.fill(new Ellipse2D.Double(-9.5, -95, 19, 22));
+        Lapiz.conAlfa(g2, 0.25, () -> {
+            g2.setColor(Tema.PERSONAJE_PELO);
+            g2.fill(new Arc2D.Double(-9.5, -95, 19, 22, 195, 150, Arc2D.CHORD));
+        });
+        g2.setColor(overol);
+        g2.fill(new Arc2D.Double(-10.4, -99, 20.8, 20, 0, 180, Arc2D.CHORD));
+        rect(g2, Lapiz.oscurecer(overol, 0.25), -13.5, -90.4, 20, 3, 3);
+        circulo(g2, Tema.JUEGO_TEXTO, 0, -94.6, 2.2);
+        ojos(g2, 0, -84.4, 3.6, 1.2, false);
+        g2.setColor(Lapiz.oscurecer(Tema.PELIGRO, 0.4));
+        g2.setStroke(new BasicStroke(0.9f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        if (boca) {
+            g2.fill(new Ellipse2D.Double(-1.8, -79.6, 3.6, 2.8));
+        } else if (gesto.equals("contento")) {
+            g2.fill(new Arc2D.Double(-3, -81.6, 6, 5, 180, 180, Arc2D.CHORD));
+        } else {
+            g2.draw(new Arc2D.Double(-2.4, -80.6, 4.8, 2.6, 200, 140, Arc2D.OPEN));
         }
     }
 

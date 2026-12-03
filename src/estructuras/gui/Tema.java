@@ -111,6 +111,14 @@ public final class Tema {
     public static final Color MESA = color("MESA", 0xD8B88E);
     /** El borde y la sombra de la mesa. */
     public static final Color MESA_BORDE = color("MESA_BORDE", 0x9C7652);
+    /** La hoja del manual del oficial (azul muy claro). */
+    public static final Color MANUAL = color("MANUAL", 0xDDEBFF);
+    /** El sitio de la mesa donde se ponen los objetos que se sacan (azul claro). */
+    public static final Color BANDEJA = color("BANDEJA", 0xB4D2FA);
+    /** La casilla de un objeto ya visto, en la maleta o en la mesa. */
+    public static final Color OBJETO = color("OBJETO", 0xF4F9FF);
+    /** El borde del manual, de la bandeja y de los objetos. */
+    public static final Color MANUAL_BORDE = color("MANUAL_BORDE", 0x5C86C4);
     /** La maleta abierta, por fuera (cuero). */
     public static final Color MALETA = color("MALETA", 0x5B4636);
     /** El forro de la maleta, por dentro. */
@@ -177,6 +185,8 @@ public final class Tema {
     public static final Color PERSONAJE_PELO = color("PERSONAJE_PELO", 0x37261B);
     /** Los personajes sin sprite: el traje de Máximo. */
     public static final Color PERSONAJE_TRAJE = color("PERSONAJE_TRAJE", 0x2C2A4A);
+    /** Los personajes sin sprite: el overol del técnico. */
+    public static final Color PERSONAJE_OVEROL = color("PERSONAJE_OVEROL", 0xD9822B);
     /** Los personajes sin sprite: la ropa de los demás. */
     public static final Color PERSONAJE_ROPA = color("PERSONAJE_ROPA", 0x4B7F9E);
 

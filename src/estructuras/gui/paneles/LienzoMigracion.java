@@ -720,14 +720,13 @@ public class LienzoMigracion extends PanelLienzo {
         int n = migracion.objetosEnMesa();
         int yEtiqueta = Y_MESA + RELLENO_MESA + 10;
         dibujarEtiquetaEnMesa(g2, (ancho >= 170 ? "SOBRE LA MESA (" : "MESA (") + n + ")", x, yEtiqueta);
-        // Donde se van poniendo: un recuadro punteado sobre la madera (o su sprite)
+        // Donde se van poniendo: una bandeja sobre la madera (o su sprite)
         int arriba = yEtiqueta + 14;
         if (!Sprites.marco(g2, "migracion/bandeja", x, arriba, ancho, yBase + 6 - arriba)) {
-            g2.setColor(Tema.MESA_BORDE);
-            Stroke antes = g2.getStroke();
-            g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 1f, new float[] {6f, 5f}, 0f));
+            g2.setColor(Tema.BANDEJA);
+            g2.fillRoundRect(x, arriba, ancho, yBase + 6 - arriba, 12, 12);
+            g2.setColor(Tema.MANUAL_BORDE);
             g2.drawRoundRect(x, arriba, ancho, yBase + 6 - arriba, 12, 12);
-            g2.setStroke(antes);
         }
         dibujarPila(g2, areaPila(x, ancho, yBase), n, migracion::enMesa, false);
     }
@@ -805,11 +804,11 @@ public class LienzoMigracion extends PanelLienzo {
     private void dibujarObjeto(Graphics2D g2, String nombre, Rectangle r, boolean cima) {
         boolean conSprite = Sprites.marco(g2, "migracion/objeto", r.x, r.y, r.width, r.height);
         if (!conSprite) {
-            g2.setColor(Tema.PANEL);
+            g2.setColor(Tema.OBJETO);
             g2.fillRoundRect(r.x, r.y, r.width, r.height, 8, 8);
         }
         if (!conSprite || cima) {
-            g2.setColor(cima ? Tema.PRIMARIO : Tema.BORDE);
+            g2.setColor(cima ? Tema.PRIMARIO : Tema.MANUAL_BORDE);
             Stroke antes = g2.getStroke();
             g2.setStroke(new BasicStroke(cima ? 2.5f : 1f));
             g2.drawRoundRect(r.x, r.y, r.width, r.height, 8, 8);
@@ -827,7 +826,7 @@ public class LienzoMigracion extends PanelLienzo {
             FontMetrics fm = g2.getFontMetrics();
             lineas = nombreEnLineas(fm, nombre, r.width - 6);
             altoTexto = lineas.longitud() * fm.getHeight();
-            g2.setColor(conSprite ? Tema.TEXTO_SOBRE_COLOR : Tema.TEXTO);
+            g2.setColor(conSprite && Sprites.esOscuro("migracion/objeto") ? Tema.TEXTO_SOBRE_COLOR : Tema.TEXTO);
             int yTexto = r.y + r.height - 3 - altoTexto + fm.getAscent();
             for (int i = 0; i < lineas.longitud(); i++) {
                 String linea = lineas.obtener(i);
@@ -983,15 +982,16 @@ public class LienzoMigracion extends PanelLienzo {
     /** El manual, como una hoja sobre la mesa, debajo de los papeles. */
     private void dibujarManual(Graphics2D g2, int x, int y, int ancho, int alto) {
         if (!Sprites.marco(g2, "migracion/manual", x, y, ancho, alto)) {
-            g2.setColor(Tema.PANEL);
+            g2.setColor(Tema.MANUAL);
             g2.fillRoundRect(x, y, ancho, alto, 8, 8);
-            g2.setColor(Tema.MESA_BORDE);
+            g2.setColor(Tema.MANUAL_BORDE);
             g2.drawRoundRect(x, y, ancho, alto, 8, 8);
         }
+        Color letra = Sprites.esOscuro("migracion/manual") ? Tema.TEXTO_SOBRE_COLOR : Tema.TEXTO;
         Shape recorte = g2.getClip();
         g2.clipRect(x, y, ancho, alto);
         g2.setFont(Tema.NEGRITA);
-        g2.setColor(Tema.TEXTO);
+        g2.setColor(letra);
         g2.drawString("MANUAL DEL OFICIAL", x + 10, y + 19);
 
         // Si no cabe con la letra pequeña, va con la diminuta
@@ -1000,7 +1000,7 @@ public class LienzoMigracion extends PanelLienzo {
         if (altoManual(g2, anchoTexto) > alto - 34) {
             g2.setFont(Tema.DIMINUTA);
         }
-        g2.setColor(Tema.TEXTO);
+        g2.setColor(letra);
         int yTexto = y + 38;
         for (String parrafo : parrafosManual()) {
             yTexto = dibujarParrafo(g2, parrafo, x + 10, yTexto, anchoTexto);

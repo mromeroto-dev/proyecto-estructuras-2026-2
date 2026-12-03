@@ -42,13 +42,15 @@ public class LienzoPista extends PanelLienzo {
     private static final int MARGEN = 24;
     private static final int X_GRAFICA = 70;        // a la izquierda van los números del eje y el tiempo de cada fila del árbol
     private static final int Y_GRAFICA = 186;       // borde de arriba de la gráfica
-    private static final int ALTO_GRAFICA = 150;
+    private static final int ALTO_GRAFICA = 150;    // con el árbol debajo; sin él, crece con la pantalla
+    private static final int ALTO_GRAFICA_MAXIMO = 420;
     private static final int ALTO_CAJA = 18;        // de cada nodo del árbol
     private static final int SEPARACION_NIVELES = 4;
     private static final int PASO_CAMINO = 140;     // cada nivel del camino que se ilumina
     private static final int ANCHO_MINIMO = 560;
 
     private final ModuloPista pista;
+    private final boolean conArbol;
     private final Timer reloj = new Timer(30, e -> avanzar());
 
     private int marcaDesde = -1;         // el rango marcado al arrastrar, o -1
@@ -62,11 +64,14 @@ public class LienzoPista extends PanelLienzo {
     /**
      * Crea el dibujo de la pista.
      *
-     * @param pista el módulo que se dibuja
+     * @param pista    el módulo que se dibuja
+     * @param conArbol true para dibujar el árbol de segmentos debajo de la gráfica y poder consultarle un
+     *                 rango (la consola); false para ver solo la gráfica, más grande (el juego)
      */
-    public LienzoPista(ModuloPista pista) {
+    public LienzoPista(ModuloPista pista, boolean conArbol) {
         super("");
         this.pista = pista;
+        this.conArbol = conArbol;
         setToolTipText("");
         pista.alCambiar(() -> {
             inicioCamino = ahora();
@@ -81,7 +86,7 @@ public class LienzoPista extends PanelLienzo {
             @Override
             public void mouseDragged(MouseEvent e) {
                 int f = franjaEnX(e.getX());
-                if (arrastreDesde >= 0 && f != arrastreDesde) {
+                if (conArbol && arrastreDesde >= 0 && f != arrastreDesde) {
                     marcaDesde = Math.min(arrastreDesde, f);
                     marcaHasta = Math.max(arrastreDesde, f);
                     repaint();
@@ -94,7 +99,7 @@ public class LienzoPista extends PanelLienzo {
                 if (arrastreDesde < 0) {
                     return;
                 }
-                if (f == arrastreDesde) {
+                if (f == arrastreDesde || !conArbol) {
                     alElegirFranja.accept(f);
                 } else if (marcaDesde >= 0) {
                     alConsultar.accept(marcaDesde, marcaHasta);
@@ -114,17 +119,7 @@ public class LienzoPista extends PanelLienzo {
      * @return su lugar
      */
     public Rectangle lugarDeLaGrafica() {
-        return new Rectangle(X_GRAFICA - 30, Y_GRAFICA - 24, anchoGrafica() + 40, ALTO_GRAFICA + 60);
-    }
-
-    /**
-     * Dónde está el árbol de segmentos, en coordenadas del lienzo: el tutorial lo señala.
-     *
-     * @return su lugar
-     */
-    public Rectangle lugarDelArbol() {
-        return new Rectangle(X_GRAFICA - 50, yArbol() - 10, anchoGrafica() + 60,
-                36 + pista.getCupos().altura() * (ALTO_CAJA + SEPARACION_NIVELES));
+        return new Rectangle(X_GRAFICA - 30, Y_GRAFICA - 24, anchoGrafica() + 40, altoGrafica() + 60);
     }
 
     /**
@@ -183,8 +178,14 @@ public class LienzoPista extends PanelLienzo {
         return X_GRAFICA + (int) Math.round(f * anchoGrafica() / (double) ModuloPista.FRANJAS);
     }
 
+    /** El alto de la gráfica: fijo si va el árbol debajo; si no, lo que quepa. */
+    private int altoGrafica() {
+        return conArbol ? ALTO_GRAFICA
+                : Math.max(ALTO_GRAFICA, Math.min(ALTO_GRAFICA_MAXIMO, getHeight() - Y_GRAFICA - 60));
+    }
+
     private int yBase() {
-        return Y_GRAFICA + ALTO_GRAFICA;
+        return Y_GRAFICA + altoGrafica();
     }
 
     private int yArbol() {
@@ -210,6 +211,9 @@ public class LienzoPista extends PanelLienzo {
 
     @Override
     public Dimension getPreferredSize() {
+        if (!conArbol) {
+            return new Dimension(ANCHO_MINIMO, Y_GRAFICA + ALTO_GRAFICA + 60);
+        }
         ArbolSegmentos arbol = pista.getCupos();
         return new Dimension(ANCHO_MINIMO, yArbol() + 26 + arbol.altura() * (ALTO_CAJA + SEPARACION_NIVELES) + 24);
     }
@@ -221,7 +225,9 @@ public class LienzoPista extends PanelLienzo {
         dibujarEncabezado(g2);
         dibujarResumen(g2);
         dibujarGrafica(g2);
-        dibujarArbol(g2);
+        if (conArbol) {
+            dibujarArbol(g2);
+        }
     }
 
     private void dibujarEncabezado(Graphics2D g2) {
@@ -248,7 +254,7 @@ public class LienzoPista extends PanelLienzo {
             g2.drawString((String) l[1], x + 14, y);
             x += 14 + g2.getFontMetrics().stringWidth((String) l[1]) + 18;
         }
-        g2.drawString("· clic: pedir esa hora · arrastrar: consultar un rango", x - 8, y);
+        g2.drawString("· clic: pedir esa hora" + (conArbol ? " · arrastrar: consultar un rango" : ""), x - 8, y);
     }
 
     /** La franja de color: a qué hora se pide salir, a qué hora se sale y cuánto se espera. */
@@ -291,16 +297,16 @@ public class LienzoPista extends PanelLienzo {
 
     private void dibujarGrafica(Graphics2D g2) {
         int base = yBase();
-        double porOperacion = ALTO_GRAFICA / (double) ModuloPista.CAPACIDAD;
+        double porOperacion = altoGrafica() / (double) ModuloPista.CAPACIDAD;
 
         // La lluvia del pronóstico (o la que cayó), detrás de las barras
         Lluvia lluvia = pista.getPronostico();
         if (lluvia != null) {
             int x1 = xFranja(lluvia.desde());
             int x2 = xFranja(lluvia.hasta() + 1);
-            if (!Sprites.mosaico(g2, "pista/lluvia", x1, Y_GRAFICA - 16, x2 - x1, ALTO_GRAFICA + 16)) {
+            if (!Sprites.mosaico(g2, "pista/lluvia", x1, Y_GRAFICA - 16, x2 - x1, altoGrafica() + 16)) {
                 g2.setColor(Tema.MAPA_AGUA);
-                g2.fillRect(x1, Y_GRAFICA - 16, x2 - x1, ALTO_GRAFICA + 16);
+                g2.fillRect(x1, Y_GRAFICA - 16, x2 - x1, altoGrafica() + 16);
             }
             g2.setFont(Tema.DIMINUTA);
             g2.setColor(Tema.PRIMARIO);
@@ -311,7 +317,7 @@ public class LienzoPista extends PanelLienzo {
         if (marcaDesde >= 0) {
             g2.setColor(Tema.CUADRICULA);
             g2.fillRect(xFranja(marcaDesde), Y_GRAFICA - 16, xFranja(marcaHasta + 1) - xFranja(marcaDesde),
-                    ALTO_GRAFICA + 16);
+                    altoGrafica() + 16);
         }
 
         // Las líneas de 0 a CAPACIDAD operaciones

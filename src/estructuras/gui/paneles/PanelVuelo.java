@@ -166,7 +166,7 @@ public class PanelVuelo extends PanelModulo {
         ModeloAvion modelo = asientos.hayModelo() ? asientos.getModelo() : null;
         if (modelo == null) {
             for (ModeloAvion m : ModuloAsientos.MODELOS) {
-                if (Economia.litrosNecesarios(m, ruta, m.filas() * m.columnas() * 3 / 4, m.filas() * m.columnas()) <= m.tanque()) {
+                if (Economia.litrosNecesarios(m, ruta, m.filas() * m.columnas() * 3 / 4) <= m.tanque()) {
                     modelo = m;
                     break;
                 }
@@ -177,7 +177,7 @@ public class PanelVuelo extends PanelModulo {
         }
         int capacidad = asientos.hayModelo() ? asientos.capacidad() : modelo.filas() * modelo.columnas();
         int pasajeros = asientos.hayModelo() ? asientos.vendidos(destino) : capacidad * 3 / 4;
-        int justo = Math.min(modelo.tanque(), Economia.litrosNecesarios(modelo, ruta, pasajeros, capacidad));
+        int justo = Math.min(modelo.tanque(), Economia.litrosNecesarios(modelo, ruta, pasajeros));
         int litros = asientos.hayModelo() && asientos.getLitros() > 0 ? asientos.getLitros() : justo;
         contado = null;
         vuelo.empezar(nivelLibre, ruta, modelo, pasajeros, capacidad, litros, azar);

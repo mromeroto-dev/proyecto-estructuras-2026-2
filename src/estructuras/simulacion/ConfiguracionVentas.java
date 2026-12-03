@@ -1,19 +1,30 @@
 package estructuras.simulacion;
 
+import estructuras.modelo.Grupo;
+import estructuras.simulacion.ModuloAsientos.ModeloAvion;
+
 /**
- * Qué tanto se venden los tiquetes, para ajustarlo en Configuración (aplica
- * enseguida: en Asientos se ve el cambio). Con los valores por defecto, al
- * precio de referencia se vende el 75 % de una zona, y cada vez que el precio
+ * Cuánto del avión puede ser de cada clase y qué tanto se venden los
+ * tiquetes, para ajustarlo en Configuración (aplica enseguida: en Asientos se
+ * ve el cambio). Con los valores por defecto, hasta un tercio de las filas
+ * puede ser de lujo y hasta un quinto de asistencia; al precio de referencia
+ * se vende el 75 % de una zona, y cada vez que el precio
  * sube la mitad de la referencia se vende un 25 % menos (ver Economia.demanda).
  * El peso de la hora de salida está en ConfiguracionPista.
  */
 public class ConfiguracionVentas {
 
+    /** Hasta qué porcentaje de las filas puede ser de lujo, por defecto (un tercio). */
+    public static final int TOPE_LUJO = 33;
+    /** Hasta qué porcentaje de las filas puede ser de asistencia, por defecto (un quinto). */
+    public static final int TOPE_ASISTENCIA = 20;
     /** Lo menos que se puede vender al precio de referencia, en porcentaje. */
     public static final int A_REFERENCIA_MINIMA = 10;
     /** Lo más que puede caer la venta cada vez que el precio sube la mitad, en puntos. */
     public static final int CAIDA_MAXIMA = 75;
 
+    private int topeLujo;
+    private int topeAsistencia;
     private int alReferencia;
     private int caidaPorMitad;
 
@@ -22,10 +33,50 @@ public class ConfiguracionVentas {
         restaurar();
     }
 
-    /** Vuelve a los valores por defecto (Economia.VENTA_A_REFERENCIA y Economia.CAIDA_POR_MITAD). */
+    /** Vuelve a los valores por defecto (los topes de aquí y los de Economia: VENTA_A_REFERENCIA y CAIDA_POR_MITAD). */
     public final void restaurar() {
+        topeLujo = TOPE_LUJO;
+        topeAsistencia = TOPE_ASISTENCIA;
         alReferencia = Economia.VENTA_A_REFERENCIA;
         caidaPorMitad = Economia.CAIDA_POR_MITAD;
+    }
+
+    /**
+     * Cambia hasta qué porcentaje de las filas puede ser de lujo.
+     *
+     * @param porcentaje de 0 (ninguna) a 100 (todo el avión)
+     * @return el que quedó
+     */
+    public int cambiarTopeLujo(int porcentaje) {
+        topeLujo = Math.max(0, Math.min(100, porcentaje));
+        return topeLujo;
+    }
+
+    /**
+     * Cambia hasta qué porcentaje de las filas puede ser de asistencia.
+     *
+     * @param porcentaje de 0 (ninguna) a 100 (todo el avión)
+     * @return el que quedó
+     */
+    public int cambiarTopeAsistencia(int porcentaje) {
+        topeAsistencia = Math.max(0, Math.min(100, porcentaje));
+        return topeAsistencia;
+    }
+
+    /**
+     * Devuelve cuántas filas de una clase le caben como mucho a un avión: de
+     * económica, todas las suyas; de lujo y de asistencia, hasta su tope.
+     *
+     * @param modelo el avión
+     * @param zona   la clase
+     * @return sus filas, como máximo
+     */
+    public int filasMaximas(ModeloAvion modelo, Grupo zona) {
+        return switch (zona) {
+            case LUJO -> (int) Math.round(modelo.filas() * topeLujo / 100.0);
+            case ASISTENCIA -> (int) Math.round(modelo.filas() * topeAsistencia / 100.0);
+            case ECONOMICA -> modelo.filas();
+        };
     }
 
     /**
@@ -49,6 +100,24 @@ public class ConfiguracionVentas {
     public int cambiarCaidaPorMitad(int puntos) {
         caidaPorMitad = Math.max(0, Math.min(CAIDA_MAXIMA, puntos));
         return caidaPorMitad;
+    }
+
+    /**
+     * Devuelve hasta qué porcentaje de las filas puede ser de lujo.
+     *
+     * @return de 0 a 100
+     */
+    public int getTopeLujo() {
+        return topeLujo;
+    }
+
+    /**
+     * Devuelve hasta qué porcentaje de las filas puede ser de asistencia.
+     *
+     * @return de 0 a 100
+     */
+    public int getTopeAsistencia() {
+        return topeAsistencia;
     }
 
     /**
