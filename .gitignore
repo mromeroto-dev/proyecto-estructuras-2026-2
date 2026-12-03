@@ -28,6 +28,9 @@ Código abordaje*.pdf
 # Los ajustes de Configuración de cada quien (se guardan solos al cerrar el programa)
 ajustes-guardados.txt
 
+# Las partidas guardadas del juego (cada quien tiene las suyas)
+partidas/
+
 # Documentación generada (se regenera con generar-javadoc)
 docs/javadoc/
 

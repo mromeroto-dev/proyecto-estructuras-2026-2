@@ -14,6 +14,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.Stroke;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -33,8 +34,10 @@ import javax.swing.Timer;
  * franja con cupo desde ahí, y su camino de la raíz a esa hoja se ilumina.
  * Arrastrando sobre las barras se consulta un rango: se marcan los pocos
  * nodos que lo cubren completos (sin bajar a las hojas).
+ *
+ * @serial exclude
  */
-class LienzoPista extends PanelLienzo {
+public class LienzoPista extends PanelLienzo {
 
     private static final int MARGEN = 24;
     private static final int X_GRAFICA = 70;        // a la izquierda van los números del eje y el tiempo de cada fila del árbol
@@ -56,7 +59,12 @@ class LienzoPista extends PanelLienzo {
     private IntConsumer alElegirFranja = f -> { };
     private BiConsumer<Integer, Integer> alConsultar = (i, j) -> { };
 
-    LienzoPista(ModuloPista pista) {
+    /**
+     * Crea el dibujo de la pista.
+     *
+     * @param pista el módulo que se dibuja
+     */
+    public LienzoPista(ModuloPista pista) {
         super("");
         this.pista = pista;
         setToolTipText("");
@@ -98,10 +106,34 @@ class LienzoPista extends PanelLienzo {
         addMouseMotionListener(raton);
     }
 
-    // --- Lo que llama PanelPista ---
+    // --- Lo que llaman PanelPista y EstacionPista ---
 
-    /** Qué hacer al hacer clic en una franja y al arrastrar sobre un rango. */
-    void alHacerClic(IntConsumer alElegirFranja, BiConsumer<Integer, Integer> alConsultar) {
+    /**
+     * Dónde está la gráfica de las franjas, en coordenadas del lienzo: el tutorial la señala.
+     *
+     * @return su lugar
+     */
+    public Rectangle lugarDeLaGrafica() {
+        return new Rectangle(X_GRAFICA - 30, Y_GRAFICA - 24, anchoGrafica() + 40, ALTO_GRAFICA + 60);
+    }
+
+    /**
+     * Dónde está el árbol de segmentos, en coordenadas del lienzo: el tutorial lo señala.
+     *
+     * @return su lugar
+     */
+    public Rectangle lugarDelArbol() {
+        return new Rectangle(X_GRAFICA - 50, yArbol() - 10, anchoGrafica() + 60,
+                36 + pista.getCupos().altura() * (ALTO_CAJA + SEPARACION_NIVELES));
+    }
+
+    /**
+     * Qué hacer al hacer clic en una franja y al arrastrar sobre un rango.
+     *
+     * @param alElegirFranja qué hacer con la franja
+     * @param alConsultar    qué hacer con la primera y la última franja del rango
+     */
+    public void alHacerClic(IntConsumer alElegirFranja, BiConsumer<Integer, Integer> alConsultar) {
         this.alElegirFranja = alElegirFranja;
         this.alConsultar = alConsultar;
     }
@@ -113,13 +145,17 @@ class LienzoPista extends PanelLienzo {
         repaint();
     }
 
-    /** El rango marcado: {desde, hasta}, o null si no hay. */
-    int[] getMarca() {
+    /**
+     * El rango marcado: {desde, hasta}, o null si no hay.
+     *
+     * @return la primera y la última franja, o null
+     */
+    public int[] getMarca() {
         return marcaDesde < 0 ? null : new int[] {marcaDesde, marcaHasta};
     }
 
     /** Quita el rango marcado. */
-    void quitarMarca() {
+    public void quitarMarca() {
         marcaDesde = -1;
         marcaHasta = -1;
         repaint();
@@ -191,7 +227,7 @@ class LienzoPista extends PanelLienzo {
     private void dibujarEncabezado(Graphics2D g2) {
         g2.setFont(Tema.SUBTITULO);
         g2.setColor(Tema.TEXTO);
-        g2.drawString("Pista de El Dorado · jornada " + pista.getJornada(), MARGEN, 30);
+        g2.drawString("Pista de El Dorado · ciclo " + pista.getJornada(), MARGEN, 30);
         g2.setFont(Tema.PEQUENA);
         g2.setColor(Tema.TEXTO_SUAVE);
         g2.drawString(ModuloPista.FRANJAS + " franjas de " + ModuloPista.MINUTOS_FRANJA + " min, de "
@@ -470,8 +506,13 @@ class LienzoPista extends PanelLienzo {
                 : "A esa hora se venden un " + Math.abs(p) + " % " + (p > 0 ? "más" : "menos") + " de tiquetes";
     }
 
-    /** Un factor de demanda como porcentaje: "+15 %", "−10 %" o "±0 %". */
-    static String porcentaje(double factor) {
+    /**
+     * Un factor de demanda como porcentaje: "+15 %", "−10 %" o "±0 %".
+     *
+     * @param factor el factor (1 = lo normal)
+     * @return el porcentaje, con su signo
+     */
+    public static String porcentaje(double factor) {
         long p = Math.round((factor - 1) * 100);
         return p == 0 ? "±0 %" : (p > 0 ? "+" : "−") + Math.abs(p) + " %";
     }

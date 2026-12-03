@@ -46,8 +46,10 @@ import javax.swing.Timer;
  * decidir, el pasaporte recibe un sello (y, si el pasajero reclama por algo
  * que dejó en la mesa, su reclamo sale en su globo; si se llama al siguiente,
  * este espera al frente de la fila hasta que el reclamo se alcance a leer).
+ *
+ * @serial exclude
  */
-class LienzoMigracion extends PanelLienzo {
+public class LienzoMigracion extends PanelLienzo {
 
     private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -101,17 +103,26 @@ class LienzoMigracion extends PanelLienzo {
     private String reclamo;           // lo que dijo al irse, o null
     private long inicioSello;
 
-    LienzoMigracion(ModuloMigracion migracion) {
+    /**
+     * Crea el dibujo de la migración.
+     *
+     * @param migracion el módulo que se dibuja
+     */
+    public LienzoMigracion(ModuloMigracion migracion) {
         super("");
         this.migracion = migracion;
         Retratos.cargar();
         setToolTipText(""); // activa los tooltips; el texto sale de getToolTipText(MouseEvent)
     }
 
-    // --- Animaciones (las llama PanelMigracion justo después de cambiar el módulo) ---
+    // --- Animaciones (las llaman PanelMigracion y EstacionMigracion justo después de cambiar el módulo) ---
 
-    /** Anima al pasajero que acaba de llegar: entra por la derecha hasta el final de la fila. */
-    void animarLlegada(Expediente e) {
+    /**
+     * Anima al pasajero que acaba de llegar: entra por la derecha hasta el final de la fila.
+     *
+     * @param e el que llega
+     */
+    public void animarLlegada(Expediente e) {
         terminarFila();
         llegando = e;
         inicioLlegada = ahora();
@@ -122,8 +133,10 @@ class LienzoMigracion extends PanelLienzo {
      * Anima al que acaba de pasar a la ventanilla: baja de la fila y los demás
      * avanzan. Si el anterior todavía está reclamando, espera al frente de la
      * fila hasta que el reclamo se alcance a leer.
+     *
+     * @param e el que pasa
      */
-    void animarLlamada(Expediente e) {
+    public void animarLlamada(Expediente e) {
         terminarFila();
         long inicio = ahora();
         if (atendido != null && reclamo != null) {
@@ -138,8 +151,14 @@ class LienzoMigracion extends PanelLienzo {
         reloj.start();
     }
 
-    /** Anima la decisión: el sello sobre el pasaporte y, si lo hay, el reclamo del pasajero. */
-    void animarDecision(Expediente e, boolean aprobado, String reclamo) {
+    /**
+     * Anima la decisión: el sello sobre el pasaporte y, si lo hay, el reclamo del pasajero.
+     *
+     * @param e        el que se va
+     * @param aprobado true si se aprobó
+     * @param reclamo  lo que reclama, o null
+     */
+    public void animarDecision(Expediente e, boolean aprobado, String reclamo) {
         terminarVentanilla();
         atendido = e;
         this.aprobado = aprobado;
@@ -148,20 +167,24 @@ class LienzoMigracion extends PanelLienzo {
         reloj.start();
     }
 
-    /** @return true mientras alguien va entrando a la fila */
-    boolean hayLlegadaEnCurso() {
+    /**
+     * Indica si alguien va entrando a la fila.
+     *
+     * @return true mientras entra
+     */
+    public boolean hayLlegadaEnCurso() {
         return llegando != null;
     }
 
     /** Termina de una vez lo que mueve la fila (la llegada y el avance). */
-    void terminarFila() {
+    public void terminarFila() {
         llegando = null;
         corriendo = false;
         repaint();
     }
 
     /** Termina de una vez lo de la ventanilla (el que baja y el sello). */
-    void terminarVentanilla() {
+    public void terminarVentanilla() {
         if (llamado != null) {
             corriendo = false; // si esperaba a que terminara un reclamo, la fila tampoco había avanzado
         }
@@ -497,7 +520,7 @@ class LienzoMigracion extends PanelLienzo {
     /**
      * Los papeles del que se atiende, sobre la mesa: su pasaporte (nombre,
      * vencimiento, visa y nacionalidad) y su tiquete (nombre, prioridad y, en
-     * el modo historia, el asiento). Al decidir, el pasaporte recibe el sello.
+     * el juego, el asiento). Al decidir, el pasaporte recibe el sello.
      */
     private void dibujarPapeles(Graphics2D g2, long t) {
         int x = xPapeles();
@@ -537,7 +560,7 @@ class LienzoMigracion extends PanelLienzo {
         g2.drawString("Nacionalidad: " + p.getNacionalidad(), x + 10, linea(yPasaporte, 2));
 
         int yTiquete = yPasaporte + altoPasaporte + 10;
-        // En el modo historia el pasajero ya trae su asiento
+        // En el juego, el pasajero ya trae su asiento
         Asiento asiento = e.getPasajero().getAsiento();
         dibujarTarjeta(g2, x, yTiquete, asiento == null ? "TIQUETE" : "TIQUETE · ASIENTO " + asiento.codigo(),
                 Tema.MENU_SELECCION, 2);

@@ -8,7 +8,6 @@ import estructuras.gui.componentes.BordeSprite;
 import estructuras.gui.componentes.Fondo;
 import estructuras.gui.componentes.LineaMensaje;
 import estructuras.gui.componentes.PanelLienzo;
-import estructuras.simulacion.Historia;
 import estructuras.simulacion.Simulador;
 import java.awt.BorderLayout;
 import java.awt.Component;
@@ -17,7 +16,6 @@ import java.awt.FlowLayout;
 import java.awt.Rectangle;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
-import java.util.function.Consumer;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 import java.util.function.IntUnaryOperator;
@@ -33,14 +31,13 @@ import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 
 /**
- * Base común de los paneles de cada módulo, para que todos se vean igual:
- * encabezado arriba, controles a la izquierda, lienzo en el centro y una
- * línea de mensajes abajo.
+ * Base común de los paneles de cada módulo de la consola, para que todos se
+ * vean igual: encabezado arriba, controles a la izquierda, lienzo en el centro
+ * y una línea de mensajes abajo. (Los puestos del juego usan los mismos
+ * lienzos, pero con su propia base: ver juego.Estacion.)
  *
  * Las subclases solo agregan sus controles con agregarTitulo / agregarBoton /
- * agregarContador. Con agregarBotonHistoria van los que solo se ven en el modo
- * historia (arriba, en naranja), y dentro de soloEnModoLibre los que en la
- * historia sobran. Si los controles no caben a lo alto, su columna se puede
+ * agregarContador. Si los controles no caben a lo alto, su columna se puede
  * desplazar.
  */
 public abstract class PanelModulo extends Fondo {
@@ -58,16 +55,6 @@ public abstract class PanelModulo extends Fondo {
     private final JLabel mensaje = new LineaMensaje();
     /** Acciones que vuelven a leer los valores de los contadores (tras cada acción). */
     private final Arreglo<Runnable> refrescos = new Arreglo<>();
-    /** Abre una sección de la ventana por su nombre (lo pone VentanaPrincipal). */
-    private Consumer<String> navegador = seccion -> { };
-    /** Los botones del modo historia, arriba de la columna; null si el panel no tiene. */
-    private JPanel grupoHistoria;
-    /** Dentro del grupo del modo historia, donde van sus botones. */
-    private JPanel botonesHistoria;
-    /** El "Jornada n de 3" de arriba del grupo del modo historia. */
-    private JLabel tituloHistoria;
-    /** Los controles que solo se ven en el modo libre (en la historia sobran). */
-    private final Arreglo<Component> soloModoLibre = new Arreglo<>();
 
     /**
      * Arma la estructura común del panel.
@@ -120,11 +107,7 @@ public abstract class PanelModulo extends Fondo {
         add(contenedorLienzo, BorderLayout.CENTER);
         add(mensaje, BorderLayout.SOUTH);
 
-        simulador.getHistoria().alCambiar(() -> {
-            refrescarHistoria();
-            refrescarValores();
-        });
-        // Otros paneles también cambian los módulos (la historia, por ejemplo): al volver aquí se releen los valores
+        // Otros paneles también cambian los módulos: al volver aquí se releen los valores
         addComponentListener(new ComponentAdapter() {
             @Override
             public void componentShown(ComponentEvent e) {
@@ -251,104 +234,6 @@ public abstract class PanelModulo extends Fondo {
         refrescos.agregar(refrescar);
         controles.add(etiqueta);
         controles.add(Box.createVerticalStrut(8));
-    }
-
-    /**
-     * Agrega un botón al grupo del modo historia, que va arriba de todo en la
-     * columna y solo se ve mientras se juega la historia. Sirve para pasar a
-     * la siguiente etapa sin ir al menú.
-     *
-     * @param texto  el texto del botón
-     * @param accion lo que hace el botón (si lanza un error, se muestra abajo)
-     */
-    protected void agregarBotonHistoria(String texto, Runnable accion) {
-        if (grupoHistoria == null) {
-            crearGrupoHistoria();
-        }
-        BotonRedondeado boton = new BotonRedondeado(texto, true);
-        boton.setAlignmentX(Component.LEFT_ALIGNMENT);
-        boton.setMaximumSize(new Dimension(Integer.MAX_VALUE, boton.getPreferredSize().height));
-        boton.addActionListener(e -> ejecutar(accion));
-        if (botonesHistoria.getComponentCount() > 0) {
-            botonesHistoria.add(Box.createVerticalStrut(8));
-        }
-        botonesHistoria.add(boton);
-    }
-
-    /** El grupo del modo historia: "Jornada n de 3" (en naranja) y sus botones, con espacio abajo. */
-    private void crearGrupoHistoria() {
-        tituloHistoria = new JLabel();
-        tituloHistoria.setFont(Tema.NEGRITA);
-        tituloHistoria.setForeground(Tema.ACENTO);
-        tituloHistoria.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        botonesHistoria = new JPanel();
-        botonesHistoria.setLayout(new BoxLayout(botonesHistoria, BoxLayout.Y_AXIS));
-        botonesHistoria.setOpaque(false);
-        botonesHistoria.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        grupoHistoria = new JPanel() {
-            @Override
-            public Dimension getMaximumSize() {
-                return new Dimension(Integer.MAX_VALUE, getPreferredSize().height); // que no se estire a lo alto
-            }
-        };
-        grupoHistoria.setLayout(new BoxLayout(grupoHistoria, BoxLayout.Y_AXIS));
-        grupoHistoria.setOpaque(false);
-        grupoHistoria.setAlignmentX(Component.LEFT_ALIGNMENT);
-        grupoHistoria.add(tituloHistoria);
-        grupoHistoria.add(Box.createVerticalStrut(8));
-        grupoHistoria.add(botonesHistoria);
-        grupoHistoria.add(Box.createVerticalStrut(20));
-        controles.add(grupoHistoria, 0);
-        refrescarHistoria();
-    }
-
-    /**
-     * Marca como "solo del modo libre" los controles que agrega {@code agregar}
-     * (títulos, botones o contadores): mientras se juega la historia se
-     * esconden, porque ahí sobran.
-     *
-     * @param agregar las llamadas a agregarTitulo, agregarBoton... de esos controles
-     */
-    protected void soloEnModoLibre(Runnable agregar) {
-        int desde = controles.getComponentCount();
-        agregar.run();
-        for (int i = desde; i < controles.getComponentCount(); i++) {
-            soloModoLibre.agregar(controles.getComponent(i));
-        }
-        refrescarHistoria();
-    }
-
-    /** Muestra el grupo del modo historia solo mientras se juega, y los controles del modo libre solo fuera de él. */
-    private void refrescarHistoria() {
-        Historia historia = simulador.getHistoria();
-        boolean activa = historia.isActiva();
-        if (grupoHistoria != null) {
-            grupoHistoria.setVisible(activa);
-            tituloHistoria.setText("Jornada " + historia.getNumero() + " de " + Historia.JORNADAS);
-        }
-        for (int i = 0; i < soloModoLibre.longitud(); i++) {
-            soloModoLibre.obtener(i).setVisible(!activa);
-        }
-    }
-
-    /**
-     * Le dice al panel cómo abrir otras secciones de la ventana. Lo llama VentanaPrincipal.
-     *
-     * @param navegador abre una sección por su nombre, por ejemplo "Migración"
-     */
-    public void setNavegador(Consumer<String> navegador) {
-        this.navegador = navegador;
-    }
-
-    /**
-     * Abre otra sección de la ventana, como si se hubiera pulsado su botón del menú.
-     *
-     * @param seccion el nombre de la sección, por ejemplo "Abordaje"
-     */
-    protected void irA(String seccion) {
-        navegador.accept(seccion);
     }
 
     /** Botón angosto, del alto de los demás (para − y +). */

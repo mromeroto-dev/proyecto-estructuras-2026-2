@@ -5,7 +5,6 @@ import estructuras.gui.Dinero;
 import estructuras.modelo.Destino;
 import estructuras.modelo.Ruta;
 import estructuras.simulacion.Economia;
-import estructuras.simulacion.Historia;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
 import estructuras.simulacion.ModuloVuelo;
@@ -25,23 +24,19 @@ import java.util.Random;
  * lo esquiva el copiloto, que cobra por cada intervención; y cada maniobra
  * sin alerta gasta combustible.
  *
- * En el modo historia, el vuelo empieza solo al terminar el abordaje, con el
- * avión, el destino y el combustible de la jornada; cada jornada hay menos
- * tiempo para reaccionar y más obstáculos. «Dejar al copiloto» termina el
- * vuelo de una vez (él esquiva todo lo que falta). En el modo libre se elige
- * la dificultad y se despega cuando se quiera.
+ * Aquí se elige la dificultad (la de cada ciclo del juego) y se despega
+ * cuando se quiera, con el avión de Asientos y la ruta de Rutas.
  */
 public class PanelVuelo extends PanelModulo {
 
     /** El vuelo al que llaman los botones y las teclas. */
     private final ModuloVuelo vuelo;
-    /** El modo historia: el vuelo es la etapa que sigue al abordaje. */
-    private final Historia historia;
+
     /** El lienzo, que hace pasar el tiempo del vuelo mientras se ve. */
     private final LienzoVuelo dibujo;
-    /** De dónde salen los obstáculos en el modo libre. */
+    /** De dónde salen los obstáculos. */
     private final Random azar = new Random();
-    /** La dificultad del modo libre: como la jornada, de 1 a 3. */
+    /** La dificultad: como el ciclo, de 1 a ModuloVuelo.NIVELES. */
     private int nivelLibre = 1;
     /** El último suceso que ya se contó abajo, para no repetirlo. */
     private Suceso contado;
@@ -49,7 +44,7 @@ public class PanelVuelo extends PanelModulo {
     /**
      * Crea la pantalla del vuelo con sus botones y su lienzo.
      *
-     * @param simulador la simulación (de ella salen el vuelo, el avión, el destino y la historia)
+     * @param simulador la simulación (de ella salen el vuelo, el avión y el destino)
      */
     public PanelVuelo(Simulador simulador) {
         super(simulador, "Vuelo",
@@ -57,33 +52,7 @@ public class PanelVuelo extends PanelModulo {
                 new LienzoVuelo(simulador.getModuloVuelo()));
 
         vuelo = simulador.getModuloVuelo();
-        historia = simulador.getHistoria();
         dibujo = (LienzoVuelo) lienzo;
-
-        agregarBotonHistoria("Dejar al copiloto", () -> {
-            if (historia.getEtapa() != Historia.Etapa.VUELO) {
-                throw new IllegalStateException("Ahora no: " + minuscula(historia.pendiente()));
-            }
-            vuelo.dejarAlCopiloto();
-            historia.revisar();
-            if (vuelo.isEmergencia()) {
-                mostrarError("El copiloto tomó el control, pero no alcanzó el combustible: aterrizaje de emergencia a "
-                        + Dinero.numero(vuelo.getKmQueFaltaron()) + " km de " + vuelo.getProximaParada() + " ("
-                        + Dinero.corto(vuelo.getCostoEmergencia()) + "). Pulsa «Ver el balance».");
-            } else {
-                mostrarMensaje("El copiloto voló el resto: esquivó " + vuelo.getIntervenciones() + " obstáculos y cobró "
-                        + Dinero.corto(vuelo.getCobrado()) + ". Pulsa «Ver el balance».");
-            }
-        });
-        agregarBotonHistoria("Ver el balance →", () -> {
-            if (historia.getEtapa().ordinal() < Historia.Etapa.VUELO.ordinal()) {
-                throw new IllegalStateException("Ahora no: " + minuscula(historia.pendiente()));
-            }
-            if (historia.getEtapa() == Historia.Etapa.VUELO) {
-                throw new IllegalStateException("Primero termina el vuelo (o pulsa «Dejar al copiloto»)");
-            }
-            irA("Historia");
-        });
 
         agregarTitulo("Maniobras");
         agregarDato(() -> "<html>Cuando se enciendan las flechas, esquiva hacia el lado contrario: si viene por la izquierda,"
@@ -99,7 +68,7 @@ public class PanelVuelo extends PanelModulo {
             if (vuelo.getEstado() == Estado.EN_TIERRA) {
                 return "<html>El avión está en tierra.</html>";
             }
-            return "<html>Dificultad: jornada <b>" + vuelo.getNivel() + "</b> (" + Dinero.decimal(vuelo.ventana())
+            return "<html>Dificultad: ciclo <b>" + vuelo.getNivel() + "</b> (" + Dinero.decimal(vuelo.ventana())
                     + " s para reaccionar)<br>Esquivados: <b>" + vuelo.getEsquivados() + "</b> de " + vuelo.getResueltos()
                     + "<br>Copiloto: <b>" + vuelo.getIntervenciones() + "</b> × " + Dinero.corto(vuelo.getCobroPorIntervencion())
                     + "<br>Sin alerta: <b>" + vuelo.getManiobrasSinAlerta() + "</b> × " + Dinero.litros(vuelo.getLitrosPorManiobra())
@@ -112,36 +81,21 @@ public class PanelVuelo extends PanelModulo {
                     + radar.casillaFrente() + ", final en la " + radar.casillaFinal() + ".</html>";
         });
 
-        soloEnModoLibre(() -> {
-            agregarTitulo("Vuelo libre");
-            agregarContador("Dificultad (jornada)", () -> nivelLibre, v -> {
-                nivelLibre = Math.max(1, Math.min(ModuloVuelo.NIVELES, v));
-                return nivelLibre;
-            });
-            agregarBoton("Despegar", this::despegarLibre);
-            agregarBoton("Volver a tierra", () -> {
-                vuelo.cancelar();
-                mostrarMensaje("El avión volvió a tierra.");
-            });
+        agregarTitulo("Vuelo libre");
+        agregarContador("Dificultad", () -> nivelLibre, v -> {
+            nivelLibre = Math.max(1, Math.min(ModuloVuelo.NIVELES, v));
+            return nivelLibre;
+        });
+        agregarBoton("Despegar", this::despegar);
+        agregarBoton("Volver a tierra", () -> {
+            vuelo.cancelar();
+            mostrarMensaje("El avión volvió a tierra.");
         });
 
         dibujo.alManiobrar(m -> ejecutar(() -> maniobrar(m)));
         dibujo.alAvanzar(this::alAvanzar);
-        dibujo.setTextoEnTierra(() -> historia.isActiva()
-                ? (historia.getEtapa().ordinal() < Historia.Etapa.VUELO.ordinal()
-                        ? "El vuelo de hoy sale cuando termine el abordaje."
-                        : "El vuelo de hoy ya llegó.")
-                : "Elige la dificultad y pulsa «Despegar».");
+        dibujo.setTextoEnTierra(() -> "Elige la dificultad y pulsa «Despegar».");
         vuelo.alCambiar(() -> ejecutar(() -> { })); // se releen los datos de la columna
-        historia.alCambiar(() -> {
-            if (historia.getEtapa() == Historia.Etapa.VUELO && vuelo.getEstado() == Estado.VOLANDO && vuelo.getTiempo() == 0) {
-                contado = null;
-                mostrarMensaje("Despegaste rumbo a " + vuelo.getDestino() + ". Tienes " + Dinero.decimal(vuelo.ventana())
-                        + " s para esquivar cada obstáculo; si no, lo hace el copiloto y cobra "
-                        + Dinero.corto(vuelo.getCobroPorIntervencion()) + ". Maniobrar sin alerta gasta "
-                        + Dinero.litros(vuelo.getLitrosPorManiobra()) + ". El vuelo solo corre mientras ves esta sección.");
-            }
-        });
     }
 
     /** Después de cada cuadro: cuenta abajo lo que acaba de pasar y, si el vuelo terminó, cómo llegó. */
@@ -157,20 +111,15 @@ public class PanelVuelo extends PanelModulo {
         }
     }
 
-    /**
-     * El vuelo acaba de terminar (llegó, o se vació el tanque): en el modo
-     * historia pasa al balance, y abajo se cuenta cómo llegó.
-     */
+    /** El vuelo acaba de terminar (llegó, o se vació el tanque): abajo se cuenta cómo llegó. */
     private void alTerminar() {
-        boolean alBalance = historia.isActiva() && historia.getEtapa() == Historia.Etapa.VUELO && historia.revisar();
-        String balance = alBalance ? " Pulsa «Ver el balance»." : "";
         if (vuelo.isEmergencia()) {
             mostrarError("¡Aterrizaje de emergencia! Se acabó el combustible a " + Dinero.numero(vuelo.getKmQueFaltaron())
                     + " km de " + vuelo.getProximaParada() + " y el copiloto bajó en otro aeropuerto ("
-                    + Dinero.corto(vuelo.getCostoEmergencia()) + ")." + balance);
-        } else if (alBalance) {
+                    + Dinero.corto(vuelo.getCostoEmergencia()) + ").");
+        } else {
             mostrarMensaje("Aterrizaste en " + vuelo.getDestino() + ": esquivaste " + vuelo.getEsquivados() + " de "
-                    + vuelo.getResueltos() + "." + balance);
+                    + vuelo.getResueltos() + ".");
         }
     }
 
@@ -202,15 +151,12 @@ public class PanelVuelo extends PanelModulo {
     }
 
     /**
-     * En el modo libre: despega con la ruta del vuelo y el avión de Asientos.
+     * Despega con la ruta del vuelo y el avión de Asientos.
      * Si no se ha elegido avión, va el primero al que le alcanza el tanque
      * para el tramo más largo; si no se ha cargado combustible, lo justo (y
      * nunca más de lo que le cabe al tanque).
      */
-    private void despegarLibre() {
-        if (historia.isActiva()) {
-            throw new IllegalStateException("En el modo historia, el vuelo sale solo al terminar el abordaje");
-        }
+    private void despegar() {
         ModuloAsientos asientos = simulador.getAsientos();
         Destino destino = simulador.getDestinos().getDestino();
         Ruta ruta = simulador.getRutas().getRuta();
@@ -241,9 +187,5 @@ public class PanelVuelo extends PanelModulo {
                 + Dinero.decimal(vuelo.ventana()) + " s para esquivar cada obstáculo;"
                 + " si no, el copiloto cobra " + Dinero.corto(vuelo.getCobroPorIntervencion())
                 + ", y maniobrar sin alerta gasta " + Dinero.litros(vuelo.getLitrosPorManiobra()) + ".");
-    }
-
-    private static String minuscula(String texto) {
-        return texto.substring(0, 1).toLowerCase() + texto.substring(1);
     }
 }

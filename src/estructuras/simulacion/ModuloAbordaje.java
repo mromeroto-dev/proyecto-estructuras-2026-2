@@ -171,6 +171,16 @@ public class ModuloAbordaje {
         this(new Random(semilla), new Random(semilla + 1));
     }
 
+    /**
+     * Vuelve a empezar el azar del orden de llegada desde una semilla.
+     *
+     * @param semilla la semilla
+     */
+    public void sembrar(long semilla) {
+        azar.setSeed(semilla);
+        azarFiguras.setSeed(semilla + 1);
+    }
+
     private ModuloAbordaje(Random azar, Random azarFiguras) {
         this.azar = azar;
         this.azarFiguras = azarFiguras;

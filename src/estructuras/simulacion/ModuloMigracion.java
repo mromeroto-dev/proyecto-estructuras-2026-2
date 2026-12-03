@@ -79,6 +79,15 @@ public class ModuloMigracion {
     }
 
     /**
+     * Vuelve a empezar la serie de pasajeros, frases y reclamos desde una semilla.
+     *
+     * @param semilla la semilla
+     */
+    public void sembrar(long semilla) {
+        generador.sembrar(semilla);
+    }
+
+    /**
      * Empieza de cero con otra fecha: vacía la fila, la ventanilla y la mesa, y
      * borra los decomisos, las decisiones y la cuenta de aciertos y errores.
      * Lo usa el modo historia al empezar cada jornada.

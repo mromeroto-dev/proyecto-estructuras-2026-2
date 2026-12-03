@@ -339,7 +339,11 @@ public class ModuloRutas {
      * @return la ruta, o null si no hay cómo llegar (o es Bogotá, o no está en el grafo)
      */
     public Ruta rutaA(Destino d) {
-        Arreglo<Destino> camino = caminos().camino(d);
+        return armarRuta(caminos().camino(d));
+    }
+
+    /** La ruta de un camino del grafo, con los km de cada tramo (null si no llega a ninguna parte). */
+    private static Ruta armarRuta(Arreglo<Destino> camino) {
         if (camino.longitud() < 2) {
             return null;
         }
@@ -348,6 +352,22 @@ public class ModuloRutas {
             km[i] = kmEntre(camino.obtener(i), camino.obtener(i + 1));
         }
         return new Ruta(camino, km);
+    }
+
+    /**
+     * Devuelve la ruta que habría a un aeropuerto si hoy no hubiera ninguna
+     * cerrada: sirve para saber cuánto cuesta el desvío.
+     *
+     * @param d el aeropuerto
+     * @return la ruta con todo abierto, o null si ni así hay cómo llegar
+     */
+    public Ruta rutaSinCierres(Destino d) {
+        grafo.abrirTodas();
+        Arreglo<Destino> camino = grafo.dijkstra(ORIGEN, Ruta.HORAS_DE_ESCALA).camino(d);
+        for (int k = 0; k < cierres.longitud(); k++) {
+            grafo.cerrar(cierres.obtener(k).a(), cierres.obtener(k).b());
+        }
+        return armarRuta(camino);
     }
 
     /**

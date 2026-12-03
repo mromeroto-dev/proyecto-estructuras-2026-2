@@ -1,0 +1,61 @@
+# El tutorial del primer ciclo: lo que explica Máximo en cada puesto. Se puede cambiar sin tocar el código
+# (en UTF-8; se lee al abrir el programa). Una sección vacía o borrada no sale.
+#
+# Cada renglón es un paso: «lugar: texto». El lugar es lo que se señala:
+#   centro       nada (el globo sale en el medio)
+#   lienzo       el dibujo del puesto            mostrador    los controles de la derecha
+#   seguir       el botón grande de abajo        barra        la barra de puestos
+#   negativos    el minimenú de negativos        pausa, caja  lo de arriba
+#   boton X      el botón que empieza con X (por ejemplo, boton Llamar siguiente)
+#   y, según el puesto: rama (índice); mapa y tabla (rutas); grafica y arbol (pista); modelos (asientos);
+#   flechas y tablero (vuelo).
+# Si el paso empieza con >, espera a que el jugador haga lo que dice (o a que termine el puesto).
+
+[inicio]
+centro: ¡Llegaste! Este es tu primer ciclo y yo te voy explicando. Un ciclo es un vuelo completo, de principio a fin.
+barra: Aquí abajo están los puestos. El de color es el que toca ahora; los grises están bloqueados y los que vayas terminando quedan en verde.
+negativos: Aquí se despliega todo lo malo que vaya pasando, puesto por puesto: lo de este ciclo y lo de toda la partida.
+pausa: Y con este botón (o con Esc) pones pausa. La partida se guarda sola al empezar cada ciclo.
+
+[indice]
+lienzo: Primer puesto: el índice de destinos. Es un árbol AVL: gracias a él, encontrar una ciudad toma poquitos pasos.
+rama: Anoche reinstalaron el sistema y una rama quedó como una lista. El nodo en rojo está desequilibrado.
+> rama: Haz clic en el nodo rojo para elegirlo.
+mostrador: A la derecha te dice para qué lado pesa y hacia dónde rotarlo. El técnico lo hace por ti, pero cobra.
+> boton Rotar a la izquierda: Aquí los tres quedaron inclinados a la derecha, así que se rota a la izquierda. ¡Dale!
+
+[rutas]
+mapa: El mapa de rutas es un grafo: los aeropuertos son vértices y cada ruta directa pesa sus horas de vuelo. Las rojas con × están cerradas hoy.
+tabla: Dijkstra calcula el camino más corto en horas desde Bogotá a todas partes. Esta tabla es lo que encontró, en el orden en que lo encontró.
+> mapa: Haz clic en un aeropuerto para mandar el vuelo hacia allá. Cada escala suma una hora, y en cada una se vuelve a tanquear.
+seguir: Si te gusta la ruta, confírmala con el botón grande. Puedes probar otros destinos antes.
+
+[pista]
+grafica: Cada barra es media hora en la pista de El Dorado. Las llenas no tienen cupo: si pides una, el avión espera en tierra, y esperar cuesta.
+arbol: Este árbol de segmentos encuentra el primer hueco sin revisar franja por franja: baja solo por donde hay cupo.
+> grafica: En las horas pico se vende más, pero están más llenas. Haz clic en la hora a la que quieres salir.
+seguir: ¿Lista la hora? Confírmala.
+
+[asientos]
+> modelos: Ahora el avión. Los grandes llevan más gente y llegan más lejos, pero gastan más. Elige uno.
+lienzo: El mapa de asientos es una matriz que crece por filas. Al lado sale cuánto venderías y cuánto te costaría el vuelo.
+> boton Cargar lo justo: El tanque está vacío. «Cargar lo justo» pone lo que se necesita, con la reserva.
+mostrador: También puedes cambiar los precios y las filas de cada clase: más caro es menos gente. Los de referencia están bien para empezar.
+seguir: Cuando esté listo, a vender tiquetes.
+
+[migracion]
+lienzo: Migración. Aquí llega una muestra de los que compraron, en una fila: el primero que llega es el primero que se atiende.
+> boton Llamar siguiente: Llama al primero a la ventanilla.
+lienzo: Compara el pasaporte con el tiquete: el nombre, la fecha de vencimiento y la visa si la necesita. El manual de abajo dice las reglas.
+> boton Sacar objeto: La maleta es una pila: lo último que entró es lo primero que sale. Si trae maleta, sácale los objetos y decomisa lo que no se puede llevar.
+> mostrador: Si todo está bien, apruébalo; si no, recházalo. Ojo: lo que decidas con la muestra se extiende a todo el vuelo.
+centro: Así con todos. Cada error sale en los negativos, y de los aciertos depende el final.
+
+[abordaje]
+lienzo: El abordaje va solo: cada pasajero entra a la cola de su prioridad y suben primero los de asistencia, luego los de lujo y al final económica.
+seguir: Si no quieres esperar, sáltalo con el botón grande.
+
+[vuelo]
+lienzo: Y ahora vuelas tú. El radar va a detectar obstáculos que vienen por la izquierda, por la derecha o de frente.
+flechas: Cuando se enciendan las flechas, esquiva hacia el lado contrario: si viene por la izquierda, a la derecha; si viene de frente, sube. Con el teclado o con clic.
+tablero: El radar es una cola circular. Si no reaccionas, esquiva el copiloto y cobra; y si maniobras sin alerta, gastas combustible. ¿Listo? ¡Vamos!

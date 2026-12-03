@@ -3,24 +3,27 @@ package estructuras.simulacion;
 import estructuras.datos.Arreglo;
 import estructuras.modelo.Destino;
 import estructuras.modelo.Expediente;
+import estructuras.modelo.Grupo;
 import estructuras.modelo.Ruta;
+import estructuras.simulacion.ModuloMigracion.ResultadoDecision;
 import java.time.LocalDate;
 import java.util.Random;
 
 /**
- * Modo historia: tres jornadas seguidas en las que los módulos se encadenan.
- * Cada jornada (ver Jornada) pasa por estas etapas, en orden:
+ * La historia (el juego): cinco ciclos seguidos en los que los módulos se
+ * encadenan. Cada ciclo es una jornada (ver Jornada) y pasa por estas etapas,
+ * que son los puestos del juego, en orden:
  *
- * 0. Índice (solo en la segunda y la tercera jornada): anoche se reinstaló el
- *    sistema y una rama del índice de destinos se cargó sin equilibrio y en
- *    un mal orden: en la segunda, de 5 a 7 destinos en orden alfabético o al
- *    revés (bastan rotaciones simples); en la tercera, de 6 a 9 en zigzag,
- *    saltando o en desorden (hacen falta rotaciones dobles). Hay que dejarlo
- *    equilibrado: rotando a mano, gratis, o llamando al técnico, que cobra
- *    por cada nivel de altura que le sobre.
+ * 0. Índice: anoche se reinstaló el sistema y una rama del índice de destinos
+ *    se cargó sin equilibrio y en un mal orden: en el primer ciclo, que es el
+ *    tutorial, 3 destinos (basta una rotación); en el segundo, de 5 a 7 en
+ *    orden alfabético o al revés (bastan rotaciones simples); desde el
+ *    tercero, en zigzag, saltando o en desorden (hacen falta rotaciones
+ *    dobles). Hay que dejarlo equilibrado: rotando a mano, gratis, o llamando
+ *    al técnico, que cobra por cada nivel de altura que le sobre.
  * 1. Destino: se elige a dónde va el vuelo en el mapa de rutas (un grafo).
  *    La ruta es la más corta en horas desde Bogotá (Dijkstra), y cada
- *    jornada amanecen algunas rutas cerradas (por una tormenta, una
+ *    ciclo amanecen algunas rutas cerradas (por una tormenta, una
  *    huelga...): hay que dar la vuelta por otro lado, con más escalas o más
  *    kilómetros. En cada escala se vuelve a cargar combustible.
  * 2. Pista: se elige la hora de salida. En las horas pico se venden más
@@ -28,39 +31,43 @@ import java.util.Random;
  * 3. Asientos: se elige el avión (modelo, filas y zonas), el precio de cada
  *    clase y el combustible, y se confirma. Los precios y la hora deciden
  *    cuántos tiquetes se venden.
- * 4. Migración: llega a la fila una muestra de los que compraron, del 5 % el
+ * 4. Migración: llega a la fila una muestra de los que compraron, del 4 % el
  *    primer día al 10 % el último.
  * 5. Abordaje: viajan los aprobados y la misma proporción del resto de lo
  *    vendido, en asientos al azar de cualquier clase. Al terminar, el avión
  *    sale a la pista (si llueve, aguanta la mitad) y despega en la primera
  *    franja con cupo.
  * 6. Vuelo: el minijuego (ver ModuloVuelo). Hay que esquivar los obstáculos
- *    que detecta el radar; cada jornada hay menos tiempo para reaccionar y
+ *    que detecta el radar; cada ciclo hay menos tiempo para reaccionar y
  *    vienen más. Cada obstáculo que tiene que esquivar el copiloto se cobra,
  *    y cada maniobra sin alerta gasta combustible: con eso se puede perder la
  *    reserva o no llegar.
  * 7. Balance: el resumen del día, con el combustible, el retraso y el dinero.
- *    Después sigue la próxima jornada y, tras la tercera, el final.
+ *    Después sigue el próximo ciclo y, tras el quinto, el final.
  *
- * La historia usa los mismos módulos que el modo libre: al empezar cada
- * jornada vacía la migración y el abordaje y arma un día nuevo en la pista,
- * y mientras dura no deja cambiar el avión, los precios ni el combustible.
- * La aerolínea empieza con un capital (Economia.CAPITAL_INICIAL) y cada
- * jornada le suma lo que se ganó. Por ahora el final depende solo de los
- * aciertos en migración; cuando lleguen los eventos, dependerá también del
- * dinero.
+ * La historia usa los mismos módulos que la consola, pero cada partida tiene
+ * los suyos (ver Partida): al empezar cada ciclo vacía la migración y el
+ * abordaje y arma un día nuevo en la pista, y mientras dura no deja cambiar el
+ * avión, los precios ni el combustible. La aerolínea empieza con un capital
+ * (Economia.CAPITAL_INICIAL) y cada ciclo le suma lo que se ganó. Por ahora el
+ * final depende solo de los aciertos en migración; cuando lleguen los
+ * eventos, dependerá también del dinero.
+ *
+ * La partida se guarda al empezar cada ciclo. Al retomarla, el ciclo empieza
+ * otra vez desde el índice, con los mismos eventos: en una partida, el azar de
+ * cada ciclo sale de la semilla de la partida y del número del ciclo.
  */
 public class Historia {
 
-    /** Cuántas jornadas tiene la historia. */
-    public static final int JORNADAS = 3;
+    /** Cuántos ciclos (jornadas) tiene la historia. */
+    public static final int JORNADAS = ConfiguracionHistoria.JORNADAS;
 
     /** Las etapas de una jornada, en orden, y el final de la historia. */
     public enum Etapa {
-        /** Arreglar el índice de destinos en Índice (solo en la segunda y la tercera jornada). */
+        /** Arreglar el índice de destinos en Índice. */
         INDICE("Índice"),
         /** Elegir el destino (y con él la ruta) en Rutas. */
-        DESTINO("Destino"),
+        DESTINO("Rutas"),
         /** Elegir la hora de salida en Pista. */
         PISTA("Pista"),
         /** Elegir el avión, los precios y el combustible en Asientos, y confirmarlos. */
@@ -73,13 +80,26 @@ public class Historia {
         VUELO("Vuelo"),
         /** El resumen de la jornada. */
         BALANCE("Balance"),
-        /** Terminaron las tres jornadas. */
+        /** Terminaron los cinco ciclos. */
         FINAL("Final");
+
+        /** Los puestos: las etapas que se juegan, en orden (las otras dos son el resumen y el final). */
+        private static final Etapa[] PUESTOS = {INDICE, DESTINO, PISTA, ASIENTOS, MIGRACION, ABORDAJE, VUELO};
 
         private final String nombre;
 
         Etapa(String nombre) {
             this.nombre = nombre;
+        }
+
+        /**
+         * Devuelve los puestos del juego: las etapas que se juegan, en orden
+         * (el balance y el final no son puestos).
+         *
+         * @return los siete puestos
+         */
+        public static Etapa[] puestos() {
+            return PUESTOS.clone();
         }
 
         /**
@@ -175,14 +195,17 @@ public class Historia {
     private final Random azarIndice;                   // la rama que se avería y cómo
     private final Random azarVuelo;                    // los obstáculos del vuelo
     private final Random azarRutas;                    // las rutas que amanecen cerradas
-    private final LocalDate fechaInicial;
+    private LocalDate fechaInicial;
     private final ConfiguracionHistoria configuracion = new ConfiguracionHistoria();
     private final Arreglo<Runnable> oyentes = new Arreglo<>();
 
     private boolean activa;
-    private int numero;                                // la jornada actual, desde 1 (0 si no está activa)
+    private int numero;                                // el ciclo actual, desde 1 (0 si no está activa)
     private Etapa etapa;                               // null si no está activa
-    private Arreglo<Jornada> jornadas = new Arreglo<>(); // las de esta historia, desde que se confirma su avión
+    private Jornada jornada;                           // la del ciclo actual, o null si todavía no se confirma su avión
+    private Arreglo<ResumenCiclo> resumenes = new Arreglo<>(); // los ciclos terminados, en orden (el actual, desde el balance)
+    private boolean conSemilla;                        // si el azar de cada ciclo sale de la semilla (en una partida)
+    private long semilla;
 
     // El arreglo del índice de la jornada actual (se le pasa a su Jornada al confirmar el avión)
     private boolean indiceAveriado;  // si la jornada empezó con el índice averiado
@@ -265,26 +288,71 @@ public class Historia {
     }
 
     /**
-     * Empieza la historia (o la vuelve a empezar) en la etapa de destino de
-     * la primera jornada. Vacía la migración y el abordaje, y deja el índice
+     * Empieza la historia (o la vuelve a empezar) desde el primer ciclo, con
+     * el azar de siempre. Vacía la migración y el abordaje, y parte del índice
      * de destinos equilibrado.
      */
     public void empezar() {
+        conSemilla = false;
+        empezarDesde(1, new Arreglo<>());
+    }
+
+    /**
+     * Empieza (o retoma) la historia de una partida: los ciclos ya terminados
+     * quedan como están en sus resúmenes, y empieza el siguiente. Con la misma
+     * semilla, cada ciclo trae siempre los mismos eventos.
+     *
+     * @param semilla   la semilla de la partida
+     * @param primerDia la fecha del primer ciclo
+     * @param pasados   los resúmenes de los ciclos terminados, en orden (vacío en una partida nueva)
+     * @throws IllegalArgumentException si ya están terminados todos los ciclos
+     */
+    public void continuar(long semilla, LocalDate primerDia, Arreglo<ResumenCiclo> pasados) {
+        if (pasados.longitud() >= JORNADAS) {
+            throw new IllegalArgumentException("Esta partida ya terminó sus " + JORNADAS + " ciclos");
+        }
+        conSemilla = true;
+        this.semilla = semilla;
+        fechaInicial = primerDia;
+        empezarDesde(pasados.longitud() + 1, pasados);
+    }
+
+    /**
+     * Vuelve a empezar el ciclo actual, desde el índice (en una partida, con
+     * los mismos eventos). Lo que se hizo en él se pierde.
+     *
+     * @throws IllegalStateException si la historia no está en un ciclo
+     */
+    public void reiniciarCiclo() {
+        if (!activa || etapa == Etapa.FINAL) {
+            throw new IllegalStateException("No hay ningún ciclo en curso");
+        }
+        Arreglo<ResumenCiclo> pasados = new Arreglo<>();
+        for (int k = 0; k < numero - 1; k++) {
+            pasados.agregar(resumenes.obtener(k));
+        }
+        empezarDesde(numero, pasados);
+    }
+
+    private void empezarDesde(int ciclo, Arreglo<ResumenCiclo> pasados) {
         activa = true;
-        jornadas = new Arreglo<>();
-        numero = 1;
+        resumenes = new Arreglo<>();
+        for (int k = 0; k < pasados.longitud(); k++) {
+            resumenes.agregar(pasados.obtener(k));
+        }
+        numero = ciclo;
         destinos.recargarIndice();
         empezarJornada();
     }
 
     /**
-     * Sale de la historia y vuelve al modo libre, con la migración y el
-     * abordaje vacíos, la pista como al principio, todas las rutas abiertas y
-     * el índice equilibrado.
+     * Sale de la historia: la migración y el abordaje quedan vacíos, la pista
+     * como al principio, todas las rutas abiertas y el índice equilibrado.
      */
     public void salir() {
         activa = false;
-        jornadas = new Arreglo<>();
+        resumenes = new Arreglo<>();
+        jornada = null;
         numero = 0;
         etapa = null;
         migracion.reiniciar(fechaInicial);
@@ -363,10 +431,10 @@ public class Historia {
     public Jornada confirmarAvion() {
         verificarEtapa(Etapa.ASIENTOS);
         if (!asientos.hayModelo()) {
-            throw new IllegalStateException("Primero elige un modelo de avión en la sección Asientos");
+            throw new IllegalStateException("Primero elige un avión");
         }
         if (asientos.capacidad() == 0) {
-            throw new IllegalStateException("El avión no tiene asientos: crea al menos una fila en Asientos");
+            throw new IllegalStateException("El avión no tiene asientos: crea al menos una fila");
         }
         Destino destino = destinos.getDestino();
         Ruta ruta = rutas.getRuta();
@@ -383,12 +451,13 @@ public class Historia {
                     + asientos.getModelo().tanque() + ". Elige un avión más grande o sube los precios");
         }
         if (asientos.getLitros() == 0) {
-            throw new IllegalStateException("El avión no tiene combustible: cárgalo en Asientos");
+            throw new IllegalStateException("El avión no tiene combustible: cárgalo antes de vender");
         }
         if (asientos.vendidos(destino) == 0) {
-            throw new IllegalStateException("Con estos precios no se vende ni un tiquete: bájalos en Asientos (nadie paga"
-                    + " mucho más que el precio de referencia)");
+            throw new IllegalStateException("Con estos precios no se vende ni un tiquete: bájalos (nadie paga mucho más que"
+                    + " el precio de referencia)");
         }
+        sembrar();
         Jornada j = new Jornada(numero, fecha(), asientos, ruta, porcentajeMuestra(), expedientes, pasajeros, azar);
         j.anotarHorario(pista.getPedida(), pista.factorDemanda());
         j.anotarConfianza(factorConfianza());
@@ -396,7 +465,7 @@ public class Historia {
             j.anotarIndice(destinos.getAveria(), destinos.getRotacionesAMano(), destinos.getRotacionesDelTecnico(),
                     nivelesCobrados, costoIndice);
         }
-        jornadas.agregar(j);
+        jornada = j;
         migracion.reiniciar(fecha());
         abordaje.vaciar();
         etapa = Etapa.MIGRACION;
@@ -466,6 +535,7 @@ public class Historia {
             j.aterrizar(vuelo);
             j.terminar();
             etapa = Etapa.BALANCE;
+            resumenes.agregar(new ResumenCiclo(j, negativos()));
             avisar();
             return true;
         }
@@ -473,8 +543,8 @@ public class Historia {
     }
 
     /**
-     * Después del balance, pasa a la siguiente jornada (otra vez a elegir el
-     * avión) o, si era la última, al final de la historia.
+     * Después del balance, pasa al siguiente ciclo o, si era el último, al
+     * final de la historia.
      *
      * @throws IllegalStateException si la jornada todavía no termina
      */
@@ -556,8 +626,9 @@ public class Historia {
     }
 
     /**
-     * Devuelve la dificultad de cada jornada (la muestra de migración y el
-     * índice averiado), que se ajusta en Configuración y aplica desde la próxima jornada.
+     * Devuelve la dificultad de cada ciclo (la muestra de migración, el índice
+     * averiado y las rutas cerradas), que se ajusta en Configuración y aplica
+     * desde el próximo ciclo.
      *
      * @return la configuración de la historia
      */
@@ -581,26 +652,16 @@ public class Historia {
      * @return la jornada actual, o null si todavía no se confirma su avión
      */
     public Jornada getJornada() {
-        return activa && jornadas.longitud() == numero ? jornadas.obtener(numero - 1) : null;
+        return jornada;
     }
 
     /**
-     * Devuelve cuántas jornadas ya empezaron (con su avión confirmado).
+     * Devuelve los ciclos que ya terminaron, en orden (el actual está desde el balance).
      *
-     * @return cuántas jornadas ya empezaron
+     * @return sus resúmenes
      */
-    public int cantidadJornadas() {
-        return jornadas.longitud();
-    }
-
-    /**
-     * Devuelve una de las jornadas que ya empezaron.
-     *
-     * @param k la posición, desde 0 (la primera jornada)
-     * @return esa jornada
-     */
-    public Jornada jornada(int k) {
-        return jornadas.obtener(k);
+    public Arreglo<ResumenCiclo> getResumenes() {
+        return resumenes;
     }
 
     /**
@@ -645,17 +706,6 @@ public class Historia {
     }
 
     /**
-     * Devuelve true si ahora no se puede cambiar el catálogo de destinos
-     * (agregar o borrar aeropuertos): en la historia, solo mientras se elige
-     * el destino (antes, el índice puede estar averiado; después, el vuelo ya tiene su ruta).
-     *
-     * @return true si la historia está activa y no es la etapa de destino
-     */
-    public boolean catalogoBloqueado() {
-        return activa && etapa != Etapa.DESTINO;
-    }
-
-    /**
      * Devuelve true si ahora no se puede cambiar la hora de salida: en la
      * historia, solo se elige en la etapa de la pista.
      *
@@ -666,9 +716,9 @@ public class Historia {
     }
 
     /**
-     * Devuelve true si la jornada actual empezó con el índice averiado.
+     * Devuelve true si el ciclo actual empezó con el índice averiado.
      *
-     * @return true en la segunda y la tercera jornada
+     * @return true si el índice amaneció averiado
      */
     public boolean isIndiceAveriado() {
         return activa && indiceAveriado;
@@ -702,11 +752,10 @@ public class Historia {
      * @return el factor (1 = normal, 0,8 = un 20 % menos)
      */
     public double factorConfianza() {
-        if (!activa || numero < 2 || jornadas.longitud() < numero - 1) {
+        if (!activa || numero < 2 || resumenes.longitud() < numero - 1) {
             return 1.0;
         }
-        Jornada anterior = jornadas.obtener(numero - 2);
-        return anterior.yaVolo() && anterior.getLlegada() == Jornada.Llegada.EMERGENCIA ? 1 - Economia.MALA_PRENSA : 1.0;
+        return resumenes.obtener(numero - 2).isEmergencia() ? 1 - Economia.MALA_PRENSA : 1.0;
     }
 
     /**
@@ -717,10 +766,8 @@ public class Historia {
      */
     public long caja() {
         long caja = Economia.CAPITAL_INICIAL;
-        for (int k = 0; k < jornadas.longitud(); k++) {
-            if (jornadas.obtener(k).isTerminada()) {
-                caja += jornadas.obtener(k).ganancia();
-            }
+        for (int k = 0; k < resumenes.longitud(); k++) {
+            caja += resumenes.obtener(k).getGanancia();
         }
         return caja;
     }
@@ -732,27 +779,25 @@ public class Historia {
      */
     public String pendiente() {
         if (!activa) {
-            return "Empieza la historia en la sección Historia";
+            return "No hay ninguna partida en curso";
         }
         return switch (etapa) {
             case INDICE -> tecnicoLlamado
                     ? "El técnico está equilibrando el índice de destinos"
-                    : "Arregla el índice de destinos en Índice: rótalo a mano o llama al técnico";
-            case DESTINO -> "Elige a dónde va el vuelo en Rutas y pulsa «Elegir y seguir»";
-            case PISTA -> "Elige la hora de salida en Pista y pulsa «Confirmar y seguir»";
-            case ASIENTOS -> asientos.hayModelo()
-                    ? "Confirma el avión con «Confirmar y seguir», en Asientos"
-                    : "Elige el avión en Asientos y pulsa «Confirmar y seguir»";
-            case MIGRACION -> "Atiende a los pasajeros en Migración: faltan " + faltanEnMigracion() + " de "
+                    : "Arregla el índice de destinos: rótalo a mano o llama al técnico";
+            case DESTINO -> "Elige en el mapa a dónde va el vuelo";
+            case PISTA -> "Elige la hora de salida";
+            case ASIENTOS -> asientos.hayModelo() ? "Deja listos los precios y el combustible, y confirma el avión"
+                    : "Elige el avión";
+            case MIGRACION -> "Atiende a los pasajeros en migración: faltan " + faltanEnMigracion() + " de "
                     + getJornada().tamanoMuestra();
-            case ABORDAJE -> abordaje.hayPasajeros()
-                    ? "Los pasajeros están subiendo en Abordaje"
-                    : "Ve a Abordaje: los pasajeros llegan y suben solos";
-            case VUELO -> "Vuela hasta " + getJornada().getDestino().ciudad() + " en Vuelo: esquiva lo que detecte el radar";
+            case ABORDAJE -> abordaje.hayPasajeros() ? "Los pasajeros están subiendo"
+                    : "Los pasajeros van a llegar y a subir solos";
+            case VUELO -> "Vuela hasta " + getJornada().getDestino().ciudad() + ": esquiva lo que detecte el radar";
             case BALANCE -> numero == JORNADAS
-                    ? "La última jornada terminó: mira el balance y pasa al final"
-                    : "La jornada terminó: mira el balance y pasa a la siguiente";
-            case FINAL -> "La historia terminó: puedes empezarla de nuevo o volver al modo libre";
+                    ? "El último ciclo terminó: mira el balance y pasa al final"
+                    : "El ciclo terminó: mira el balance y pasa al siguiente";
+            case FINAL -> "La historia terminó";
         };
     }
 
@@ -764,8 +809,11 @@ public class Historia {
      */
     public int decisiones() {
         int d = etapa == Etapa.MIGRACION ? migracion.getAciertos() + migracion.getErrores() : 0;
-        for (int k = 0; k < jornadas.longitud(); k++) {
-            d += jornadas.obtener(k).getAciertos() + jornadas.obtener(k).getErrores();
+        if (jornada != null && !jornada.isTerminada()) {
+            d += jornada.getAciertos() + jornada.getErrores(); // 0 hasta que se cierra su migración
+        }
+        for (int k = 0; k < resumenes.longitud(); k++) {
+            d += resumenes.obtener(k).getAciertos() + resumenes.obtener(k).getErrores();
         }
         return d;
     }
@@ -778,8 +826,11 @@ public class Historia {
      */
     public int aciertos() {
         int a = etapa == Etapa.MIGRACION ? migracion.getAciertos() : 0;
-        for (int k = 0; k < jornadas.longitud(); k++) {
-            a += jornadas.obtener(k).getAciertos();
+        if (jornada != null && !jornada.isTerminada()) {
+            a += jornada.getAciertos();
+        }
+        for (int k = 0; k < resumenes.longitud(); k++) {
+            a += resumenes.obtener(k).getAciertos();
         }
         return a;
     }
@@ -790,7 +841,18 @@ public class Historia {
      * @return el final de la historia
      */
     public Final getFinal() {
-        int porcentaje = decisiones() == 0 ? 0 : Math.round(100f * aciertos() / decisiones());
+        return finalPara(aciertos(), decisiones());
+    }
+
+    /**
+     * Devuelve el final que corresponde a unos aciertos (sirve también para las partidas guardadas).
+     *
+     * @param aciertos   cuántas decisiones fueron correctas
+     * @param decisiones cuántas se tomaron
+     * @return el final
+     */
+    static Final finalPara(int aciertos, int decisiones) {
+        int porcentaje = decisiones == 0 ? 0 : Math.round(100f * aciertos / decisiones);
         for (Final f : Final.values()) {
             if (porcentaje >= f.minimo) {
                 return f;
@@ -799,13 +861,247 @@ public class Historia {
         return Final.values()[Final.values().length - 1];
     }
 
+    // --- Los negativos ---
+
+    /**
+     * Devuelve lo malo que va pasando en el ciclo actual, por puesto y en
+     * orden: lo que cobró el técnico, el desvío por las rutas cerradas, el
+     * retraso, las sillas sin vender, los errores de migración, los tiquetes
+     * devueltos, el copiloto, las maniobras sin alerta y la llegada. Se puede
+     * pedir en cualquier momento: sale lo que ya se sabe.
+     *
+     * @return los negativos del ciclo (vacío si no hay ninguno o no hay historia)
+     */
+    public Arreglo<Negativo> negativos() {
+        Arreglo<Negativo> lista = new Arreglo<>();
+        if (!activa || etapa == Etapa.FINAL) {
+            return lista;
+        }
+        Jornada j = jornada;
+        if (tecnicoLlamado) {
+            lista.agregar(new Negativo(Etapa.INDICE, "Llamaste al técnico (" + cuenta(nivelesCobrados, "nivel", "niveles")
+                    + " de más)", costoIndice, 1));
+        }
+        // El desvío se sabe desde que se elige el destino, y lo que cuesta, desde que hay avión
+        if (etapa.ordinal() > Etapa.DESTINO.ordinal()) {
+            agregarDesvio(lista, j);
+        }
+        if (etapa.ordinal() > Etapa.PISTA.ordinal()) {
+            double factor = j == null ? pista.factorDemanda() : j.getFactorDemanda();
+            if (factor < 0.995) {
+                lista.agregar(new Negativo(Etapa.PISTA, "Hora floja: se vendió un " + Math.round((1 - factor) * 100)
+                        + " % menos", 0, 1));
+            }
+            if (j != null && j.getDespegue() != null && j.getDespegue().retraso() > 0) {
+                lista.agregar(new Negativo(Etapa.PISTA, j.getDespegue().retraso() + " min de retraso"
+                        + (j.getDespegue().llovio() ? " (llovió)" : ""), j.getCostoRetraso(), 1));
+            }
+        }
+        if (j == null) {
+            return lista;
+        }
+        int sinVender = j.capacidad() - j.totalVendidos();
+        if (sinVender > 0) {
+            lista.agregar(new Negativo(Etapa.ASIENTOS, cuenta(sinVender, "silla", "sillas") + " sin vender", 0, 1));
+        }
+        if (j.getConfianza() < 1) {
+            lista.agregar(new Negativo(Etapa.ASIENTOS, "Mala prensa: se vendió un "
+                    + Math.round((1 - j.getConfianza()) * 100) + " % menos", 0, 1));
+        }
+        int deMas = j.getLitrosAlLlegar() - 2 * j.getLitrosReserva();
+        if (j.yaVolo() && deMas > 0) {
+            lista.agregar(new Negativo(Etapa.ASIENTOS, "Cargaste " + miles(deMas) + " L de más",
+                    (long) deMas * Economia.PRECIO_LITRO, 1));
+        }
+        agregarMigracion(lista, j);
+        if (j.migracionCerrada() && j.totalVendidos() > j.totalABordo()) {
+            long devuelto = 0;
+            for (Grupo g : Grupo.values()) {
+                devuelto += (long) (j.vendidos(g) - j.aBordo(g)) * j.precio(g);
+            }
+            lista.agregar(new Negativo(Etapa.ABORDAJE, cuenta(j.totalVendidos() - j.totalABordo(), "tiquete devuelto",
+                    "tiquetes devueltos") + " (no viajan)", devuelto, 1));
+        }
+        agregarVuelo(lista, j);
+        return lista;
+    }
+
+    private void agregarDesvio(Arreglo<Negativo> lista, Jornada j) {
+        Ruta ruta = j == null ? rutas.getRuta() : j.getRuta();
+        Ruta sinCierres = ruta == null ? null : rutas.rutaSinCierres(ruta.destino());
+        if (sinCierres == null || ruta.horasTotales() - sinCierres.horasTotales() < 0.05) {
+            return;
+        }
+        long costo = 0;
+        if (j != null) {
+            int viajan = j.migracionCerrada() ? j.totalABordo() : j.totalVendidos();
+            int litros = Economia.litrosQueSeGastan(asientos.getModelo(), ruta.kmTotal(), viajan, j.capacidad())
+                    - Economia.litrosQueSeGastan(asientos.getModelo(), sinCierres.kmTotal(), viajan, j.capacidad());
+            costo = Math.max(0, j.costoOperacion() - Economia.costoOperacion(asientos.getModelo(), sinCierres)
+                    + (long) litros * Economia.PRECIO_LITRO);
+        }
+        lista.agregar(new Negativo(Etapa.DESTINO, String.format("Desvío por rutas cerradas: +%.1f h",
+                ruta.horasTotales() - sinCierres.horasTotales()).replace('.', ','), costo, 1));
+    }
+
+    /** Los errores de migración: mientras se atiende salen de las decisiones tomadas, y al cerrar, con sus multas. */
+    private void agregarMigracion(Arreglo<Negativo> lista, Jornada j) {
+        int indebidos = 0;
+        int procedimiento = 0;
+        int rechazos = 0;
+        if (j.migracionCerrada()) {
+            indebidos = j.totalIndebidos();
+            procedimiento = j.getErroresDeProcedimiento();
+            rechazos = j.getRechazosIndebidos();
+        } else {
+            for (int k = 0; k < migracion.cantidadDecisiones(); k++) {
+                ResultadoDecision r = migracion.decision(k);
+                if (r.aprobado() && !r.debiaPasar()) {
+                    indebidos++;
+                } else if (r.aprobado() && !r.acierto()) {
+                    procedimiento++;
+                } else if (!r.aprobado() && r.debiaPasar()) {
+                    rechazos++;
+                }
+            }
+        }
+        long porProcedimiento = (long) procedimiento * Economia.MULTA_PROCEDIMIENTO;
+        if (indebidos > 0) {
+            lista.agregar(new Negativo(Etapa.MIGRACION, "Dejaste pasar a " + indebidos + " que no "
+                    + (indebidos == 1 ? "debía" : "debían"), j.migracionCerrada() ? j.getMultas() - porProcedimiento : 0,
+                    indebidos));
+        }
+        if (procedimiento > 0) {
+            lista.agregar(new Negativo(Etapa.MIGRACION, cuenta(procedimiento, "error", "errores") + " al decomisar",
+                    porProcedimiento, procedimiento));
+        }
+        if (rechazos > 0) {
+            lista.agregar(new Negativo(Etapa.MIGRACION, "Rechazaste a " + rechazos + " que sí "
+                    + (rechazos == 1 ? "podía" : "podían") + " viajar", 0, rechazos));
+        }
+    }
+
+    /** Lo del vuelo: mientras se vuela, lo que va; al llegar, además, cómo llegó. */
+    private void agregarVuelo(Arreglo<Negativo> lista, Jornada j) {
+        boolean volando = etapa == Etapa.VUELO;
+        if (!volando && !j.yaVolo()) {
+            return;
+        }
+        int intervenciones = volando ? vuelo.getIntervenciones() : j.getIntervenciones();
+        if (intervenciones > 0) {
+            lista.agregar(new Negativo(Etapa.VUELO, "El copiloto intervino " + cuenta(intervenciones, "vez", "veces"),
+                    volando ? vuelo.getCobrado() : j.getCobroCopiloto(), intervenciones));
+        }
+        int sinAlerta = volando ? vuelo.getManiobrasSinAlerta() : j.getManiobrasSinAlerta();
+        if (sinAlerta > 0) {
+            int litros = volando ? vuelo.getLitrosDeManiobras() : j.getLitrosManiobras();
+            lista.agregar(new Negativo(Etapa.VUELO, cuenta(sinAlerta, "maniobra", "maniobras") + " sin alerta ("
+                    + miles(litros) + " L)", (long) litros * Economia.PRECIO_LITRO, sinAlerta));
+        }
+        if (!volando && j.getLlegada() == Jornada.Llegada.SIN_RESERVA) {
+            lista.agregar(new Negativo(Etapa.VUELO, "Llegaste sin la reserva de combustible", j.getCostoLlegada(), 1));
+        }
+        if (!volando && j.getLlegada() == Jornada.Llegada.EMERGENCIA) {
+            lista.agregar(new Negativo(Etapa.VUELO, "Aterrizaje de emergencia a " + miles(j.getKmQueFaltaron()) + " km",
+                    j.getCostoLlegada(), 1));
+        }
+    }
+
+    /**
+     * Devuelve cuántos negativos lleva un puesto en toda la partida, contando el ciclo actual.
+     *
+     * @param puesto el puesto
+     * @return cuántas veces pasó algo malo
+     */
+    public int totalNegativos(Etapa puesto) {
+        int total = 0;
+        for (int k = 0; k < resumenes.longitud(); k++) {
+            total += resumenes.obtener(k).negativos(puesto);
+        }
+        if (!cicloResumido()) {
+            Arreglo<Negativo> lista = negativos();
+            for (int k = 0; k < lista.longitud(); k++) {
+                total += lista.obtener(k).etapa() == puesto ? lista.obtener(k).cuantos() : 0;
+            }
+        }
+        return total;
+    }
+
+    /**
+     * Devuelve lo que han costado los negativos de un puesto en toda la partida, contando el ciclo actual.
+     *
+     * @param puesto el puesto
+     * @return en pesos
+     */
+    public long costoNegativos(Etapa puesto) {
+        long total = 0;
+        for (int k = 0; k < resumenes.longitud(); k++) {
+            total += resumenes.obtener(k).costoNegativos(puesto);
+        }
+        if (!cicloResumido()) {
+            Arreglo<Negativo> lista = negativos();
+            for (int k = 0; k < lista.longitud(); k++) {
+                total += lista.obtener(k).etapa() == puesto ? lista.obtener(k).costo() : 0;
+            }
+        }
+        return total;
+    }
+
+    /** true si el ciclo actual ya está entre los resúmenes (desde el balance). */
+    private boolean cicloResumido() {
+        return resumenes.longitud() >= numero;
+    }
+
+    private static String cuenta(int n, String uno, String varios) {
+        return n + " " + (n == 1 ? uno : varios);
+    }
+
+    private static String miles(int n) {
+        return String.format("%,d", n).replace(',', '.');
+    }
+
     // --- Ayudantes ---
 
     /**
-     * Empieza la jornada número {@code numero}: un día nuevo en la pista y, en
-     * la segunda y la tercera, el índice averiado (la primera empieza en el destino).
+     * En una partida, deja el azar de los pasajeros y del vuelo como siempre
+     * empieza en este ciclo. Se llama también al confirmar el avión: así la
+     * muestra no depende de cuánto se haya usado antes.
      */
+    private void sembrar() {
+        if (!conSemilla) {
+            return;
+        }
+        long s = semilla + 7919L * numero;
+        expedientes.sembrar(s);
+        pasajeros.sembrar(s + 3);
+        azar.setSeed(s + 4);
+        azarVuelo.setSeed(s + 7);
+        migracion.sembrar(s + 9);
+        abordaje.sembrar(s + 10);
+    }
+
+    /** En qué mal orden se carga la rama del índice: cada ciclo, más difícil (ver la descripción de la clase). */
+    private ModuloDestinos.Averia averiaDelCiclo() {
+        ModuloDestinos.Averia[] posibles = switch (numero) {
+            case 1 -> new ModuloDestinos.Averia[] {ModuloDestinos.Averia.ALFABETICA};
+            case 2 -> new ModuloDestinos.Averia[] {ModuloDestinos.Averia.ALFABETICA, ModuloDestinos.Averia.INVERSA};
+            case 3 -> new ModuloDestinos.Averia[] {ModuloDestinos.Averia.ZIGZAG};
+            default -> new ModuloDestinos.Averia[] {ModuloDestinos.Averia.ZIGZAG, ModuloDestinos.Averia.SALTEADA,
+                ModuloDestinos.Averia.AL_AZAR};
+        };
+        return posibles[azarIndice.nextInt(posibles.length)];
+    }
+
+    /** Empieza el ciclo número {@code numero}: un día nuevo en la pista, las rutas cerradas y el índice averiado. */
     private void empezarJornada() {
+        if (conSemilla) {
+            sembrar();
+            long s = semilla + 7919L * numero;
+            azarPista.setSeed(s + 5);
+            azarIndice.setSeed(s + 6);
+            azarRutas.setSeed(s + 8);
+        }
+        jornada = null;
         migracion.reiniciar(fecha());
         abordaje.vaciar();
         vuelo.cancelar();
@@ -816,13 +1112,8 @@ public class Historia {
         costoIndice = 0;
         indiceAveriado = numero >= ConfiguracionHistoria.PRIMERA_CON_INDICE;
         if (indiceAveriado) {
-            // La segunda, una rama corta en línea recta; la tercera, más larga y con curvas (rotaciones dobles)
-            ModuloDestinos.Averia[] posibles = numero == 2
-                    ? new ModuloDestinos.Averia[] {ModuloDestinos.Averia.ALFABETICA, ModuloDestinos.Averia.INVERSA}
-                    : new ModuloDestinos.Averia[] {ModuloDestinos.Averia.ZIGZAG, ModuloDestinos.Averia.SALTEADA,
-                        ModuloDestinos.Averia.AL_AZAR};
-            ModuloDestinos.Averia tipo = posibles[azarIndice.nextInt(posibles.length)];
-            destinos.averiarIndice(tipo, configuracion.getRamaMinima(numero), configuracion.getRamaMaxima(numero), azarIndice);
+            destinos.averiarIndice(averiaDelCiclo(), configuracion.getRamaMinima(numero),
+                    configuracion.getRamaMaxima(numero), azarIndice);
             etapa = Etapa.INDICE;
         } else {
             etapa = Etapa.DESTINO;
@@ -832,7 +1123,7 @@ public class Historia {
 
     private void verificarEtapa(Etapa esperada) {
         if (!activa) {
-            throw new IllegalStateException("El modo historia no está activo: empiézalo en la sección Historia");
+            throw new IllegalStateException("No hay ninguna partida en curso");
         }
         if (etapa != esperada) {
             throw new IllegalStateException("Ahora no: " + pendiente().substring(0, 1).toLowerCase() + pendiente().substring(1));

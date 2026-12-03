@@ -1,0 +1,20 @@
+# Los créditos del juego. Cada sección entre corchetes es un título y debajo van sus renglones, en orden.
+# Las secciones que empiezan con un porcentaje («50 % ...») arman la barra de arriba: suman 100.
+
+[50 % Nosotros]
+Hanna Mikael Mesa Cuervo
+Marlon Camilo Romero Torres
+
+[50 % Claude]
+Claude, de Anthropic
+
+[Estructuras de Datos 2026-2]
+Profesor: Jonatan Gómez Perdomo
+Universidad Nacional de Colombia, sede Bogotá
+
+[Nadie salió lastimado]
+Ningún pasajero, copiloto ni nodo fue maltratado
+(salvo los que se rotaron para el lado que no era)
+
+[Gracias por volar con nosotros]
+奇迹祖国 Airlines

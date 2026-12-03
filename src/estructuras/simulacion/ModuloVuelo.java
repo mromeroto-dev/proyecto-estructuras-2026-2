@@ -51,7 +51,7 @@ public class ModuloVuelo {
     /** A cuántos segundos de distancia detecta el radar un obstáculo. */
     public static final double ALCANCE_RADAR = 10.0;
     /** Cuántos niveles de dificultad hay: uno por jornada. */
-    public static final int NIVELES = 3;
+    public static final int NIVELES = ConfiguracionHistoria.JORNADAS;
     /**
      * Segundos después de resolver un obstáculo en que las maniobras no
      * cuentan (ni gastan): el avión todavía está maniobrando, y así un doble
@@ -75,10 +75,12 @@ public class ModuloVuelo {
     public record Dificultad(double ventana, double intervaloMinimo, double intervaloMaximo, double segundosALaVista,
             double probabilidadAviso, int cobroCopiloto, int kmSinAlerta) {
 
-        /** La de cada jornada (1, 2 y 3). */
+        /** La de cada ciclo (del 1 al 5; el primero es el tutorial). */
         private static final Dificultad[] POR_DEFECTO = {
-            new Dificultad(1.6, 3.2, 4.8, 4.5, 1.0, 1_000_000, 80),
-            new Dificultad(1.2, 2.5, 3.6, 4.0, 0.6, 2_000_000, 100),
+            new Dificultad(2.0, 3.6, 5.2, 5.0, 1.0, 500_000, 60),
+            new Dificultad(1.6, 3.2, 4.8, 4.5, 0.9, 1_000_000, 80),
+            new Dificultad(1.3, 2.7, 3.8, 4.1, 0.6, 1_500_000, 100),
+            new Dificultad(1.1, 2.2, 3.2, 3.8, 0.45, 2_000_000, 110),
             new Dificultad(0.9, 1.7, 2.6, 3.5, 0.3, 3_000_000, 120)
         };
 
@@ -86,7 +88,7 @@ public class ModuloVuelo {
          * Devuelve la dificultad de una jornada con los valores por defecto (los
          * que se usan se ajustan en ConfiguracionVuelo).
          *
-         * @param nivel la jornada, de 1 a NIVELES (fuera de ese rango se usa la más cercana)
+         * @param nivel el ciclo, de 1 a NIVELES (fuera de ese rango se usa el más cercano)
          * @return su dificultad por defecto
          */
         public static Dificultad porDefecto(int nivel) {

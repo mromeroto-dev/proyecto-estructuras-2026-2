@@ -12,19 +12,16 @@ import javax.swing.JToggleButton;
 
 /**
  * Botón del menú lateral, dibujado a mano. Queda resaltado (con una barra
- * de color a la izquierda) mientras su sección está seleccionada, y puede
- * llevar un punto de aviso a la derecha. Se agrupa con un ButtonGroup para
- * que solo uno esté activo.
+ * de color a la izquierda) mientras su sección está seleccionada. Se agrupa
+ * con un ButtonGroup para que solo uno esté activo.
  */
 public class BotonMenu extends JToggleButton {
 
     private static final int RADIO = 10;
     private static final int MARGEN_TEXTO = 16;
-    private static final int TAM_AVISO = 8;
+
     private static final int TAM_ICONO = 24;  // el ícono de la sección (iconos/), si existe
 
-    /** true si a la derecha va el punto que marca el paso actual del modo historia. */
-    private boolean aviso;
 
     /**
      * Crea un botón del menú.
@@ -42,16 +39,6 @@ public class BotonMenu extends JToggleButton {
         setRolloverEnabled(true);
     }
 
-    /**
-     * Muestra u oculta el punto de aviso a la derecha del botón (en el modo
-     * historia marca la sección donde sigue la jornada).
-     *
-     * @param aviso true para mostrarlo
-     */
-    public void setAviso(boolean aviso) {
-        this.aviso = aviso;
-        repaint();
-    }
 
     /**
      * Devuelve el sprite del ícono de la sección (iconos/ y el nombre sin
@@ -100,14 +87,6 @@ public class BotonMenu extends JToggleButton {
         g2.setColor(isSelected() ? Tema.TEXTO_SOBRE_COLOR : Tema.MENU_TEXTO);
         g2.drawString(getText(), xTexto(), y);
 
-        if (aviso) {
-            int x = getWidth() - MARGEN_TEXTO - TAM_AVISO;
-            int yAviso = (getHeight() - TAM_AVISO) / 2;
-            if (!Sprites.imagen(g2, "ui/aviso", x, yAviso, TAM_AVISO, TAM_AVISO)) {
-                g2.setColor(Tema.ADVERTENCIA);
-                g2.fillOval(x, yAviso, TAM_AVISO, TAM_AVISO);
-            }
-        }
 
         g2.dispose();
     }

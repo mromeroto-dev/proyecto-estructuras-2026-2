@@ -64,17 +64,17 @@ public final class AjustesGuardados {
 
         for (int j = 1; j <= ConfiguracionHistoria.JORNADAS; j++) {
             int jornada = j;
-            agregar("historia.muestra." + j, () -> historia.getMuestra(jornada), v -> historia.cambiarMuestra(jornada, v));
-            agregar("historia.rutasCerradas." + j, () -> historia.getRutasCerradas(jornada),
+            agregar(delCiclo(j, "muestra"), () -> historia.getMuestra(jornada), v -> historia.cambiarMuestra(jornada, v));
+            agregar(delCiclo(j, "rutasCerradas"), () -> historia.getRutasCerradas(jornada),
                     v -> historia.cambiarRutasCerradas(jornada, v));
         }
         for (int j = ConfiguracionHistoria.PRIMERA_CON_INDICE; j <= ConfiguracionHistoria.JORNADAS; j++) {
             int jornada = j;
-            agregar("historia.ramaMinima." + j, () -> historia.getRamaMinima(jornada),
+            agregar(delCiclo(j, "ramaMinima"), () -> historia.getRamaMinima(jornada),
                     v -> historia.cambiarRamaMinima(jornada, v));
-            agregar("historia.ramaMaxima." + j, () -> historia.getRamaMaxima(jornada),
+            agregar(delCiclo(j, "ramaMaxima"), () -> historia.getRamaMaxima(jornada),
                     v -> historia.cambiarRamaMaxima(jornada, v));
-            agregar("historia.tecnico." + j, () -> historia.getTecnico(jornada), v -> historia.cambiarTecnico(jornada, v));
+            agregar(delCiclo(j, "tecnico"), () -> historia.getTecnico(jornada), v -> historia.cambiarTecnico(jornada, v));
         }
 
         agregar("ventas.alReferencia", ventas::getAlReferencia, ventas::cambiarAlReferencia);
@@ -83,27 +83,36 @@ public final class AjustesGuardados {
         agregar("pista.efectoHora", pista::getEfectoHora, pista::cambiarEfectoHora);
         for (int j = 1; j <= ConfiguracionPista.JORNADAS; j++) {
             int jornada = j;
-            agregar("pista.trafico." + j, () -> pista.getTrafico(jornada), v -> pista.cambiarTrafico(jornada, v));
-            agregar("pista.lluvia." + j, () -> pista.getLluvia(jornada), v -> pista.cambiarLluvia(jornada, v));
-            agregar("pista.lluviaDesde." + j, () -> pista.getLluviaDesde(jornada), v -> pista.cambiarLluviaDesde(jornada, v));
-            agregar("pista.lluviaHasta." + j, () -> pista.getLluviaHasta(jornada), v -> pista.cambiarLluviaHasta(jornada, v));
-            agregar("pista.lluviaFranjas." + j, () -> pista.getLluviaFranjas(jornada),
+            agregar(delCiclo(j, "trafico"), () -> pista.getTrafico(jornada), v -> pista.cambiarTrafico(jornada, v));
+            agregar(delCiclo(j, "lluvia"), () -> pista.getLluvia(jornada), v -> pista.cambiarLluvia(jornada, v));
+            agregar(delCiclo(j, "lluviaDesde"), () -> pista.getLluviaDesde(jornada), v -> pista.cambiarLluviaDesde(jornada, v));
+            agregar(delCiclo(j, "lluviaHasta"), () -> pista.getLluviaHasta(jornada), v -> pista.cambiarLluviaHasta(jornada, v));
+            agregar(delCiclo(j, "lluviaFranjas"), () -> pista.getLluviaFranjas(jornada),
                     v -> pista.cambiarLluviaFranjas(jornada, v));
         }
 
         for (int j = 1; j <= ConfiguracionVuelo.JORNADAS; j++) {
             int jornada = j;
-            agregar("vuelo.ventana." + j, () -> vuelo.getVentana(jornada), v -> vuelo.cambiarVentana(jornada, v));
-            agregar("vuelo.intervaloMinimo." + j, () -> vuelo.getIntervaloMinimo(jornada),
+            agregar(delCiclo(j, "ventana"), () -> vuelo.getVentana(jornada), v -> vuelo.cambiarVentana(jornada, v));
+            agregar(delCiclo(j, "intervaloMinimo"), () -> vuelo.getIntervaloMinimo(jornada),
                     v -> vuelo.cambiarIntervaloMinimo(jornada, v));
-            agregar("vuelo.intervaloMaximo." + j, () -> vuelo.getIntervaloMaximo(jornada),
+            agregar(delCiclo(j, "intervaloMaximo"), () -> vuelo.getIntervaloMaximo(jornada),
                     v -> vuelo.cambiarIntervaloMaximo(jornada, v));
-            agregar("vuelo.aLaVista." + j, () -> vuelo.getALaVista(jornada), v -> vuelo.cambiarALaVista(jornada, v));
-            agregar("vuelo.aviso." + j, () -> vuelo.getAviso(jornada), v -> vuelo.cambiarAviso(jornada, v));
-            agregar("vuelo.cobroCopiloto." + j, () -> vuelo.getCobroCopiloto(jornada),
+            agregar(delCiclo(j, "aLaVista"), () -> vuelo.getALaVista(jornada), v -> vuelo.cambiarALaVista(jornada, v));
+            agregar(delCiclo(j, "aviso"), () -> vuelo.getAviso(jornada), v -> vuelo.cambiarAviso(jornada, v));
+            agregar(delCiclo(j, "cobroCopiloto"), () -> vuelo.getCobroCopiloto(jornada),
                     v -> vuelo.cambiarCobroCopiloto(jornada, v));
-            agregar("vuelo.kmSinAlerta." + j, () -> vuelo.getKmSinAlerta(jornada), v -> vuelo.cambiarKmSinAlerta(jornada, v));
+            agregar(delCiclo(j, "kmSinAlerta"), () -> vuelo.getKmSinAlerta(jornada), v -> vuelo.cambiarKmSinAlerta(jornada, v));
         }
+    }
+
+    /**
+     * La clave de un ajuste de un ciclo, por ejemplo "ciclo2.trafico". (Cuando
+     * la historia tenía tres jornadas se llamaban de otra manera, por ejemplo
+     * "pista.trafico.2": esas ya no se leen, porque no son los mismos ciclos.)
+     */
+    private static String delCiclo(int ciclo, String clave) {
+        return "ciclo" + ciclo + "." + clave;
     }
 
     private void agregar(String clave, IntSupplier valor, IntUnaryOperator cambiar) {
@@ -191,12 +200,36 @@ public final class AjustesGuardados {
             System.err.println("No se pudieron leer los ajustes de " + ruta + ": " + e.getMessage());
             return 0;
         }
-        for (int pasada = 0; pasada < PASADAS; pasada++) {
-            for (int k = 0; k < encontrados.longitud(); k++) {
-                encontrados.obtener(k).cambiar().applyAsInt(valores.obtener(k));
+        aplicar(encontrados, valores);
+        return encontrados.longitud();
+    }
+
+    /**
+     * Deja estos ajustes como los de otra simulación (los que las dos tengan):
+     * así, cada partida de la historia empieza con la dificultad que esté
+     * puesta en Configuración.
+     *
+     * @param otros los ajustes que se copian
+     */
+    public void copiarDe(AjustesGuardados otros) {
+        Arreglo<Ajuste> iguales = new Arreglo<>();
+        Arreglo<Integer> valores = new Arreglo<>();
+        for (int k = 0; k < ajustes.longitud(); k++) {
+            Ajuste otro = otros.buscar(ajustes.obtener(k).clave());
+            if (otro != null) {
+                iguales.agregar(ajustes.obtener(k));
+                valores.agregar(otro.valor().getAsInt());
             }
         }
-        return encontrados.longitud();
+        aplicar(iguales, valores);
+    }
+
+    private static void aplicar(Arreglo<Ajuste> cuales, Arreglo<Integer> valores) {
+        for (int pasada = 0; pasada < PASADAS; pasada++) {
+            for (int k = 0; k < cuales.longitud(); k++) {
+                cuales.obtener(k).cambiar().applyAsInt(valores.obtener(k));
+            }
+        }
     }
 
     /** El ajuste con esa clave, o null si no hay ninguno. */

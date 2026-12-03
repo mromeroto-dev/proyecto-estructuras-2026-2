@@ -11,7 +11,7 @@
 #   que en el mapa plano se ve curvo).
 # - Un aeropuerto que agregues en Destinos y que no tenga rutas aquí queda unido con los tres más
 #   cercanos. Si quieres darle otras, agrégalas aquí con su nombre.
-# - En [motivos de cierre] van las razones por las que amanece cerrada una ruta en el modo historia;
+# - En [motivos de cierre] van las razones por las que amanece cerrada una ruta en el juego;
 #   se elige una al azar y sale después del nombre de la ruta: "Bogotá – Madrid, por una tormenta".
 # - Si la sección [rutas] queda vacía, se usan las de siempre (las que están aquí).
 # - Los renglones que empiezan con # son comentarios, y los renglones vacíos no cuentan.

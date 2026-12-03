@@ -56,6 +56,18 @@ public class GeneradorExpedientes {
         this(new Random(semilla), new Random(semilla + 2), new GeneradorPasajeros(semilla + 1), configuracion);
     }
 
+    /**
+     * Vuelve a empezar la serie de expedientes y de frases desde una semilla
+     * (la historia lo hace al empezar cada ciclo, para que al repetirlo salgan los mismos).
+     *
+     * @param semilla la semilla
+     */
+    public void sembrar(long semilla) {
+        azar.setSeed(semilla);
+        pasajeros.sembrar(semilla + 1);
+        azarFrases.setSeed(semilla + 2);
+    }
+
     private GeneradorExpedientes(Random azar, Random azarFrases, GeneradorPasajeros pasajeros,
             ConfiguracionMigracion configuracion) {
         this.azar = azar;

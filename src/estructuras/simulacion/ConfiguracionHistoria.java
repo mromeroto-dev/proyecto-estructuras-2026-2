@@ -1,27 +1,27 @@
 package estructuras.simulacion;
 
 /**
- * La dificultad del modo historia en cada jornada, para ajustarla en
- * Configuración. Aplica desde la próxima jornada que empiece:
+ * La dificultad de la historia en cada ciclo (cada ciclo es una jornada, ver
+ * Jornada), para ajustarla en Configuración. Aplica desde el próximo ciclo
+ * que empiece. El primero es el tutorial, así que es el más suave:
  *
  * - La muestra de migración: qué porcentaje de los que compraron pasa por la
- *   ventanilla (5, 7 y 10 % por defecto).
- * - El índice averiado (solo desde la segunda jornada): de cuántos destinos
- *   es la rama que se carga en mal orden (de 5 a 7 en la segunda y de 6 a 9
- *   en la tercera, por defecto) y cuánto cobra el técnico por cada nivel de
- *   altura de más (5 millones, y el doble en la tercera).
- * - Las rutas cerradas: cuántas rutas directas amanecen cerradas cada
- *   jornada (2, 3 y 4 por defecto), que obligan a volar por otro lado.
+ *   ventanilla (del 4 % en el primero al 10 % en el último, por defecto).
+ * - El índice averiado: de cuántos destinos es la rama que se carga en mal
+ *   orden (3 en el primero, hasta 9 en el último) y cuánto cobra el técnico
+ *   por cada nivel de altura de más.
+ * - Las rutas cerradas: cuántas rutas directas amanecen cerradas cada ciclo
+ *   (de 1 a 4 por defecto), que obligan a volar por otro lado.
  *
  * Como en ConfiguracionMigracion, los métodos cambiar... ajustan el valor
  * para que tenga sentido y devuelven el que quedó.
  */
 public class ConfiguracionHistoria {
 
-    /** Cuántas jornadas tiene la historia. */
-    public static final int JORNADAS = 3;
-    /** La primera jornada que empieza con el índice averiado. */
-    public static final int PRIMERA_CON_INDICE = 2;
+    /** Cuántos ciclos (jornadas) tiene la historia. */
+    public static final int JORNADAS = 5;
+    /** El primer ciclo que empieza con el índice averiado. */
+    public static final int PRIMERA_CON_INDICE = 1;
     /** La muestra más grande, en porcentaje de los que compraron. */
     public static final int MUESTRA_MAXIMA = 30;
     /** La rama averiada más pequeña que se puede pedir (el índice tiene 27 destinos). */
@@ -46,16 +46,18 @@ public class ConfiguracionHistoria {
 
     /** Vuelve a los valores por defecto. */
     public final void restaurar() {
-        int[] m = {5, 7, 10};
-        int[] minima = {0, 5, 6};
-        int[] maxima = {0, 7, 9};
-        int[] cerradas = {2, 3, 4};
+        int[] m = {4, 5, 7, 8, 10};
+        int[] minima = {3, 5, 5, 6, 6};
+        int[] maxima = {3, 7, 7, 9, 9};
+        int[] cerradas = {1, 2, 3, 3, 4};
+        int[] porNivel = {Economia.TECNICO_POR_NIVEL / 2, Economia.TECNICO_POR_NIVEL, Economia.TECNICO_POR_NIVEL,
+            Economia.TECNICO_POR_NIVEL * 2, Economia.TECNICO_POR_NIVEL * 2};
         for (int k = 0; k < JORNADAS; k++) {
             muestra[k] = m[k];
             ramaMinima[k] = minima[k];
             ramaMaxima[k] = maxima[k];
             rutasCerradas[k] = cerradas[k];
-            tecnico[k] = k + 1 < PRIMERA_CON_INDICE ? 0 : Economia.TECNICO_POR_NIVEL * (k + 1 >= 3 ? 2 : 1);
+            tecnico[k] = porNivel[k];
         }
     }
 
@@ -189,8 +191,8 @@ public class ConfiguracionHistoria {
 
     private static int indiceConIndice(int jornada) {
         if (jornada < PRIMERA_CON_INDICE || jornada > JORNADAS) {
-            throw new IllegalArgumentException("El índice solo amanece averiado de la jornada " + PRIMERA_CON_INDICE
-                    + " a la " + JORNADAS);
+            throw new IllegalArgumentException("El índice solo amanece averiado del ciclo " + PRIMERA_CON_INDICE
+                    + " al " + JORNADAS);
         }
         return jornada - 1;
     }

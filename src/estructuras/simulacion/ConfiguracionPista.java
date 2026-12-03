@@ -15,7 +15,7 @@ package estructuras.simulacion;
 public class ConfiguracionPista {
 
     /** Cuántas jornadas tienen su propio día de pista. */
-    public static final int JORNADAS = 3;
+    public static final int JORNADAS = ConfiguracionHistoria.JORNADAS;
     /** El tráfico más alto que se puede pedir, en porcentaje del normal. */
     public static final int TRAFICO_MAXIMO = 150;
     /** Lo más que puede durar la lluvia, en franjas de media hora. */
@@ -41,11 +41,13 @@ public class ConfiguracionPista {
      * la tarde y la tercera con un 70 % de dos horas, a cualquier hora.
      */
     public final void restaurar() {
-        int[] t = {80, 90, 100};
-        int[] p = {0, 50, 70};
-        int[] desde = {ModuloPista.franjaDe(12, 0), ModuloPista.franjaDe(12, 0), ModuloPista.franjaDe(6, 30)};
-        int[] hasta = {ModuloPista.franjaDe(16, 30), ModuloPista.franjaDe(16, 30), ModuloPista.franjaDe(18, 0)};
-        int[] largo = {3, 3, 4};
+        int[] t = {75, 80, 90, 95, 100};
+        int[] p = {0, 40, 50, 60, 70};
+        int mediodia = ModuloPista.franjaDe(12, 0);
+        int tarde = ModuloPista.franjaDe(16, 30);
+        int[] desde = {mediodia, mediodia, mediodia, ModuloPista.franjaDe(9, 0), ModuloPista.franjaDe(6, 30)};
+        int[] hasta = {tarde, tarde, tarde, ModuloPista.franjaDe(18, 0), ModuloPista.franjaDe(18, 0)};
+        int[] largo = {3, 3, 3, 4, 4};
         for (int k = 0; k < JORNADAS; k++) {
             trafico[k] = t[k];
             lluvia[k] = p[k];

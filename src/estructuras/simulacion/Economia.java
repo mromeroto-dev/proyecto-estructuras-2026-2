@@ -68,7 +68,7 @@ public final class Economia {
     public static final int RETRASO_CON_COMPENSACION = 60;
     /** Lo que se le da a cada pasajero si el vuelo sale con una hora de retraso o más. */
     public static final int COMPENSACION_RETRASO = 150_000;
-    /** Lo que cobra el técnico del índice por cada nivel de altura de más (en la tercera jornada, el doble). */
+    /** Lo que cobra el técnico del índice por cada nivel de altura de más (cada ciclo tiene su tarifa, ver ConfiguracionHistoria). */
     public static final int TECNICO_POR_NIVEL = 5_000_000;
     /** Por defecto: el porcentaje de una zona que se vende al precio de referencia. */
     public static final int VENTA_A_REFERENCIA = 75;
@@ -219,17 +219,6 @@ public final class Economia {
         return espera + compensacion;
     }
 
-    /**
-     * Devuelve lo que cobra el técnico por equilibrar el índice de destinos,
-     * con su tarifa por defecto (TECNICO_POR_NIVEL; en la tercera jornada, el doble).
-     *
-     * @param nivelesDeMas cuántos niveles de altura le sobran al índice (ver ModuloDestinos.nivelesDeMas)
-     * @param jornada      el número de la jornada (en la tercera cobra el doble)
-     * @return lo que cobra, en pesos
-     */
-    public static long costoTecnico(int nivelesDeMas, int jornada) {
-        return costoTecnicoConTarifa(nivelesDeMas, (long) TECNICO_POR_NIVEL * (jornada >= 3 ? 2 : 1));
-    }
 
     /**
      * Devuelve lo que cobra el técnico por equilibrar el índice de destinos, con una tarifa dada.

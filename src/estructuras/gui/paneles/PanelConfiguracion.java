@@ -20,9 +20,11 @@ import estructuras.simulacion.ConfiguracionVuelo;
 import estructuras.simulacion.DialogosCopiloto;
 import estructuras.simulacion.Economia;
 import estructuras.simulacion.FrasesPasajero;
+import estructuras.simulacion.Guion;
 import estructuras.simulacion.ModuloPista;
 import estructuras.simulacion.ObstaculosDelVuelo;
 import estructuras.simulacion.ReglasMigracion;
+import estructuras.simulacion.Secciones;
 import estructuras.simulacion.Simulador;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -54,11 +56,13 @@ import javax.swing.SwingConstants;
 /**
  * Pantalla de configuración, en dos tarjetas:
  *
- * - La dificultad de cada parte del juego: migración, la historia (la muestra
- *   y el índice averiado), la venta de tiquetes, la pista y el vuelo. Lo que
- *   cambia de una jornada a otra se ajusta con un selector de jornada, y cada
- *   módulo dice desde cuándo aplican sus cambios. Los ajustes se guardan al
- *   cerrar el programa y se cargan al abrirlo (ver AjustesGuardados).
+ * - La dificultad de cada parte: migración, los ciclos del juego (la muestra,
+ *   las rutas cerradas y el índice averiado), la venta de tiquetes, la pista y
+ *   el vuelo. Lo que cambia de un ciclo a otro se ajusta con un selector de
+ *   ciclo, y cada módulo dice desde cuándo aplican sus cambios. Las partidas
+ *   del juego usan estos mismos ajustes: los toman al empezar o al retomarse
+ *   (ver Partida). Los ajustes se guardan al cerrar el programa y se cargan al
+ *   abrirlo (ver AjustesGuardados).
  * - Lo que se puede personalizar sin programar (los textos del copiloto y de
  *   los pasajeros, los objetos de las maletas, los obstáculos del vuelo, los sprites, la portada de
  *   Asientos, la letra y los colores), con dónde está cada archivo y cuántos
@@ -95,18 +99,20 @@ public class PanelConfiguracion extends Fondo {
     private final Simulador simulador;
     /** Las probabilidades de migración. */
     private final ConfiguracionMigracion migracion;
-    /** La muestra y el índice averiado de cada jornada. */
+    /** La muestra, las rutas cerradas y el índice averiado de cada ciclo. */
     private final ConfiguracionHistoria historia;
     /** Qué tanto se venden los tiquetes. */
     private final ConfiguracionVentas ventas;
-    /** El tráfico y la lluvia de cada jornada, y el peso de la hora de salida. */
+    /** El tráfico y la lluvia de cada ciclo, y el peso de la hora de salida. */
     private final ConfiguracionPista pista;
-    /** La dificultad del vuelo en cada jornada. */
+    /** La dificultad del vuelo en cada ciclo. */
     private final ConfiguracionVuelo vuelo;
 
-    /** La jornada que se está ajustando en la pista. */
+    /** El ciclo que se está ajustando en la historia. */
+    private int cicloHistoria = 1;
+    /** El ciclo que se está ajustando en la pista. */
     private int jornadaPista = 1;
-    /** La jornada que se está ajustando en el vuelo. */
+    /** El ciclo que se está ajustando en el vuelo. */
     private int jornadaVuelo = 1;
 
     /**
@@ -193,47 +199,42 @@ public class PanelConfiguracion extends Fondo {
     }
 
     private void construirHistoria() {
-        agregarModulo("Modo historia", "Aplica desde la próxima jornada que empiece.");
+        agregarModulo("Los ciclos del juego", "Aplica desde el próximo ciclo que empiece (o al retomar una partida). El "
+                + "ciclo 1 es el tutorial.");
+        agregarSelector(v -> cicloHistoria = v + 1, ciclos());
 
         agregarGrupo("Muestra de migración", "Qué parte de los que compraron pasa por la ventanilla. Lo que se decide con "
                 + "ella se extiende a todo el vuelo.");
-        for (int j = 1; j <= ConfiguracionHistoria.JORNADAS; j++) {
-            int jornada = j;
-            agregarDeslizador("Jornada " + j, 1, ConfiguracionHistoria.MUESTRA_MAXIMA, " %",
-                    () -> historia.getMuestra(jornada), v -> historia.cambiarMuestra(jornada, v));
-        }
+        agregarDeslizador("Pasa por migración", 1, ConfiguracionHistoria.MUESTRA_MAXIMA, " %",
+                () -> historia.getMuestra(cicloHistoria), v -> historia.cambiarMuestra(cicloHistoria, v));
 
         agregarGrupo("Rutas cerradas", "Cuántas rutas directas amanecen cerradas (por una tormenta, una huelga...): "
                 + "obligan a volar por otro lado, con más escalas o más kilómetros. Nunca dejan a un destino sin camino.");
-        for (int j = 1; j <= ConfiguracionHistoria.JORNADAS; j++) {
-            int jornada = j;
-            agregarDeslizador("Jornada " + j, 0, ConfiguracionHistoria.RUTAS_CERRADAS_MAXIMO, v -> v + (v == 1 ? " ruta" : " rutas"),
-                    () -> historia.getRutasCerradas(jornada), v -> historia.cambiarRutasCerradas(jornada, v));
-        }
+        agregarDeslizador("Amanecen cerradas", 0, ConfiguracionHistoria.RUTAS_CERRADAS_MAXIMO, v -> v + (v == 1 ? " ruta" : " rutas"),
+                () -> historia.getRutasCerradas(cicloHistoria), v -> historia.cambiarRutasCerradas(cicloHistoria, v));
 
-        agregarGrupo("Índice averiado", "Desde la jornada " + ConfiguracionHistoria.PRIMERA_CON_INDICE + ", una rama del "
-                + "índice de destinos amanece en mal orden. Más destinos en la rama: más rotaciones para arreglarla.");
-        for (int j = ConfiguracionHistoria.PRIMERA_CON_INDICE; j <= ConfiguracionHistoria.JORNADAS; j++) {
-            int jornada = j;
-            agregarDeslizador("Jornada " + j + ": destinos, mínimo", ConfiguracionHistoria.RAMA_MINIMA,
-                    ConfiguracionHistoria.RAMA_MAXIMA, "", () -> historia.getRamaMinima(jornada),
-                    v -> historia.cambiarRamaMinima(jornada, v));
-            agregarDeslizador("Jornada " + j + ": destinos, máximo", ConfiguracionHistoria.RAMA_MINIMA,
-                    ConfiguracionHistoria.RAMA_MAXIMA, "", () -> historia.getRamaMaxima(jornada),
-                    v -> historia.cambiarRamaMaxima(jornada, v));
+        agregarGrupo("Índice averiado", "Una rama del índice de destinos amanece en mal orden. Más destinos en la rama: más "
+                + "rotaciones para arreglarla.");
+        agregarDeslizador("Destinos en la rama, mínimo", ConfiguracionHistoria.RAMA_MINIMA, ConfiguracionHistoria.RAMA_MAXIMA,
+                "", () -> historia.getRamaMinima(cicloHistoria), v -> historia.cambiarRamaMinima(cicloHistoria, v));
+        agregarDeslizador("Destinos en la rama, máximo", ConfiguracionHistoria.RAMA_MINIMA, ConfiguracionHistoria.RAMA_MAXIMA,
+                "", () -> historia.getRamaMaxima(cicloHistoria), v -> historia.cambiarRamaMaxima(cicloHistoria, v));
+        agregarDeslizador("El técnico cobra por nivel", 0, ConfiguracionHistoria.TECNICO_MAXIMO / PASO_TECNICO,
+                v -> Dinero.corto((long) v * PASO_TECNICO), () -> historia.getTecnico(cicloHistoria) / PASO_TECNICO,
+                v -> historia.cambiarTecnico(cicloHistoria, v * PASO_TECNICO) / PASO_TECNICO);
+    }
+
+    /** Las opciones de los selectores de ciclo. */
+    private static String[] ciclos() {
+        String[] nombres = new String[ConfiguracionHistoria.JORNADAS];
+        for (int j = 0; j < nombres.length; j++) {
+            nombres[j] = "Ciclo " + (j + 1);
         }
-        for (int j = ConfiguracionHistoria.PRIMERA_CON_INDICE; j <= ConfiguracionHistoria.JORNADAS; j++) {
-            int jornada = j;
-            agregarDeslizador("Jornada " + j + ": el técnico cobra por nivel", 0,
-                    ConfiguracionHistoria.TECNICO_MAXIMO / PASO_TECNICO, v -> Dinero.corto((long) v * PASO_TECNICO),
-                    () -> historia.getTecnico(jornada) / PASO_TECNICO,
-                    v -> historia.cambiarTecnico(jornada, v * PASO_TECNICO) / PASO_TECNICO);
-        }
+        return nombres;
     }
 
     private void construirVentas() {
-        agregarModulo("Venta de tiquetes", "Aplica enseguida: en Asientos se ve el cambio (en la historia, hasta que se "
-                + "confirma el avión).");
+        agregarModulo("Venta de tiquetes", "Aplica enseguida: en Asientos se ve el cambio (en el juego, al retomar la partida).");
         agregarGrupo("Precio", "El precio de referencia es lo que la gente espera pagar por cada clase y destino.");
         agregarDeslizador("Se vende al precio de referencia", ConfiguracionVentas.A_REFERENCIA_MINIMA, 100, " %",
                 ventas::getAlReferencia, ventas::cambiarAlReferencia);
@@ -254,9 +255,9 @@ public class PanelConfiguracion extends Fondo {
     }
 
     private void construirPista() {
-        agregarModulo("Pista", "Aplica desde el próximo día de la pista: la próxima jornada o, en el modo libre, «Nuevo "
+        agregarModulo("Pista", "Aplica desde el próximo día de la pista: el próximo ciclo del juego o, en la consola, «Nuevo "
                 + "día» en Pista.");
-        agregarSelector(v -> jornadaPista = v + 1, "Jornada 1", "Jornada 2", "Jornada 3");
+        agregarSelector(v -> jornadaPista = v + 1, ciclos());
         agregarDeslizador("Tráfico de las demás aerolíneas", 0, ConfiguracionPista.TRAFICO_MAXIMO, " %",
                 () -> pista.getTrafico(jornadaPista), v -> pista.cambiarTrafico(jornadaPista, v));
         agregarGrupo("Lluvia", "Si llueve, la pista aguanta la mitad de operaciones mientras dura.");
@@ -268,8 +269,8 @@ public class PanelConfiguracion extends Fondo {
                 () -> pista.getLluviaHasta(jornadaPista), v -> pista.cambiarLluviaHasta(jornadaPista, v));
         agregarDeslizador("Dura", 1, ConfiguracionPista.LLUVIA_MAXIMA, PanelConfiguracion::duracion,
                 () -> pista.getLluviaFranjas(jornadaPista), v -> pista.cambiarLluviaFranjas(jornadaPista, v));
-        agregarResumen(() -> pista.getLluvia(jornadaPista) == 0 ? "En la jornada " + jornadaPista + " no llueve."
-                : "En la jornada " + jornadaPista + " llueve con un " + pista.getLluvia(jornadaPista) + " % de probabilidad, "
+        agregarResumen(() -> pista.getLluvia(jornadaPista) == 0 ? "En el ciclo " + jornadaPista + " no llueve."
+                : "En el ciclo " + jornadaPista + " llueve con un " + pista.getLluvia(jornadaPista) + " % de probabilidad, "
                         + duracion(pista.getLluviaFranjas(jornadaPista)) + ", empezando entre las "
                         + ModuloPista.hora(pista.getLluviaDesde(jornadaPista)) + " y las "
                         + ModuloPista.hora(pista.getLluviaHasta(jornadaPista)) + ".");
@@ -283,7 +284,7 @@ public class PanelConfiguracion extends Fondo {
 
     private void construirVuelo() {
         agregarModulo("Vuelo", "Aplica desde el próximo despegue.");
-        agregarSelector(v -> jornadaVuelo = v + 1, "Jornada 1", "Jornada 2", "Jornada 3");
+        agregarSelector(v -> jornadaVuelo = v + 1, ciclos());
         IntFunction<String> segundos = v -> Dinero.decimal(v / 10.0) + " s";
         agregarGrupo("Obstáculos", "Entre un obstáculo y otro hay al menos el tiempo para reaccionar más 0,3 s, para "
                 + "que nunca haya dos en reacción a la vez.");
@@ -355,6 +356,31 @@ public class PanelConfiguracion extends Fondo {
                 + "a abrir el programa.", Tema.TEXTO_SUAVE, ANCHO_PERSONALIZAR);
 
         DialogosCopiloto copiloto = simulador.getModuloVuelo().getDialogos();
+        agregarRecurso("Los diálogos de la historia", "textos/historia.txt",
+                "Una sección por escena ([intro], [ciclo 2], [final ascenso]...) y adentro un renglón por cosa que se dice: "
+                        + "«Máximo (contento): texto». También cambia el fondo (@escena) y hace efectos (@efecto). Se vuelve "
+                        + "a leer al entrar a una partida.",
+                () -> new Secciones(Guion.ARCHIVO).isLeido() ? "leído" : "no está: solo queda una introducción corta",
+                () -> new Secciones(Guion.ARCHIVO).isLeido());
+        agregarRecurso("El tutorial y los créditos", "textos/tutorial.txt|textos/creditos.txt",
+                "tutorial.txt: lo que explica Máximo en cada puesto del primer ciclo, «lugar: texto» por paso. creditos.txt: "
+                        + "una sección por título; las que empiezan con un porcentaje arman la barra.",
+                () -> (Recursos.existe("textos/tutorial.txt") ? "tutorial leído" : "sin tutorial") + " y "
+                        + (Recursos.existe("textos/creditos.txt") ? "créditos leídos" : "sin créditos"),
+                () -> Recursos.existe("textos/tutorial.txt") && Recursos.existe("textos/creditos.txt"));
+        agregarRecurso("Los personajes y los escenarios", "sprites/personajes/|sprites/escenas/",
+                "Personajes: millonario, profesor y jugador, cada uno con _normal y sus gestos (millonario_contento.png...), de "
+                        + "cuerpo entero y con los pies abajo. Pueden tener cualquier proporción (Máximo, bien alto): no se "
+                        + "deforman, y en una escena todos se agrandan igual. Escenas: salon, pasillo, oficina, aeropuerto y "
+                        + "menu (320 × 180). Mientras falten, se dibujan solos.",
+                () -> cuantos("personajes/") + " de 7 y " + cuantos("escenas/") + " de 5",
+                () -> cuantos("personajes/") + cuantos("escenas/") > 0);
+        agregarRecurso("Las rutas", "textos/rutas.txt",
+                "[rutas]: qué ciudades tienen ruta directa («Bogotá - Madrid»). [motivos de cierre]: por qué amanecen "
+                        + "cerradas en el juego.",
+                () -> simulador.getRutas().isLeidoDelArchivo() ? "leído: " + simulador.getRutas().getGrafo().cantidadAristas()
+                        + " rutas" : "no está: se usan las de respaldo",
+                () -> simulador.getRutas().isLeidoDelArchivo());
         agregarRecurso("Lo que dice el copiloto", "textos/copiloto.txt",
                 "Una sección por momento del vuelo ([saludo], [aviso], [sin alerta]...) y una línea por renglón. "
                         + "Comodines como {destino}, {cobro} o {litros}.",
@@ -408,8 +434,8 @@ public class PanelConfiguracion extends Fondo {
         agregarRecurso("Las letras", "fuentes/principal.ttf|fuentes/titulos.ttf",
                 "principal.ttf: si existe, toda la aplicación usa esa letra. titulos.ttf: si existe, la de los títulos.",
                 () -> letras() + " de 2" + (letras() == 0 ? ": se usa la del sistema" : ""), () -> letras() > 0);
-        agregarRecurso("La interfaz en pixel art", "sprites/ (ui/, iconos/, cajas/, comun/, historia/, destinos/, indice/, "
-                        + "pista/, asientos/, abordaje/, migracion/, vuelo/...)",
+        agregarRecurso("La interfaz en pixel art", "sprites/ (juego/, ui/, iconos/, cajas/, comun/, historia/, destinos/, "
+                        + "indice/, pista/, asientos/, abordaje/, migracion/, vuelo/...)",
                 "Cualquier parte de la interfaz se puede cambiar por un PNG: los botones, el menú y sus íconos, los fondos, "
                         + "las tarjetas, los asientos, el mapa, los obstáculos del vuelo... La lista, con el tamaño de cada "
                         + "uno, está en recursos/LEEME.md; «Exportar plantillas» deja un PNG de muestra de cada uno en "
@@ -507,7 +533,6 @@ public class PanelConfiguracion extends Fondo {
         }
     }
 
-    /** Un archivo (o carpeta) personalizable: su nombre, dónde está, qué es y cómo está ahora. */
     /**
      * Una entrada de lo que se puede personalizar: su nombre, sus rutas dentro
      * de recursos/ (si son varias, separadas por |, y va cada una en su
@@ -569,6 +594,16 @@ public class PanelConfiguracion extends Fondo {
         return hay;
     }
 
+    /** Cuántos sprites del catálogo que están en una carpeta ya tienen su PNG. */
+    private static int cuantos(String carpeta) {
+        int hay = 0;
+        for (int k = 0; k < Sprites.catalogo().longitud(); k++) {
+            String nombre = Sprites.catalogo().obtener(k).nombre();
+            hay += nombre.startsWith(carpeta) && Sprites.existe(nombre) ? 1 : 0;
+        }
+        return hay;
+    }
+
     private static int portadaDeAsientos() {
         int hay = 0;
         for (String parte : new String[] {"portada_avion", "portada_avion_luces", "portada_nubes"}) {
@@ -623,7 +658,7 @@ public class PanelConfiguracion extends Fondo {
         agregarTexto(tarjeta, ayuda, Tema.TEXTO_SUAVE, ANCHO_FILA);
     }
 
-    /** Un selector (por ejemplo, de jornada): al elegir, se avisa y todos los valores se vuelven a leer. */
+    /** Un selector (por ejemplo, de ciclo): al elegir, se avisa y todos los valores se vuelven a leer. */
     private Selector agregarSelector(IntConsumer alElegir, String... opciones) {
         tarjeta.add(Box.createVerticalStrut(8));
         Selector selector = new Selector(opciones);

@@ -15,8 +15,8 @@ fase 7). Una rama y un PR por fase:
 1. ✅ **Retratos de los pasajeros:** el código está listo; faltan los 60 sprites de Hanna (ver
    [recursos/LEEME.md](../recursos/LEEME.md)).
 2. ✅ **Base del modo historia:** tres jornadas que encadenan asientos, migración y abordaje, con
-   botones para pasar de una etapa a la otra, abordaje automático, balance y un final provisional,
-   y el árbol de la historia en Inicio (ver [DISENO.md](DISENO.md#modo-historia)).
+   botones para pasar de una etapa a la otra, abordaje automático, balance y un final provisional.
+   (Después pasó a ser el juego: ver la fase 8.)
 3. ✅ **Catálogo de destinos (árbol n-ario sobre un mapa: destinos → países → aeropuertos, con un
    árbol binario de búsqueda como índice por nombre), precios por clase, combustible y dinero:**
    cada destino con su distancia y su precio de referencia; el precio de cada clase decide cuántos
@@ -34,14 +34,17 @@ fase 7). Una rama y un PR por fase:
    desordenarla, más difíciles en la tercera) y hay que rotarla a mano, de cerca, o pagarle al
    técnico. La pista de El Dorado lleva sus franjas de media hora en un árbol de segmentos de
    máximos (los cupos libres): la hora de salida cambia cuánto se vende y cuánto se espera (ver
-   [DISENO.md](DISENO.md#modo-historia)).
-6. ⬜ **Eventos fijos y finales** que dependan del dinero y de las decisiones. (El manual ya está al
-   día: versión 7, con todas las secciones.)
+   [DISENO.md](DISENO.md#los-cinco-ciclos)).
+6. ⬜ **Eventos fijos y finales** que dependan del dinero y de las decisiones (por ahora el final solo
+   mira los aciertos en migración).
 7. ✅ **Rutas con un grafo ponderado:** los aeropuertos son vértices y las rutas directas, aristas
    que pesan sus horas de vuelo. El destino se elige en la sección Rutas y la ruta es la más corta
    desde Bogotá (Dijkstra), con escalas en las que se vuelve a cargar combustible. Cada jornada de
    la historia amanece con rutas cerradas que obligan a dar la vuelta, y Destinos pasó a ser el
    catálogo (agregar y borrar aeropuertos) (ver [DISENO.md](DISENO.md#módulos)).
+8. ✅ **El juego:** el modo historia salió de la consola y es un videojuego aparte, con menú inicial,
+   tres casillas de guardado, diálogos editables, tutorial, cinco ciclos, una barra de puestos como la
+   de los *Papa's*, el minimenú de negativos, pausa y créditos (ver [DISENO.md](DISENO.md#el-juego)).
 
 ## Migración
 
@@ -80,7 +83,7 @@ fase 7). Una rama y un PR por fase:
 
 - **Abordaje por zonas:** dentro de económica, que suban primero las filas de atrás.
 - ~~**Conectar con migración:** que solo aborden los pasajeros que migración aprobó.~~ Hecho en
-  el modo historia (ver [DISENO.md](DISENO.md#modo-historia)).
+  el juego (ver [DISENO.md](DISENO.md#el-juego)).
 
 ## Por estructura (cuando veamos el tema)
 

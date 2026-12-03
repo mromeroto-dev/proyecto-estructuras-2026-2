@@ -51,8 +51,10 @@ import javax.swing.Timer;
  * orden: las horas desde Bogotá y de dónde se llega.
  *
  * Con la rueda del mouse se acerca y se aleja, y arrastrando se mueve el mapa.
+ *
+ * @serial exclude
  */
-class LienzoRutas extends PanelLienzo {
+public class LienzoRutas extends PanelLienzo {
 
     private static final int MARGEN = 20;
     private static final int ANCHO_TABLA = 230;
@@ -85,7 +87,12 @@ class LienzoRutas extends PanelLienzo {
     private Consumer<Destino> alElegir = d -> { };
     private Consumer<Arista<Destino>> alTocarRuta = a -> { };
 
-    LienzoRutas(ModuloRutas rutas) {
+    /**
+     * Crea el dibujo de las rutas.
+     *
+     * @param rutas el módulo que se dibuja
+     */
+    public LienzoRutas(ModuloRutas rutas) {
         super("");
         this.rutas = rutas;
         setToolTipText(""); // activa los tooltips; el texto sale de getToolTipText(MouseEvent)
@@ -138,16 +145,39 @@ class LienzoRutas extends PanelLienzo {
         addMouseWheelListener(mouse);
     }
 
-    // --- Lo que llama PanelRutas ---
+    // --- Lo que llaman PanelRutas y EstacionRutas ---
 
-    /** Qué hacer cuando el usuario hace clic en un aeropuerto o en una ruta. */
-    void alHacerClic(Consumer<Destino> alElegir, Consumer<Arista<Destino>> alTocarRuta) {
+    /**
+     * Dónde está el mapa, en coordenadas del lienzo: el tutorial lo señala.
+     *
+     * @return su lugar
+     */
+    public Rectangle lugarDelMapa() {
+        return new Rectangle(xMapa(), Y_MAPA, anchoMapa(), altoMapa());
+    }
+
+    /**
+     * Dónde está la tabla de Dijkstra, en coordenadas del lienzo: el tutorial la señala.
+     *
+     * @return su lugar
+     */
+    public Rectangle lugarDeLaTabla() {
+        return new Rectangle(xTabla(), Y_MAPA, ANCHO_TABLA, altoMapa());
+    }
+
+    /**
+     * Qué hacer cuando el usuario hace clic en un aeropuerto o en una ruta.
+     *
+     * @param alElegir    qué hacer con el aeropuerto
+     * @param alTocarRuta qué hacer con la ruta
+     */
+    public void alHacerClic(Consumer<Destino> alElegir, Consumer<Arista<Destino>> alTocarRuta) {
         this.alElegir = alElegir;
         this.alTocarRuta = alTocarRuta;
     }
 
     /** Anima Dijkstra desde Bogotá con el grafo como está ahora, y al final marca la ruta del vuelo. */
-    void animarDijkstra() {
+    public void animarDijkstra() {
         foto = rutas.caminos();
         inicioAnimacion = System.currentTimeMillis();
         reloj.start();
@@ -155,14 +185,18 @@ class LienzoRutas extends PanelLienzo {
     }
 
     /** Vuelve a ver todo el mapa de rutas. */
-    void verTodo() {
+    public void verTodo() {
         zoom = 1;
         centroLon = Double.NaN;
         repaint();
     }
 
-    /** Se acerca a un aeropuerto (sin pasar del zoom que ya había, si era más). */
-    void mostrar(Destino d) {
+    /**
+     * Se acerca a un aeropuerto (sin pasar del zoom que ya había, si era más).
+     *
+     * @param d el aeropuerto
+     */
+    public void mostrar(Destino d) {
         zoom = Math.max(zoom, 3);
         centroLon = d.longitud();
         centroLat = d.latitud();

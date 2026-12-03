@@ -50,7 +50,7 @@ import javax.imageio.ImageIO;
  *
  * En Configuración se elige la apariencia (Tema.setPixelArt): en la clásica,
  * los sprites de la interfaz no se usan y todo se dibuja como siempre; el arte
- * de contenido (el copiloto, los objetos y los obstáculos) sí se sigue usando.
+ * de contenido (los personajes, el copiloto, los objetos y los obstáculos) sí se sigue usando.
  */
 public final class Sprites {
 
@@ -112,7 +112,7 @@ public final class Sprites {
 
     private static final String CARPETA = "recursos/sprites/";
     /** Las carpetas de arte de contenido, que se usan también en la apariencia clásica (ver esContenido). */
-    private static final String[] CONTENIDO = {"copiloto/", "objetos/", "obstaculos/"};
+    private static final String[] CONTENIDO = {"copiloto/", "objetos/", "obstaculos/", "personajes/"};
     /** Lo que dice el catálogo de cada fondo, después de su descripción. */
     private static final String DE_FONDO = " Pequeño, se repite; grande (más de " + MAXIMO_MOSAICO
             + " px de lado), es una escena que lo llena todo a cualquier tamaño de ventana.";
@@ -135,22 +135,22 @@ public final class Sprites {
         ranura("ui/boton", Tipo.MARCO, 12, 12, "Los botones azules.");
         ranura("ui/boton_encima", Tipo.MARCO, 12, 12, "Un botón azul con el mouse encima.");
         ranura("ui/boton_presionado", Tipo.MARCO, 12, 12, "Un botón azul mientras se presiona.");
-        ranura("ui/boton_historia", Tipo.MARCO, 12, 12, "Los botones naranjas del modo historia.");
+        ranura("ui/boton_historia", Tipo.MARCO, 12, 12, "Los botones naranjas del juego (el de seguir).");
         ranura("ui/boton_historia_encima", Tipo.MARCO, 12, 12, "Un botón naranja con el mouse encima.");
         ranura("ui/boton_historia_presionado", Tipo.MARCO, 12, 12, "Un botón naranja mientras se presiona.");
         ranura("ui/menu_elegido", Tipo.MARCO, 12, 12, "En el menú, la sección abierta.");
         ranura("ui/menu_encima", Tipo.MARCO, 12, 12, "En el menú, una sección con el mouse encima.");
-        ranura("ui/aviso", Tipo.IMAGEN, 8, 8, "En el menú, el punto que marca dónde sigue la jornada.");
+
         ranura("ui/deslizador_riel", Tipo.MARCO, 12, 6, "El riel de los deslizadores de Configuración.");
         ranura("ui/deslizador_lleno", Tipo.MARCO, 12, 6, "La parte llena del riel (hasta la perilla).");
         ranura("ui/deslizador_perilla", Tipo.IMAGEN, 9, 9, "La perilla de los deslizadores.");
-        ranura("ui/selector", Tipo.MARCO, 12, 12, "El fondo del selector de jornada.");
+        ranura("ui/selector", Tipo.MARCO, 12, 12, "El fondo del selector de ciclo.");
         ranura("ui/selector_elegido", Tipo.MARCO, 12, 12, "La opción elegida del selector.");
         ranura("ui/barra", Tipo.MARCO, 6, 6, "El riel de las barras de desplazamiento.");
         ranura("ui/barra_perilla", Tipo.MARCO, 6, 6, "La parte que se arrastra de las barras de desplazamiento.");
-        for (String seccion : new String[] {"inicio", "historia", "indice", "destinos", "rutas", "pista", "asientos",
-            "migracion", "abordaje", "vuelo", "configuracion"}) {
-            ranura("iconos/" + seccion, Tipo.IMAGEN, 12, 12, "El ícono de la sección en el menú (se ve a 24 × 24).");
+        for (String seccion : new String[] {"inicio", "indice", "destinos", "rutas", "pista", "asientos", "migracion",
+            "abordaje", "vuelo", "configuracion", "menu_del_juego"}) {
+            ranura("iconos/" + seccion, Tipo.IMAGEN, 12, 12, "El ícono de la sección en el menú de la consola (se ve a 24 × 24).");
         }
 
         // Lo que se repite en todos los dibujos
@@ -163,11 +163,53 @@ public final class Sprites {
         ranura("comun/nodo", Tipo.IMAGEN, 16, 16, "Un nodo redondo (el valor va encima).");
         ranura("comun/persona", Tipo.IMAGEN, 16, 16, "La silueta blanca de los pasajeros sin retrato (va sobre el círculo de su color).");
 
-        // Inicio e historia
-        ranura("historia/etapa", Tipo.MARCO, 12, 12, "Historia: una etapa que todavía no llega.");
-        ranura("historia/etapa_actual", Tipo.MARCO, 12, 12, "Historia: la etapa en que va la jornada.");
-        ranura("historia/etapa_hecha", Tipo.MARCO, 12, 12, "Historia: una etapa ya hecha.");
-        ranura("historia/final", Tipo.MARCO, 12, 12, "Inicio: un final que todavía no se alcanza (la raya de su color va encima).");
+        // El juego: los personajes (de cuerpo entero, de cualquier proporción), los fondos y la interfaz
+        String[][] personajes = {{"millonario", "Máximo, el millonario: puede ser bien alto y angosto", "64", "192"},
+            {"profesor", "el profesor", "64", "128"}, {"jugador", "el jugador", "64", "120"}};
+        String[][] gestos = {{"normal", "contento", "enojado", "telefono"}, {"normal"}, {"normal", "dormido"}};
+        for (int p = 0; p < personajes.length; p++) {
+            for (String gesto : gestos[p]) {
+                ranura("personajes/" + personajes[p][0] + "_" + gesto, Tipo.IMAGEN, Integer.parseInt(personajes[p][2]),
+                        Integer.parseInt(personajes[p][3]), "La historia: " + personajes[p][1] + (gesto.equals("normal") ? "."
+                                : " (" + gesto + "; si falta, se usa el normal).") + " De cuerpo entero y con los pies abajo: no se"
+                                + " deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual,"
+                                + " así que el más alto se ve más alto.");
+            }
+        }
+        for (String[] escena : new String[][] {{"menu", "El menú inicial, los créditos y el balance"},
+            {"salon", "La historia: el salón de clase"}, {"pasillo", "La historia: el pasillo de la universidad"},
+            {"oficina", "La historia: la oficina de la aerolínea"}, {"aeropuerto", "La historia: el aeropuerto"}}) {
+            ranura("escenas/" + escena[0], Tipo.FONDO, 320, 180, escena[1] + "." + DE_FONDO);
+        }
+        ranura("juego/titulo", Tipo.IMAGEN, 240, 80, "El título del menú inicial (se ve a 480 × 160).");
+        ranura("juego/casilla", Tipo.MARCO, 24, 24, "Una casilla de guardado del menú inicial.");
+        ranura("juego/dialogo", Tipo.MARCO, 24, 24, "El papel de los diálogos, del tutorial, de la pausa y del balance.");
+        ranura("juego/nombre", Tipo.MARCO, 12, 12, "El letrero con el nombre del que habla.");
+        ranura("juego/fondo", Tipo.FONDO, 32, 32, "Lo que se ve detrás de los puestos." + DE_FONDO);
+        ranura("juego/cabecera", Tipo.FONDO, 32, 32, "La franja de arriba del juego." + DE_FONDO);
+        ranura("juego/barra", Tipo.FONDO, 32, 32, "La barra de puestos." + DE_FONDO);
+        ranura("juego/moneda", Tipo.IMAGEN, 16, 16, "La moneda de la caja.");
+        ranura("juego/pantalla", Tipo.MARCO, 24, 24, "El marco del dibujo de cada puesto.");
+        ranura("juego/mostrador", Tipo.MARCO, 24, 24, "El mostrador, a la derecha de cada puesto.");
+        ranura("juego/cajon", Tipo.MARCO, 24, 24, "El cajón de los negativos.");
+        ranura("juego/puesto", Tipo.MARCO, 24, 24, "La barra: el puesto que toca, chiquito (se está viendo otro).");
+        ranura("juego/puesto_actual", Tipo.MARCO, 24, 24, "La barra: el puesto que toca, con su nombre.");
+        ranura("juego/puesto_hecho", Tipo.MARCO, 24, 24, "La barra: un puesto ya hecho.");
+        ranura("juego/puesto_bloqueado", Tipo.MARCO, 24, 24, "La barra: un puesto al que todavía no se llega.");
+        for (String icono : new String[] {"indice", "rutas", "pista", "asientos", "migracion", "abordaje", "vuelo"}) {
+            ranura("juego/icono_" + icono, Tipo.IMAGEN, 16, 16, "El ícono del puesto, en la barra, en los negativos y en el balance.");
+        }
+        for (String icono : new String[] {"candado", "chulo", "pausa", "negativos", "basura", "celular"}) {
+            ranura("juego/icono_" + icono, Tipo.IMAGEN, 16, 16, "El juego: " + switch (icono) {
+                case "candado" -> "un puesto bloqueado.";
+                case "chulo" -> "un puesto hecho.";
+                case "pausa" -> "el botón de pausa.";
+                case "negativos" -> "el botón de los negativos.";
+                case "basura" -> "borrar una partida.";
+                default -> "el celular que suena en la historia (se ve a 120 × 120).";
+            });
+        }
+        ranura("historia/final", Tipo.MARCO, 12, 12, "El balance: un final que todavía no se alcanza (la raya de su color va encima).");
 
         // Destinos, índice y pista
         ranura("destinos/mapa", Tipo.IMAGEN, 720, 360, "El mapa del mundo, de −180° a 180° de longitud y de 90° a −90° de latitud (proyección equirectangular).");

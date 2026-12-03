@@ -3,12 +3,10 @@ package estructuras.gui.paneles;
 import estructuras.datos.ArbolAVL;
 import estructuras.datos.ArbolAVL.Rotacion;
 import estructuras.datos.Arreglo;
-import estructuras.gui.Dinero;
 import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Destino;
-import estructuras.simulacion.Historia;
 import estructuras.simulacion.ModuloDestinos;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -25,6 +23,7 @@ import java.awt.event.MouseEvent;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javax.swing.Timer;
 
 /**
@@ -43,8 +42,10 @@ import javax.swing.Timer;
  * elige, y debajo de él aparecen dos botones para rotarlo a la izquierda (sube
  * su hijo derecho) o a la derecha (sube el izquierdo). Cuando el índice queda
  * equilibrado, la cámara se aleja otra vez.
+ *
+ * @serial exclude
  */
-class LienzoIndice extends PanelLienzo {
+public class LienzoIndice extends PanelLienzo {
 
     private static final int MARGEN = 24;
     private static final int Y_AREA = 160;              // donde empieza el árbol (arriba van el título y el estado)
@@ -82,7 +83,6 @@ class LienzoIndice extends PanelLienzo {
     }
 
     private final ModuloDestinos destinos;
-    private final Historia historia;
     private final Timer reloj = new Timer(30, e -> avanzar());
 
     private Arreglo<Nodo> nodos = new Arreglo<>();
@@ -112,11 +112,16 @@ class LienzoIndice extends PanelLienzo {
     private Consumer<Destino> alElegir = d -> { };
     private BiConsumer<Destino, Boolean> alRotar = (d, aLaIzquierda) -> { };
     private BooleanSupplier puedeRotar = () -> true;
+    private Supplier<String> ayuda = () -> null;
 
-    LienzoIndice(ModuloDestinos destinos, Historia historia) {
+    /**
+     * Crea el dibujo del índice.
+     *
+     * @param destinos de dónde sale el índice
+     */
+    public LienzoIndice(ModuloDestinos destinos) {
         super("");
         this.destinos = destinos;
-        this.historia = historia;
         setToolTipText(""); // activa los tooltips; el texto sale de getToolTipText(MouseEvent)
         recalcular();
         camaraDesde = objetivo();
@@ -131,26 +136,95 @@ class LienzoIndice extends PanelLienzo {
         });
     }
 
-    // --- Lo que llama PanelIndice ---
+    // --- Lo que llaman PanelIndice y EstacionIndice ---
 
-    /** Qué hacer al elegir un nodo y al pulsar uno de sus botones de rotar (true: a la izquierda). */
-    void alHacerClic(Consumer<Destino> alElegir, BiConsumer<Destino, Boolean> alRotar) {
+    /**
+     * Qué hacer con un nodo, en palabras: hacia dónde rotarlo para quitarle
+     * peso del lado que le sobra (y si es un zigzag, que primero va el hijo).
+     *
+     * @param indice el índice
+     * @param d      el nodo
+     * @return el consejo, para ponerlo después del nombre del nodo
+     */
+    public static String consejo(ArbolAVL<Destino> indice, Destino d) {
+        int f = indice.factorEquilibrio(d);
+        if (Math.abs(f) <= 1) {
+            return "está equilibrado: no hace falta rotarlo.";
+        }
+        boolean pesaDerecha = f < 0;
+        Destino hijo = pesaDerecha ? indice.derecho(d) : indice.izquierdo(d);
+        int fHijo = indice.factorEquilibrio(hijo);
+        boolean zigzag = pesaDerecha ? fHijo > 0 : fHijo < 0;
+        if (zigzag) {
+            return "pesa a la " + (pesaDerecha ? "derecha" : "izquierda") + " y su hijo " + hijo.ciudad() + " pesa al otro"
+                    + " lado (un zigzag): primero rota " + hijo.ciudad() + " a la " + (pesaDerecha ? "derecha" : "izquierda")
+                    + " y después este a la " + (pesaDerecha ? "izquierda" : "derecha") + ".";
+        }
+        return "pesa a la " + (pesaDerecha ? "derecha" : "izquierda") + ": rótalo a la "
+                + (pesaDerecha ? "izquierda" : "derecha") + " para que suba " + hijo.ciudad() + ".";
+    }
+
+    /**
+     * De dónde sale la segunda línea del estado mientras hay nodos desequilibrados y ya se puede
+     * rotar (null: la de siempre).
+     *
+     * @param ayuda de dónde sale el texto
+     */
+    public void setAyuda(Supplier<String> ayuda) {
+        this.ayuda = ayuda;
+    }
+
+    /**
+     * Dónde se dibujó un nodo en el último cuadro, en coordenadas del lienzo (o null): el tutorial
+     * lo señala.
+     *
+     * @param d el destino del nodo
+     * @return su lugar, o null si no está
+     */
+    public Rectangle lugarDe(Destino d) {
+        int k = posicion(nodos, d);
+        if (k < 0 || k >= xDibujado.length) {
+            return null;
+        }
+        int r = radio(camaraActual(ahora())) + 4;
+        return new Rectangle((int) xDibujado[k] - r, (int) yDibujado[k] - r, 2 * r, 2 * r);
+    }
+
+    /**
+     * Qué hacer al elegir un nodo y al pulsar uno de sus botones de rotar (true: a la izquierda).
+     *
+     * @param alElegir qué hacer con el nodo elegido (null si se quitó)
+     * @param alRotar  qué hacer con el nodo y el lado (true: a la izquierda)
+     */
+    public void alHacerClic(Consumer<Destino> alElegir, BiConsumer<Destino, Boolean> alRotar) {
         this.alElegir = alElegir;
         this.alRotar = alRotar;
     }
 
-    /** Cuándo se pueden mostrar los botones de rotar (además de que la cámara esté quieta). */
-    void setPuedeRotar(BooleanSupplier puedeRotar) {
+    /**
+     * Cuándo se pueden mostrar los botones de rotar (además de que la cámara esté quieta).
+     *
+     * @param puedeRotar de dónde se sabe si se puede
+     */
+    public void setPuedeRotar(BooleanSupplier puedeRotar) {
         this.puedeRotar = puedeRotar;
     }
 
-    /** El nodo elegido, o null. */
-    Destino getElegido() {
+    /**
+     * El nodo elegido, o null.
+     *
+     * @return el nodo elegido, o null
+     */
+    public Destino getElegido() {
         return elegido;
     }
 
-    /** Marca el nodo donde se acaba de rotar (un aro que se apaga). */
-    void rotado(Rotacion<Destino> r) {
+    /**
+     * Marca el nodo donde se acaba de rotar (un aro que se apaga).
+     *
+     * @param r la rotación que se hizo
+     */
+    public void rotado(Rotacion<Destino> r) {
         destello = r;
         inicioDestello = ahora();
         reloj.start();
@@ -164,7 +238,7 @@ class LienzoIndice extends PanelLienzo {
     }
 
     /** Quita el nodo elegido y lo iluminado. */
-    void limpiar() {
+    public void limpiar() {
         elegido = null;
         camino = null;
         destello = null;
@@ -175,7 +249,7 @@ class LienzoIndice extends PanelLienzo {
      * El índice se acaba de averiar: apenas se vea la pantalla, se muestra
      * todo el árbol un momento y luego la cámara se acerca a la rama dañada.
      */
-    void presentarAveria() {
+    public void presentarAveria() {
         limpiar();
         enfocado = false;
         presentacionPendiente = true;
@@ -184,7 +258,7 @@ class LienzoIndice extends PanelLienzo {
     }
 
     /** Acerca la cámara a la rama dañada (si hay nodos desequilibrados). */
-    void acercar() {
+    public void acercar() {
         presentacionPendiente = false;
         acercarEn = 0;
         enfocado = hayProblema();
@@ -192,7 +266,7 @@ class LienzoIndice extends PanelLienzo {
     }
 
     /** Aleja la cámara para ver todo el árbol. */
-    void verTodo() {
+    public void verTodo() {
         presentacionPendiente = false;
         acercarEn = 0;
         enfocado = false;
@@ -202,13 +276,20 @@ class LienzoIndice extends PanelLienzo {
     /**
      * Indica si ya se puede rotar: la cámara está quieta y, si hay nodos
      * desequilibrados, está cerca de ellos.
+     *
+     * @return true si ya se puede
      */
-    boolean listoParaEditar() {
+    public boolean listoParaEditar() {
         return !camaraMoviendose() && acercarEn == 0 && !presentacionPendiente && (enfocado || !hayProblema());
     }
 
-    /** true si la cámara muestra todo el árbol, hay un problema por ver de cerca y no se va a acercar sola. */
-    boolean estaLejos() {
+    /**
+     * true si la cámara muestra todo el árbol, hay un problema por ver de cerca y no se va a
+     * acercar sola.
+     *
+     * @return true si falta acercarse
+     */
+    public boolean estaLejos() {
         return hayProblema() && !enfocado && acercarEn == 0 && !presentacionPendiente;
     }
 
@@ -591,7 +672,7 @@ class LienzoIndice extends PanelLienzo {
         String linea1;
         String linea2;
         Color color;
-        boolean enLaHistoria = historia.isActiva() && historia.getEtapa() == Historia.Etapa.INDICE;
+
         if (rojos == 0 && indice.isAutomatico()) {
             color = Tema.EXITO;
             linea1 = "Equilibrado: en cada nodo, las alturas de sus dos lados difieren a lo más en 1.";
@@ -599,21 +680,20 @@ class LienzoIndice extends PanelLienzo {
         } else if (rojos == 0) {
             color = Tema.ADVERTENCIA;
             linea1 = "Equilibrado, pero con el equilibrio automático apagado (insertar y borrar no rotan).";
-            linea2 = "Se enciende con «Equilibrar todo» (en la historia, solo).";
+            linea2 = "El equilibrio automático se enciende cuando termina el técnico.";
         } else {
             color = Tema.PELIGRO;
             String rama = destinos.getAveria() == null ? "" : "Una rama se cargó " + destinos.getAveria() + ": ";
             linea1 = rama + rojos + (rojos == 1 ? " nodo quedó desequilibrado" : " nodos quedaron desequilibrados")
                     + " (en rojo).";
-            if (enLaHistoria && historia.isTecnicoLlamado()) {
-                linea2 = "El técnico está equilibrando el índice: cobró " + Dinero.corto(historia.costoTecnico()) + ".";
-            } else if (acercarEn > 0 || presentacionPendiente || camaraMoviendose()) {
+            String propia = ayuda.get();
+            if (acercarEn > 0 || presentacionPendiente || camaraMoviendose()) {
                 linea2 = "Así se ve todo el índice. Ahora la cámara se acerca a la rama dañada...";
             } else if (!enfocado) {
                 linea2 = "Pulsa «Acercar al problema» para ver la rama de cerca y rotarla.";
             } else {
-                linea2 = "Empieza por el rojo más bajo y rótalo hacia el lado contrario al que pesa (a la izquierda te dice cómo)."
-                        + (enLaHistoria ? " El técnico cobra " + Dinero.corto(historia.costoTecnico()) + "." : "");
+                linea2 = propia != null ? propia
+                        : "Empieza por el rojo más bajo y rótalo hacia el lado contrario al que pesa (a la izquierda te dice cómo).";
             }
         }
         int ancho = getWidth() - 2 * MARGEN;
