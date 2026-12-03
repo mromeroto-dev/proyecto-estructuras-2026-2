@@ -1,5 +1,6 @@
 package estructuras.gui.paneles;
 
+import estructuras.gui.Aviones;
 import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import java.awt.AlphaComposite;
@@ -21,41 +22,12 @@ import java.awt.image.BufferedImage;
  * que sigue el camino que hizo; las nubes pasan a varias velocidades (las
  * lejanas, más despacio) y el mar de nubes de abajo se corre.
  *
- * Con pixel art propio (ver recursos/LEEME.md): asientos/portada_avion y
- * asientos/portada_avion_luces (el mismo con las luces encendidas, que se
- * alterna con él), asientos/portada_nubes (el mar de nubes, que se repite a lo
- * ancho), vuelo/cielo y vuelo/nube. Lo que falte se dibuja como aquí.
+ * Con pixel art propio: el del avión (ver Aviones), asientos/portada_nubes (el
+ * mar de nubes, que se repite a lo ancho), vuelo/cielo y vuelo/nube. Lo que
+ * falte se dibuja como aquí.
  */
 final class PortadaAsientos {
 
-    /**
-     * El avión de perfil, mirando a la derecha. Cada letra es un color (ver
-     * colorDe) y el punto es transparente. R es la baliza roja de arriba, S el
-     * estrobo blanco de la cola y r la luz roja de la punta del ala.
-     */
-    private static final String[] AVION = {
-        "...kkkkkk...................................................",
-        "..kdbaabbkk.................................................",
-        "..kdbbbaabbk................................................",
-        "...kdbbbaabbkk..............................................",
-        "...kdbbbbbaabbk.............................................",
-        "...kdbbbbbbaabbkk...........................................",
-        "....kdbbbbbbbaabbk..........................................",
-        "....kkkkkkkkkkkkkkkkkkkkkkkkkkkkRkkkkkkkkkkkkkkkkkkkk.......",
-        "....Swwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkk.....",
-        "...kkwwwwwwwlwwwvwvwvwvwvwvwvwvwvwvwvwvwvwvwvwvwlwwchcwkk...",
-        ".kkwwkwwwwwwlwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwlwwwwwwwwk..",
-        "klllllkkbbbblbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbblbbbbbbbbbk.",
-        ".kkkkkkkkkklllllllllllllllllllllllllllllllllllllllllllllllk.",
-        "...........kkksssssssssssssssssssssssssssssssssssssssssssk..",
-        "..............kkkkkkkkkkkkkkslllllllllwkkkkkkkkkkkkkkkkkk...",
-        "........................kksllllllllkkkkkkkkk................",
-        "......................kkslllllllkkkwwwwwwwwwk...............",
-        "....................kksllllllllkxkllllllllllwk..............",
-        "..................kksllllllllwkkxksssssssssswk..............",
-        ".................krllllllwkkkk..kkkmmmmmmmmmk...............",
-        "..................kkkkkkkk.........kkkkkkkkk................",
-    };
     /** Dónde sale la estela: la tobera del motor, en la cuadrícula del avión. */
     private static final int TOBERA_X = 32;
     private static final int TOBERA_Y = 17;
@@ -74,11 +46,14 @@ final class PortadaAsientos {
     private static final double V_RAYAS = 110;
 
     private static final Color BLANCO = Color.WHITE;
-    private static final Color CONTORNO = Tema.MENU_FONDO;
-
-    private static final BufferedImage AVION_DIBUJADO = dibujarAvion();
 
     private BufferedImage escena; // la imagen pequeña; se reusa mientras no cambie el tamaño
+    private String modelo;        // el avión que se ve (null: el de siempre)
+
+    /** Cambia el avión que se ve volar: el nombre de un modelo, o null para el de siempre. */
+    void setModelo(String modelo) {
+        this.modelo = modelo;
+    }
 
     /** Dibuja la escena en el tiempo t (en segundos), cubriendo el área. */
     void dibujar(Graphics2D g2, Rectangle area, double t) {
@@ -117,11 +92,8 @@ final class PortadaAsientos {
                 mezcla(BLANCO, Tema.CIELO_BAJO, 0.45), mezcla(Tema.CIELO_BAJO, Tema.CIELO_ALTO, 0.18), 0.65);
         nubesDelAire(g, w, horizonte, t);
 
-        BufferedImage avion = Sprites.de("asientos/portada_avion");
-        boolean propio = avion != null;
-        if (!propio) {
-            avion = AVION_DIBUJADO;
-        }
+        boolean propio = Aviones.haySprite(modelo);
+        BufferedImage avion = Aviones.perfil(modelo);
         int xAvion = (int) Math.round(xAvion(w, avion.getWidth(), t));
         int yAvion = (int) Math.round(yAvion(h, avion.getHeight(), t));
         rayas(g, w, h, t);
@@ -130,7 +102,7 @@ final class PortadaAsientos {
         double fase = t % 1.5;
         boolean estrobo = fase < 0.06 || (fase > 0.16 && fase < 0.22);
         if (propio) {
-            BufferedImage luces = Sprites.de("asientos/portada_avion_luces");
+            BufferedImage luces = Aviones.luces(modelo);
             g.drawImage(baliza && luces != null ? luces : avion, xAvion, yAvion, null);
         } else {
             g.drawImage(avion, xAvion, yAvion, null);
@@ -352,9 +324,9 @@ final class PortadaAsientos {
 
     /** Las luces del avión dibujado: la baliza, el estrobo de la cola y la punta del ala (con un brillo alrededor). */
     private static void luces(Graphics2D g, int x, int y, boolean baliza, boolean estrobo) {
-        for (int fila = 0; fila < AVION.length; fila++) {
-            for (int col = 0; col < AVION[fila].length(); col++) {
-                char c = AVION[fila].charAt(col);
+        for (int fila = 0; fila < Aviones.ALTO; fila++) {
+            for (int col = 0; col < Aviones.ANCHO; col++) {
+                char c = Aviones.letra(col, fila);
                 if (c == 'R' && baliza) {
                     brillo(g, x + col, y + fila, Tema.PELIGRO);
                 } else if ((c == 'S' || c == 'r') && estrobo) {
@@ -374,44 +346,6 @@ final class PortadaAsientos {
         g.fillRect(x, y - 1, 1, 3);
         g.setComposite(antes);
         g.fillRect(x, y, 1, 1);
-    }
-
-    // --- El avión ---
-
-    /** Pasa la cuadrícula a una imagen (con las luces apagadas). */
-    private static BufferedImage dibujarAvion() {
-        BufferedImage img = new BufferedImage(AVION[0].length(), AVION.length, BufferedImage.TYPE_INT_ARGB);
-        for (int fila = 0; fila < AVION.length; fila++) {
-            for (int col = 0; col < AVION[fila].length(); col++) {
-                Color c = colorDe(AVION[fila].charAt(col));
-                if (c != null) {
-                    img.setRGB(col, fila, c.getRGB());
-                }
-            }
-        }
-        return img;
-    }
-
-    /** El color de cada letra de la cuadrícula (null: transparente). El blanco es blanco con cualquier tema. */
-    private static Color colorDe(char letra) {
-        return switch (letra) {
-            case 'k' -> CONTORNO;
-            case 'w' -> BLANCO;
-            case 'l' -> mezcla(BLANCO, CONTORNO, 0.14);
-            case 's' -> mezcla(BLANCO, CONTORNO, 0.33);
-            case 'm' -> mezcla(BLANCO, CONTORNO, 0.55);
-            case 'x' -> mezcla(BLANCO, CONTORNO, 0.85);
-            case 'v' -> mezcla(Tema.CIELO_ALTO, CONTORNO, 0.7);
-            case 'c' -> Tema.CIELO_ALTO;
-            case 'h' -> Tema.CIELO_BAJO;
-            case 'b' -> Tema.PRIMARIO;
-            case 'd' -> mezcla(Tema.PRIMARIO, CONTORNO, 0.35);
-            case 'a' -> Tema.ACENTO;
-            case 'r' -> Tema.PELIGRO;
-            case 'R' -> mezcla(Tema.PELIGRO, CONTORNO, 0.45); // la baliza apagada
-            case 'S' -> mezcla(BLANCO, CONTORNO, 0.14);       // el estrobo apagado
-            default -> null;
-        };
     }
 
     /** De a (f = 0) a b (f = 1). */

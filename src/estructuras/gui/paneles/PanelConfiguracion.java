@@ -20,8 +20,10 @@ import estructuras.simulacion.ConfiguracionVentas;
 import estructuras.simulacion.ConfiguracionVuelo;
 import estructuras.simulacion.DialogosCopiloto;
 import estructuras.simulacion.Economia;
+import estructuras.simulacion.Encargos;
 import estructuras.simulacion.FrasesPasajero;
 import estructuras.simulacion.Guion;
+import estructuras.simulacion.Logro;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloPista;
 import estructuras.simulacion.ObstaculosDelVuelo;
@@ -394,12 +396,31 @@ public class PanelConfiguracion extends Fondo {
                 () -> (Recursos.existe("textos/tutorial.txt") ? "tutorial leído" : "sin tutorial") + " y "
                         + (Recursos.existe("textos/creditos.txt") ? "créditos leídos" : "sin créditos"),
                 () -> Recursos.existe("textos/tutorial.txt") && Recursos.existe("textos/creditos.txt"));
+        agregarRecurso("Los encargos de Máximo y la DIAN", "textos/encargos.txt|textos/dian.txt|sprites/especiales/",
+                "encargos.txt: la gente que Máximo pide dejar pasar en migración, una sección por persona (en qué ciclo llega, qué "
+                        + "lleva, cuánto paga y cuánto sube la sospecha). dian.txt: las visitas de la DIAN, como un árbol de "
+                        + "preguntas y respuestas. La carpeta: el dibujo de cada uno, de 32 × 32. Se vuelven a leer al entrar a una "
+                        + "partida.",
+                () -> new Secciones(Encargos.ARCHIVO).isLeido() ? "leído: " + new Encargos().getTodos().longitud() + " encargos"
+                        : "no está: nadie llega de parte de Máximo",
+                () -> new Secciones(Encargos.ARCHIVO).isLeido());
+        agregarRecurso("Los logros", "textos/logros.txt|sprites/logros/",
+                "El título, la pista y lo que se hizo de cada uno. La carpeta: el dibujo de cada logro, con el nombre de su sección "
+                        + "(stack_overflow.png, de 32 × 32); mientras falte, se ve una medalla.",
+                () -> new Secciones(Logro.ARCHIVO).isLeido() ? "leído: " + Logro.values().length + " logros"
+                        : "no está: quedan como vienen",
+                () -> new Secciones(Logro.ARCHIVO).isLeido());
+        agregarRecurso("Los aviones", "sprites/aviones/",
+                "Uno por modelo: su nombre en minúsculas y con _ (airbus_a350_900.png, de 60 × 21, de perfil y mirando a la "
+                        + "derecha), el mismo con _luces y el marco de los asientos con _fuselaje. Sale en todas las partes donde "
+                        + "se ve un avión; sin él, se usa el de la portada de Asientos.",
+                () -> cuantos("aviones/") + " de " + 3 * ModuloAsientos.MODELOS.length, () -> cuantos("aviones/") > 0);
         agregarRecurso("Los personajes y los escenarios", "sprites/personajes/|sprites/escenas/",
-                "Personajes: millonario, tecnico, profesor y jugador, cada uno con _normal y sus gestos (millonario_contento.png...), de "
+                "Personajes: millonario, tecnico, profesor, jugador y dian, cada uno con _normal y sus gestos (millonario_contento.png...), de "
                         + "cuerpo entero y con los pies abajo. Pueden tener cualquier proporción (Máximo, bien alto): no se "
                         + "deforman, y en una escena todos se agrandan igual. Escenas: salon, pasillo, oficina, aeropuerto y "
                         + "menu (320 × 180). Mientras falten, se dibujan solos.",
-                () -> cuantos("personajes/") + " de 9 y " + cuantos("escenas/") + " de 5",
+                () -> cuantos("personajes/") + " de 10 y " + cuantos("escenas/") + " de 5",
                 () -> cuantos("personajes/") + cuantos("escenas/") > 0);
         agregarRecurso("Las rutas", "textos/rutas.txt",
                 "[rutas]: qué ciudades tienen ruta directa («Bogotá - Madrid»). [motivos de cierre]: por qué amanecen "
@@ -407,9 +428,10 @@ public class PanelConfiguracion extends Fondo {
                 () -> simulador.getRutas().isLeidoDelArchivo() ? "leído: " + simulador.getRutas().getGrafo().cantidadAristas()
                         + " rutas" : "no está: se usan las de respaldo",
                 () -> simulador.getRutas().isLeidoDelArchivo());
-        agregarRecurso("Lo que dice el copiloto", "textos/copiloto.txt",
-                "Una sección por momento del vuelo ([saludo], [aviso], [sin alerta]...) y una línea por renglón. "
-                        + "Comodines como {destino}, {cobro} o {litros}.",
+        agregarRecurso("Los copilotos", "textos/copilotos.txt|textos/copilotos/|textos/copiloto.txt",
+                "copilotos.txt: el de cada ciclo, «ciclo = nombre | dibujo». La carpeta: lo que dice cada uno (profesor.txt), con una "
+                        + "sección por momento del vuelo ([saludo], [aviso], [sin alerta]...). copiloto.txt: lo que dicen si no tienen "
+                        + "una línea propia. Comodines como {destino}, {cobro} o {litros}.",
                 () -> copiloto.isLeidoDeArchivo() ? "leído: " + lineasDelCopiloto(copiloto) + " líneas"
                         : "no está: se usan las líneas de respaldo",
                 copiloto::isLeidoDeArchivo);
@@ -439,10 +461,10 @@ public class PanelConfiguracion extends Fondo {
                 "mujer_01.png a mujer_30.png y hombre_01.png a hombre_30.png: pixel art de 32 × 32. Los que falten se "
                         + "dibujan con el ícono de siempre.",
                 () -> retratosDePasajeros() + " de 60", () -> retratosDePasajeros() > 0);
-        agregarRecurso("Retratos del copiloto", "sprites/copiloto/",
-                "copiloto_normal, _habla, _alerta e _interviene (.png, de 32 × 32; se ven a × 3). Mientras falten, se "
-                        + "dibuja uno.",
-                () -> retratosDelCopiloto() + " de 4", () -> retratosDelCopiloto() > 0);
+        agregarRecurso("Retratos de los copilotos", "sprites/copiloto/",
+                "De cada uno, con su dibujo (copiloto, gladys, capi, robot y profesor): _normal, _habla, _alerta e _interviene "
+                        + "(profesor_habla.png, de 32 × 32; se ven a × 3). Mientras falten, se dibujan solos.",
+                () -> cuantos("copiloto/") + " de " + enCatalogo("copiloto/"), () -> cuantos("copiloto/") > 0);
         agregarRecurso("El avión de la portada de Asientos", "sprites/asientos/portada_*.png|sprites/vuelo/cielo.png y nube.png",
                 "Antes de elegir modelo, Asientos muestra un avión en pixel art que vuela sobre las nubes. "
                         + "portada_avion.png (60 × 21, de perfil y mirando a la derecha), portada_avion_luces.png (el "
@@ -638,12 +660,13 @@ public class PanelConfiguracion extends Fondo {
         return hay;
     }
 
-    private static int retratosDelCopiloto() {
-        int hay = 0;
-        for (String gesto : new String[] {"normal", "habla", "alerta", "interviene"}) {
-            hay += Recursos.existe("sprites/copiloto/copiloto_" + gesto + ".png") ? 1 : 0;
+    /** Cuántos sprites tiene el catálogo en una carpeta. */
+    private static int enCatalogo(String carpeta) {
+        int n = 0;
+        for (int k = 0; k < Sprites.catalogo().longitud(); k++) {
+            n += Sprites.catalogo().obtener(k).nombre().startsWith(carpeta) ? 1 : 0;
         }
-        return hay;
+        return n;
     }
 
     private void abrirRecursos() {

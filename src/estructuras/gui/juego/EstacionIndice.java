@@ -140,6 +140,7 @@ final class EstacionIndice extends Estacion {
         }
         Rotacion<Destino> r = destinos.rotar(d.ciudad(), aLaIzquierda);
         dibujo.rotado(r);
+        juego.getVigia().roto();
         String hecho = "Rotación " + r.tipo() + " en " + d.ciudad() + ". Altura: " + destinos.getIndice().altura() + ".";
         if (historia.revisar()) {
             juego.celebrar("¡Equilibrado! " + hecho + " Y sin pagarle al técnico.");

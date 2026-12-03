@@ -28,6 +28,7 @@ final class EstacionRutas extends Estacion {
         super(juego, Etapa.DESTINO, new LienzoRutas(juego.getSimulador().getRutas()));
         rutas = simulador.getRutas();
         dibujo = (LienzoRutas) lienzo;
+        dibujo.setFlota(simulador.getAsientos().getFlota());
 
         titulo("El vuelo");
         dato(this::resumen);

@@ -49,9 +49,11 @@ import java.util.Random;
  * los suyos (ver Partida): al empezar cada ciclo vacía la migración y el
  * abordaje y arma un día nuevo en la pista, y mientras dura no deja cambiar el
  * avión, los precios ni el combustible. La aerolínea empieza con un capital
- * (Economia.CAPITAL_INICIAL) y cada ciclo le suma lo que se ganó. Por ahora el
- * final depende solo de los aciertos en migración; cuando lleguen los
- * eventos, dependerá también del dinero.
+ * (Economia.CAPITAL_INICIAL) y cada ciclo le suma lo que se ganó. El final
+ * depende de los aciertos en migración y de los encargos: la gente que Máximo
+ * pide dejar pasar y las visitas de la DIAN, que se mezclan en la fila de
+ * migración (ver Encargos). Solo hay encargos si se ponen con setEncargos
+ * (los pone la partida).
  *
  * La partida se guarda al empezar cada ciclo. Al retomarla, el ciclo empieza
  * otra vez desde el índice, con los mismos eventos: en una partida, el azar de
@@ -114,8 +116,11 @@ public class Historia {
     }
 
     /**
-     * Los finales posibles, del mejor al peor. Por ahora dependen solo del
-     * porcentaje de aciertos en migración: toca el primero cuyo mínimo se alcance.
+     * Los finales posibles. Los tres primeros dependen del porcentaje de
+     * aciertos en migración: toca el primero cuyo mínimo se alcance. Los otros
+     * dos dependen de los encargos (ver Encargos) y van por delante: si la
+     * sospecha llegó al tope, el de la DIAN; y si no, con los favores que hacen
+     * falta, el del socio.
      */
     public enum Final {
         /** 85 % de aciertos o más. */
@@ -126,7 +131,13 @@ public class Historia {
                 + " te mantiene en la ventanilla. Mañana sale otro vuelo."),
         /** Menos del 60 % de aciertos. */
         DESPIDO(0, "Despido", "Demasiados errores en migración: " + Simulador.AEROLINEA
-                + " prescinde de tus servicios.");
+                + " prescinde de tus servicios."),
+        /** Le hizo a Máximo los favores que hacían falta, sin que la DIAN lo descubriera. */
+        SOCIO(-1, "Socio de Máximo", "Máximo te deja media " + Simulador.AEROLINEA
+                + " a tu nombre. Media. Los papeles los firmas tú."),
+        /** La sospecha de la DIAN llegó al tope. */
+        DIAN(-1, "La DIAN cierra", "La DIAN sella las oficinas de " + Simulador.AEROLINEA
+                + ": demasiada plata sin explicación.");
 
         private final int minimo;
         private final String titulo;
@@ -141,7 +152,7 @@ public class Historia {
         /**
          * Devuelve el porcentaje mínimo de aciertos para este final.
          *
-         * @return el porcentaje mínimo de aciertos, de 0 a 100
+         * @return el porcentaje mínimo de aciertos, de 0 a 100 (-1 si no depende de los aciertos)
          */
         public int getMinimo() {
             return minimo;
@@ -150,9 +161,15 @@ public class Historia {
         /**
          * Devuelve la condición en pocas palabras, por ejemplo "≥ 85 %" o "60–84 %".
          *
-         * @return el rango de aciertos de este final
+         * @return el rango de aciertos de este final, o lo que lo causa
          */
         public String getCondicion() {
+            if (this == SOCIO) {
+                return "casi todos los favores";
+            }
+            if (this == DIAN) {
+                return "sospecha al 100 %";
+            }
             Final[] todos = values();
             int i = ordinal();
             if (i == 0) {
@@ -204,6 +221,7 @@ public class Historia {
     private Etapa etapa;                               // null si no está activa
     private Jornada jornada;                           // la del ciclo actual, o null si todavía no se confirma su avión
     private Arreglo<ResumenCiclo> resumenes = new Arreglo<>(); // los ciclos terminados, en orden (el actual, desde el balance)
+    private Encargos encargos;                         // los de Máximo y la DIAN, o null si no hay
     private boolean conSemilla;                        // si el azar de cada ciclo sale de la semilla (en una partida)
     private long semilla;
 
@@ -275,6 +293,24 @@ public class Historia {
         this.fechaInicial = migracion.getFecha();
         asientos.setFactorDemanda(pista::factorDemanda);
         asientos.setFactorConfianza(this::factorConfianza);
+    }
+
+    /**
+     * Pone los encargos de Máximo y las visitas de la DIAN (desde el próximo ciclo que empiece).
+     *
+     * @param encargos los encargos, o null para jugar sin ellos
+     */
+    public void setEncargos(Encargos encargos) {
+        this.encargos = encargos;
+    }
+
+    /**
+     * Devuelve los encargos de Máximo y las visitas de la DIAN.
+     *
+     * @return los encargos, o null si se juega sin ellos
+     */
+    public Encargos getEncargos() {
+        return encargos;
     }
 
     /**
@@ -467,6 +503,13 @@ public class Historia {
         jornada = j;
         migracion.reiniciar(fecha());
         abordaje.vaciar();
+        if (encargos != null) {
+            Random azarEncargos = conSemilla ? new Random(semilla + 7919L * numero + 12) : new Random();
+            Arreglo<Expediente> especiales = encargos.llegan(fecha(), azarEncargos);
+            for (int k = 0; k < especiales.longitud(); k++) {
+                j.colar(especiales.obtener(k), azarEncargos);
+            }
+        }
         etapa = Etapa.MIGRACION;
         avisar();
         return j;
@@ -516,9 +559,19 @@ public class Historia {
             return true;
         }
         Jornada j = getJornada();
+        if (etapa == Etapa.MIGRACION && encargos != null) {
+            ModuloMigracion.EspecialAtendido atendido = migracion.siguienteEspecial();
+            while (atendido != null) {
+                encargos.resolver(atendido.expediente(), atendido.aprobado(), atendido.completo());
+                atendido = migracion.siguienteEspecial();
+            }
+        }
         if (etapa == Etapa.MIGRACION && j.porLlegar() == 0 && migracion.personasEnFila() == 0
                 && migracion.getEnVentanilla() == null) {
             j.cerrarMigracion(migracion);
+            if (encargos != null) {
+                j.anotarEncargos(encargos.getIngresos(), encargos.getDescuentos(), encargos.getPagosDian());
+            }
             etapa = Etapa.ABORDAJE;
             avisar();
             return true;
@@ -534,7 +587,7 @@ public class Historia {
             j.aterrizar(vuelo);
             j.terminar();
             etapa = Etapa.BALANCE;
-            resumenes.agregar(new ResumenCiclo(j, negativos()));
+            resumenes.agregar(new ResumenCiclo(j, negativos(), encargos));
             avisar();
             return true;
         }
@@ -789,7 +842,7 @@ public class Historia {
             case ASIENTOS -> asientos.hayModelo() ? "Deja listos los precios y el combustible, y confirma el avión"
                     : "Elige el avión";
             case MIGRACION -> "Atiende a los pasajeros en migración: faltan " + faltanEnMigracion() + " de "
-                    + getJornada().tamanoMuestra();
+                    + (getJornada().tamanoMuestra() + getJornada().getEspeciales());
             case ABORDAJE -> abordaje.hayPasajeros() ? "Los pasajeros están subiendo"
                     : "Los pasajeros van a llegar y a subir solos";
             case VUELO -> "Vuela hasta " + getJornada().getDestino().ciudad() + ": esquiva lo que detecte el radar";
@@ -835,16 +888,57 @@ public class Historia {
     }
 
     /**
-     * Devuelve el final que corresponde con los aciertos de todas las jornadas.
+     * Devuelve cuántos favores se le han hecho a Máximo en toda la partida,
+     * contando los del ciclo en curso (ver Encargos).
+     *
+     * @return los recomendados que pasaron con todo
+     */
+    public int favores() {
+        int f = encargos == null || cicloResumido() ? 0 : encargos.getFavores();
+        for (int k = 0; k < resumenes.longitud(); k++) {
+            f += resumenes.obtener(k).getFavores();
+        }
+        return f;
+    }
+
+    /**
+     * Devuelve cuánto sospecha la DIAN.
+     *
+     * @return de 0 a Encargos.LIMITE
+     */
+    public int sospecha() {
+        return encargos == null ? 0 : encargos.getSospecha();
+    }
+
+    /**
+     * Devuelve el final que corresponde con los aciertos de todas las jornadas y con los encargos.
      *
      * @return el final de la historia
      */
     public Final getFinal() {
-        return finalPara(aciertos(), decisiones());
+        return finalPara(aciertos(), decisiones(), favores(), sospecha(), encargos == null ? Integer.MAX_VALUE
+                : encargos.getParaSocio());
     }
 
     /**
-     * Devuelve el final que corresponde a unos aciertos (sirve también para las partidas guardadas).
+     * Devuelve el final que corresponde a una partida (sirve también para las guardadas).
+     *
+     * @param aciertos   cuántas decisiones de migración fueron correctas
+     * @param decisiones cuántas se tomaron
+     * @param favores    cuántos favores se le hicieron a Máximo
+     * @param sospecha   cuánto sospecha la DIAN
+     * @param paraSocio  cuántos favores hacen falta para el final del socio
+     * @return el final
+     */
+    static Final finalPara(int aciertos, int decisiones, int favores, int sospecha, int paraSocio) {
+        if (sospecha >= Encargos.LIMITE) {
+            return Final.DIAN;
+        }
+        return favores >= paraSocio && favores > 0 ? Final.SOCIO : finalPara(aciertos, decisiones);
+    }
+
+    /**
+     * Devuelve el final que corresponde a unos aciertos, sin contar los encargos.
      *
      * @param aciertos   cuántas decisiones fueron correctas
      * @param decisiones cuántas se tomaron
@@ -853,11 +947,11 @@ public class Historia {
     static Final finalPara(int aciertos, int decisiones) {
         int porcentaje = decisiones == 0 ? 0 : Math.round(100f * aciertos / decisiones);
         for (Final f : Final.values()) {
-            if (porcentaje >= f.minimo) {
+            if (f.minimo >= 0 && porcentaje >= f.minimo) {
                 return f;
             }
         }
-        return Final.values()[Final.values().length - 1];
+        return Final.DESPIDO;
     }
 
     // --- Los negativos ---
@@ -977,6 +1071,16 @@ public class Historia {
         if (rechazos > 0) {
             lista.agregar(new Negativo(Etapa.MIGRACION, "Rechazaste a " + rechazos + " que sí "
                     + (rechazos == 1 ? "podía" : "podían") + " viajar", 0, rechazos));
+        }
+        if (encargos == null) {
+            return;
+        }
+        if (encargos.getDescuentos() > 0) {
+            lista.agregar(new Negativo(Etapa.MIGRACION, "Máximo te descontó por rechazar a su gente", encargos.getDescuentos(),
+                    encargos.getRechazados()));
+        }
+        if (encargos.getPagosDian() > 0) {
+            lista.agregar(new Negativo(Etapa.MIGRACION, "La visita de la DIAN te costó", encargos.getPagosDian(), 1));
         }
     }
 
@@ -1109,6 +1213,9 @@ public class Historia {
         tecnicoLlamado = false;
         nivelesCobrados = 0;
         costoIndice = 0;
+        if (encargos != null) {
+            encargos.empezarCiclo(numero, resumenes);
+        }
         indiceAveriado = numero >= ConfiguracionHistoria.PRIMERA_CON_INDICE;
         if (indiceAveriado) {
             destinos.averiarIndice(averiaDelCiclo(), configuracion.getRamaMinima(numero),

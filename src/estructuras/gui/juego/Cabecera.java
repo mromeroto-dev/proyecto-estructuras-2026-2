@@ -123,6 +123,8 @@ final class Cabecera extends Animada {
         g2.setColor(Tema.JUEGO_TEXTO_SUAVE);
         g2.drawString(fecha, (float) (x + 8), 28);
 
+        sospecha(g2, w, t);
+
         // La caja
         double caja = historia.caja();
         cajaVista = Double.isNaN(cajaVista) ? caja : Math.abs(caja - cajaVista) < 1000 ? caja : cajaVista + (caja - cajaVista) * 0.12;
@@ -145,6 +147,25 @@ final class Cabecera extends Animada {
         g2.setFont(Tema.JUEGO_BOTON);
         g2.setColor(caja < 0 ? Lapiz.aclarar(Tema.PELIGRO, 0.4) : Tema.JUEGO_TEXTO);
         g2.drawString(texto, w - an + 26, 29);
+    }
+
+    /** La sospecha de la DIAN, en una barra, cuando ya hay alguna. */
+    private void sospecha(Graphics2D g2, int w, double t) {
+        int s = historia.sospecha();
+        if (s <= 0) {
+            return;
+        }
+        int an = 150;
+        int x = w - 230 - an;
+        boolean late = s >= 75;
+        g2.setColor(Tema.JUEGO_BORDE);
+        g2.fill(new RoundRectangle2D.Double(x, 8, an, 30, 30, 30));
+        g2.setColor(Tema.JUEGO_FONDO);
+        g2.fill(new RoundRectangle2D.Double(x + 2, 10, an - 4, 26, 26, 26));
+        g2.setColor(Lapiz.mezclar(s >= 50 ? Tema.PELIGRO : Tema.ADVERTENCIA, Color.WHITE, late ? 0.2 + 0.2 * Math.sin(t * 7) : 0));
+        g2.fill(new RoundRectangle2D.Double(x + 2, 10, Math.max(26, (an - 4) * s / 100.0), 26, 26, 26));
+        g2.setFont(Tema.NEGRITA);
+        Lapiz.conBordeCentrado(g2, "DIAN " + s + " %", x + an / 2.0, 23, Tema.JUEGO_TEXTO, Tema.JUEGO_BORDE, 2);
     }
 
     /** Un botón sin fondo de Swing: la cabecera los dibuja a mano. */

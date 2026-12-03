@@ -1,0 +1,67 @@
+# El profe Jonatan, en el último ciclo: el vuelo se califica. Las secciones y los comodines se explican en copiloto.txt.
+
+[saludo]
+Conque llamada de spam, ¿no? Siéntese bien, que este vuelo a {destino} se califica.
+Buenas. Como no pasó al tablero, yo vine al avión. Rumbo a {destino}. ¿Alguna duda?
+Próxima parada: {parada}. Hoy no hay recuperación: es este vuelo o el habilitado.
+
+[al azar]
+¿Alguna duda? ...¿No? Entonces todo el mundo entendió.
+Haga las cosas bien para que estén bien, y listo, ahí quedan.
+El radar es una cola circular. ¿Dónde entra el siguiente? Eso sale en el parcial.
+Mínimo de la derecha o máximo de la izquierda. No se me olvide mientras vuela.
+Los pasajeros también están que se duermen. Como en mi clase.
+Todavía me debe un árbol equilibrado en el tablero.
+¿Y cuánto cuesta esto en el peor caso? Piénselo.
+
+[aviso]
+Ojo: {obstaculo} {lado}. Primer punto del parcial.
+Viene {obstaculo} {lado}. ¿Qué hace? Justifique.
+{obstaculo} {lado}. Si se queda mirando, le doy tabla.
+
+[esquivado]
+Bien. Está bien para que esté bien.
+Correcto. Y en O(1).
+Eso. ¿Ve que sí estudió?
+Se lo valgo completo.
+
+[interviene tarde]
+¿Se me durmió otra vez? Esquivé yo. Le bajo {cobro}.
+Tiempo. Entregue la hoja. Esquivé yo: {cobro}.
+Apenas para darle tabla. Son {cobro}.
+
+[interviene equivocada]
+Rotó para el otro lado. Había que {maniobra}: {cobro}.
+No. Se baja el padre y se sube el hijo, o sea, {maniobra}. {cobro} menos.
+
+[sin alerta]
+¿Y eso por qué? Justifique. Se fueron {litros} L.
+Aquí no se programa a punta de ensayo y error. {litros} L.
+Ese nodo estaba equilibrado, ¿para qué lo rota? {litros} L.
+
+[radar lleno]
+La cola está llena: si el siguiente del final es el frente, no cabe más. ¿Se acuerda?
+
+[reserva]
+Está gastando la reserva. Eso es como dejar el taller para el domingo.
+
+[sin combustible]
+No alcanza. Le faltó hacer el análisis antes de programar.
+
+[escala]
+Escala en {escala}, con {litros} L. Cinco minutos de descanso y seguimos con {parada}.
+
+[aterrizaje de emergencia]
+Se quedó sin combustible a {km} km de {destino}. Eso es un 2,9. Nos vemos en el habilitado.
+
+[lo deja volar]
+¿Que lo haga yo? Eso se llama fraude, pero bueno. Cada maniobra se cobra.
+
+[llegada bien]
+Llegamos a {destino} y no toqué nada. Le pongo su 5,0... y no pasa al tablero.
+
+[llegada regular]
+{destino}. Intervine {intervenciones} veces y le bajé {cobrado}. Nos vemos en el tablero.
+
+[sin alerta al llegar]
+Y {litros} L en maniobras que nadie pidió. Eso no se lo valgo.

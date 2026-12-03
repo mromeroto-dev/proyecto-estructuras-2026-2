@@ -3,6 +3,7 @@ package estructuras.simulacion;
 import estructuras.datos.Arreglo;
 import estructuras.datos.Cola;
 import estructuras.datos.Pila;
+import estructuras.modelo.Especial;
 import estructuras.modelo.Expediente;
 import estructuras.modelo.ObjetoMaleta;
 import estructuras.simulacion.ReglasMigracion.Evaluacion;
@@ -42,6 +43,16 @@ public class ModuloMigracion {
             String reclamo, boolean debiaPasar) {
     }
 
+    /**
+     * Lo que se hizo con alguien especial (ver Especial).
+     *
+     * @param expediente quién era
+     * @param aprobado   true si se dejó pasar
+     * @param completo   true si no se le decomisó nada
+     */
+    public record EspecialAtendido(Expediente expediente, boolean aprobado, boolean completo) {
+    }
+
     private final GeneradorExpedientes generador;
     private LocalDate fecha;
 
@@ -51,12 +62,14 @@ public class ModuloMigracion {
     private Arreglo<Expediente> aprobados = new Arreglo<>();
     private Arreglo<Expediente> rechazados = new Arreglo<>();
     private Arreglo<ResultadoDecision> decisiones = new Arreglo<>(); // todas, en orden
+    private Cola<EspecialAtendido> especiales = new Cola<>();        // los atendidos que la historia no ha visto
 
     private Expediente enVentanilla;      // null si la ventanilla está libre
     private String frase;                 // lo que dijo el pasajero en ventanilla al llegar
     private Evaluacion respuestaCorrecta; // se calcula al llamar al pasajero, con la maleta completa
     private int levesEnMaleta;            // objetos leves que traía el pasajero actual
     private int permitidosDecomisados;    // objetos permitidos que el jugador le quitó por error
+    private int decomisadosAqui;          // lo que se le ha decomisado al pasajero actual
     private boolean maletaVaciada;        // true si la maleta llegó a quedar vacía (se revisó entera)
 
     private int aciertos;
@@ -102,6 +115,7 @@ public class ModuloMigracion {
         aprobados = new Arreglo<>();
         rechazados = new Arreglo<>();
         decisiones = new Arreglo<>();
+        especiales = new Cola<>();
         enVentanilla = null;
         frase = null;
         respuestaCorrecta = null;
@@ -143,10 +157,11 @@ public class ModuloMigracion {
             throw new IllegalStateException("No hay nadie en la fila");
         }
         enVentanilla = fila.desencolar();
-        frase = generador.frase();
+        frase = enVentanilla.getEspecial() == null ? generador.frase() : enVentanilla.getEspecial().frase();
         respuestaCorrecta = ReglasMigracion.evaluar(enVentanilla, fecha);
         levesEnMaleta = contarLeves(enVentanilla);
         permitidosDecomisados = 0;
+        decomisadosAqui = 0;
         maletaVaciada = !enVentanilla.tieneMaleta() || enVentanilla.getMaleta().esVacia();
         return enVentanilla;
     }
@@ -209,6 +224,7 @@ public class ModuloMigracion {
         }
         ObjetoMaleta objeto = mesa.desapilar();
         decomisados.agregar(objeto);
+        decomisadosAqui++;
         if (objeto.getTipo() == ObjetoMaleta.Tipo.PERMITIDO) {
             permitidosDecomisados++;
         }
@@ -227,6 +243,9 @@ public class ModuloMigracion {
      */
     public ResultadoDecision decidir(boolean aprobar) {
         verificarVentanillaOcupada();
+        if (enVentanilla.getEspecial() != null) {
+            return decidirEspecial(aprobar);
+        }
         if (aprobar && !maletaRevisada()) {
             throw new IllegalStateException("Termina de revisar la maleta antes de aprobar");
         }
@@ -279,6 +298,52 @@ public class ModuloMigracion {
         frase = null;
         respuestaCorrecta = null;
         return resultado;
+    }
+
+    /**
+     * Decide sobre alguien especial: no cuenta como acierto ni como error, y se
+     * puede aprobar sin revisarle la maleta. Lo que pasa después lo sabe la
+     * historia (ver siguienteEspecial).
+     */
+    private ResultadoDecision decidirEspecial(boolean aprobar) {
+        if (enVentanilla.getEspecial().tipo() == Especial.Tipo.DIAN) {
+            throw new IllegalStateException("A la DIAN no se le pone el sello: hay que responderle");
+        }
+        Expediente e = enVentanilla;
+        reempacar();
+        especiales.encolar(new EspecialAtendido(e, aprobar, decomisadosAqui == 0));
+        enVentanilla = null;
+        frase = null;
+        respuestaCorrecta = null;
+        return new ResultadoDecision(e, aprobar, true, "venía de parte de Máximo", null, aprobar);
+    }
+
+    /**
+     * La visita de la DIAN terminó: se va de la ventanilla.
+     *
+     * @return el expediente de quien vino
+     * @throws IllegalStateException si en la ventanilla no está la DIAN
+     */
+    public Expediente despedirVisita() {
+        verificarVentanillaOcupada();
+        if (enVentanilla.getEspecial() == null || enVentanilla.getEspecial().tipo() != Especial.Tipo.DIAN) {
+            throw new IllegalStateException("En la ventanilla no está la DIAN");
+        }
+        Expediente e = enVentanilla;
+        especiales.encolar(new EspecialAtendido(e, true, true));
+        enVentanilla = null;
+        frase = null;
+        respuestaCorrecta = null;
+        return e;
+    }
+
+    /**
+     * Saca al primero de los especiales ya atendidos (los recoge la historia).
+     *
+     * @return lo que se hizo con él, o null si no queda ninguno
+     */
+    EspecialAtendido siguienteEspecial() {
+        return especiales.esVacia() ? null : especiales.desencolar();
     }
 
     /**

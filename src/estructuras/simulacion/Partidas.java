@@ -59,6 +59,7 @@ public final class Partidas {
     }
 
     private final File carpeta;
+    private Progreso progreso;   // se lee la primera vez que se pide
 
     /** Usa la carpeta de siempre (CARPETA). */
     public Partidas() {
@@ -81,6 +82,25 @@ public final class Partidas {
         return new File(carpeta, "casilla" + casilla + ".txt");
     }
 
+    /**
+     * Devuelve lo que se ha desbloqueado entre todas las partidas. La primera
+     * vez, se cuentan también los finales de las partidas ya terminadas.
+     *
+     * @return los finales y los logros
+     */
+    public Progreso getProgreso() {
+        if (progreso == null) {
+            progreso = new Progreso(carpeta);
+            for (int c = 1; c <= CASILLAS; c++) {
+                Casilla casilla = ver(c);
+                if (casilla != null && casilla.terminada()) {
+                    progreso.agregarFinal(casilla.fin());
+                }
+            }
+        }
+        return progreso;
+    }
+
     // --- Consultar y borrar ---
 
     /**
@@ -98,14 +118,17 @@ public final class Partidas {
         long caja = Economia.CAPITAL_INICIAL;
         int aciertos = 0;
         int decisiones = 0;
+        int favores = 0;
         for (int k = 0; k < ciclos.longitud(); k++) {
+            favores += ciclos.obtener(k).getFavores();
             caja += ciclos.obtener(k).getGanancia();
             aciertos += ciclos.obtener(k).getAciertos();
             decisiones += ciclos.obtener(k).getAciertos() + ciclos.obtener(k).getErrores();
         }
         boolean terminada = ciclos.longitud() >= Historia.JORNADAS;
         return new Casilla(casilla, p.getJugador(), Math.min(Historia.JORNADAS, ciclos.longitud() + 1), caja, aciertos,
-                decisiones, terminada ? Historia.finalPara(aciertos, decisiones) : null,
+                decisiones, terminada ? Historia.finalPara(aciertos, decisiones, favores,
+                        ciclos.obtener(ciclos.longitud() - 1).getSospecha(), new Encargos().getParaSocio()) : null,
                 java.time.Instant.ofEpochMilli(archivo(casilla).lastModified()).atZone(java.time.ZoneId.systemDefault())
                         .toLocalDate());
     }
@@ -117,7 +140,11 @@ public final class Partidas {
      * @return true si había una y se borró
      */
     public boolean borrar(int casilla) {
-        return archivo(casilla).delete();
+        boolean borrada = archivo(casilla).delete();
+        if (borrada) {
+            getProgreso().lograr(Logro.RM_RF);
+        }
+        return borrada;
     }
 
     // --- Crear y abrir ---
@@ -147,6 +174,7 @@ public final class Partidas {
             // Un archivo que no se entiende se ve como una casilla vacía: antes de reemplazarlo, se guarda aparte
             f.renameTo(new File(carpeta, f.getName() + ".dañado"));
         }
+        getProgreso().revisarNombre(jugador);
         Partida p = new Partida(this, casilla, nombre(jugador), semilla, LocalDate.now());
         guardar(p);
         return p;

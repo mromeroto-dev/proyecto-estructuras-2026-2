@@ -11,6 +11,7 @@ import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Destino;
 import estructuras.modelo.Ruta;
 import estructuras.simulacion.Economia;
+import estructuras.simulacion.Flota;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
 import estructuras.simulacion.ModuloRutas;
@@ -71,6 +72,7 @@ public class LienzoRutas extends PanelLienzo {
     private static final int PUNTOS_ARCO = 24;
 
     private final ModuloRutas rutas;
+    private Flota flota = new Flota();
     private final Timer reloj = new Timer(30, e -> avanzar());
 
     // La vista: centro y zoom (1 = todo el mapa de rutas)
@@ -86,6 +88,15 @@ public class LienzoRutas extends PanelLienzo {
 
     private Consumer<Destino> alElegir = d -> { };
     private Consumer<Arista<Destino>> alTocarRuta = a -> { };
+
+    /**
+     * Cambia los aviones que se muestran debajo del mapa (los que hacen la ruta).
+     *
+     * @param flota los aviones disponibles
+     */
+    public void setFlota(Flota flota) {
+        this.flota = flota;
+    }
 
     /**
      * Crea el dibujo de las rutas.
@@ -711,7 +722,7 @@ public class LienzoRutas extends PanelLienzo {
         int largo = ruta.tramoMasLargo();
         StringBuilder llegan = new StringBuilder();
         for (ModeloAvion m : ModuloAsientos.MODELOS) {
-            if (Economia.alcanceKm(m) >= ruta.kmTramoMasLargo()) {
+            if (flota.disponible(m) && Economia.alcanceKm(m) >= ruta.kmTramoMasLargo()) {
                 llegan.append(llegan.length() == 0 ? "" : ", ").append(m.nombre());
             }
         }

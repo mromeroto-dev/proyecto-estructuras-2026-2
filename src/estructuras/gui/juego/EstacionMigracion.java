@@ -1,18 +1,29 @@
 package estructuras.gui.juego;
 
+import estructuras.datos.Arreglo;
+import estructuras.gui.Dinero;
 import estructuras.gui.Tema;
 import estructuras.gui.paneles.LienzoMigracion;
+import estructuras.modelo.Especial;
 import estructuras.modelo.Expediente;
+import estructuras.modelo.ObjetoMaleta;
+import estructuras.simulacion.Encargo;
+import estructuras.simulacion.Encargos;
+import estructuras.simulacion.Guion;
 import estructuras.simulacion.Historia.Etapa;
+import estructuras.simulacion.Interrogatorio;
 import estructuras.simulacion.Jornada;
 import estructuras.simulacion.ModuloMigracion;
 import estructuras.simulacion.ModuloMigracion.ResultadoDecision;
+import estructuras.simulacion.Simulador;
 import java.awt.Rectangle;
 import javax.swing.Timer;
 
 /**
  * El puesto de migración (cola y pilas): llega sola la muestra del vuelo, y de
- * a uno se revisa el pasaporte y la maleta, y se aprueba o se rechaza.
+ * a uno se revisa el pasaporte y la maleta, y se aprueba o se rechaza. Entre
+ * ellos llegan los encargos de Máximo, que llama antes a pedirlos, y la DIAN,
+ * a la que se le responde (ver Encargos).
  */
 final class EstacionMigracion extends Estacion {
 
@@ -33,22 +44,29 @@ final class EstacionMigracion extends Estacion {
                 return "Ya atendiste a todos los de hoy.";
             }
             Jornada j = historia.getJornada();
-            return "*Faltan " + historia.faltanEnMigracion() + " de " + j.tamanoMuestra() + "\nAciertos: " + migracion.getAciertos()
-                    + " · errores: " + migracion.getErrores();
+            return "*Faltan " + historia.faltanEnMigracion() + " de " + (j.tamanoMuestra() + j.getEspeciales()) + "\nAciertos: "
+                    + migracion.getAciertos() + " · errores: " + migracion.getErrores() + loDeMaximo();
         });
         boton("Llamar siguiente", Tema.PUESTO_RUTAS, this::llamar);
         titulo("La maleta");
         boton("Sacar objeto", Tema.JUEGO_BARRA, () -> {
             dibujo.terminarVentanilla();
+            revisarVentanilla();
             juego.decir("Sacaste: " + migracion.sacarObjeto());
+            juego.getVigia().sacoOGuardo();
         });
         boton("Guardar objeto", Tema.JUEGO_BARRA, () -> {
             dibujo.terminarVentanilla();
+            revisarVentanilla();
             juego.decir("Guardaste en la maleta: " + migracion.guardarObjeto());
+            juego.getVigia().sacoOGuardo();
         });
         boton("Decomisar", Tema.PUESTO_PISTA, () -> {
             dibujo.terminarVentanilla();
-            juego.decir("Decomisaste: " + migracion.decomisar());
+            revisarVentanilla();
+            ObjetoMaleta objeto = migracion.decomisar();
+            juego.decir("Decomisaste: " + objeto);
+            juego.getVigia().decomiso(objeto);
         });
         titulo("La decisión");
         boton("Aprobar", Tema.PUESTO_HECHO, () -> decidir(true)).setFont(Tema.JUEGO_BOTON);
@@ -76,6 +94,7 @@ final class EstacionMigracion extends Estacion {
         llegadas.stop();
         dibujo.terminarFila();
         dibujo.terminarVentanilla();
+        juego.getConversacion().cancelar();
     }
 
     @Override
@@ -84,6 +103,7 @@ final class EstacionMigracion extends Estacion {
         juego.decir("Llegan " + j.tamanoMuestra() + " pasajeros, el " + j.getPorcentaje() + " % de los que compraron. Llama al"
                 + " primero y revisa sus papeles.");
         llegadas.start();
+        llamaMaximo(0, 0);
     }
 
     @Override
@@ -135,13 +155,146 @@ final class EstacionMigracion extends Estacion {
         dibujo.terminarFila();
         Expediente e = migracion.llamarSiguiente();
         dibujo.animarLlamada(e);
-        juego.decir("En ventanilla: " + e.getPasajero().getNombre() + (e.tieneMaleta() ? ", con maleta." : ", sin maleta."));
+        juego.getVigia().llamo();
+        if (e.getEspecial() == null) {
+            juego.decir("En ventanilla: " + e.getPasajero().getNombre() + (e.tieneMaleta() ? ", con maleta." : ", sin maleta."));
+        } else if (e.getEspecial().tipo() == Especial.Tipo.RECOMENDADO) {
+            juego.decir("En ventanilla: " + e.getEspecial().nombre() + ", de parte de Máximo. Para que pague, tiene que pasar con"
+                    + " todo. Tú decides.");
+        } else {
+            juego.error("Llegó la DIAN. Piensa bien lo que respondes.");
+            preguntaLaDian(e);
+        }
+    }
+
+    /** Sin nadie en la ventanilla no hay a quién revisar. */
+    private void revisarVentanilla() {
+        if (migracion.getEnVentanilla() == null) {
+            juego.getVigia().usoLaVentanillaVacia();
+        }
+    }
+
+    // --- Los encargos de Máximo y la DIAN ---
+
+    /** Cómo van los encargos, para el mostrador ("" si no hay). */
+    private String loDeMaximo() {
+        Encargos encargos = historia.getEncargos();
+        if (encargos == null || encargos.getTodos().esVacio()) {
+            return "";
+        }
+        Arreglo<Encargo> hoy = encargos.deEsteCiclo();
+        StringBuilder sb = new StringBuilder();
+        for (int k = 0; k < hoy.longitud(); k++) {
+            sb.append("\n*Encargo: ").append(hoy.obtener(k).getEspecial().nombre());
+        }
+        if (historia.sospecha() > 0 || encargos.getInterrogatorio() != null) {
+            sb.append("\nSospecha de la DIAN: ").append(historia.sospecha()).append(" %");
+        }
+        return sb.toString();
+    }
+
+    private String[] comodines(long plata) {
+        Encargos encargos = historia.getEncargos();
+        return new String[] {"jugador", juego.getPartida().getJugador(), "aerolinea", Simulador.AEROLINEA, "paga",
+            Dinero.corto(plata), "plata", Dinero.corto(Math.abs(plata)), "sospecha", historia.sospecha() + " %", "sucia",
+            Dinero.corto(encargos.getSucia())};
+    }
+
+    private static Arreglo<String> una(String respuesta) {
+        Arreglo<String> opciones = new Arreglo<>();
+        opciones.agregar(respuesta);
+        return opciones;
+    }
+
+    /** Antes de empezar, Máximo llama a pedir sus favores: un renglón detrás de otro. */
+    private void llamaMaximo(int encargo, int renglon) {
+        Arreglo<Encargo> hoy = historia.getEncargos() == null ? new Arreglo<>() : historia.getEncargos().deEsteCiclo();
+        if (encargo >= hoy.longitud()) {
+            return;
+        }
+        Encargo e = hoy.obtener(encargo);
+        if (renglon >= e.getPide().longitud()) {
+            llamaMaximo(encargo + 1, 0);
+            return;
+        }
+        boolean ultimo = renglon == e.getPide().longitud() - 1;
+        juego.getConversacion().mostrar(juego.getGuion().linea(e.getPide().obtener(renglon), comodines(e.getPaga())), "Llamada",
+                renglon == 0, una(ultimo ? "Ya veremos..." : "Ajá..."), k -> llamaMaximo(encargo, renglon + 1));
+    }
+
+    /** La DIAN pregunta (donde vaya la conversación) y se elige una respuesta. Al llegar a una hoja, se va. */
+    private void preguntaLaDian(Expediente e) {
+        Encargos encargos = historia.getEncargos();
+        Interrogatorio visita = encargos.getInterrogatorio();
+        Arreglo<Interrogatorio.Paso> pasos = encargos.opciones();
+        Arreglo<String> opciones = new Arreglo<>();
+        for (int k = 0; k < pasos.longitud(); k++) {
+            opciones.agregar(juego.getGuion().linea("Narrador: " + pasos.obtener(k).getRespuesta(), comodines(0)).texto());
+        }
+        boolean hoja = opciones.esVacio();
+        if (hoja) {
+            opciones.agregar("Que le vaya bien");
+        }
+        String replica = juego.getGuion().linea("Narrador: " + visita.getActual().getReplica(), comodines(0)).texto();
+        Guion.Linea dice = new Guion.Linea(Guion.Tipo.DICE, visita.getQuien().nombre(), visita.getQuien().dibujo(), "", replica);
+        juego.getConversacion().mostrar(dice, "Sospecha: " + historia.sospecha() + " %", false, opciones, k -> {
+            if (hoja) {
+                migracion.despedirVisita();
+                dibujo.animarDecision(e, true, null);
+                juego.decir("La DIAN se fue. Sospecha: " + historia.sospecha() + " %.");
+                terminoUno();
+            } else {
+
+                encargos.responder(pasos.obtener(k));
+                preguntaLaDian(e);
+            }
+        });
+        juego.refrescar();
+    }
+
+    /** Se decidió sobre alguien de parte de Máximo: él reacciona. */
+    private void decidioRecomendado(ResultadoDecision r) {
+        boolean termino = historia.revisar();
+        Encargos.Reaccion reaccion = historia.getEncargos().getUltima();
+        String plata = reaccion.plata() > 0 ? "Máximo te paga " + Dinero.corto(reaccion.plata()) + " al final del ciclo."
+                : reaccion.plata() < 0 ? "Máximo te descuenta " + Dinero.corto(-reaccion.plata()) + "." : "Máximo no paga.";
+        String texto = (r.aprobado() ? "Dejaste pasar a " : "Rechazaste a ") + r.expediente().getEspecial().nombre() + ". " + plata
+                + " Sospecha de la DIAN: " + historia.sospecha() + " %.";
+        if (reaccion.resultado() == Encargos.Resultado.PASO) {
+            juego.decir(texto);
+        } else {
+            juego.error(texto);
+        }
+        if (!reaccion.dice().isEmpty()) {
+            juego.getConversacion().mostrar(juego.getGuion().linea(reaccion.dice(), comodines(reaccion.plata())), "Mensaje", true,
+                    una("Listo"), k -> { });
+        }
+        if (termino) {
+            juego.refrescar();
+        }
+    }
+
+    /** Se fue alguien que no era de la muestra: puede ser el último. */
+    private void terminoUno() {
+        if (historia.revisar()) {
+            Jornada j = historia.getJornada();
+            juego.decir("Terminó la migración: aprobaste a " + j.totalAprobados() + " de " + j.tamanoMuestra() + ".");
+        }
+        refrescar();
+        lienzo.repaint();
+        juego.refrescar();
     }
 
     private void decidir(boolean aprobar) {
         dibujo.terminarVentanilla();
+        revisarVentanilla();
         ResultadoDecision r = migracion.decidir(aprobar);
         dibujo.animarDecision(r.expediente(), r.aprobado(), r.reclamo());
+        if (r.expediente().getEspecial() != null) {
+            decidioRecomendado(r);
+            return;
+        }
+        juego.getVigia().decidio(r);
         String texto = (r.acierto() ? "Acierto. " : "Error. ") + (r.aprobado() ? "Aprobaste a " : "Rechazaste a ")
                 + r.expediente().getPasajero().getNombre() + ": " + r.explicacion() + ".";
         if (historia.revisar()) {

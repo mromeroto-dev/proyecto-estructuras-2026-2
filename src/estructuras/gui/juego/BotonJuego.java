@@ -25,6 +25,7 @@ class BotonJuego extends JButton {
 
     private Color color;
     private boolean late;
+    private String icono;                   // un ícono a la izquierda del texto (ver Iconos), o null
     private final Timer reloj = new Timer(40, e -> {
         if (isShowing() && late && isEnabled()) {
             repaint();
@@ -54,6 +55,12 @@ class BotonJuego extends JButton {
     /** Cambia el color. */
     void setColor(Color color) {
         this.color = color;
+        repaint();
+    }
+
+    /** Pone un ícono a la izquierda del texto (ver Iconos), o lo quita con null. */
+    void setIcono(String icono) {
+        this.icono = icono;
         repaint();
     }
 
@@ -116,9 +123,13 @@ class BotonJuego extends JButton {
         }
         g2.setFont(getFont());
         FontMetrics fm = g2.getFontMetrics();
-        String texto = Lapiz.recortar(fm, getText(), w - 12);
+        int lado = icono == null ? 0 : 18;
+        String texto = Lapiz.recortar(fm, getText(), w - 12 - lado);
         int y = (h - fm.getHeight()) / 2 + fm.getAscent() + baja;
-        int x = (w - fm.stringWidth(texto)) / 2;
+        int x = (w - fm.stringWidth(texto) + lado) / 2;
+        if (icono != null) {
+            Iconos.dibujar(g2, icono, x - lado / 2.0 - 2, h / 2.0 + baja, lado - 2, getForeground());
+        }
         Lapiz.conAlfa(g2, activo ? 1 : 0.6, () -> {
             if (conSprite || !activo) {
                 g2.setColor(getForeground());

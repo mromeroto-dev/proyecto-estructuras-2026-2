@@ -23,8 +23,8 @@ import java.awt.geom.RoundRectangle2D;
  */
 final class ArbolHistoria {
 
-    private static final int ANCHO_FINAL = 178;
-    private static final int ALTO_FINAL = 38;
+    private static final int ANCHO_FINAL = 290;
+    private static final int ALTO_FINAL = 24;
     private static final int RADIO = 21;
 
     private ArbolHistoria() {
@@ -36,6 +36,8 @@ final class ArbolHistoria {
             case ASCENSO -> Tema.EXITO;
             case SIGUES -> Tema.ADVERTENCIA;
             case DESPIDO -> Tema.PELIGRO;
+            case SOCIO -> Tema.PUESTO_INDICE;
+            case DIAN -> Tema.TORMENTA;
         };
     }
 
@@ -70,7 +72,7 @@ final class ArbolHistoria {
         Final[] finales = Final.values();
         Final alcanzado = terminada ? historia.getFinal() : null;
         Final probable = terminada ? null : historia.getFinalProbable();
-        double paso = Math.min(ALTO_FINAL + 10, (h - ALTO_FINAL) / (double) (finales.length - 1));
+        double paso = Math.min(ALTO_FINAL + 10, (h - ALTO_FINAL - 4) / (double) (finales.length - 1));
         for (int i = 0; i < finales.length; i++) {
             double yf = cy + (i - (finales.length - 1) / 2.0) * paso;
             flecha(g2, xUltimo + RADIO + 5, cy, xFinales - 6, yf, finales[i] == alcanzado ? Tema.PUESTO_HECHO : Tema.PUESTO_BLOQUEADO);
@@ -138,7 +140,8 @@ final class ArbolHistoria {
         g2.drawString(f.getTitulo(), (float) x + 15, (float) y + 16);
         g2.setFont(Tema.PEQUENA);
         g2.setColor(f == alcanzado ? Color.WHITE : Tema.TEXTO_SUAVE);
-        g2.drawString(f.getCondicion() + " en migración", (float) x + 15, (float) y + 31);
+        String condicion = f.getCondicion() + (f.getMinimo() >= 0 ? " en migración" : "");
+        g2.drawString(condicion, (float) (x + ANCHO_FINAL - 10 - g2.getFontMetrics().stringWidth(condicion)), (float) y + 16);
     }
 
     private static void flecha(Graphics2D g2, double x1, double y1, double x2, double y2, Color color) {

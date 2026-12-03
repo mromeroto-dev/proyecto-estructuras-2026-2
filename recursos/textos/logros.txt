@@ -1,0 +1,252 @@
+# Los textos de los logros. Se pueden cambiar sin tocar el código (en UTF-8; se leen al abrir el programa).
+#
+# Cada sección es un logro (no cambies los nombres entre corchetes; es también el de su sprite en sprites/logros/):
+#   titulo      lo que sale cuando se consigue
+#   pista       lo único que se ve antes de conseguirlo
+#   texto       lo que se hizo para conseguirlo
+# Cuándo se consigue cada uno está en el código (VigiaLogros). Lo que falte aquí queda como viene.
+
+[copiar_y_pegar]
+titulo = Copiar y pegar
+pista = Era una rotación. UNA.
+texto = Le pagaste al técnico por una sola rotación. Una IA te la hacía gratis (y mal).
+
+[while_true]
+titulo = while (true) rotar();
+pista = El árbol se marea.
+texto = Rotaste a mano 12 veces o más en un ciclo. El árbol pidió que pares.
+
+[adelson]
+titulo = Adelson, Velski y tú
+pista = Cinco árboles, cero técnicos.
+texto = Equilibraste a mano el índice de los cinco ciclos. Ya puedes pasar al tablero.
+
+[trasbordo]
+titulo = Toca hacer trasbordo
+pista = Dijkstra dijo que era el camino más corto.
+texto = Volaste con tres escalas o más. Igualito a ir en SITP.
+
+[paro]
+titulo = Hay paro
+pista = Si la arista está cerrada, se busca otra.
+texto = Diste un rodeo de 3 horas o más porque la ruta estaba cerrada. Toca por la 30.
+
+[lista_circular]
+titulo = Lista circular
+pista = El siguiente del último es el primero.
+texto = Fuiste cinco veces a la misma ciudad. destino.siguiente == destino.
+
+[hashset]
+titulo = HashSet de ciudades
+pista = Sin repetidos.
+texto = Cinco ciclos, cinco ciudades y ninguna colisión.
+
+[portal_norte]
+titulo = Portal Norte, 6 p. m.
+pista = Hay filas que no son FIFO: son fe.
+texto = Esperaste hora y media o más para despegar. Y sin silla.
+
+[matriz_dispersa]
+titulo = Matriz dispersa
+pista = Casi todo son ceros.
+texto = Despegaste con el 15 % de las sillas ocupadas, o menos. Se podía guardar en tripletas.
+
+[arreglo_lleno]
+titulo = ArrayIndexOutOfBounds
+pista = Ni uno más.
+texto = Despegaste con el 100 % de las sillas ocupadas. El siguiente va de pie.
+
+[reventa]
+titulo = Reventa de boletas
+pista = Puesto en primera fila, última oferta.
+texto = Pusiste un tiquete a dos veces y media su precio de referencia. Ni para ver a Shakira.
+
+[low_cost]
+titulo = Hasta el aire se cobra aparte
+pista = Todo a mitad de precio.
+texto = Vendiste todas las clases a la mitad de su referencia, o menos. El baño va con moneda.
+
+[stack_overflow]
+titulo = StackOverflowError
+pista = La maleta es una pila. No abuses.
+texto = Metiste y sacaste cosas de la misma maleta 20 veces. Faltó el caso base.
+
+[null_pointer]
+titulo = NullPointerException
+pista = ¿Con quién hablas?
+texto = Trataste de revisarle la maleta a nadie. pasajero == null.
+
+[garbage_collector]
+titulo = Garbage collector
+pista = Alguien tiene que recoger.
+texto = Decomisaste 8 objetos o más en un ciclo. Memoria liberada.
+
+[colado]
+titulo = Colado en TransMilenio
+pista = Se metió por la puerta del medio.
+texto = Dejaste pasar a alguien que no debía. Al menos no saltó el torniquete.
+
+[sin_curva]
+titulo = 5,0 sin curva
+pista = Todo bien a la primera.
+texto = No fallaste ni una decisión de migración en un ciclo. El resto del salón te odia.
+
+[tabla_de_quesos]
+titulo = Le dieron tabla (de quesos)
+pista = Faltó la música de fondo.
+texto = Decomisaste queso y vino en el mismo ciclo. Plan de viernes resuelto.
+
+[schrodinger]
+titulo = El gato de Schrödinger
+pista = Hasta abrir la maleta, está y no está.
+texto = Le vaciaste la maleta a quien empacó con su gato. El gato no estaba. ¿O sí?
+
+[lavadora]
+titulo = Lavadora de 20 kilos
+pista = Con suavizante y todo.
+texto = Dejaste pasar a toda la gente de Máximo. Quedó blanquita.
+
+[contraloria]
+titulo = La Contraloría te quiere
+pista = A Máximo, ni agua.
+texto = No le hiciste ni un favor a Máximo en toda la partida.
+
+[tinto]
+titulo = Para el tinto
+pista = ¿Con azúcar o con sobre?
+texto = Le ofreciste algo a la DIAN para que siguiera derecho.
+
+[rut]
+titulo = RUT actualizado
+pista = Da más miedo que el parcial.
+texto = Declaraste la plata por tu propia voluntad. Nadie lo había hecho antes.
+
+[trabajo_en_grupo]
+titulo = Trabajo en grupo
+pista = Uno hace y todos firman.
+texto = Le dejaste el vuelo entero al copiloto. Tu nombre va de primero en la portada.
+
+[machucar]
+titulo = Machucar teclas no es programar
+pista = Las flechas no se gastan. La gasolina sí.
+texto = Hiciste 8 maniobras sin alerta o más en un vuelo. Compila, pero nadie sabe por qué.
+
+[kernel_panic]
+titulo = Kernel panic
+pista = Pantallazo azul (cielo).
+texto = Se vació el tanque en pleno vuelo. ¿Ya probaste apagarlo y volverlo a prender?
+
+[latencia]
+titulo = Ping de 1 ms
+pista = Ni con fibra óptica.
+texto = Esquivaste un obstáculo en un cuarto de segundo, o menos.
+
+[por_si_acaso]
+titulo = Por si acaso
+pista = Reservar memoria que no se usa.
+texto = Aterrizaste con más de la mitad del combustible que cargaste. malloc(infinito).
+
+[cota_ajustada]
+titulo = Cota ajustada
+pista = Ni un litro de más.
+texto = Llegaste sin ayuda del copiloto, con la reserva y menos de 100 litros de sobra. Eso es Θ, no O.
+
+[le_dieron_tabla]
+titulo = Le dieron tabla
+pista = En el último ciclo se califica.
+texto = El profe tuvo que intervenir 4 veces o más. Pasa al tablero a equilibrar ese vuelo.
+
+[cinco_cero]
+titulo = Profe, ¿me sube a 5,0?
+pista = Que el profe no toque nada.
+texto = Volaste el último ciclo sin que el profe interviniera. Está bien para que esté bien.
+
+[rm_rf]
+titulo = rm -rf /
+pista = Sin papelera de reciclaje.
+texto = Borraste una partida. Esperemos que hubiera backup.
+
+[sin_prerrequisito]
+titulo = Sin prerrequisito
+pista = Quién necesita el manual.
+texto = Te saltaste el tutorial. Así también inscribieron Estructuras sin ver POO.
+
+[entrega]
+titulo = Entrega: 11:59 p. m.
+pista = El mejor código sale a las tres de la mañana.
+texto = Empezaste un ciclo de madrugada. ¿Y el taller ya está?
+
+[thread_sleep]
+titulo = Thread.sleep(∞)
+pista = ¿Otra pausa?
+texto = Pausaste 7 veces en un mismo ciclo. Ni el SIA se cae tanto.
+
+[hacker]
+titulo = Hackerman
+pista = Abre la terminal para que vean que sabes.
+texto = Entraste a la vista de consola. Faltó la capucha.
+
+[lector]
+titulo = Leyó los términos y condiciones
+pista = Alguien tenía que llegar al final.
+texto = Viste los créditos completos. Sácanos en la foto.
+
+[bobby_tables]
+titulo = Bobby Tables
+pista = '); --
+texto = Te pusiste un nombre que borra bases de datos. Tu mamá debe estar orgullosa.
+
+[sudo]
+titulo = sudo despegar
+pista = Con permisos de administrador.
+texto = Entraste como root. Con grandes poderes vienen grandes aerolíneas.
+
+[del_cormen]
+titulo = Sale en el Cormen
+pista = Ponte el nombre de alguien importante.
+texto = Te llamas como alguien que inventó algo de esta materia. O eso dices.
+
+[quiebra]
+titulo = Modelo de negocio: beta
+pista = Números rojos.
+texto = La caja quedó en negativo. Se busca inversionista con paciencia.
+
+[unicornio]
+titulo = Unicornio
+pista = Más plata que usuarios.
+texto = La caja pasó de mil millones. Ya te quieren entrevistar en un pódcast.
+
+[papa]
+titulo = PAPA de 3,0
+pista = Con tres se pasa.
+texto = Terminaste con 60, 61 o 62 % de aciertos. Raspando, pero pasaste.
+
+[matricula]
+titulo = Matrícula de honor
+pista = El mejor final con la ley de tu lado.
+texto = Llegaste al final del ascenso.
+
+[promedio]
+titulo = El promedio del salón
+pista = Ni fu ni fa.
+texto = Llegaste al final en que sigues en tu puesto.
+
+[bloqueado]
+titulo = Historia académica bloqueada
+pista = Hay finales peores que perder la materia.
+texto = Te despidieron. Puedes pedir reingreso.
+
+[testaferro]
+titulo = Testaferro certificado
+pista = Firme aquí, aquí y aquí.
+texto = Máximo te hizo socio. La aerolínea ahora está a tu nombre (y las deudas también).
+
+[casa_por_carcel]
+titulo = Casa por cárcel
+pista = La sospecha llegó al tope.
+texto = La DIAN selló la aerolínea. Al menos tienes wifi.
+
+[grado]
+titulo = Se graduó
+pista = Todos los demás.
+texto = Lograste todo. Ya solo falta la tesis.

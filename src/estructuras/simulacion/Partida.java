@@ -27,6 +27,7 @@ public final class Partida {
     private String avion = "";                             // como lo escribe describirAvion
     private Arreglo<ResumenCiclo> pasados = new Arreglo<>();
     private Simulador simulador;                           // null hasta que se empieza
+    private VigiaLogros vigia;                             // null hasta que se empieza
 
     Partida(Partidas partidas, int casilla, String jugador, long semilla, LocalDate primerDia) {
         this.partidas = partidas;
@@ -59,7 +60,10 @@ public final class Partida {
         if (ajustes != null) {
             simulador.getAjustesGuardados().copiarDe(ajustes);
         }
+        simulador.getAsientos().getFlota().setProgreso(partidas.getProgreso());
+        simulador.getHistoria().setEncargos(new Encargos());
         ponerAvion();
+        vigia = new VigiaLogros(simulador, partidas.getProgreso());
         simulador.getHistoria().continuar(semilla, primerDia, pasados);
         guardar();
         return simulador;
@@ -217,6 +221,15 @@ public final class Partida {
      */
     public Simulador getSimulador() {
         return simulador;
+    }
+
+    /**
+     * Devuelve quien está pendiente de los logros de la partida.
+     *
+     * @return el vigía, o null si todavía no se empieza
+     */
+    public VigiaLogros getVigia() {
+        return vigia;
     }
 
     /** El avión como se guarda. */

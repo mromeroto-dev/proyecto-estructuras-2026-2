@@ -1,5 +1,6 @@
 package estructuras.gui.juego;
 
+import estructuras.gui.Aviones;
 import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import java.awt.BasicStroke;
@@ -75,13 +76,22 @@ final class Escenarios {
         }
         AffineTransform antes = g2.getTransform();
         g2.translate(x, y);
-        g2.rotate(Math.PI / 4 - 0.28 - Math.PI / 4);
-        g2.scale(2.2, 2.2);
+        g2.rotate(-0.28);
+        avionDeLejos(g2, 2.2);
+        g2.setTransform(antes);
+    }
+
+    /** El avión que pasa, centrado en (0, 0): el que se desbloqueó, el de siempre si tiene sprite o, si no, una silueta. */
+    private static void avionDeLejos(Graphics2D g2, double escala) {
+        if (Aviones.getInsignia() != null || Aviones.haySprite(null)) {
+            Aviones.dibujar(g2, Aviones.getInsignia(), 0, 0, 2 * Aviones.ANCHO * escala / 2.2);
+            return;
+        }
+        g2.scale(escala, escala);
         g2.translate(-12, -12);
         g2.rotate(Math.PI / 4, 12, 12);
         g2.setColor(Color.WHITE);
         Iconos.avion(g2);
-        g2.setTransform(antes);
     }
 
     private static void nube(Graphics2D g2, double x, double y, double tam, double alfa) {
@@ -189,11 +199,7 @@ final class Escenarios {
         AffineTransform antes = g2.getTransform();
         g2.translate(w * u, h * (0.5 - 0.3 * u));
         g2.rotate(-0.2);
-        g2.scale(2.6, 2.6);
-        g2.translate(-12, -12);
-        g2.rotate(Math.PI / 4, 12, 12);
-        g2.setColor(Color.WHITE);
-        Iconos.avion(g2);
+        avionDeLejos(g2, 2.6);
         g2.setTransform(antes);
         g2.setClip(recorte);
         pisoDeMadera(g2, w, h, piso);

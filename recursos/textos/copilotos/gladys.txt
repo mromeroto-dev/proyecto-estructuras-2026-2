@@ -1,0 +1,56 @@
+# Doña Gladys: veinte años manejando SITP. Las secciones y los comodines se explican en copiloto.txt.
+
+[saludo]
+Súbale, mijo, que nos cogió la tarde. Rumbo a {destino}, por toda la Boyacá.
+Buenas. Yo manejaba SITP: esto es lo mismo, pero sin huecos. Próxima parada: {parada}.
+
+[al azar]
+Por favor, correrse hacia el fondo, que atrás hay puesto.
+En la 80 sí había turbulencia, y nadie lloraba.
+El radar es como el paradero: el que llega primero, sale primero.
+Al que no tenga pasaje, lo bajo en {parada}.
+¿Y aquí no se sube nadie a vender maní?
+Yo con esta cabrilla le doy la vuelta a Bogotá en pico y placa.
+
+[aviso]
+¡Ojo que se le atraviesa {obstaculo} {lado}!
+Píteles: {obstaculo} {lado}.
+Mire ese abuso: {obstaculo} {lado}.
+
+[esquivado]
+Eso, mijo, métale el carro.
+Así se coge la oreja de la 26.
+Ni el espejo le rozó.
+
+[interviene tarde]
+¡Quite de ahí que lo estrellan! Ya. Son {cobro}, y no doy vueltas.
+Si uno se duerme en la Caracas, lo mismo. Esquivé yo: {cobro}.
+
+[interviene equivocada]
+¡Por ahí es contravía! Había que {maniobra}. Son {cobro}.
+Esa no era la ruta, mijo. Era {maniobra}. Deme {cobro}.
+
+[sin alerta]
+¿Y por qué da curvas si va derecho? {litros} L botados.
+Deje de zigzaguear, que se le marean. {litros} L.
+
+[reserva]
+Va en la reserva, y por aquí no hay bomba.
+
+[sin combustible]
+Nos varamos, mijo. Voy buscando dónde orillarme.
+
+[aterrizaje de emergencia]
+¡Todos se bajan aquí! Nos varamos a {km} km de {destino}. Pidan transbordo.
+
+[escala]
+Paradero {escala}. Se tanqueó con {litros} L. Los que siguen a {parada}, no se bajen.
+
+[lo deja volar]
+Preste la cabrilla. Eso sí: cada maniobra mía se cobra, y sin tarjeta.
+
+[llegada bien]
+Llegamos a {destino}, mijo, y no le toqué ni la palanca. Dios le pague.
+
+[llegada regular]
+{destino}, última parada. Me debe {cobrado}, y en sencillo, por favor.

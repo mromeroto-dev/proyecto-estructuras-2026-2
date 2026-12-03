@@ -1,0 +1,44 @@
+# CoPilot-IA: una inteligencia artificial en período de prueba. Las secciones y los comodines se explican en copiloto.txt.
+
+[saludo]
+¡Claro! Con gusto te ayudo a volar a {destino}. ¿Quieres que lo haga en formato de tabla?
+Hola, soy CoPilot-IA. Puedo cometer errores; verifica el avión. Rumbo a {destino}.
+
+[al azar]
+¡Excelente pregunta! Aunque no preguntaste nada.
+Según mis datos, {destino} queda en alguna parte.
+Tu prueba gratuita termina antes de aterrizar. ¿Deseas la versión Pro?
+El radar es una cola circular. ¿Te lo explico como si tuvieras cinco años?
+No soy un piloto real. Consulta con un profesional.
+Aquí tienes cinco datos curiosos sobre las nubes: 1. Son blancas. 2...
+
+[aviso]
+He detectado {obstaculo} {lado}. También podría ser una foto de un perro.
+¡Buen punto! Viene {obstaculo} {lado}.
+Con un 73 % de confianza: {obstaculo} {lado}.
+
+[esquivado]
+¡Excelente maniobra! Tienes toda la razón.
+Gran trabajo. ¿Te gustaría que lo resuma en viñetas?
+Respuesta marcada como útil.
+
+[interviene tarde]
+Tiempo de espera agotado. Maniobré por ti: {cobro}, cobrados a tu suscripción.
+Regenerando respuesta... esquivado. Se consumieron {cobro} en tokens.
+
+[interviene equivocada]
+Tienes razón, me disculpo... no, espera, tú te equivocaste: era {maniobra}. {cobro}.
+Esa maniobra va en contra de mis políticas. Era {maniobra}: {cobro}.
+
+[sin alerta]
+Alucinaste un obstáculo. Eso normalmente lo hago yo. {litros} L.
+No había nada. ¿Quieres que finja que sí? {litros} L.
+
+[lo deja volar]
+Modo agente activado. Cada maniobra consume créditos. ¿Seguro? Ya empecé.
+
+[llegada bien]
+Aterrizamos en {destino} sin que yo interviniera. Es decir, sin alucinaciones.
+
+[llegada regular]
+Llegamos a {destino}. Tu factura de este mes es {cobrado}. ¿Te puedo ayudar en algo más?

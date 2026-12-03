@@ -24,20 +24,30 @@ public final class ResumenCiclo {
     private final boolean emergencia;
     private final int[] cuantos = new int[ETAPAS];   // los negativos de cada puesto (por etapa.ordinal())
     private final long[] costos = new long[ETAPAS];
+    // Los encargos (ver Encargos)
+    private int favores;       // los que se le hicieron a Máximo en el ciclo
+    private int sospecha;      // la de la DIAN al terminarlo
+    private long sucia;        // la plata de los encargos que no se había declarado al terminarlo
 
     /**
      * Resume una jornada terminada.
      *
      * @param j         la jornada
      * @param negativos lo malo que pasó en ella
+     * @param encargos  los encargos de Máximo, o null si no hay
      */
-    ResumenCiclo(Jornada j, Arreglo<Negativo> negativos) {
+    ResumenCiclo(Jornada j, Arreglo<Negativo> negativos, Encargos encargos) {
         this(j.getNumero(), j.getDestino().ciudad(), j.getModelo(), j.totalABordo(), j.capacidad(), j.getAciertos(),
                 j.getErrores(), j.ganancia(), j.getLlegada() == Jornada.Llegada.EMERGENCIA);
         for (int k = 0; k < negativos.longitud(); k++) {
             Negativo n = negativos.obtener(k);
             cuantos[n.etapa().ordinal()] += n.cuantos();
             costos[n.etapa().ordinal()] += n.costo();
+        }
+        if (encargos != null) {
+            favores = encargos.getFavores();
+            sospecha = encargos.getSospecha();
+            sucia = encargos.getSucia();
         }
     }
 
@@ -69,7 +79,7 @@ public final class ResumenCiclo {
         for (int e = 0; e < ETAPAS; e++) {
             sb.append('|').append(cuantos[e]).append(',').append(costos[e]);
         }
-        return sb.toString();
+        return sb.append('|').append(favores).append(',').append(sospecha).append(',').append(sucia).toString();
     }
 
     /**
@@ -91,6 +101,12 @@ public final class ResumenCiclo {
             String[] par = p[9 + e].split(",");
             r.cuantos[e] = Integer.parseInt(par[0].trim());
             r.costos[e] = par.length > 1 ? Long.parseLong(par[1].trim()) : 0;
+        }
+        if (p.length > 9 + ETAPAS) { // las partidas de antes de los encargos no lo tienen
+            String[] e = p[9 + ETAPAS].split(",");
+            r.favores = Integer.parseInt(e[0].trim());
+            r.sospecha = e.length > 1 ? Math.max(0, Math.min(Encargos.LIMITE, Integer.parseInt(e[1].trim()))) : 0;
+            r.sucia = e.length > 2 ? Long.parseLong(e[2].trim()) : 0;
         }
         return r;
     }
@@ -180,6 +196,33 @@ public final class ResumenCiclo {
      */
     public boolean isEmergencia() {
         return emergencia;
+    }
+
+    /**
+     * Devuelve cuántos favores se le hicieron a Máximo en el ciclo (ver Encargos).
+     *
+     * @return los recomendados que pasaron con todo
+     */
+    public int getFavores() {
+        return favores;
+    }
+
+    /**
+     * Devuelve cuánto sospechaba la DIAN al terminar el ciclo.
+     *
+     * @return de 0 a Encargos.LIMITE
+     */
+    public int getSospecha() {
+        return sospecha;
+    }
+
+    /**
+     * Devuelve la plata de los encargos que no se había declarado al terminar el ciclo.
+     *
+     * @return en pesos, en toda la partida
+     */
+    public long getSucia() {
+        return sucia;
     }
 
     /**

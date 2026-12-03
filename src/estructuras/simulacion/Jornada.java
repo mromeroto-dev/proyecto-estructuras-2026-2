@@ -96,7 +96,8 @@ public class Jornada {
     private final Arreglo<Libre> libres = new Arreglo<>(); // vendidos que no son de la muestra, de todas las zonas, al azar
 
     private final Arreglo<Expediente> muestra = new Arreglo<>();  // en el orden en que llegan a la fila
-    private final Cola<Expediente> porLlegar = new Cola<>();
+    private Cola<Expediente> porLlegar = new Cola<>();
+    private int especiales;        // los que llegan a migración sin ser de la muestra (ver Encargos)
     private Arreglo<Pasajero> manifiesto;  // null hasta que termina la migración
     private int aciertos;
     private int errores;
@@ -145,6 +146,11 @@ public class Jornada {
     private int rotacionesDelTecnico;
     private int nivelesCobrados;
     private long costoIndice;
+
+    // Los encargos de Máximo y la DIAN (0 si no hubo)
+    private long ingresosEncargos;
+    private long descuentosEncargos;
+    private long pagosDian;
 
     /**
      * Crea la jornada: vende los tiquetes y arma la muestra de pasajeros para migración.
@@ -275,7 +281,32 @@ public class Jornada {
     }
 
     /**
-     * Saca de la fila de llegada al siguiente pasajero de la muestra.
+     * Mete en la fila de llegada a alguien que no es de la muestra, en un
+     * puesto al azar (nunca el primero, para que no llegue de una).
+     *
+     * @param e    el que llega
+     * @param azar de dónde sale su puesto
+     */
+    void colar(Expediente e, Random azar) {
+        int n = porLlegar.longitud();
+        int puesto = n == 0 ? 0 : 1 + azar.nextInt(n);
+        Cola<Expediente> nueva = new Cola<>();
+        for (int k = 0; k < n; k++) {
+            if (k == puesto) {
+                nueva.encolar(e);
+            }
+            nueva.encolar(porLlegar.desencolar());
+        }
+        if (puesto == n) {
+            nueva.encolar(e);
+        }
+        porLlegar = nueva;
+        especiales++;
+    }
+
+    /**
+     * Saca de la fila de llegada al siguiente pasajero de la muestra (o a
+     * alguien especial que se metió en ella).
      *
      * @return el expediente del pasajero que llega a migración
      * @throws IllegalStateException si ya llegaron todos
@@ -417,6 +448,13 @@ public class Jornada {
     /** Anota con qué confianza de la gente se vendió (menos de 1 si la jornada anterior tuvo una emergencia). */
     void anotarConfianza(double factor) {
         confianza = factor;
+    }
+
+    /** Anota lo que pagó y lo que descontó Máximo por sus encargos, y lo que se le pagó a la DIAN. */
+    void anotarEncargos(long ingresos, long descuentos, long dian) {
+        ingresosEncargos = ingresos;
+        descuentosEncargos = descuentos;
+        pagosDian = dian;
     }
 
     /** Anota cómo se arregló el índice averiado y lo que cobró el técnico. */
@@ -947,7 +985,45 @@ public class Jornada {
      */
     public long ganancia() {
         return ingresos - costoCombustible() - costoOperacion() - multas - costoLlegada - costoRetraso - costoIndice
-                - cobroCopiloto;
+                - cobroCopiloto + ingresosEncargos - descuentosEncargos - pagosDian;
+    }
+
+    // --- Consultas: los encargos ---
+
+    /**
+     * Devuelve cuántos llegan a migración sin ser de la muestra.
+     *
+     * @return los recomendados de Máximo y la DIAN
+     */
+    public int getEspeciales() {
+        return especiales;
+    }
+
+    /**
+     * Devuelve lo que pagó Máximo por sus encargos.
+     *
+     * @return en pesos
+     */
+    public long getIngresosEncargos() {
+        return ingresosEncargos;
+    }
+
+    /**
+     * Devuelve lo que descontó Máximo por rechazar a su gente.
+     *
+     * @return en pesos
+     */
+    public long getDescuentosEncargos() {
+        return descuentosEncargos;
+    }
+
+    /**
+     * Devuelve lo que se le pagó a la DIAN.
+     *
+     * @return en pesos
+     */
+    public long getPagosDian() {
+        return pagosDian;
     }
 
     // --- Consultas: la pista ---

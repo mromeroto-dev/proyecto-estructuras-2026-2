@@ -10,6 +10,7 @@ import estructuras.simulacion.Jornada;
 import estructuras.simulacion.Partida;
 import estructuras.simulacion.Secciones;
 import estructuras.simulacion.Simulador;
+import estructuras.simulacion.VigiaLogros;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -83,6 +84,7 @@ final class PantallaJuego extends JLayeredPane {
     private final Cortina cortina = new Cortina();
     private final Confeti confeti = new Confeti();
     private final CapaTutorial tutorial;
+    private final CapaConversacion conversacion;
     private final Cartel cartel = new Cartel();
     private final PantallaBalance balance;
     private final MenuPausa pausa;
@@ -115,7 +117,11 @@ final class PantallaJuego extends JLayeredPane {
         cajon = new CajonNegativos(historia);
         cabecera = new Cabecera(historia, cajon::alternar, this::alternarPausa);
         barra = new BarraPuestos(historia, this::abrir, this::seguir);
-        tutorial = new CapaTutorial(this, () -> tutorialSaltado = true);
+        conversacion = new CapaConversacion(this);
+        tutorial = new CapaTutorial(this, () -> {
+            tutorialSaltado = true;
+            partida.getVigia().saltoElTutorial();
+        });
         Arreglo<String> quien = textosTutorial.lineas("quien explica");
         if (!quien.esVacio()) {
             tutorial.setQuien(quien.obtener(0));
@@ -136,6 +142,7 @@ final class PantallaJuego extends JLayeredPane {
         add(cajon, Integer.valueOf(100));
         add(confeti, Integer.valueOf(150));
         add(tutorial, Integer.valueOf(200));
+        add(conversacion, Integer.valueOf(240));
         add(cartel, Integer.valueOf(250));
         add(balance, Integer.valueOf(300));
         add(pausa, Integer.valueOf(400));
@@ -175,6 +182,26 @@ final class PantallaJuego extends JLayeredPane {
 
     Simulador getSimulador() {
         return simulador;
+    }
+
+    /** La partida que se juega. */
+    Partida getPartida() {
+        return partida;
+    }
+
+    /** Quien está pendiente de los logros. */
+    VigiaLogros getVigia() {
+        return partida.getVigia();
+    }
+
+    /** El guion, para entender lo que dice alguien. */
+    Guion getGuion() {
+        return guion;
+    }
+
+    /** Donde alguien habla y se le responde, encima del puesto. */
+    CapaConversacion getConversacion() {
+        return conversacion;
     }
 
     /** El puesto que se está viendo. */
@@ -237,6 +264,7 @@ final class PantallaJuego extends JLayeredPane {
         balance.setVisible(false);
         pausa.setVisible(false);
         tutorial.cancelar();
+        conversacion.cancelar();
         cajon.cerrar();
         for (int k = 0; k < puestos.length; k++) {
             empezados[k] = false;
@@ -362,7 +390,8 @@ final class PantallaJuego extends JLayeredPane {
 
     /** El cartel con que empieza el vuelo: el tiempo corre cuando se va. */
     private void aVolar() {
-        cartel.mostrar("¡A volar!", "Rumbo a " + historia.getJornada().getDestino().ciudad(), this::actualizarPausa);
+        cartel.mostrar("¡A volar!", "Rumbo a " + historia.getJornada().getDestino().ciudad() + ", con "
+                + simulador.getModuloVuelo().getCopiloto().nombre() + " de copiloto", this::actualizarPausa);
     }
 
     private void agregar(Arreglo<CapaTutorial.Paso> pasos, String seccion) {
@@ -394,7 +423,7 @@ final class PantallaJuego extends JLayeredPane {
         Jornada j = historia.getJornada();
         String seccion = j.getLlegada() == Jornada.Llegada.EMERGENCIA ? "emergencia" : j.ganancia() >= 0 ? "ganancia" : "perdida";
         balance.mostrar(guion.alAzar(seccion, new Random(partida.getSemilla() + historia.getNumero()), "jugador",
-                partida.getJugador(), "aerolinea", Simulador.AEROLINEA));
+                partida.getJugador(), "aerolinea", Simulador.AEROLINEA), simulador.getModuloVuelo().getCopiloto().nombre());
         estacion(vista).pausar(true);
     }
 
@@ -405,13 +434,15 @@ final class PantallaJuego extends JLayeredPane {
             pausa.setVisible(false);
         } else {
             pausa.mostrar();
+            partida.getVigia().pauso();
         }
         actualizarPausa();
     }
 
     /** Pone en pausa (o reanuda) el puesto que se ve, según lo que haya encima. */
     void actualizarPausa() {
-        boolean p = pausa.isVisible() || tutorial.bloquea() || cartel.isVisible() || balance.isVisible();
+        boolean p = pausa.isVisible() || tutorial.bloquea() || cartel.isVisible() || balance.isVisible()
+                || conversacion.isVisible();
         if (p != pausado) {
             pausado = p;
             if (vista != null) {

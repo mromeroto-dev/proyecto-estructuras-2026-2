@@ -1,5 +1,6 @@
 package estructuras.gui.juego;
 
+import estructuras.gui.Aviones;
 import estructuras.gui.Dinero;
 import estructuras.gui.Tema;
 import estructuras.gui.paneles.LienzoAsientos;
@@ -7,10 +8,13 @@ import estructuras.modelo.Destino;
 import estructuras.modelo.Grupo;
 import estructuras.modelo.Ruta;
 import estructuras.simulacion.Economia;
+import estructuras.simulacion.Flota;
 import estructuras.simulacion.Historia.Etapa;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
 import java.awt.Rectangle;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 /**
  * El puesto de los asientos (matriz dinámica): se elige el avión, las filas de
@@ -23,6 +27,7 @@ final class EstacionAsientos extends Estacion {
     private static final Grupo[] ZONAS = {Grupo.LUJO, Grupo.ASISTENCIA, Grupo.ECONOMICA};
 
     private final ModuloAsientos asientos;
+    private final LienzoAsientos dibujo;
     private BotonJuego primerModelo;
     private BotonJuego ultimoModelo;
 
@@ -30,17 +35,33 @@ final class EstacionAsientos extends Estacion {
         super(juego, Etapa.ASIENTOS, new LienzoAsientos(juego.getSimulador().getAsientos(), juego.getSimulador().getDestinos(),
                 juego.getSimulador().getRutas(), "Elige un avión a la derecha"));
         asientos = simulador.getAsientos();
+        dibujo = (LienzoAsientos) lienzo;
 
         titulo("Avión");
         for (ModeloAvion modelo : ModuloAsientos.MODELOS) {
-            BotonJuego b = boton(modelo.nombre(), Tema.PUESTO_ASIENTOS, () -> {
-                asientos.elegirModelo(modelo);
-                juego.decir(modelo.nombre() + ": " + asientos.capacidad() + " asientos y, lleno, vuela hasta "
-                        + Dinero.numero(Economia.alcanceKm(modelo)) + " km sin escalas. El tanque está vacío.");
+            boolean disponible = asientos.getFlota().disponible(modelo);
+            BotonJuego b = boton(modelo.nombre(), disponible ? Tema.PUESTO_ASIENTOS : Tema.PUESTO_BLOQUEADO, () -> elegir(modelo));
+            if (!disponible) {
+                b.setIcono("candado");
+                b.setToolTipText("Se desbloquea con el final «" + Flota.llaveDe(modelo).getTitulo() + "»");
+            }
+            b.addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    if (disponible) {
+                        dibujo.setVistaPrevia(modelo.nombre());
+                    }
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    dibujo.setVistaPrevia(Aviones.getInsignia());
+                }
             });
             primerModelo = primerModelo == null ? b : primerModelo;
             ultimoModelo = b;
         }
+        dibujo.setVistaPrevia(Aviones.getInsignia());
         titulo("Combustible");
         dato(this::minimo);
         contador("Cargado", () -> conModelo(asientos.getLitros()), v -> {
@@ -124,6 +145,16 @@ final class EstacionAsientos extends Estacion {
     boolean hecho(String nombre) {
         return !enCurso() || (nombre.equals("modelos") && asientos.hayModelo())
                 || (nombre.equals("boton Cargar lo justo") && asientos.hayModelo() && asientos.getLitros() > 0);
+    }
+
+    private void elegir(ModeloAvion modelo) {
+        if (!asientos.getFlota().disponible(modelo)) {
+            throw new IllegalStateException("El " + modelo.nombre() + " está bloqueado: se desbloquea al llegar al final «"
+                    + Flota.llaveDe(modelo).getTitulo() + "», en cualquier partida");
+        }
+        asientos.elegirModelo(modelo);
+        juego.decir(modelo.nombre() + ": " + asientos.capacidad() + " asientos y, lleno, vuela hasta "
+                + Dinero.numero(Economia.alcanceKm(modelo)) + " km sin escalas. El tanque está vacío.");
     }
 
     private Destino destino() {

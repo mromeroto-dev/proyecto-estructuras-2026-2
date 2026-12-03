@@ -39,7 +39,8 @@ import java.util.Random;
  * tramo que sigue. Así, lo que importa es llegar a la próxima parada. Lo que cambia de una
  * jornada a otra (el tiempo para reaccionar, cada cuánto viene un obstáculo,
  * lo que cobra el copiloto y lo que gasta una maniobra sin alerta) está en
- * Dificultad, y se ajusta en ConfiguracionVuelo.
+ * Dificultad, y se ajusta en ConfiguracionVuelo. También cambia el copiloto:
+ * en cada jornada va uno distinto, con sus propias líneas (ver Copilotos).
  *
  * El módulo no sabe de pantallas: avanza con el tiempo que le pasan (ver
  * avanzar), y con la misma semilla salen los mismos obstáculos.
@@ -281,7 +282,7 @@ public class ModuloVuelo {
     public record Suceso(Resultado resultado, Obstaculo obstaculo, Maniobra hecha, double reaccion, double cuando) {
     }
 
-    private final DialogosCopiloto dialogos;
+    private final Copilotos copilotos;
     private final ConfiguracionVuelo configuracion = new ConfiguracionVuelo();
     private final Arreglo<Runnable> oyentes = new Arreglo<>();
 
@@ -291,6 +292,7 @@ public class ModuloVuelo {
     private int nivel = 1;
     private Dificultad dificultad = Dificultad.porDefecto(1);
     private String destino = "";
+    private String modelo;            // el avión (null si nunca ha despegado)
     private Ruta ruta;                // la que se vuela (null si nunca ha despegado)
     private int tramo;                // el tramo que se está volando, desde 0
     private double[] finDeTramo = {1}; // qué parte del vuelo va al terminar cada tramo (el último, 1)
@@ -333,18 +335,18 @@ public class ModuloVuelo {
     private double protegidoHasta;     // hasta cuándo no se tapa lo que dice (una intervención o una alerta)
     private Momento alertaPendiente;   // la alerta de combustible que falta decir, o null
 
-    /** Crea el módulo con el avión en tierra y las líneas del copiloto leídas de su archivo. */
+    /** Crea el módulo con el avión en tierra y los copilotos leídos de sus archivos. */
     public ModuloVuelo() {
-        this(new DialogosCopiloto());
+        copilotos = new Copilotos();
     }
 
     /**
-     * Crea el módulo con unas líneas del copiloto dadas (para probar).
+     * Crea el módulo con unas líneas dadas, las mismas para todos los copilotos (para probar).
      *
-     * @param dialogos lo que dice el copiloto
+     * @param dialogos lo que dicen
      */
     public ModuloVuelo(DialogosCopiloto dialogos) {
-        this.dialogos = dialogos;
+        copilotos = new Copilotos(dialogos);
     }
 
     /**
@@ -369,12 +371,31 @@ public class ModuloVuelo {
     }
 
     /**
-     * Devuelve las líneas del copiloto (para saber si se leyeron de su archivo).
+     * Devuelve las líneas generales de los copilotos (para saber si se leyeron de su archivo).
      *
-     * @return lo que dice el copiloto
+     * @return lo que dice el copiloto que no tiene una línea propia
      */
     public DialogosCopiloto getDialogos() {
-        return dialogos;
+        return copilotos.getGenerales();
+    }
+
+    /**
+     * Devuelve los copilotos, uno por jornada.
+     *
+     * @return los copilotos
+     */
+    public Copilotos getCopilotos() {
+        return copilotos;
+    }
+
+    /**
+     * Devuelve el copiloto del vuelo: el de su jornada (si el avión está en
+     * tierra, el del último vuelo).
+     *
+     * @return el copiloto
+     */
+    public Copilotos.Copiloto getCopiloto() {
+        return copilotos.de(nivel);
     }
 
     /**
@@ -412,6 +433,7 @@ public class ModuloVuelo {
             Random azar) {
         this.nivel = Math.max(1, Math.min(NIVELES, nivel));
         dificultad = configuracion.dificultad(this.nivel);
+        this.modelo = modelo.nombre();
         this.ruta = ruta;
         this.destino = ruta.destino().ciudad();
         this.pasajeros = Math.max(0, Math.min(capacidad, pasajeros));
@@ -751,7 +773,7 @@ public class ModuloVuelo {
         String[] todos = new String[reemplazos.length + generales.length];
         System.arraycopy(reemplazos, 0, todos, 0, reemplazos.length);
         System.arraycopy(generales, 0, todos, reemplazos.length, generales.length);
-        mensaje = dialogos.decir(momento, azar, todos);
+        mensaje = getCopiloto().dialogos().decir(momento, azar, todos);
         mensajeHasta = t + 2.4 + mensaje.length() * 0.035;
         gesto = cara;
     }
@@ -761,6 +783,15 @@ public class ModuloVuelo {
     }
 
     // --- Consultas: el vuelo ---
+
+    /**
+     * Devuelve el modelo del avión que vuela (o que voló por última vez).
+     *
+     * @return su nombre, o null si nunca ha despegado
+     */
+    public String getModelo() {
+        return modelo;
+    }
 
     /**
      * Devuelve en qué va el vuelo.

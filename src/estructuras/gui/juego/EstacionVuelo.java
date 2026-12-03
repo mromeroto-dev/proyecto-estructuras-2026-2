@@ -48,6 +48,9 @@ final class EstacionVuelo extends Estacion {
     /** Le deja el resto del vuelo al copiloto. */
     @Override
     void seguir() {
+        if (vuelo.getResueltos() == 0) {
+            juego.getVigia().dejoElVuelo(); // sin esquivar ni uno
+        }
         vuelo.dejarAlCopiloto();
         alTerminar();
     }
@@ -63,7 +66,8 @@ final class EstacionVuelo extends Estacion {
         contado = null;
         dibujo.requestFocusInWindow();
         juego.decir("Rumbo a " + vuelo.getDestino() + ". Tienes " + Dinero.decimal(vuelo.ventana()) + " s para esquivar cada"
-                + " obstáculo con las flechas; si no, lo hace el copiloto y cobra " + Dinero.corto(vuelo.getCobroPorIntervencion()) + ".");
+                + " obstáculo con las flechas; si no, lo hace " + vuelo.getCopiloto().nombre() + " y cobra "
+                + Dinero.corto(vuelo.getCobroPorIntervencion()) + ".");
     }
 
     @Override
@@ -94,7 +98,8 @@ final class EstacionVuelo extends Estacion {
         if (s != null && s != contado && s.resultado() == Resultado.TARDE) {
             contado = s;
             juego.error("No reaccionaste a tiempo a " + s.obstaculo().getTipo() + " " + s.obstaculo().getCarril()
-                    + ": esquivó el copiloto y cobró " + Dinero.corto(vuelo.getCobroPorIntervencion()) + ".");
+                    + ": esquivó " + vuelo.getCopiloto().nombre() + " y cobró " + Dinero.corto(vuelo.getCobroPorIntervencion())
+                    + ".");
             juego.refrescar();
         }
         if (vuelo.isTerminado()) {
@@ -122,7 +127,8 @@ final class EstacionVuelo extends Estacion {
             juego.decir("¡Esquivado! Reaccionaste en " + Dinero.decimal(s.reaccion()) + " s.");
         } else {
             juego.error("Era " + Maniobra.para(s.obstaculo().getCarril()) + " (venía " + s.obstaculo().getCarril()
-                    + "): corrigió el copiloto y cobró " + Dinero.corto(vuelo.getCobroPorIntervencion()) + ".");
+                    + "): corrigió " + vuelo.getCopiloto().nombre() + " y cobró " + Dinero.corto(vuelo.getCobroPorIntervencion())
+                    + ".");
         }
     }
 

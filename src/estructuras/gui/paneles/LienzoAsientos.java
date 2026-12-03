@@ -1,5 +1,6 @@
 package estructuras.gui.paneles;
 
+import estructuras.gui.Aviones;
 import estructuras.gui.Dinero;
 import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
@@ -101,6 +102,22 @@ public class LienzoAsientos extends LienzoAvion {
     @Override
     boolean hayAvion() {
         return asientos.hayModelo();
+    }
+
+    @Override
+    String modelo() {
+        return asientos.hayModelo() ? asientos.getModelo().nombre() : null;
+    }
+
+    /**
+     * Cambia el avión que se ve volar en la portada (por ejemplo, al pasar el
+     * mouse por el botón de un modelo).
+     *
+     * @param modelo el nombre del modelo, o null para el de siempre
+     */
+    public void setVistaPrevia(String modelo) {
+        portada.setModelo(modelo);
+        repaint();
     }
 
     @Override
@@ -305,6 +322,11 @@ public class LienzoAsientos extends LienzoAvion {
         g2.setFont(Tema.SUBTITULO);
         g2.setColor(Tema.TEXTO);
         g2.drawString(asientos.getModelo().nombre(), x, y + 17);
+        // El avión, de perfil, al otro lado del nombre (si cabe)
+        int libre = ancho - g2.getFontMetrics().stringWidth(asientos.getModelo().nombre());
+        if (libre > Aviones.ANCHO + 16) {
+            Aviones.dibujar(g2, asientos.getModelo().nombre(), x + ancho - Aviones.ANCHO / 2.0, y + 10, Aviones.ANCHO);
+        }
         String ruta = r == null ? "Bogotá → " + destino + " · sin camino (ver Rutas)"
                 : r.esDirecta() ? "Bogotá → " + destino + " · " + Dinero.numero(destino.distanciaKm()) + " km"
                 : r.codigos() + " · " + Dinero.numero(r.kmTotal()) + " km · " + r.escalas()

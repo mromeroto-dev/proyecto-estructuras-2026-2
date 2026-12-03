@@ -118,6 +118,17 @@ public final class DialogosCopiloto {
      * @param ruta la ruta del archivo
      */
     public DialogosCopiloto(String ruta) {
+        this(ruta, null);
+    }
+
+    /**
+     * Lee las líneas de un copiloto (ver Copilotos). Lo que no esté en su
+     * archivo lo dice con las líneas generales.
+     *
+     * @param ruta      la ruta de su archivo
+     * @param generales las líneas para lo que le falte, o null para usar las de respaldo
+     */
+    public DialogosCopiloto(String ruta, DialogosCopiloto generales) {
         Momento[] momentos = Momento.values();
         ultima = new int[momentos.length];
         for (int m = 0; m < momentos.length; m++) {
@@ -127,7 +138,9 @@ public final class DialogosCopiloto {
         leidoDeArchivo = ArchivoDeTextos.leer(ruta, this::seccion);
         for (Momento m : momentos) {
             Arreglo<String> suyas = lineas.obtener(m.ordinal());
-            if (suyas.esVacio()) {
+            if (suyas.esVacio() && generales != null) {
+                lineas.asignar(m.ordinal(), generales.lineas.obtener(m.ordinal()));
+            } else if (suyas.esVacio()) {
                 for (String linea : m.respaldo) {
                     suyas.agregar(linea);
                 }

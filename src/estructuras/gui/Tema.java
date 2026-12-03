@@ -119,6 +119,10 @@ public final class Tema {
     public static final Color OBJETO = color("OBJETO", 0xF4F9FF);
     /** El borde del manual, de la bandeja y de los objetos. */
     public static final Color MANUAL_BORDE = color("MANUAL_BORDE", 0x5C86C4);
+    /** Migración: la gente que Máximo pide dejar pasar. */
+    public static final Color ESPECIAL_RECOMENDADO = color("ESPECIAL_RECOMENDADO", 0xC9A227);
+    /** Migración: la DIAN. */
+    public static final Color ESPECIAL_DIAN = color("ESPECIAL_DIAN", 0x1F3A5F);
     /** La maleta abierta, por fuera (cuero). */
     public static final Color MALETA = color("MALETA", 0x5B4636);
     /** El forro de la maleta, por dentro. */

@@ -1,0 +1,44 @@
+# El capi Bermúdez: cuarenta años volando y ya con mucho sueño. Las secciones y los comodines se explican en copiloto.txt.
+
+[saludo]
+Capitán Bermúdez, retirado. Más o menos. Rumbo a {destino}... despiérteme en {parada}.
+En mis tiempos íbamos a {destino} con un mapa y una brújula. Y una cola simple.
+
+[al azar]
+Zzz... ¿ah? No, estaba pensando.
+En mis tiempos el radar era una lista enlazada y tocaba recorrerla entera.
+Yo volé con un DC-3 que arrancaba a manivela.
+Antes uno fumaba aquí. Antes uno hacía de todo.
+Ahora todo es con pantallitas. Zzz...
+¿Ya dieron el refrigerio?
+
+[aviso]
+¿Eh? ¡{obstaculo} {lado}!
+Mijito, {obstaculo} {lado}. Con calma.
+Eso de allá es {obstaculo}, {lado}. O es una mancha en las gafas.
+
+[esquivado]
+Muy bien. Así esquivé yo una vaca en el 78.
+Elegante. Como en los viejos tiempos.
+Zzz... ¿ya pasó? Qué bien.
+
+[interviene tarde]
+Con un ojo cerrado y todo. Esquivé yo: {cobro}. La pensión no alcanza.
+Reflejos de viejo lobo. Son {cobro}.
+
+[interviene equivocada]
+No, mijito, era {maniobra}. Cuarenta años de experiencia valen {cobro}.
+Por ahí me estrellé yo en el 83. Había que {maniobra}. {cobro}.
+
+[sin alerta]
+No me mueva el avión que me despierta. {litros} L.
+En mis tiempos la gasolina era regalada. Ahora son {litros} L menos.
+
+[lo deja volar]
+Déjeme a mí. Cada maniobra se cobra, y las siestas también.
+
+[llegada bien]
+¿Ya llegamos a {destino}? Ni me enteré. Así da gusto.
+
+[llegada regular]
+{destino}. Me despertó varias veces: son {cobrado}.
