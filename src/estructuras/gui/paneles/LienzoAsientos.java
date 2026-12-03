@@ -32,8 +32,10 @@ import javax.swing.Timer;
  * mientras se desplaza el avión; si no, va encima, en dos columnas o en una.
  * Mientras no se ha elegido un modelo, muestra una portada animada en pixel
  * art (ver PortadaAsientos); su reloj solo corre mientras se ve.
+ *
+ * @serial exclude
  */
-class LienzoAsientos extends LienzoAvion {
+public class LienzoAsientos extends LienzoAvion {
 
     /** Dónde va la ficha según el espacio. */
     private enum Disposicion { AL_LADO, ENCIMA_EN_DOS, ENCIMA }
@@ -60,13 +62,23 @@ class LienzoAsientos extends LienzoAvion {
     private final ModuloAsientos asientos;
     private final ModuloDestinos destinos;
     private final ModuloRutas rutas;
+    private final String sinModelo;
     private final PortadaAsientos portada = new PortadaAsientos();
     private final long inicio = System.nanoTime();
     /** Mueve la portada (unos 20 cuadros por segundo) mientras se ve y no hay modelo. */
     private final Timer reloj = new Timer(50, e -> animarPortada());
 
-    LienzoAsientos(ModuloAsientos asientos, ModuloDestinos destinos, ModuloRutas rutas) {
-        super("Elige un modelo de avión en los botones de la izquierda", Y_LETRAS_AL_LADO);
+    /**
+     * Crea el dibujo de los asientos.
+     *
+     * @param asientos  el módulo que se dibuja
+     * @param destinos  de dónde sale el destino del vuelo
+     * @param rutas     de dónde sale la ruta del vuelo
+     * @param sinModelo el texto de la portada, mientras no se ha elegido un modelo
+     */
+    public LienzoAsientos(ModuloAsientos asientos, ModuloDestinos destinos, ModuloRutas rutas, String sinModelo) {
+        super(sinModelo, Y_LETRAS_AL_LADO);
+        this.sinModelo = sinModelo;
         this.asientos = asientos;
         this.rutas = rutas;
         this.destinos = destinos;
@@ -231,7 +243,7 @@ class LienzoAsientos extends LienzoAvion {
         if (!reloj.isRunning() && isShowing()) {
             reloj.start();
         }
-        String texto = "Elige un modelo de avión en los botones de la izquierda";
+        String texto = sinModelo;
         g2.setFont(Tema.NEGRITA);
         FontMetrics fm = g2.getFontMetrics();
         int anchoCaja = fm.stringWidth(texto) + 32;

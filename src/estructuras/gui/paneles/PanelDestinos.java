@@ -5,7 +5,6 @@ import estructuras.gui.Dinero;
 import estructuras.gui.Tema;
 import estructuras.modelo.Destino;
 import estructuras.modelo.Pais;
-import estructuras.simulacion.Historia;
 import estructuras.simulacion.ModuloDestinos;
 import estructuras.simulacion.ModuloRutas;
 import estructuras.simulacion.Simulador;
@@ -22,10 +21,6 @@ import javax.swing.JTextField;
  * se busca un destino por su nombre (en el índice), y se agregan y se borran
  * aeropuertos. El destino del vuelo ya no se elige aquí sino en Rutas, con el
  * grafo; un aeropuerto nuevo queda unido allá con sus rutas.
- *
- * En el modo historia, el catálogo solo se cambia mientras se elige el
- * destino de la jornada (antes, el índice puede estar averiado; después, el
- * vuelo ya tiene su ruta).
  */
 public class PanelDestinos extends PanelModulo {
 
@@ -33,15 +28,14 @@ public class PanelDestinos extends PanelModulo {
     private final ModuloDestinos destinos;
     /** Las rutas: un aeropuerto se borra por ahí, para no dejar al destino sin camino. */
     private final ModuloRutas rutas;
-    /** El modo historia: el catálogo solo se cambia en la etapa de destino. */
-    private final Historia historia;
+
     /** El lienzo, para acercarse a los países y resaltar los destinos. */
     private final LienzoDestinos dibujo;
 
     /**
      * Crea la pantalla de destinos con sus botones y su lienzo.
      *
-     * @param simulador la simulación (de ella salen el catálogo, las rutas y la historia)
+     * @param simulador la simulación (de ella salen el catálogo y las rutas)
      */
     public PanelDestinos(Simulador simulador) {
         super(simulador, "Destinos",
@@ -50,7 +44,6 @@ public class PanelDestinos extends PanelModulo {
 
         destinos = simulador.getDestinos();
         rutas = simulador.getRutas();
-        historia = simulador.getHistoria();
         dibujo = (LienzoDestinos) lienzo;
 
         agregarTitulo("Buscar");
@@ -69,7 +62,6 @@ public class PanelDestinos extends PanelModulo {
         agregarTitulo("Catálogo");
         agregarBoton("Agregar aeropuerto", this::agregarAeropuerto);
         agregarBoton("Borrar aeropuerto", () -> {
-            verificarCatalogoLibre();
             String ciudad = JOptionPane.showInputDialog(this, "Ciudad que se borra:", "Borrar aeropuerto",
                     JOptionPane.QUESTION_MESSAGE);
             if (ciudad == null || ciudad.isBlank()) {
@@ -83,17 +75,11 @@ public class PanelDestinos extends PanelModulo {
         });
         agregarDato(() -> "<html>El destino del vuelo se elige en <b>Rutas</b>.</html>");
 
-        agregarBotonHistoria("Ir a Rutas →", () -> irA("Rutas"));
         dibujo.alHacerClic(
                 p -> mostrarMensaje(p.nombre() + " tiene " + destinos.aeropuertosDe(p).longitud()
                         + " aeropuertos: son sus hijos en el árbol. Haz clic en uno para ver sus datos."),
                 d -> mostrarMensaje(datos(d)),
                 this::mostrarPaises);
-        historia.alCambiar(() -> {
-            if (historia.getEtapa() == Historia.Etapa.DESTINO) {
-                dibujo.limpiar();
-            }
-        });
     }
 
     private void mostrarPaises() {
@@ -121,14 +107,6 @@ public class PanelDestinos extends PanelModulo {
         mostrarMensaje("Se encontró en " + destinos.pasosEnElIndice(ciudad) + " pasos del índice. " + datos(d));
     }
 
-    /** En el modo historia, el catálogo solo se cambia mientras se elige el destino. */
-    private void verificarCatalogoLibre() {
-        if (historia.catalogoBloqueado()) {
-            throw new IllegalStateException("En la historia, el catálogo solo se cambia mientras se elige el destino de la "
-                    + "jornada (ahora: " + historia.pendiente().substring(0, 1).toLowerCase() + historia.pendiente().substring(1) + ")");
-        }
-    }
-
     /**
      * Pide los datos de un aeropuerto nuevo y lo cuelga de su país. La
      * distancia y las coordenadas son opcionales, pero hace falta una de las
@@ -136,7 +114,6 @@ public class PanelDestinos extends PanelModulo {
      * aeropuerto se ubica cerca del centro de su país.
      */
     private void agregarAeropuerto() {
-        verificarCatalogoLibre();
         Arreglo<Pais> paises = destinos.paises();
         String[] nombres = new String[paises.longitud()];
         for (int i = 0; i < nombres.length; i++) {

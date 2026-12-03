@@ -80,11 +80,11 @@ public final class Tema {
     /** Estado de error: errores, avisos en rojo. */
     public static final Color PELIGRO = color("PELIGRO", 0xDC2626);
 
-    /** Botones del modo historia (por defecto, el naranja de ADVERTENCIA, que también marca el paso actual en el menú). */
+    /** El botón de seguir del juego y lo que se resalta (por defecto, el naranja de ADVERTENCIA). */
     public static final Color ACENTO = color("ACENTO", ADVERTENCIA.getRGB());
-    /** Botón del modo historia con el mouse encima. */
+    /** El color de acento, más oscuro. */
     public static final Color ACENTO_HOVER = color("ACENTO_HOVER", 0xB45309);
-    /** Botón del modo historia al presionar. */
+    /** El color de acento, todavía más oscuro. */
     public static final Color ACENTO_PRESIONADO = color("ACENTO_PRESIONADO", 0x92400E);
 
     /** Mapa de destinos: el mar. */
@@ -129,6 +129,57 @@ public final class Tema {
     /** El texto sobre los botones y las cajas de color (blanco). */
     public static final Color TEXTO_SOBRE_COLOR = color("TEXTO_SOBRE_COLOR", 0xFFFFFF);
 
+    /** El juego: lo que se ve detrás de los puestos y de las pantallas oscuras. */
+    public static final Color JUEGO_FONDO = color("JUEGO_FONDO", 0x16203A);
+    /** El juego: la barra de abajo y la de arriba. */
+    public static final Color JUEGO_BARRA = color("JUEGO_BARRA", 0x273250);
+    /** El juego: el borde oscuro de los botones, los puestos y las letras grandes. */
+    public static final Color JUEGO_BORDE = color("JUEGO_BORDE", 0x0D1326);
+    /** El juego: el texto sobre lo oscuro. */
+    public static final Color JUEGO_TEXTO = color("JUEGO_TEXTO", 0xF8FAFC);
+    /** El juego: el texto secundario sobre lo oscuro. */
+    public static final Color JUEGO_TEXTO_SUAVE = color("JUEGO_TEXTO_SUAVE", 0xB6C2DA);
+    /** El juego: las estrellas, la plata y lo que brilla. */
+    public static final Color JUEGO_ORO = color("JUEGO_ORO", 0xFFC83D);
+    /** Un puesto al que todavía no se llega. */
+    public static final Color PUESTO_BLOQUEADO = color("PUESTO_BLOQUEADO", 0x6B7488);
+    /** Un puesto ya hecho. */
+    public static final Color PUESTO_HECHO = color("PUESTO_HECHO", 0x2FA84F);
+    /** El puesto del índice. */
+    public static final Color PUESTO_INDICE = color("PUESTO_INDICE", 0x8B5CF6);
+    /** El puesto de las rutas. */
+    public static final Color PUESTO_RUTAS = color("PUESTO_RUTAS", 0x2F7DEB);
+    /** El puesto de la pista. */
+    public static final Color PUESTO_PISTA = color("PUESTO_PISTA", 0xF2802B);
+    /** El puesto de los asientos. */
+    public static final Color PUESTO_ASIENTOS = color("PUESTO_ASIENTOS", 0xE64C8F);
+    /** El puesto de migración. */
+    public static final Color PUESTO_MIGRACION = color("PUESTO_MIGRACION", 0xD93A3A);
+    /** El puesto de abordaje. */
+    public static final Color PUESTO_ABORDAJE = color("PUESTO_ABORDAJE", 0xDDA514);
+    /** El puesto del vuelo. */
+    public static final Color PUESTO_VUELO = color("PUESTO_VUELO", 0x12A5D6);
+    /** El cuadro de diálogo: el papel. */
+    public static final Color DIALOGO_FONDO = color("DIALOGO_FONDO", 0xFFF6E3);
+    /** El cuadro de diálogo: el borde. */
+    public static final Color DIALOGO_BORDE = color("DIALOGO_BORDE", 0x5B4636);
+    /** El cuadro de diálogo: las letras. */
+    public static final Color DIALOGO_TEXTO = color("DIALOGO_TEXTO", 0x2B2118);
+    /** Los escenarios sin sprite: la pared. */
+    public static final Color ESCENA_PARED = color("ESCENA_PARED", 0xEEDFC2);
+    /** Los escenarios sin sprite: el piso. */
+    public static final Color ESCENA_PISO = color("ESCENA_PISO", 0xB98A5C);
+    /** Los escenarios sin sprite: el tablero del salón. */
+    public static final Color ESCENA_TABLERO = color("ESCENA_TABLERO", 0x23614A);
+    /** Los personajes sin sprite: la piel. */
+    public static final Color PERSONAJE_PIEL = color("PERSONAJE_PIEL", 0xE3AE82);
+    /** Los personajes sin sprite: el pelo. */
+    public static final Color PERSONAJE_PELO = color("PERSONAJE_PELO", 0x37261B);
+    /** Los personajes sin sprite: el traje de Máximo. */
+    public static final Color PERSONAJE_TRAJE = color("PERSONAJE_TRAJE", 0x2C2A4A);
+    /** Los personajes sin sprite: la ropa de los demás. */
+    public static final Color PERSONAJE_ROPA = color("PERSONAJE_ROPA", 0x4B7F9E);
+
     // Si existe recursos/fuentes/principal.ttf se usa esa fuente; si no, SansSerif. Los títulos, titulos.ttf si existe.
     private static final Font BASE = Recursos.cargarFuente("principal.ttf", new Font("SansSerif", Font.PLAIN, 14));
     private static final Font BASE_TITULOS = Recursos.cargarFuente("titulos.ttf", BASE);
@@ -147,6 +198,15 @@ public final class Tema {
     public static final Font PEQUENA_NEGRITA = BASE.deriveFont(Font.BOLD, entero("letra_pequena", 12, 6, 60));
     /** Texto diminuto en negrita (10 pt; «letra_diminuta»): factores de equilibrio y códigos en nodos muy chicos. */
     public static final Font DIMINUTA = BASE.deriveFont(Font.BOLD, entero("letra_diminuta", 10, 6, 60));
+
+    /** El juego: el título del menú y los carteles (46 pt; «letra_juego_titulo»). */
+    public static final Font JUEGO_TITULO = BASE_TITULOS.deriveFont(Font.BOLD, entero("letra_juego_titulo", 46, 10, 120));
+    /** El juego: los títulos de las pantallas (26 pt; «letra_juego_subtitulo»). */
+    public static final Font JUEGO_SUBTITULO = BASE_TITULOS.deriveFont(Font.BOLD, entero("letra_juego_subtitulo", 26, 8, 80));
+    /** El juego: los botones y los nombres de los puestos (17 pt; «letra_juego_boton»). */
+    public static final Font JUEGO_BOTON = BASE_TITULOS.deriveFont(Font.BOLD, entero("letra_juego_boton", 17, 8, 60));
+    /** El juego: lo que dicen los personajes (19 pt; «letra_juego_dialogo»). */
+    public static final Font JUEGO_DIALOGO = BASE.deriveFont(Font.PLAIN, entero("letra_juego_dialogo", 19, 8, 60));
 
     private Tema() {
     }

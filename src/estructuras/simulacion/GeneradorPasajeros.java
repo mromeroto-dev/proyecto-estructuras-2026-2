@@ -44,6 +44,17 @@ public class GeneradorPasajeros {
         this(new Random(semilla), new Random(semilla + 1));
     }
 
+    /**
+     * Vuelve a empezar la serie de pasajeros desde una semilla (la historia lo
+     * hace al empezar cada ciclo, para que al repetirlo salgan los mismos).
+     *
+     * @param semilla la semilla
+     */
+    public void sembrar(long semilla) {
+        azar.setSeed(semilla);
+        azarFiguras.setSeed(semilla + 1);
+    }
+
     private GeneradorPasajeros(Random azar, Random azarFiguras) {
         this.azar = azar;
         this.azarFiguras = azarFiguras;

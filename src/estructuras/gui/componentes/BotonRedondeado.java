@@ -18,27 +18,13 @@ public class BotonRedondeado extends JButton {
 
     private static final int RADIO = 14;
 
-    /** true si va con los colores de acento (los del modo historia) en vez de los primarios. */
-    private final boolean acento;
-
     /**
-     * Crea un botón redondeado con los colores primarios.
+     * Crea un botón redondeado.
      *
      * @param texto el texto del botón
      */
     public BotonRedondeado(String texto) {
-        this(texto, false);
-    }
-
-    /**
-     * Crea un botón redondeado.
-     *
-     * @param texto  el texto del botón
-     * @param acento true para los colores de acento (Tema.ACENTO), false para los primarios
-     */
-    public BotonRedondeado(String texto, boolean acento) {
         super(texto);
-        this.acento = acento;
         setFont(Tema.NEGRITA);
         setForeground(Tema.TEXTO_SOBRE_COLOR);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -62,17 +48,17 @@ public class BotonRedondeado extends JButton {
         Tema.configurar(g2);
 
         // Con pixel art: el marco del estado (si falta el de presionado o el de encima, el normal)
-        String base = acento ? "ui/boton_historia" : "ui/boton";
+        String base = "ui/boton";
         String estado = getModel().isPressed() ? "_presionado" : getModel().isRollover() ? "_encima" : "";
         boolean conSprite = Sprites.marco(g2, base + estado, 0, 0, getWidth(), getHeight())
                 || Sprites.marco(g2, base, 0, 0, getWidth(), getHeight());
         if (!conSprite) {
             if (getModel().isPressed()) {
-                g2.setColor(acento ? Tema.ACENTO_PRESIONADO : Tema.PRIMARIO_PRESIONADO);
+                g2.setColor(Tema.PRIMARIO_PRESIONADO);
             } else if (getModel().isRollover()) {
-                g2.setColor(acento ? Tema.ACENTO_HOVER : Tema.PRIMARIO_HOVER);
+                g2.setColor(Tema.PRIMARIO_HOVER);
             } else {
-                g2.setColor(acento ? Tema.ACENTO : Tema.PRIMARIO);
+                g2.setColor(Tema.PRIMARIO);
             }
             g2.fillRoundRect(0, 0, getWidth(), getHeight(), RADIO, RADIO);
         }

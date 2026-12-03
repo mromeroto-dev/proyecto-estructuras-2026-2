@@ -1,7 +1,7 @@
 package estructuras.gui.paneles;
 
+import estructuras.simulacion.ConfiguracionPista;
 import estructuras.simulacion.Economia;
-import estructuras.simulacion.Historia;
 import estructuras.simulacion.ModuloPista;
 import estructuras.simulacion.ModuloPista.Despegue;
 import estructuras.simulacion.ModuloPista.Lluvia;
@@ -13,27 +13,23 @@ import java.util.Random;
  * clic en la gráfica o con − y +, y se ve a qué hora se sale de verdad: la
  * primera franja con cupo desde la pedida, que el árbol de máximos encuentra
  * sin revisar una por una. Arrastrando sobre la gráfica se consulta un rango
- * (cuántas operaciones hay y si queda algún cupo). En el modo libre, además,
- * se agregan y quitan vuelos, se hace llover y se despega.
- *
- * En el modo historia, la hora se elige después del destino: en las horas
- * pico se venden más tiquetes, pero la pista está más llena.
+ * (cuántas operaciones hay y si queda algún cupo). También se agregan y
+ * quitan vuelos, se hace llover y se despega.
  */
 public class PanelPista extends PanelModulo {
 
     /** La pista a la que llaman los botones. */
     private final ModuloPista pista;
-    /** El modo historia: la hora solo se elige en la etapa de la pista. */
-    private final Historia historia;
+
     /** El lienzo, para el rango marcado y el árbol que se dibuja. */
     private final LienzoPista dibujo;
-    /** Para la lluvia del despegue y los días nuevos del modo libre. */
+    /** Para la lluvia del despegue y los días nuevos. */
     private final Random azar = new Random();
 
     /**
      * Crea la pantalla de la pista con sus botones y su lienzo.
      *
-     * @param simulador la simulación (de ella salen la pista y la historia)
+     * @param simulador la simulación (de ella sale la pista)
      */
     public PanelPista(Simulador simulador) {
         super(simulador, "Pista",
@@ -41,13 +37,7 @@ public class PanelPista extends PanelModulo {
                 new LienzoPista(simulador.getPista()));
 
         pista = simulador.getPista();
-        historia = simulador.getHistoria();
         dibujo = (LienzoPista) lienzo;
-
-        agregarBotonHistoria("Confirmar y seguir →", () -> {
-            historia.confirmarHorario();
-            irA("Asientos");
-        });
 
         agregarTitulo("Hora de salida");
         agregarContador("Pides salir a las", pista::getPedida, f -> {
@@ -88,47 +78,34 @@ public class PanelPista extends PanelModulo {
             mostrarMensaje("Vista de siempre: en verde, el camino del árbol hasta la franja en que sales.");
         });
 
-        soloEnModoLibre(() -> {
-            agregarTitulo("Tráfico");
-            agregarBoton("Agregar un vuelo", () -> {
-                pista.agregarVuelo(pista.getPedida());
-                mostrarMensaje("Un vuelo más a las " + ModuloPista.hora(pista.getPedida()) + ": cambió su hoja y los nodos"
-                        + " de su camino hasta la raíz.");
-            });
-            agregarBoton("Quitar un vuelo", () -> {
-                pista.quitarVuelo(pista.getPedida());
-                mostrarMensaje("Un vuelo menos a las " + ModuloPista.hora(pista.getPedida()) + ".");
-            });
-            agregarBoton("Que llueva", this::llover);
-            agregarBoton("Despegar", () -> {
-                Despegue d = pista.despegar(azar);
-                mostrarMensaje("El vuelo despegó a las " + (d.salida() >= ModuloPista.FRANJAS ? "22:00" : ModuloPista.hora(d.salida()))
-                        + (d.retraso() == 0 ? ", a tiempo." : ", con " + d.retraso() + " min de retraso.")
-                        + (d.llovio() ? " Llovió." : ""));
-            });
-            agregarBoton("Nuevo día", () -> {
-                pista.nuevoDia(1 + azar.nextInt(3), azar);
-                dibujo.quitarMarca();
-                mostrarMensaje("Un día nuevo en la pista (tráfico de la jornada " + pista.getJornada() + ").");
-            });
+        agregarTitulo("Tráfico");
+        agregarBoton("Agregar un vuelo", () -> {
+            pista.agregarVuelo(pista.getPedida());
+            mostrarMensaje("Un vuelo más a las " + ModuloPista.hora(pista.getPedida()) + ": cambió su hoja y los nodos"
+                    + " de su camino hasta la raíz.");
+        });
+        agregarBoton("Quitar un vuelo", () -> {
+            pista.quitarVuelo(pista.getPedida());
+            mostrarMensaje("Un vuelo menos a las " + ModuloPista.hora(pista.getPedida()) + ".");
+        });
+        agregarBoton("Que llueva", this::llover);
+        agregarBoton("Despegar", () -> {
+            Despegue d = pista.despegar(azar);
+            mostrarMensaje("El vuelo despegó a las " + (d.salida() >= ModuloPista.FRANJAS ? "22:00" : ModuloPista.hora(d.salida()))
+                    + (d.retraso() == 0 ? ", a tiempo." : ", con " + d.retraso() + " min de retraso.")
+                    + (d.llovio() ? " Llovió." : ""));
+        });
+        agregarBoton("Nuevo día", () -> {
+            pista.nuevoDia(1 + azar.nextInt(ConfiguracionPista.JORNADAS), azar);
+            dibujo.quitarMarca();
+            mostrarMensaje("Un día nuevo en la pista (tráfico del ciclo " + pista.getJornada() + ").");
         });
 
         dibujo.alHacerClic(f -> ejecutar(() -> pedir(f)), (i, j) -> ejecutar(() -> consultar(i, j)));
-        pista.alCambiar(() -> ejecutar(() -> { })); // la historia también cambia la pista: se releen los datos
-        historia.alCambiar(() -> {
-            if (historia.getEtapa() == Historia.Etapa.PISTA) {
-                dibujo.quitarMarca();
-                mostrarMensaje("Elige la hora de salida: en las horas pico se venden más tiquetes, pero si la franja está"
-                        + " llena el avión espera en tierra. Busca un hueco y pulsa «Confirmar y seguir».");
-            }
-        });
+        pista.alCambiar(() -> ejecutar(() -> { })); // se releen los datos
     }
 
     private void pedir(int franja) {
-        if (historia.horarioBloqueado()) {
-            throw new IllegalStateException("La hora de salida de hoy ya está elegida: las "
-                    + ModuloPista.hora(pista.getPedida()));
-        }
         pista.pedir(franja);
         int salida = pista.franjaDeSalida();
         mostrarMensaje("Pides las " + ModuloPista.hora(franja) + " (demanda " + LienzoPista.porcentaje(pista.factorDemanda())

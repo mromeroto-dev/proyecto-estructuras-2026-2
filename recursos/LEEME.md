@@ -6,12 +6,15 @@ como siempre, y si falta la fuente se usa SansSerif.
 
 ```
 recursos/
-├── sprites/   pixel art en PNG (los retratos de los pasajeros, en sprites/pasajeros/; el copiloto, en sprites/copiloto/)
+├── sprites/   pixel art en PNG (los personajes del juego, en sprites/personajes/; sus escenarios, en
+│              sprites/escenas/; los pasajeros, en sprites/pasajeros/; el copiloto, en sprites/copiloto/)
 ├── imagenes/  fotos e ilustraciones que no son pixel art (avion.png, de Hanna, era la portada de Asientos)
 ├── fuentes/   la letra de todo (principal.ttf) y la de los títulos (titulos.ttf)
 ├── apariencia.txt  los colores, el tamaño de las letras y el estilo (pixel o suave)
 ├── plantillas/     un PNG de muestra de cada sprite (lo crea Configuración; no se sube a GitHub)
-└── textos/    textos que se pueden cambiar sin tocar el código (copiloto.txt: lo que dice el copiloto;
+└── textos/    textos que se pueden cambiar sin tocar el código (historia.txt: los diálogos del juego;
+               tutorial.txt: lo que explica el primer ciclo; creditos.txt: los créditos;
+               copiloto.txt: lo que dice el copiloto;
                pasajeros.txt: lo que dicen los pasajeros en migración; objetos.txt: lo que traen
                en las maletas; obstaculos.txt: lo que puede venir en el vuelo; rutas.txt: las
                rutas directas de la aerolínea y por qué se cierran)
@@ -25,6 +28,53 @@ Las imágenes de `imagenes/` se cargan con `Recursos.cargarImagen("archivo.png")
 suavizadas, a diferencia de los sprites. Ahora ninguna pantalla usa una: la portada de Asientos,
 que antes era la foto `avion.png`, es una animación en pixel art (ver
 [La portada de Asientos](#la-portada-de-asientos)).
+
+## La historia (`textos/historia.txt`, `sprites/personajes/` y `sprites/escenas/`)
+
+**Los diálogos** están en `textos/historia.txt` (bloc de notas, UTF-8). Cada sección es una escena y
+el archivo se vuelve a leer al entrar a una partida, así que se puede probar sin cerrar el programa:
+
+| Sección | Cuándo sale |
+|---|---|
+| `[personajes]` | no es una escena: dice qué dibujo usa cada uno («Máximo = millonario») |
+| `[intro]` | al crear una partida, antes del primer ciclo |
+| `[ciclo 2]` a `[ciclo 5]` | al empezar ese ciclo (si existe `[ciclo 1]`, también sale, después de la introducción) |
+| `[ganancia]`, `[perdida]`, `[emergencia]` | en el balance de cada ciclo: una línea al azar |
+| `[final ascenso]`, `[final sigues]`, `[final despido]` | al terminar la partida |
+
+Adentro, cada renglón es `Personaje: texto`, `Personaje (gesto): texto`, `@escena nombre` (cambia el
+fondo) o `@efecto nombre` (`zzz`, `celular`, `colgar`, `temblor` o `destello`). Los comodines
+(`{jugador}`, `{aerolinea}`, `{caja}`...) están explicados al principio del archivo. Una escena vacía
+se salta, y si el archivo falta queda una introducción corta.
+
+**Los personajes** son PNG de cuerpo entero, con fondo transparente y los pies tocando el borde de
+abajo, en `sprites/personajes/`:
+
+- `millonario_normal.png` (Máximo), y sus gestos `millonario_contento`, `_enojado` y `_telefono`.
+- `profesor_normal.png`.
+- `jugador_normal.png` y `jugador_dormido.png`.
+
+Pueden tener **cualquier proporción**: el de Máximo puede ser bien alto y angosto (por ejemplo,
+64 × 192). Nunca se deforman: se apoyan en el piso y se agrandan lo mismo a lo ancho que a lo alto,
+a un múltiplo entero siempre que quepa. Los de una misma escena se agrandan igual, así que si uno se
+dibujó más alto, se ve más alto que los demás; solo si alguno queda muy chiquito al lado del otro se
+agranda por su cuenta. Da igual si el PNG se exportó agrandado. En los globos del tutorial y del
+balance se ve solo la cara: el cuadrado de arriba del sprite (tan alto como ancho es). Si falta el
+de un gesto se usa el normal, y si no hay ninguno, se dibuja uno.
+
+**Los escenarios** son `escenas/salon.png`, `pasillo.png`, `oficina.png`, `aeropuerto.png` y `menu.png`
+(este también es el fondo de los créditos y del balance). Son escenas que llenan la pantalla (ver
+[La interfaz en pixel art](#la-interfaz-en-pixel-art)): 320 × 180 es un buen tamaño. El cuadro de
+diálogo tapa más o menos el cuarto de abajo.
+
+## El tutorial (`textos/tutorial.txt`) y los créditos (`textos/creditos.txt`)
+
+`tutorial.txt` es lo que explica Máximo en el primer ciclo: una sección por puesto y un paso por
+renglón, `lugar: texto`. El lugar es lo que se señala (los nombres están al principio del archivo) y,
+si el renglón empieza con `>`, el paso espera a que el jugador lo haga. Sin el archivo, no hay tutorial.
+
+`creditos.txt` son los créditos: una sección por título, con sus renglones. Las que empiezan con un
+porcentaje («50 % Nosotros») arman, además, la barra de arriba.
 
 ## La portada de Asientos
 
@@ -205,8 +255,8 @@ Miami - Madrid
   no, la distancia en línea recta sobre la Tierra (el círculo máximo).
 - Un aeropuerto que se agregue en Destinos sin rutas en este archivo queda unido con los tres más
   cercanos.
-- En `[motivos de cierre]` van las razones por las que amanece cerrada una ruta en el modo
-  historia («por una tormenta»); se elige una al azar.
+- En `[motivos de cierre]` van las razones por las que amanece cerrada una ruta en el juego («por
+  una tormenta»); se elige una al azar.
 
 Si la sección `[rutas]` queda vacía o el archivo falta, se usan las de siempre (las 66 que trae el
 archivo, también escritas en `simulacion/ModuloRutas`). Se lee al abrir el programa.
@@ -250,10 +300,10 @@ dibuja como siempre, así que se puede ir agregando de a poco.
 - **Pixel art:** la interfaz con los sprites de `sprites/` (y, si `apariencia.txt` dice
   `estilo = pixel`, sin suavizar).
 - **Clásica:** la interfaz dibujada de siempre, suavizada, aunque los sprites estén en la carpeta.
-  El arte de contenido se sigue viendo: los retratos (`pasajeros/` y `copiloto/`), los objetos
-  (`objetos/`) y los obstáculos (`obstaculos/`).
+  El arte de contenido se sigue viendo: los personajes (`personajes/`), los retratos (`pasajeros/` y
+  `copiloto/`), los objetos (`objetos/`) y los obstáculos (`obstaculos/`).
 
-Cambia enseguida, y la elección se guarda al cerrar en `ajustes-guardados.txt` (que no se sube).
+En el juego también se cambia, en el menú de pausa. Cambia enseguida, y la elección se guarda al cerrar en `ajustes-guardados.txt` (que no se sube).
 
 **Qué arte está en el repositorio.** Por ahora, los dibujos de los objetos de las maletas
 (`objetos/`), los primeros retratos de los pasajeros (`pasajeros/`, 5 de mujer y 5 de hombre) y
@@ -272,8 +322,8 @@ Hay cuatro maneras de usar un sprite:
   va encima (el texto de un botón, el nombre de un objeto) lo pone el programa, en el color
   `TEXTO_SOBRE_COLOR`.
 - **Mosaico:** el PNG se repite para cubrir un fondo, a la `escala`.
-- **Mosaico o escena** (los fondos: `ui/fondo.png`, `ui/fondo_menu.png`, `ui/fondo_lienzo.png` y
-  `vuelo/tablero.png`): si el dibujo es pequeño, hasta 128 píxeles de lado, se repite como un
+- **Mosaico o escena** (los fondos: `ui/fondo.png`, `ui/fondo_menu.png`, `ui/fondo_lienzo.png`,
+  `vuelo/tablero.png`, los de `escenas/` y los del juego): si el dibujo es pequeño, hasta 128 píxeles de lado, se repite como un
   mosaico. Si es más grande, es una **escena** que llena todo, sea cual sea el tamaño de la ventana
   o la pantalla:
   - Se agranda al menor múltiplo exacto que cubra el área (× 3, × 4...), así que todos los píxeles
@@ -310,16 +360,15 @@ para que quede alineado con los países.
 | `boton.png` | marco en 9 trozos | 12 × 12 | Los botones azules. |
 | `boton_encima.png` | marco en 9 trozos | 12 × 12 | Un botón azul con el mouse encima. |
 | `boton_presionado.png` | marco en 9 trozos | 12 × 12 | Un botón azul mientras se presiona. |
-| `boton_historia.png` | marco en 9 trozos | 12 × 12 | Los botones naranjas del modo historia. |
+| `boton_historia.png` | marco en 9 trozos | 12 × 12 | Los botones naranjas del juego (el de seguir). |
 | `boton_historia_encima.png` | marco en 9 trozos | 12 × 12 | Un botón naranja con el mouse encima. |
 | `boton_historia_presionado.png` | marco en 9 trozos | 12 × 12 | Un botón naranja mientras se presiona. |
 | `menu_elegido.png` | marco en 9 trozos | 12 × 12 | En el menú, la sección abierta. |
 | `menu_encima.png` | marco en 9 trozos | 12 × 12 | En el menú, una sección con el mouse encima. |
-| `aviso.png` | imagen | 8 × 8 | En el menú, el punto que marca dónde sigue la jornada. |
 | `deslizador_riel.png` | marco en 9 trozos | 12 × 6 | El riel de los deslizadores de Configuración. |
 | `deslizador_lleno.png` | marco en 9 trozos | 12 × 6 | La parte llena del riel (hasta la perilla). |
 | `deslizador_perilla.png` | imagen | 9 × 9 | La perilla de los deslizadores. |
-| `selector.png` | marco en 9 trozos | 12 × 12 | El fondo del selector de jornada. |
+| `selector.png` | marco en 9 trozos | 12 × 12 | El fondo del selector de ciclo. |
 | `selector_elegido.png` | marco en 9 trozos | 12 × 12 | La opción elegida del selector. |
 | `barra.png` | marco en 9 trozos | 6 × 6 | El riel de las barras de desplazamiento. |
 | `barra_perilla.png` | marco en 9 trozos | 6 × 6 | La parte que se arrastra de las barras de desplazamiento. |
@@ -328,17 +377,17 @@ para que quede alineado con los países.
 
 | Archivo | Cómo se usa | Tamaño sugerido | Qué es |
 |---|---|---|---|
-| `inicio.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
-| `historia.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
-| `indice.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
-| `destinos.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
-| `rutas.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
-| `pista.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
-| `asientos.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
-| `migracion.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
-| `abordaje.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
-| `vuelo.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
-| `configuracion.png` | imagen | 12 × 12 | El ícono de la sección en el menú (se ve a 24 × 24). |
+| `inicio.png` | imagen | 12 × 12 | El ícono de la sección en el menú de la consola (se ve a 24 × 24). |
+| `indice.png` | imagen | 12 × 12 | El ícono de la sección en el menú de la consola (se ve a 24 × 24). |
+| `destinos.png` | imagen | 12 × 12 | El ícono de la sección en el menú de la consola (se ve a 24 × 24). |
+| `rutas.png` | imagen | 12 × 12 | El ícono de la sección en el menú de la consola (se ve a 24 × 24). |
+| `pista.png` | imagen | 12 × 12 | El ícono de la sección en el menú de la consola (se ve a 24 × 24). |
+| `asientos.png` | imagen | 12 × 12 | El ícono de la sección en el menú de la consola (se ve a 24 × 24). |
+| `migracion.png` | imagen | 12 × 12 | El ícono de la sección en el menú de la consola (se ve a 24 × 24). |
+| `abordaje.png` | imagen | 12 × 12 | El ícono de la sección en el menú de la consola (se ve a 24 × 24). |
+| `vuelo.png` | imagen | 12 × 12 | El ícono de la sección en el menú de la consola (se ve a 24 × 24). |
+| `configuracion.png` | imagen | 12 × 12 | El ícono de la sección en el menú de la consola (se ve a 24 × 24). |
+| `menu_del_juego.png` | imagen | 12 × 12 | El ícono de la sección en el menú de la consola (se ve a 24 × 24). |
 
 **cajas/**
 
@@ -358,14 +407,66 @@ para que quede alineado con los países.
 | `nodo.png` | imagen | 16 × 16 | Un nodo redondo (el valor va encima). |
 | `persona.png` | imagen | 16 × 16 | La silueta blanca de los pasajeros sin retrato (va sobre el círculo de su color). |
 
+**personajes/**
+
+| Archivo | Cómo se usa | Tamaño sugerido | Qué es |
+|---|---|---|---|
+| `millonario_normal.png` | imagen | 64 × 192 | La historia: Máximo, el millonario: puede ser bien alto y angosto. De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
+| `millonario_contento.png` | imagen | 64 × 192 | La historia: Máximo, el millonario: puede ser bien alto y angosto (contento; si falta, se usa el normal). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
+| `millonario_enojado.png` | imagen | 64 × 192 | La historia: Máximo, el millonario: puede ser bien alto y angosto (enojado; si falta, se usa el normal). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
+| `millonario_telefono.png` | imagen | 64 × 192 | La historia: Máximo, el millonario: puede ser bien alto y angosto (telefono; si falta, se usa el normal). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
+| `profesor_normal.png` | imagen | 64 × 128 | La historia: el profesor. De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
+| `jugador_normal.png` | imagen | 64 × 120 | La historia: el jugador. De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
+| `jugador_dormido.png` | imagen | 64 × 120 | La historia: el jugador (dormido; si falta, se usa el normal). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
+
+**escenas/**
+
+| Archivo | Cómo se usa | Tamaño sugerido | Qué es |
+|---|---|---|---|
+| `menu.png` | mosaico o escena | 320 × 180 | El menú inicial, los créditos y el balance. Pequeño, se repite; grande (más de 128 px de lado), es una escena que lo llena todo a cualquier tamaño de ventana. |
+| `salon.png` | mosaico o escena | 320 × 180 | La historia: el salón de clase. Pequeño, se repite; grande (más de 128 px de lado), es una escena que lo llena todo a cualquier tamaño de ventana. |
+| `pasillo.png` | mosaico o escena | 320 × 180 | La historia: el pasillo de la universidad. Pequeño, se repite; grande (más de 128 px de lado), es una escena que lo llena todo a cualquier tamaño de ventana. |
+| `oficina.png` | mosaico o escena | 320 × 180 | La historia: la oficina de la aerolínea. Pequeño, se repite; grande (más de 128 px de lado), es una escena que lo llena todo a cualquier tamaño de ventana. |
+| `aeropuerto.png` | mosaico o escena | 320 × 180 | La historia: el aeropuerto. Pequeño, se repite; grande (más de 128 px de lado), es una escena que lo llena todo a cualquier tamaño de ventana. |
+
+**juego/**
+
+| Archivo | Cómo se usa | Tamaño sugerido | Qué es |
+|---|---|---|---|
+| `titulo.png` | imagen | 240 × 80 | El título del menú inicial (se ve a 480 × 160). |
+| `casilla.png` | marco en 9 trozos | 24 × 24 | Una casilla de guardado del menú inicial. |
+| `dialogo.png` | marco en 9 trozos | 24 × 24 | El papel de los diálogos, del tutorial, de la pausa y del balance. |
+| `nombre.png` | marco en 9 trozos | 12 × 12 | El letrero con el nombre del que habla. |
+| `fondo.png` | mosaico o escena | 32 × 32 | Lo que se ve detrás de los puestos. Pequeño, se repite; grande (más de 128 px de lado), es una escena que lo llena todo a cualquier tamaño de ventana. |
+| `cabecera.png` | mosaico o escena | 32 × 32 | La franja de arriba del juego. Pequeño, se repite; grande (más de 128 px de lado), es una escena que lo llena todo a cualquier tamaño de ventana. |
+| `barra.png` | mosaico o escena | 32 × 32 | La barra de puestos. Pequeño, se repite; grande (más de 128 px de lado), es una escena que lo llena todo a cualquier tamaño de ventana. |
+| `moneda.png` | imagen | 16 × 16 | La moneda de la caja. |
+| `pantalla.png` | marco en 9 trozos | 24 × 24 | El marco del dibujo de cada puesto. |
+| `mostrador.png` | marco en 9 trozos | 24 × 24 | El mostrador, a la derecha de cada puesto. |
+| `cajon.png` | marco en 9 trozos | 24 × 24 | El cajón de los negativos. |
+| `puesto.png` | marco en 9 trozos | 24 × 24 | La barra: el puesto que toca, chiquito (se está viendo otro). |
+| `puesto_actual.png` | marco en 9 trozos | 24 × 24 | La barra: el puesto que toca, con su nombre. |
+| `puesto_hecho.png` | marco en 9 trozos | 24 × 24 | La barra: un puesto ya hecho. |
+| `puesto_bloqueado.png` | marco en 9 trozos | 24 × 24 | La barra: un puesto al que todavía no se llega. |
+| `icono_indice.png` | imagen | 16 × 16 | El ícono del puesto, en la barra, en los negativos y en el balance. |
+| `icono_rutas.png` | imagen | 16 × 16 | El ícono del puesto, en la barra, en los negativos y en el balance. |
+| `icono_pista.png` | imagen | 16 × 16 | El ícono del puesto, en la barra, en los negativos y en el balance. |
+| `icono_asientos.png` | imagen | 16 × 16 | El ícono del puesto, en la barra, en los negativos y en el balance. |
+| `icono_migracion.png` | imagen | 16 × 16 | El ícono del puesto, en la barra, en los negativos y en el balance. |
+| `icono_abordaje.png` | imagen | 16 × 16 | El ícono del puesto, en la barra, en los negativos y en el balance. |
+| `icono_vuelo.png` | imagen | 16 × 16 | El ícono del puesto, en la barra, en los negativos y en el balance. |
+| `icono_candado.png` | imagen | 16 × 16 | El juego: un puesto bloqueado. |
+| `icono_chulo.png` | imagen | 16 × 16 | El juego: un puesto hecho. |
+| `icono_pausa.png` | imagen | 16 × 16 | El juego: el botón de pausa. |
+| `icono_negativos.png` | imagen | 16 × 16 | El juego: el botón de los negativos. |
+| `icono_basura.png` | imagen | 16 × 16 | El juego: borrar una partida. |
+| `icono_celular.png` | imagen | 16 × 16 | El juego: el celular que suena en la historia (se ve a 120 × 120). |
+
 **historia/**
 
 | Archivo | Cómo se usa | Tamaño sugerido | Qué es |
 |---|---|---|---|
-| `etapa.png` | marco en 9 trozos | 12 × 12 | Historia: una etapa que todavía no llega. |
-| `etapa_actual.png` | marco en 9 trozos | 12 × 12 | Historia: la etapa en que va la jornada. |
-| `etapa_hecha.png` | marco en 9 trozos | 12 × 12 | Historia: una etapa ya hecha. |
-| `final.png` | marco en 9 trozos | 12 × 12 | Inicio: un final que todavía no se alcanza (la raya de su color va encima). |
+| `final.png` | marco en 9 trozos | 12 × 12 | El balance: un final que todavía no se alcanza (la raya de su color va encima). |
 
 **destinos/**
 

@@ -10,9 +10,6 @@ import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Grupo;
-import estructuras.simulacion.Historia;
-import estructuras.simulacion.Historia.Etapa;
-import estructuras.simulacion.Historia.Final;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -27,9 +24,8 @@ import javax.swing.Timer;
 /**
  * Dibujo de la pantalla de inicio: una infografía animada, con muy poco texto.
  *
- * Arriba, en dos filas, las ocho secciones del recorrido, cada una con su
- * estructura de datos en movimiento (si las tarjetas son chicas, la animación
- * se achica):
+ * En dos filas, las ocho secciones del recorrido, cada una con su estructura
+ * de datos en movimiento (si las tarjetas son chicas, la animación se achica):
  * - Destinos: en el árbol n-ario, la raíz («Destinos») tiene países y cada
  *   país sus aeropuertos; cada búsqueda baja de la raíz al país y del país al aeropuerto.
  * - Índice: en el AVL, tres destinos que llegan en orden alfabético forman
@@ -49,13 +45,7 @@ import javax.swing.Timer;
  * - Vuelo: en la cola circular del radar, los obstáculos entran por el final y
  *   salen por el frente, y los dos van dando la vuelta al arreglo.
  *
- * Abajo, el árbol de la historia: las jornadas una detrás de otra y los
- * finales en que termina. Se arma con los datos de Historia (cuántas jornadas
- * hay, la muestra de cada una y los finales con su condición), así que si la
- * historia cambia, el árbol cambia solo. Mientras se juega marca el camino: lo
- * jugado en verde, la jornada actual en azul y, punteado, el final al que se
- * va encaminando el jugador.
- *
+
  * Las animaciones solo dependen del reloj, y el reloj solo corre mientras la
  * pantalla se ve.
  */
@@ -63,14 +53,12 @@ class LienzoInicio extends PanelLienzo {
 
     private static final int MARGEN = 20;
     private static final int SEPARACION = 28;       // entre una tarjeta y la siguiente, con la flecha
-    private static final int ALTO_TARJETA = 190;
-    private static final int ENTRE_FILAS = 14;
+    private static final int ALTO_TARJETA = 190;        // como mínimo
+    private static final int ALTO_TARJETA_MAXIMO = 270; // si sobra alto, las tarjetas crecen hasta esto
+    private static final int ENTRE_FILAS = 28;
     private static final int POR_FILA = 4;          // las ocho tarjetas van en dos filas de cuatro
-    private static final int ALTO_ARBOL = 230;      // como mínimo
+    private static final int FILAS = 2;
     private static final int ALTO_ANIMACION = 134;  // el alto para el que están pensadas las animaciones
-    private static final int ANCHO_FINAL = 172;
-    private static final int ALTO_FINAL = 44;
-    private static final int RADIO_JORNADA = 24;
     private static final int ANCHO_BASE = 1100;        // todo está pensado para este ancho...
     private static final double ESCALA_MAXIMA = 1.6;   // ...y en pantallas grandes crece hasta esto
     private static final int ANCHO_MAXIMO = 1300;      // si aun así sobra ancho, se centra
@@ -111,12 +99,10 @@ class LienzoInicio extends PanelLienzo {
     /** El guion del abordaje: k > 0 llega alguien de prioridad k, 0 sale uno, -1 pausa. Termina con la sala vacía. */
     private static final int[] EVENTOS_ABORDAJE = {3, 2, 3, 1, 0, 3, 0, 2, 0, 0, 0, 0, -1};
 
-    private final Historia historia;
     private final Timer reloj = new Timer(33, e -> repaint());
 
-    LienzoInicio(Historia historia) {
+    LienzoInicio() {
         super("");
-        this.historia = historia;
         // El reloj solo corre mientras la pantalla se ve
         addHierarchyListener(e -> {
             if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
@@ -134,15 +120,9 @@ class LienzoInicio extends PanelLienzo {
         return new Dimension(2 * MARGEN + POR_FILA * 190 + (POR_FILA - 1) * SEPARACION, altoContenido());
     }
 
-    /** Dónde empieza el árbol de la historia: debajo de las dos filas de tarjetas. */
-    private static int yArbol() {
-        int filas = (ETAPAS.length + POR_FILA - 1) / POR_FILA;
-        return MARGEN + filas * ALTO_TARJETA + (filas - 1) * ENTRE_FILAS + 18;
-    }
-
-    /** El alto de todo lo que se dibuja (las tarjetas y el árbol), sin agrandar. */
+    /** El alto de las dos filas de tarjetas, sin agrandar. */
     private static int altoContenido() {
-        return yArbol() + ALTO_ARBOL + MARGEN;
+        return 2 * MARGEN + FILAS * ALTO_TARJETA + (FILAS - 1) * ENTRE_FILAS;
     }
 
     /**
@@ -171,19 +151,22 @@ class LienzoInicio extends PanelLienzo {
         g2.translate((getWidth() / f - anchoEscena()) / 2, 0);
         int altoEscena = (int) (getHeight() / f);
         int ancho = (anchoEscena() - 2 * MARGEN - (POR_FILA - 1) * SEPARACION) / POR_FILA;
+        int alto = Math.min(ALTO_TARJETA_MAXIMO, (altoEscena - 2 * MARGEN - (FILAS - 1) * ENTRE_FILAS) / FILAS);
+        int y0 = (altoEscena - FILAS * alto - (FILAS - 1) * ENTRE_FILAS) / 2;
         for (int i = 0; i < ETAPAS.length; i++) {
             // La última fila puede tener menos tarjetas: va centrada
             int enSuFila = Math.min(POR_FILA, ETAPAS.length - (i / POR_FILA) * POR_FILA);
             int sangria = (POR_FILA - enSuFila) * (ancho + SEPARACION) / 2;
             int x = MARGEN + sangria + (i % POR_FILA) * (ancho + SEPARACION);
-            int yTarjeta = MARGEN + (i / POR_FILA) * (ALTO_TARJETA + ENTRE_FILAS);
-            dibujarTarjeta(g2, x, yTarjeta, ancho, ALTO_TARJETA, i + 1, ETAPAS[i], ESTRUCTURAS[i]);
+            int yTarjeta = y0 + (i / POR_FILA) * (alto + ENTRE_FILAS);
+            dibujarTarjeta(g2, x, yTarjeta, ancho, alto, i + 1, ETAPAS[i], ESTRUCTURAS[i]);
             // Cada animación está pensada para ANCHO_ANIMACION × ALTO_ANIMACION: si no cabe, se achica
             int aw = ancho - 28;
-            int ah = ALTO_TARJETA - 46 - 34;
+            int ah = Math.min(alto - 46 - 34, ALTO_ANIMACION + 10);
+            int baja = (alto - 46 - 34 - ah) / 2; // si la tarjeta es alta, la animación va en el centro
             double escala = Math.min(1.0, Math.min(aw / (double) ANCHO_ANIMACION, ah / (double) ALTO_ANIMACION));
             AffineTransform antes = g2.getTransform();
-            g2.translate(x + 14, yTarjeta + 46);
+            g2.translate(x + 14, yTarjeta + 46 + baja);
             g2.scale(escala, escala);
             int w = (int) Math.round(aw / escala);
             int h = (int) Math.round(ah / escala);
@@ -199,11 +182,10 @@ class LienzoInicio extends PanelLienzo {
             }
             g2.setTransform(antes);
             if (i % POR_FILA < POR_FILA - 1 && i < ETAPAS.length - 1) {
-                int y = yTarjeta + ALTO_TARJETA / 2;
+                int y = yTarjeta + alto / 2;
                 dibujarFlecha(g2, x + ancho + 5, y, x + ancho + SEPARACION - 5, y);
             }
         }
-        dibujarArbol(g2, MARGEN, yArbol(), anchoEscena() - 2 * MARGEN, Math.max(ALTO_ARBOL, altoEscena - yArbol() - MARGEN), t);
     }
 
     /** Tarjeta blanca con el número y el nombre de la etapa arriba y su estructura abajo. */
@@ -829,162 +811,6 @@ class LienzoInicio extends PanelLienzo {
             }
         }
         return -1;
-    }
-
-    // --- El árbol de la historia ---
-
-    private void dibujarArbol(Graphics2D g2, int x, int y, int w, int h, long t) {
-        if (!Sprites.marco(g2, "ui/tarjeta", x, y, w, h)) {
-            g2.setColor(Tema.PANEL);
-            g2.fillRoundRect(x, y, w, h, 12, 12);
-            g2.setColor(Tema.BORDE);
-            g2.drawRoundRect(x, y, w, h, 12, 12);
-        }
-        g2.setFont(Tema.NEGRITA);
-        g2.setColor(Tema.TEXTO);
-        g2.drawString("Árbol de la historia", x + 16, y + 26);
-
-        int cy = y + h / 2 + 10;
-        double pulso = 0.5 + 0.5 * Math.sin(t / 280.0);
-        boolean activa = historia.isActiva();
-        boolean terminada = activa && historia.getEtapa() == Etapa.FINAL;
-
-        // La raíz
-        int xRaiz = x + 20;
-        dibujarCaja(g2, xRaiz, cy - 16, 64, 32, "Inicio", Tema.MENU_FONDO);
-
-        // Las jornadas, en fila
-        int n = Historia.JORNADAS;
-        int xFinales = x + w - 20 - ANCHO_FINAL;
-        int xPrimera = xRaiz + 64 + 46 + RADIO_JORNADA;
-        int xUltima = xFinales - 70 - RADIO_JORNADA;
-        int separacion = n > 1 ? (xUltima - xPrimera) / (n - 1) : 0;
-        int xAnterior = xRaiz + 64;
-        boolean anteriorJugada = activa;
-        for (int k = 1; k <= n; k++) {
-            int cx = xPrimera + (k - 1) * separacion;
-            int estado = estadoJornada(k);
-            dibujarFlecha(g2, xAnterior + 6, cy, cx - RADIO_JORNADA - 6, cy,
-                    anteriorJugada && estado > 0 ? Tema.EXITO : Tema.BORDE);
-            dibujarJornada(g2, cx, cy, k, estado, pulso);
-            xAnterior = cx + RADIO_JORNADA;
-            anteriorJugada = estado == 2;
-        }
-
-        // Los finales, uno debajo de otro, todos salen de la última jornada
-        Final[] finales = Final.values();
-        Final alcanzado = terminada ? historia.getFinal() : null;
-        Final probable = activa && !terminada ? historia.getFinalProbable() : null;
-        int pasoFinal = ALTO_FINAL + 18;
-        int yPrimero = cy - (finales.length - 1) * pasoFinal / 2;
-        for (int i = 0; i < finales.length; i++) {
-            Final f = finales[i];
-            int yf = yPrimero + i * pasoFinal;
-            dibujarFlecha(g2, xAnterior + 6, cy, xFinales - 6, yf, f == alcanzado ? Tema.EXITO : Tema.BORDE);
-            dibujarFinal(g2, xFinales, yf - ALTO_FINAL / 2, f, alcanzado, f == probable, pulso);
-        }
-        g2.setFont(Tema.PEQUENA);
-        g2.setColor(Tema.TEXTO_SUAVE);
-        dibujarTextoCentrado(g2, "según tus aciertos en migración", xFinales + ANCHO_FINAL / 2,
-                yPrimero + (finales.length - 1) * pasoFinal + ALTO_FINAL / 2 + 14);
-        if (!activa) {
-            g2.drawString("Empieza la historia en la sección Historia.", x + 16, y + h - 14);
-        }
-    }
-
-    /** 2 si la jornada ya se jugó, 1 si es la actual y 0 si falta (o si no se está jugando). */
-    private int estadoJornada(int k) {
-        if (!historia.isActiva()) {
-            return 0;
-        }
-        int actual = historia.getNumero();
-        Etapa etapa = historia.getEtapa();
-        if (k < actual || (k == actual && (etapa == Etapa.BALANCE || etapa == Etapa.FINAL))) {
-            return 2;
-        }
-        return k == actual ? 1 : 0;
-    }
-
-    /** Una jornada: su número en un círculo y, debajo, su muestra (y la etapa, si es la actual). */
-    private void dibujarJornada(Graphics2D g2, int cx, int cy, int k, int estado, double pulso) {
-        int r = RADIO_JORNADA;
-        if (estado == 1) {
-            // La actual late
-            Composite anterior = g2.getComposite();
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) (0.15 + 0.25 * pulso)));
-            g2.setColor(Tema.PRIMARIO);
-            int halo = r + 5 + (int) Math.round(4 * pulso);
-            g2.fillOval(cx - halo, cy - halo, 2 * halo, 2 * halo);
-            g2.setComposite(anterior);
-        }
-        if (estado == 0) {
-            g2.setColor(Tema.PANEL);
-            g2.fillOval(cx - r, cy - r, 2 * r, 2 * r);
-            g2.setColor(Tema.BORDE);
-            Stroke anterior = g2.getStroke();
-            g2.setStroke(new BasicStroke(2f));
-            g2.drawOval(cx - r, cy - r, 2 * r, 2 * r);
-            g2.setStroke(anterior);
-        } else {
-            g2.setColor(estado == 2 ? Tema.EXITO : Tema.PRIMARIO);
-            g2.fillOval(cx - r, cy - r, 2 * r, 2 * r);
-        }
-        g2.setFont(Tema.SUBTITULO);
-        g2.setColor(estado == 0 ? Tema.TEXTO_SUAVE : Color.WHITE);
-        dibujarTextoCentrado(g2, String.valueOf(k), cx, cy);
-
-        g2.setFont(Tema.PEQUENA);
-        g2.setColor(Tema.TEXTO);
-        dibujarTextoCentrado(g2, "Jornada " + k, cx, cy + r + 14);
-        g2.setColor(Tema.TEXTO_SUAVE);
-        dibujarTextoCentrado(g2, "muestra " + historia.porcentajeMuestra(k) + " %", cx, cy + r + 29);
-        if (estado == 1) {
-            g2.setFont(Tema.NEGRITA);
-            g2.setColor(Tema.PRIMARIO);
-            dibujarTextoCentrado(g2, historia.getEtapa().toString(), cx, cy - r - 16);
-        }
-    }
-
-    /**
-     * Un final: su nombre y su condición, con una franja de su color. Si ya se
-     * llegó a uno, ese va lleno de su color y los demás apagados; si no, el
-     * probable va con el borde punteado.
-     */
-    private void dibujarFinal(Graphics2D g2, int x, int y, Final f, Final alcanzado, boolean probable, double pulso) {
-        Color color = LienzoHistoria.colorDe(f);
-        boolean apagado = alcanzado != null && f != alcanzado;
-        Stroke anterior = g2.getStroke();
-        if (f == alcanzado) {
-            Composite c = g2.getComposite();
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) (0.15 + 0.25 * pulso)));
-            g2.setColor(color);
-            g2.fillRoundRect(x - 6, y - 6, ANCHO_FINAL + 12, ALTO_FINAL + 12, 16, 16);
-            g2.setComposite(c);
-            g2.setColor(color);
-            g2.fillRoundRect(x, y, ANCHO_FINAL, ALTO_FINAL, 10, 10);
-        } else {
-            if (!Sprites.marco(g2, "historia/final", x, y, ANCHO_FINAL, ALTO_FINAL)) {
-                g2.setColor(Tema.PANEL);
-                g2.fillRoundRect(x, y, ANCHO_FINAL, ALTO_FINAL, 10, 10);
-            }
-            g2.setColor(apagado ? Tema.BORDE : color);
-            g2.fillRoundRect(x, y, 7, ALTO_FINAL, 6, 6);
-            if (probable) {
-                g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] {6f, 5f}, 0f));
-                g2.setColor(color);
-            } else {
-                g2.setColor(Tema.BORDE);
-            }
-            g2.drawRoundRect(x, y, ANCHO_FINAL, ALTO_FINAL, 10, 10);
-            g2.setStroke(anterior);
-        }
-        Color texto = f == alcanzado ? Color.WHITE : apagado ? Tema.TEXTO_SUAVE : Tema.TEXTO;
-        g2.setFont(Tema.NEGRITA);
-        g2.setColor(texto);
-        g2.drawString(f.getTitulo(), x + 16, y + 19);
-        g2.setFont(Tema.PEQUENA);
-        g2.setColor(f == alcanzado ? Color.WHITE : Tema.TEXTO_SUAVE);
-        g2.drawString(f.getCondicion(), x + 16, y + 36);
     }
 
     // --- Ayudantes ---

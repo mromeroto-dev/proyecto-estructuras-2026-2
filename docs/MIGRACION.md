@@ -1,8 +1,8 @@
 # Módulo de migración: versión 2
 
 **Responsable:** mromeroto · **Estado:** versión 2 implementada (pasajeros con prioridad y frases,
-reclamos y animaciones). En el modo libre funciona sola; en el modo historia se conecta con
-asientos y abordaje (ver [Conexión con otros módulos](#conexión-con-otros-módulos-modo-historia))
+reclamos y animaciones). En la consola funciona sola; en el juego se conecta con
+asientos y abordaje (ver [Conexión con otros módulos](#conexión-con-otros-módulos-el-juego))
 
 ## Resumen
 
@@ -17,7 +17,7 @@ respuesta correcta y lleva la cuenta de aciertos y errores (al estilo *Papers, P
 llega → FILA (cola) → VENTANILLA: pasaporte ─┬─ sin maleta ─────────────────────┐
                                              └─ con maleta → desempacar (pila) ─┤
                                                                                 ▼
-                                    APROBAR → aprobados (modo historia: viajan)
+                                    APROBAR → aprobados (en el juego: viajan)
                                     RECHAZAR → rechazados
 ```
 
@@ -169,18 +169,17 @@ probabilidad de que el pasajero reclame lo que quedó en la mesa.
 └──────────────────┘ └──────────────────────────────────────────────────────────────┘
 ```
 
-## Conexión con otros módulos (modo historia)
+## Conexión con otros módulos (el juego)
 
-En el modo libre, migración funciona sola: los pasajeros salen del generador y los aprobados se
-quedan en el módulo. En el modo historia (`simulacion/Historia`, ver [DISENO.md](DISENO.md)):
+En la consola, migración funciona sola: los pasajeros salen del generador y los aprobados se
+quedan en el módulo. En el juego (`simulacion/Historia`, ver [DISENO.md](DISENO.md#el-juego)):
 
-- **Entrada:** la fila es una muestra de los pasajeros del avión elegido en Asientos (del 5 % al
+- **Entrada:** la fila es una muestra de los pasajeros del avión elegido en Asientos (del 4 % al
   10 % de los asientos, repartida por zonas). Llegan con `ModuloMigracion.llegarAFila(expediente)`,
   y cada uno trae su asiento, que se ve en el tiquete, y la clase de esa zona.
-- **Salida hacia abordaje:** al decidir sobre el último, la jornada cuenta los aprobados de cada
-  zona (`ModuloMigracion.aprobado(k)`) y arma el manifiesto: en cada zona viaja la misma
-  proporción de aprobados que hubo en su muestra.
-- **Cada jornada empieza de cero** con `ModuloMigracion.reiniciar(fecha)`, un día después de la
+- **Salida hacia abordaje:** al decidir sobre el último, la jornada cuenta los aprobados y arma el
+  manifiesto: en el vuelo viaja la misma proporción de aprobados que hubo en la muestra.
+- **Cada ciclo empieza de cero** con `ModuloMigracion.reiniciar(fecha)`, un día después de la
   anterior.
 
 ## Fuera de esta versión
@@ -196,4 +195,4 @@ maleta, los papeles y un ícono por objeto; ver [recursos/LEEME.md](../recursos/
 3. ✅ Datos, reglas y generador.
 4. ✅ Lógica del módulo.
 5. ✅ Dibujo de la pantalla.
-6. ✅ Conectar con los demás módulos (modo historia).
+6. ✅ Conectar con los demás módulos (el juego).

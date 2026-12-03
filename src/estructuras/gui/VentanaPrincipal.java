@@ -1,65 +1,62 @@
 package estructuras.gui;
 
-import estructuras.datos.Arreglo;
 import estructuras.gui.componentes.BarraDesplazamiento;
-import estructuras.gui.componentes.BotonMenu;
-import estructuras.gui.componentes.Fondo;
-import estructuras.gui.paneles.PanelAbordaje;
-import estructuras.gui.paneles.PanelAsientos;
-import estructuras.gui.paneles.PanelConfiguracion;
-import estructuras.gui.paneles.PanelDestinos;
-import estructuras.gui.paneles.PanelHistoria;
-import estructuras.gui.paneles.PanelIndice;
-import estructuras.gui.paneles.PanelInicio;
-import estructuras.gui.paneles.PanelMigracion;
-import estructuras.gui.paneles.PanelModulo;
-import estructuras.gui.paneles.PanelPista;
-import estructuras.gui.paneles.PanelRutas;
-import estructuras.gui.paneles.PanelVuelo;
-import estructuras.modelo.Ruta;
-import estructuras.simulacion.Historia;
+import estructuras.gui.componentes.Zoom;
+import estructuras.gui.juego.Juego;
+import estructuras.simulacion.Partidas;
 import estructuras.simulacion.Simulador;
-import java.awt.BorderLayout;
+import java.awt.AlphaComposite;
 import java.awt.CardLayout;
-import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
+import java.awt.event.MouseAdapter;
+import java.awt.event.WindowEvent;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.ButtonGroup;
+import javax.swing.JComponent;
 import javax.swing.JFrame;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.Timer;
 import javax.swing.UIManager;
 
 /**
- * Ventana principal: menú lateral a la izquierda y, a la derecha, el panel
- * de la sección elegida. Para agregar una sección nueva basta con una
- * línea más de agregarSeccion(...).
+ * La ventana: arranca en el juego (con su menú inicial) y desde ahí se abre la
+ * vista de consola, que tiene cada módulo por su cuenta. Al cambiar de
+ * pantalla baja un telón: se oscurece un momento y vuelve a aclarar.
  *
- * En el modo historia, el menú marca con un punto la sección donde sigue la jornada.
+ * @serial exclude
  */
 public class VentanaPrincipal extends JFrame {
 
-    /** Muestra una sola sección a la vez, como un mazo de tarjetas. */
+    /** El tamaño para el que está pensado el juego: en una ventana más grande, se amplía. */
+    private static final Dimension TAMANO_JUEGO = new Dimension(1300, 780);
+    private static final double ZOOM_MAXIMO = 2.5;
+
     private final CardLayout tarjetas = new CardLayout();
-    /** Contenedor de las secciones (a la derecha). */
-    private final JPanel contenido = new JPanel(tarjetas);
-    /** Menú lateral (a la izquierda). */
-    private final JPanel menu = new Fondo(null, "ui/fondo_menu", Tema.MENU_FONDO);
-    /** Hace que solo un botón del menú esté seleccionado. */
-    private final ButtonGroup grupoMenu = new ButtonGroup();
-    /** Los botones del menú, en orden (su texto es el nombre de la sección). */
-    private final Arreglo<BotonMenu> botones = new Arreglo<>();
+    private final JPanel raiz = new JPanel(tarjetas);
+    private final Telon telon = new Telon();
+    private final Juego juego;
+    private final Consola consola;
 
     /**
-     * Crea la ventana con todas las secciones.
+     * Crea la ventana en el menú del juego, con las casillas de guardado de siempre.
      *
-     * @param simulador la simulación que comparten todas las secciones
+     * @param simulador la simulación de la consola (sus ajustes son también la dificultad del juego)
      */
     public VentanaPrincipal(Simulador simulador) {
+        this(simulador, new Partidas());
+    }
+
+    /**
+     * Crea la ventana en el menú del juego.
+     *
+     * @param simulador la simulación de la consola (sus ajustes son también la dificultad del juego)
+     * @param partidas  las casillas de guardado
+     */
+    public VentanaPrincipal(Simulador simulador, Partidas partidas) {
         super(Simulador.AEROLINEA + " · Simulador de aerolínea");
         estiloDeSwing();
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -70,49 +67,43 @@ public class VentanaPrincipal extends JFrame {
         setSize(Math.max(1100, Math.min(1320, pantalla.width - 40)), Math.max(680, Math.min(820, pantalla.height - 40)));
         setLocationRelativeTo(null);
 
-        construirMenu(simulador);
-        agregarSeccion("Inicio", new PanelInicio(simulador));
-        agregarSeccion("Historia", new PanelHistoria(simulador));
-        agregarSeccion("Índice", new PanelIndice(simulador));
-        agregarSeccion("Destinos", new PanelDestinos(simulador));
-        agregarSeccion("Rutas", new PanelRutas(simulador));
-        agregarSeccion("Pista", new PanelPista(simulador));
-        agregarSeccion("Asientos", new PanelAsientos(simulador));
-        agregarSeccion("Migración", new PanelMigracion(simulador));
-        agregarSeccion("Abordaje", new PanelAbordaje(simulador));
-        agregarSeccion("Vuelo", new PanelVuelo(simulador));
-        menu.add(Box.createVerticalGlue()); // Configuración queda abajo del todo
-        agregarSeccion("Configuración", new PanelConfiguracion(simulador));
-
-        Historia historia = simulador.getHistoria();
-        historia.alCambiar(() -> marcarPasoActual(historia));
-
-        JPanel raiz = new JPanel(new BorderLayout());
-        raiz.add(menu, BorderLayout.WEST);
-        raiz.add(contenido, BorderLayout.CENTER);
+        juego = new Juego(partidas, simulador.getAjustesGuardados(), telon::cambiar, () -> telon.cambiar(this::mostrarConsola),
+                () -> dispatchEvent(new WindowEvent(this, WindowEvent.WINDOW_CLOSING)));
+        consola = new Consola(simulador, () -> telon.cambiar(this::mostrarJuego));
+        // El juego se amplía con la ventana (en una pantalla grande, todo se vería muy chiquito)
+        raiz.add(new Zoom(juego, TAMANO_JUEGO, ZOOM_MAXIMO), "juego");
+        raiz.add(consola, "consola");
         setContentPane(raiz);
+        setGlassPane(telon);
+    }
+
+    /** Pasa al menú del juego. */
+    public void mostrarJuego() {
+        juego.verMenu();
+        tarjetas.show(raiz, "juego");
+    }
+
+    /** Pasa a la vista de consola. */
+    public void mostrarConsola() {
+        tarjetas.show(raiz, "consola");
     }
 
     /**
-     * Abre una sección, como si se hubiera pulsado su botón del menú.
+     * Devuelve la vista de consola (para abrir una de sus secciones, por ejemplo).
      *
-     * @param nombre el nombre de la sección, por ejemplo "Migración"
+     * @return la consola
      */
-    public void mostrarSeccion(String nombre) {
-        for (int i = 0; i < botones.longitud(); i++) {
-            if (botones.obtener(i).getText().equals(nombre)) {
-                botones.obtener(i).setSelected(true);
-                tarjetas.show(contenido, nombre);
-            }
-        }
+    public Consola getConsola() {
+        return consola;
     }
 
-    /** Pone el punto de aviso en la sección donde sigue la jornada (y en ninguna si no hay historia). */
-    private void marcarPasoActual(Historia historia) {
-        String seccion = historia.isActiva() ? PanelHistoria.seccionDe(historia.getEtapa()) : null;
-        for (int i = 0; i < botones.longitud(); i++) {
-            botones.obtener(i).setAviso(botones.obtener(i).getText().equals(seccion));
-        }
+    /**
+     * Devuelve el juego.
+     *
+     * @return el juego
+     */
+    public Juego getJuego() {
+        return juego;
     }
 
     /**
@@ -132,53 +123,58 @@ public class VentanaPrincipal extends JFrame {
         UIManager.put("OptionPane.buttonFont", Tema.NEGRITA);
     }
 
-    private void construirMenu(Simulador simulador) {
-        menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
-        menu.setBackground(Tema.MENU_FONDO);
-        menu.setBorder(BorderFactory.createEmptyBorder(20, 12, 20, 12));
-        menu.setPreferredSize(new Dimension(220, 0));
+    /** El telón: tapa la ventana, hace el cambio cuando está negra y se vuelve a abrir. */
+    private static final class Telon extends JComponent {
 
-        JLabel titulo = new JLabel(Simulador.AEROLINEA);
-        titulo.setFont(Tema.SUBTITULO);
-        titulo.setForeground(java.awt.Color.WHITE);
-        titulo.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 8)); // margen derecho: ver Encabezado
-        titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
-        menu.add(titulo);
+        private static final double PASO = 0.14;
+        private double tapado;
+        private boolean bajando;
+        private Runnable cambio = () -> { };
+        private final Timer reloj = new Timer(25, e -> avanzar());
 
-        JLabel vuelo = new JLabel();
-        vuelo.setFont(Tema.PEQUENA);
-        vuelo.setForeground(Tema.MENU_TEXTO_SUAVE);
-        vuelo.setBorder(BorderFactory.createEmptyBorder(4, 4, 0, 0));
-        vuelo.setAlignmentX(Component.LEFT_ALIGNMENT);
-        // La ruta cambia cuando se elige otro destino o se cierra una ruta (con escalas, van los códigos)
-        Runnable escribirRuta = () -> {
-            Ruta r = simulador.getRutas().getRuta();
-            vuelo.setText("<html>Vuelo " + simulador.getVuelo().getCodigo() + "<br>" + (r == null || r.esDirecta()
-                    ? simulador.getVuelo().getOrigen() + " → " + simulador.getVuelo().getDestino() : r.codigos()) + "</html>");
-        };
-        escribirRuta.run();
-        simulador.getDestinos().alCambiar(escribirRuta);
-        simulador.getRutas().alCambiar(escribirRuta);
-        menu.add(vuelo);
-        menu.add(Box.createVerticalStrut(24));
-    }
-
-    private void agregarSeccion(String nombre, JPanel panel) {
-        contenido.add(panel, nombre);
-        if (panel instanceof PanelModulo modulo) {
-            modulo.setNavegador(this::mostrarSeccion); // para los botones que llevan a otra sección
+        Telon() {
+            addMouseListener(new MouseAdapter() { }); // mientras cambia, los clics no hacen nada
+            setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
         }
 
-        BotonMenu boton = new BotonMenu(nombre);
-        boton.setAlignmentX(Component.LEFT_ALIGNMENT);
-        boton.setMaximumSize(new Dimension(Integer.MAX_VALUE, boton.getPreferredSize().height));
-        boton.addActionListener(e -> tarjetas.show(contenido, nombre));
-        grupoMenu.add(boton);
-        if (grupoMenu.getButtonCount() == 1) {
-            boton.setSelected(true);
+        /** Hace un cambio de pantalla detrás del telón (si la ventana no se ve, de una vez). */
+        void cambiar(Runnable cambio) {
+            if (!getRootPane().isShowing()) {
+                cambio.run();
+                return;
+            }
+            if (bajando) {
+                return; // ya hay un cambio en camino
+            }
+            this.cambio = cambio;
+            bajando = true;
+            setVisible(true);
+            reloj.start();
         }
-        botones.agregar(boton);
-        menu.add(boton);
-        menu.add(Box.createVerticalStrut(4));
+
+        private void avanzar() {
+            tapado += bajando ? PASO : -PASO;
+            if (bajando && tapado >= 1) {
+                tapado = 1;
+                bajando = false;
+                Runnable hacer = cambio;
+                cambio = () -> { };
+                hacer.run();
+            } else if (!bajando && tapado <= 0) {
+                tapado = 0;
+                reloj.stop();
+                setVisible(false);
+            }
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.max(0, Math.min(1, tapado))));
+            g2.setColor(Tema.JUEGO_BORDE);
+            g2.fillRect(0, 0, getWidth(), getHeight());
+            g2.dispose();
+        }
     }
 }

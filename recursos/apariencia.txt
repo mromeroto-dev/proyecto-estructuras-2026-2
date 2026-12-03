@@ -24,6 +24,11 @@ letra_subtitulo = 16
 letra_normal = 14
 letra_pequena = 12
 letra_diminuta = 10
+# Las del juego: el título y los carteles, los títulos de las pantallas, los botones y los diálogos
+letra_juego_titulo = 46
+letra_juego_subtitulo = 26
+letra_juego_boton = 17
+letra_juego_dialogo = 19
 
 # --- Colores (#RRGGBB) ---
 # Pantallas
@@ -43,7 +48,7 @@ EXITO = #16A34A
 ADVERTENCIA = #D97706
 PELIGRO = #DC2626
 
-# Botones del modo historia
+# El botón de seguir del juego y lo que se resalta
 ACENTO = #D97706
 ACENTO_HOVER = #B45309
 ACENTO_PRESIONADO = #92400E
@@ -73,3 +78,36 @@ CIELO_BAJO = #CFE6F7
 TIERRA_LEJOS = #A7C4A0
 TIERRA_CERCA = #5F8F68
 TORMENTA = #475569
+
+# El juego: fondo, barras, letras
+JUEGO_FONDO = #16203A
+JUEGO_BARRA = #273250
+JUEGO_BORDE = #0D1326
+JUEGO_TEXTO = #F8FAFC
+JUEGO_TEXTO_SUAVE = #B6C2DA
+JUEGO_ORO = #FFC83D
+
+# El juego: los puestos de la barra
+PUESTO_BLOQUEADO = #6B7488
+PUESTO_HECHO = #2FA84F
+PUESTO_INDICE = #8B5CF6
+PUESTO_RUTAS = #2F7DEB
+PUESTO_PISTA = #F2802B
+PUESTO_ASIENTOS = #E64C8F
+PUESTO_MIGRACION = #D93A3A
+PUESTO_ABORDAJE = #DDA514
+PUESTO_VUELO = #12A5D6
+
+# El juego: el papel de los diálogos
+DIALOGO_FONDO = #FFF6E3
+DIALOGO_BORDE = #5B4636
+DIALOGO_TEXTO = #2B2118
+
+# El juego: los escenarios y los personajes sin sprite
+ESCENA_PARED = #EEDFC2
+ESCENA_PISO = #B98A5C
+ESCENA_TABLERO = #23614A
+PERSONAJE_PIEL = #E3AE82
+PERSONAJE_PELO = #37261B
+PERSONAJE_TRAJE = #2C2A4A
+PERSONAJE_ROPA = #4B7F9E

@@ -16,7 +16,7 @@ import javax.swing.JComponent;
 
 /**
  * Selector dibujado a mano: una fila de opciones pegadas en la que siempre
- * hay una elegida (por ejemplo «Jornada 1 | Jornada 2 | Jornada 3»). Se
+ * hay una elegida (por ejemplo «Ciclo 1 | Ciclo 2 | Ciclo 3»). Se
  * elige con un clic o con las flechas del teclado.
  *
  * Como en Deslizador, alCambiar se llama solo cuando el usuario elige, no

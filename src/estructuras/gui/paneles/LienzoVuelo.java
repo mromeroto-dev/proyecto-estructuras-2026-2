@@ -59,14 +59,16 @@ import javax.swing.Timer;
  * las luces de alerta (obstáculo, radar lleno, reserva y sin combustible).
  *
  * El lienzo es el que hace pasar el tiempo del vuelo, y solo mientras se ve:
- * si se cambia de sección, el vuelo queda en pausa. Se maniobra con las
+ * si se cambia de sección (o se pone en pausa), el vuelo se detiene. Se maniobra con las
  * flechas del teclado (o A, W y D) o con un clic en las flechas dibujadas.
+ *
+ * @serial exclude
  */
-class LienzoVuelo extends PanelLienzo {
+public class LienzoVuelo extends PanelLienzo {
 
     private static final int ALTO_TABLERO = 184;
     private static final int ANCHO_MINIMO = 760;
-    private static final int ALTO_MINIMO = 540;
+    private static final int ALTO_MINIMO = 455;
     private static final int ANCHO_BOTON = 96;
     private static final int ALTO_BOTON = 50;
     private static final int ENTRE_BOTONES = 14;
@@ -78,8 +80,8 @@ class LienzoVuelo extends PanelLienzo {
     private final ModuloVuelo vuelo;
     private final Timer reloj = new Timer(33, e -> tic());
     private long ultimoTic;
+    private boolean pausado;
     private final long inicio = System.nanoTime();
-
 
     /** Las teclas que están apretadas (por su código), para no contar las repeticiones del teclado. */
     private final boolean[] apretada = new boolean[256];
@@ -87,7 +89,12 @@ class LienzoVuelo extends PanelLienzo {
     private Runnable alAvanzar = () -> { };
     private Supplier<String> textoEnTierra = () -> "";
 
-    LienzoVuelo(ModuloVuelo vuelo) {
+    /**
+     * Crea el dibujo del vuelo.
+     *
+     * @param vuelo el módulo que se dibuja y al que le pasa el tiempo
+     */
+    public LienzoVuelo(ModuloVuelo vuelo) {
         super("");
         this.vuelo = vuelo;
 
@@ -113,7 +120,7 @@ class LienzoVuelo extends PanelLienzo {
             public void mousePressed(MouseEvent e) {
                 requestFocusInWindow();
                 for (Maniobra m : Maniobra.values()) {
-                    if (boton(m).contains(e.getPoint())) {
+                    if (!pausado && boton(m).contains(e.getPoint())) {
                         LienzoVuelo.this.alManiobrar.accept(m);
                     }
                 }
@@ -142,7 +149,7 @@ class LienzoVuelo extends PanelLienzo {
         getActionMap().put(apretar, new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (isShowing() && !apretada[codigo]) {
+                if (isShowing() && !pausado && !apretada[codigo]) {
                     apretada[codigo] = true;
                     alManiobrar.accept(maniobra);
                 }
@@ -156,20 +163,65 @@ class LienzoVuelo extends PanelLienzo {
         });
     }
 
-    // --- Lo que llama PanelVuelo ---
+    // --- Lo que llaman PanelVuelo y EstacionVuelo ---
 
-    /** Qué hacer cuando el capitán maniobra (con el teclado o con un clic en una flecha). */
-    void alManiobrar(Consumer<Maniobra> alManiobrar) {
+    /**
+     * Pone el vuelo en pausa o lo reanuda: en pausa no pasa el tiempo y las maniobras no cuentan.
+     *
+     * @param pausado true para detenerlo
+     */
+    public void setPausado(boolean pausado) {
+        this.pausado = pausado;
+        ultimoTic = System.nanoTime();
+        repaint();
+    }
+
+    /**
+     * Dónde están las tres flechas, en coordenadas del lienzo: el tutorial las señala.
+     *
+     * @return su lugar
+     */
+    public Rectangle lugarDeLasFlechas() {
+        Rectangle r = boton(Maniobra.values()[0]);
+        for (Maniobra m : Maniobra.values()) {
+            r = r.union(boton(m));
+        }
+        return r;
+    }
+
+    /**
+     * Dónde está el tablero (el radar, el progreso y el combustible), en coordenadas del lienzo.
+     *
+     * @return su lugar
+     */
+    public Rectangle lugarDelTablero() {
+        return new Rectangle(0, altoVista(), ancho(), ALTO_TABLERO);
+    }
+
+    /**
+     * Qué hacer cuando el capitán maniobra (con el teclado o con un clic en una flecha).
+     *
+     * @param alManiobrar qué hacer con la maniobra
+     */
+    public void alManiobrar(Consumer<Maniobra> alManiobrar) {
         this.alManiobrar = alManiobrar;
     }
 
-    /** Qué hacer después de cada cuadro del vuelo (por ejemplo, revisar si ya llegó). */
-    void alAvanzar(Runnable alAvanzar) {
+    /**
+     * Qué hacer después de cada cuadro del vuelo (por ejemplo, revisar si ya llegó).
+     *
+     * @param alAvanzar lo que se hace
+     */
+    public void alAvanzar(Runnable alAvanzar) {
         this.alAvanzar = alAvanzar;
     }
 
-    /** De dónde sale el texto que se muestra mientras el avión está en tierra. */
-    void setTextoEnTierra(Supplier<String> textoEnTierra) {
+    /**
+     * De dónde sale el texto que se muestra mientras el avión está en tierra.
+     *
+     * @param textoEnTierra de dónde sale el texto
+     */
+    public void setTextoEnTierra(Supplier<String> textoEnTierra) {
         this.textoEnTierra = textoEnTierra;
     }
 
@@ -177,7 +229,7 @@ class LienzoVuelo extends PanelLienzo {
         long ahora = System.nanoTime();
         double dt = (ahora - ultimoTic) / 1e9;
         ultimoTic = ahora;
-        if (vuelo.getEstado() == Estado.VOLANDO) {
+        if (vuelo.getEstado() == Estado.VOLANDO && !pausado) {
             vuelo.avanzar(dt);
             alAvanzar.run();
         }

@@ -5,10 +5,9 @@ import estructuras.gui.Retratos;
 import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.modelo.Grupo;
-import estructuras.simulacion.Historia;
+
 import estructuras.simulacion.ModuloAbordaje;
 import estructuras.simulacion.ModuloAbordaje.PasajeroAbordaje;
-import estructuras.simulacion.ModuloAsientos;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.FontMetrics;
@@ -18,6 +17,7 @@ import java.awt.Shape;
 import java.awt.Stroke;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
+import java.util.function.Supplier;
 import javax.swing.Timer;
 
 /**
@@ -29,14 +29,16 @@ import javax.swing.Timer;
  * puerta del avión, y abajo está la entrada a la sala. A la derecha, el
  * avión con el asiento de cada pasajero: vacío si todavía no llega, con el
  * color de su grupo si ya está en la sala y en verde cuando ya se sentó. En
- * el modo historia, los asientos en los que no viaja nadie van en gris.
+ * el juego, los asientos en los que no viaja nadie van en gris.
  *
  * Las animaciones solo cambian el dibujo (el módulo ya hizo el cambio): al
  * llegar, el pasajero aparece en la entrada y sube hasta su puesto de la
  * cola mientras los de detrás le abren espacio; al abordar, el del frente
  * cruza la pasarela, entra por la puerta, va por el pasillo y se sienta.
+ *
+ * @serial exclude
  */
-class LienzoAbordaje extends LienzoAvion {
+public class LienzoAbordaje extends LienzoAvion {
 
     private static final int Y_LETRAS = 150;
     private static final int ALTO_ENTRADA = 30;               // pasillo de entrada del avión, con la puerta
@@ -52,7 +54,7 @@ class LienzoAbordaje extends LienzoAvion {
     private static final double VELOCIDAD_LLEGADA = 0.9;
     private static final int CORRIMIENTO = 250;               // la cola se corre un puesto hacia el frente
     private static final double VELOCIDAD_ABORDAJE = 0.55;
-    private static final double VELOCIDAD_RAPIDA = 1.6;       // modo historia: el abordaje va solo
+    private static final double VELOCIDAD_RAPIDA = 1.6;       // en el juego, el abordaje va solo
 
     /** Un pasajero que salió de la cola y va camino a su asiento. */
     private static class Viajero {
@@ -73,8 +75,7 @@ class LienzoAbordaje extends LienzoAvion {
     }
 
     private final ModuloAbordaje abordaje;
-    private final ModuloAsientos asientos;
-    private final Historia historia;
+    private final Supplier<String> sinPasajeros;
     private final Timer reloj = new Timer(15, e -> avanzar());
 
     private PasajeroAbordaje llegando;   // el que va de la entrada a su puesto (uno a la vez), o null
@@ -84,11 +85,16 @@ class LienzoAbordaje extends LienzoAvion {
     private long inicioCorrimiento;
     private Arreglo<Viajero> viajeros = new Arreglo<>();
 
-    LienzoAbordaje(ModuloAbordaje abordaje, ModuloAsientos asientos, Historia historia) {
+    /**
+     * Crea el dibujo del abordaje.
+     *
+     * @param abordaje     el módulo que se dibuja
+     * @param sinPasajeros de dónde sale el texto mientras no hay pasajeros (qué hacer primero)
+     */
+    public LienzoAbordaje(ModuloAbordaje abordaje, Supplier<String> sinPasajeros) {
         super("", Y_LETRAS, ANCHO_FICHA + LARGO_PASARELA, ALTO_ENTRADA);
         this.abordaje = abordaje;
-        this.asientos = asientos;
-        this.historia = historia;
+        this.sinPasajeros = sinPasajeros;
         Retratos.cargar();
         setToolTipText(""); // activa los tooltips; el texto sale de getToolTipText(MouseEvent)
     }
@@ -108,8 +114,13 @@ class LienzoAbordaje extends LienzoAvion {
         return abordaje.columnas();
     }
 
-    /** Color de cada grupo. */
-    static Color colorDe(Grupo grupo) {
+    /**
+     * Color de cada grupo.
+     *
+     * @param grupo el grupo
+     * @return su color, de Tema
+     */
+    public static Color colorDe(Grupo grupo) {
         return switch (grupo) {
             case ASISTENCIA -> Tema.ADVERTENCIA;
             case LUJO -> Tema.PRIMARIO;
@@ -117,7 +128,7 @@ class LienzoAbordaje extends LienzoAvion {
         };
     }
 
-    // --- Animaciones (las llama PanelAbordaje justo después de cambiar el módulo) ---
+    // --- Animaciones (las llaman PanelAbordaje y EstacionAbordaje justo después de cambiar el módulo) ---
 
     /** Anima al pasajero que acaba de entrar a la cola: de la entrada de la sala a su puesto. */
     void animarLlegada(PasajeroAbordaje p) {
@@ -138,11 +149,13 @@ class LienzoAbordaje extends LienzoAvion {
     }
 
     /**
-     * Como animarAbordaje, pero para el abordaje automático del modo historia:
+     * Como animarAbordaje, pero para el abordaje automático del juego:
      * camina más rápido y la cola no se corre (suben tantos seguidos que el
      * corrimiento no se alcanzaría a ver).
+     *
+     * @param p el que sube
      */
-    void animarAbordajeRapido(PasajeroAbordaje p) {
+    public void animarAbordajeRapido(PasajeroAbordaje p) {
         viajeros.agregar(new Viajero(p, ahora(), VELOCIDAD_RAPIDA));
         reloj.start();
     }
@@ -160,7 +173,7 @@ class LienzoAbordaje extends LienzoAvion {
     }
 
     /** Quita todas las animaciones (por ejemplo, al volver a llenar el avión). */
-    void reiniciar() {
+    public void reiniciar() {
         terminarMovimientosDeCola();
         viajeros = new Arreglo<>();
         reloj.stop();
@@ -230,7 +243,7 @@ class LienzoAbordaje extends LienzoAvion {
     void dibujarAsiento(Graphics2D g2, int fila, int columna, int x, int y) {
         PasajeroAbordaje p = abordaje.pasajeroEn(fila, columna);
         if (p == null) {
-            // Nadie viaja en este asiento (modo historia): gris, sin borde
+            // Nadie viaja en este asiento (pasa en el juego): gris, sin borde
             if (!Sprites.imagen(g2, "abordaje/asiento_vacio", x, y, ANCHO_ASIENTO, ALTO_ASIENTO)) {
                 g2.setColor(Tema.CUADRICULA);
                 g2.fillRoundRect(x, y, ANCHO_ASIENTO, ALTO_ASIENTO, 10, 10);
@@ -624,14 +637,7 @@ class LienzoAbordaje extends LienzoAvion {
     // --- Sin pasajeros: qué hacer primero ---
 
     private void dibujarSinPasajeros(Graphics2D g2) {
-        String texto;
-        if (historia.isActiva()) {
-            texto = historia.pendiente();
-        } else {
-            texto = asientos.hayModelo()
-                    ? "Pulsa «Llenar el avión» para darle un pasajero a cada asiento"
-                    : "Primero elige un modelo de avión en la sección Asientos";
-        }
+        String texto = sinPasajeros.get();
         Rectangle visible = getVisibleRect();
         g2.setFont(Tema.NEGRITA);
         FontMetrics fm = g2.getFontMetrics();

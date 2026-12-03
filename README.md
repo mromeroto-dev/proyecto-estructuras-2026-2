@@ -6,12 +6,14 @@ el recorrido de un pasajero: el catálogo de destinos (con su índice), la ruta 
 escalas), la hora de salida en la pista, asientos, control de migración, abordaje y el vuelo (un
 minijuego de esquivar obstáculos).
 
-Se puede usar en **modo libre** (cada sección por su cuenta) o en **modo historia**: tres
-jornadas en las que los módulos se encadenan y lo que decides en migración define quién viaja.
-En **Configuración** se ajusta la dificultad de cada parte (migración, la historia, las ventas,
-la pista y el vuelo) y se ve qué se puede personalizar sin programar: los textos, los colores y
-toda la interfaz en pixel art, con un PNG por elemento en `recursos/` (ver
-[recursos/LEEME.md](recursos/LEEME.md)). Ahí mismo se elige la apariencia: pixel art o la clásica.
+El programa abre en el **juego**: un conocido millonario te pone a dirigir su aerolínea durante cinco
+ciclos (el primero es el tutorial), puesto por puesto, y lo que decides en migración define quién
+viaja. Tiene tres casillas de guardado. Desde su menú se pasa a la **consola**, donde cada módulo
+funciona por su cuenta con todos sus controles.
+En **Configuración** (en la consola) se ajusta la dificultad de cada parte (migración, los ciclos, las
+ventas, la pista y el vuelo) y se ve qué se puede personalizar sin programar: los diálogos, el tutorial,
+los demás textos, los colores y toda la interfaz en pixel art, con un PNG por elemento en `recursos/`
+(ver [recursos/LEEME.md](recursos/LEEME.md)). Ahí mismo se elige la apariencia: pixel art o la clásica.
 
 El diseño, los módulos, el responsable de cada uno y las reglas del proyecto están en
 **[docs/DISENO.md](docs/DISENO.md)**. Léelo antes de empezar.
@@ -85,15 +87,18 @@ src/estructuras/
 ├── Main.java              punto de entrada
 ├── datos/                 estructuras de datos propias (Arreglo, Lista, Pila, Cola, ColaCircular, árboles: n-ario, ABB, AVL y de segmentos; Grafo...)
 ├── modelo/                Pasajero, Asiento, Clase, Vuelo, Destino, Ruta, País, Grupo, Figura
-├── simulacion/            lógica: Simulador, un módulo por etapa, Economia e Historia/Jornada (modo historia)
+├── simulacion/            lógica: Simulador, un módulo por etapa, Economia, Historia/Jornada (los ciclos del juego), Partidas (las casillas) y Guion (los diálogos)
 └── gui/
-    ├── VentanaPrincipal   menú lateral + secciones
+    ├── VentanaPrincipal   la ventana: el juego y la consola
+    ├── juego/             el juego: menú, diálogos, puestos, tutorial, balance, pausa y créditos
+    ├── Consola            la vista de consola: menú lateral + secciones
     ├── Tema               colores, fuentes y estilo (incluye el interruptor de pixel art)
     ├── Recursos           carga de sprites y fuentes
     ├── Retratos           los retratos de los pasajeros
     ├── componentes/       componentes dibujados a mano (botones, lienzo, encabezado)
-    └── paneles/           una pantalla por módulo
+    └── paneles/           una pantalla de la consola por módulo, y los lienzos (que usa también el juego)
 recursos/                  sprites PNG de toda la interfaz, fuentes, apariencia.txt y textos (ver recursos/LEEME.md)
+partidas/                  las partidas guardadas (cada quien tiene las suyas; no se sube a GitHub)
 docs/DISENO.md             diseño del proyecto y reglas
 docs/IDEAS.md              banco de ideas para más adelante
 ```

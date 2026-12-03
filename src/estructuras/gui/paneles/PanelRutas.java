@@ -6,7 +6,6 @@ import estructuras.gui.Dinero;
 import estructuras.gui.Tema;
 import estructuras.modelo.Destino;
 import estructuras.modelo.Ruta;
-import estructuras.simulacion.Historia;
 import estructuras.simulacion.ModuloRutas;
 import estructuras.simulacion.ModuloRutas.Cierre;
 import estructuras.simulacion.Simulador;
@@ -22,27 +21,27 @@ import javax.swing.JPanel;
  * va el vuelo. Al hacer clic en un aeropuerto, Dijkstra busca el camino más
  * corto en horas desde Bogotá, contando una hora por escala, y esa es la ruta.
  *
- * Las rutas cerradas obligan a ir por otro lado. En el modo historia, cada
- * jornada amanece con algunas cerradas; en el modo libre se cierran y se
- * abren con un clic en la ruta, o con los botones.
+ * Las rutas cerradas obligan a ir por otro lado: se cierran y se abren con un
+ * clic en la ruta, o con los botones. (En el juego, cada ciclo amanece con
+ * algunas cerradas: ver juego.EstacionRutas.)
  */
 public class PanelRutas extends PanelModulo {
 
-    /** Cuántas rutas cierra «Cerrar rutas al azar» en el modo libre. */
+    /** Cuántas rutas cierra «Cerrar rutas al azar». */
     private static final int AL_AZAR = 3;
 
     /** El grafo de rutas al que llaman los botones. */
     private final ModuloRutas rutas;
-    /** El modo historia: el destino solo se elige en su etapa, y las rutas cerradas son las del día. */
-    private final Historia historia;
+
     /** El lienzo, para animar Dijkstra y moverse por el mapa. */
     private final LienzoRutas dibujo;
+    /** De dónde salen las rutas que se cierran al azar. */
     private final Random azar = new Random();
 
     /**
      * Crea la pantalla de rutas con sus botones y su lienzo.
      *
-     * @param simulador la simulación (de ella salen las rutas, los destinos, los asientos y la historia)
+     * @param simulador la simulación (de ella salen las rutas, los destinos y los asientos)
      */
     public PanelRutas(Simulador simulador) {
         super(simulador, "Rutas",
@@ -50,7 +49,6 @@ public class PanelRutas extends PanelModulo {
                 new LienzoRutas(simulador.getRutas()));
 
         rutas = simulador.getRutas();
-        historia = simulador.getHistoria();
         dibujo = (LienzoRutas) lienzo;
 
         agregarTitulo("Destino");
@@ -76,39 +74,23 @@ public class PanelRutas extends PanelModulo {
 
         agregarTitulo("Rutas cerradas");
         agregarDato(this::resumenCierres);
-        soloEnModoLibre(() -> {
-            agregarBoton("Cerrar una ruta", this::cerrarUna);
-            agregarBoton("Cerrar " + AL_AZAR + " al azar", () -> {
-                int n = rutas.cerrarAlAzar(AL_AZAR, azar);
-                dibujo.animarDijkstra();
-                mostrarMensaje("Se cerraron " + n + " rutas (todas las demás se abrieron): " + lista(rutas.getCierres())
-                        + ". " + textoRuta());
-            });
-            agregarBoton("Abrir todas", () -> {
-                rutas.abrirTodas();
-                dibujo.animarDijkstra();
-                mostrarMensaje("Todas las rutas están abiertas. " + textoRuta());
-            });
-            agregarDato(() -> "<html>También puedes hacer clic en una ruta del mapa para cerrarla o abrirla.</html>");
+        agregarBoton("Cerrar una ruta", this::cerrarUna);
+        agregarBoton("Cerrar " + AL_AZAR + " al azar", () -> {
+            int n = rutas.cerrarAlAzar(AL_AZAR, azar);
+            dibujo.animarDijkstra();
+            mostrarMensaje("Se cerraron " + n + " rutas (todas las demás se abrieron): " + lista(rutas.getCierres())
+                    + ". " + textoRuta());
         });
-
-        agregarBotonHistoria("Elegir y seguir →", () -> {
-            historia.confirmarDestino();
-            irA("Pista");
+        agregarBoton("Abrir todas", () -> {
+            rutas.abrirTodas();
+            dibujo.animarDijkstra();
+            mostrarMensaje("Todas las rutas están abiertas. " + textoRuta());
         });
+        agregarDato(() -> "<html>También puedes hacer clic en una ruta del mapa para cerrarla o abrirla.</html>");
 
         dibujo.alHacerClic(d -> ejecutar(() -> elegir(d)), a -> ejecutar(() -> tocarRuta(a)));
         rutas.alCambiar(lienzo::repaint);
         rutas.getDestinos().alCambiar(lienzo::repaint);
-        historia.alCambiar(() -> {
-            if (historia.getEtapa() == Historia.Etapa.DESTINO) {
-                dibujo.animarDijkstra();
-                Arreglo<Cierre> cierres = rutas.getCierres();
-                mostrarMensaje("Jornada " + historia.getNumero() + " de " + Historia.JORNADAS + ": "
-                        + (cierres.esVacio() ? "todas las rutas están abiertas." : "amanecieron cerradas " + lista(cierres) + ".")
-                        + " Elige a dónde va el vuelo y pulsa «Elegir y seguir».");
-            }
-        });
     }
 
     /** Deja un aeropuerto como destino del vuelo, con la ruta más corta, si se puede cambiar ahora. */
@@ -117,28 +99,16 @@ public class PanelRutas extends PanelModulo {
             mostrarMensaje("Bogotá es el origen: de aquí salen todos los vuelos. Haz clic en otro aeropuerto.");
             return;
         }
-        if (historia.destinoBloqueado()) {
-            Ruta r = rutas.rutaA(d);
-            mostrarMensaje(d + (r == null ? ": no hay cómo llegar hoy." : ": " + r + ", " + Dinero.decimal(r.horasTotales())
-                    + " h.") + " El destino de hoy ya está elegido: " + rutas.getDestinos().getDestino().ciudad() + ".");
-            return;
-        }
+
         Ruta ruta = rutas.elegirDestino(d.ciudad());
         simulador.getAsientos().ponerPreciosDe(d);
         dibujo.animarDijkstra();
         mostrarMensaje(d + " es el destino, con sus precios de referencia. " + textoRuta(ruta));
     }
 
-    /** Un clic en una ruta: en el modo libre la cierra o la abre; en la historia, solo dice cómo está. */
+    /** Un clic en una ruta la cierra o la abre. */
     private void tocarRuta(Arista<Destino> a) {
         String nombre = a.getA().ciudad() + " – " + a.getB().ciudad();
-        if (historia.isActiva()) {
-            Cierre c = rutas.cierreDe(a.getA(), a.getB());
-            mostrarMensaje(nombre + ": " + Dinero.decimal(a.getPeso()) + " h. " + (c == null ? "Está abierta."
-                    : "Hoy está cerrada" + (c.motivo().isEmpty() ? "." : " " + c.motivo() + "."))
-                    + " En la historia, las rutas cerradas son las del día.");
-            return;
-        }
         if (a.isCerrada()) {
             rutas.abrir(a.getA().ciudad(), a.getB().ciudad());
             dibujo.animarDijkstra();

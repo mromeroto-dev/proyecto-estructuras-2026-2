@@ -6,7 +6,6 @@ import estructuras.modelo.Destino;
 import estructuras.modelo.Grupo;
 import estructuras.modelo.Ruta;
 import estructuras.simulacion.Economia;
-import estructuras.simulacion.Historia;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
 import estructuras.simulacion.ModuloDestinos;
@@ -23,8 +22,7 @@ import javax.swing.JTextField;
  * modelo de avión y cuántas filas tiene cada clase (lujo, asistencia y
  * económica), con el total de filas y de asientos en el mismo lugar. También
  * se pone el precio del tiquete de cada clase (de eso depende cuántos se
- * venden) y se carga el combustible. En el modo historia, aquí se prepara el
- * avión de cada jornada.
+ * venden) y se carga el combustible.
  */
 public class PanelAsientos extends PanelModulo {
 
@@ -37,8 +35,6 @@ public class PanelAsientos extends PanelModulo {
     private final ModuloDestinos destinos;
     /** Las rutas: con escalas, el combustible alcanza si alcanza para el tramo más largo. */
     private final ModuloRutas rutas;
-    /** El modo historia: mientras dura una jornada, su avión no se puede cambiar. */
-    private final Historia historia;
 
     /**
      * Crea la pantalla de asientos con sus botones y su lienzo.
@@ -48,17 +44,16 @@ public class PanelAsientos extends PanelModulo {
     public PanelAsientos(Simulador simulador) {
         super(simulador, "Asientos",
                 "Arreglo dinámico: el mapa de asientos es una matriz a la que se le agregan o quitan filas.",
-                new LienzoAsientos(simulador.getAsientos(), simulador.getDestinos(), simulador.getRutas()));
+                new LienzoAsientos(simulador.getAsientos(), simulador.getDestinos(), simulador.getRutas(),
+                        "Elige un modelo de avión en los botones de la izquierda"));
 
         asientos = simulador.getAsientos();
         destinos = simulador.getDestinos();
         rutas = simulador.getRutas();
-        historia = simulador.getHistoria();
 
         agregarTitulo("Modelo de avión");
         for (ModeloAvion modelo : ModuloAsientos.MODELOS) {
             agregarBoton(modelo.nombre(), () -> {
-                verificarAvionLibre();
                 asientos.elegirModelo(modelo);
                 mostrarMensaje(modelo.nombre() + ": " + modelo.filas() + " filas de " + modelo.columnas()
                         + " asientos (" + asientos.capacidad() + " en total) y, lleno, vuela hasta "
@@ -78,7 +73,6 @@ public class PanelAsientos extends PanelModulo {
         agregarTitulo("Precio del tiquete");
         for (Grupo zona : ZONAS) {
             agregarContador(nombre(zona), () -> asientos.getPrecio(zona), v -> {
-                verificarAvionLibre();
                 int quedo = asientos.cambiarPrecio(zona, v);
                 mostrarVenta();
                 return quedo;
@@ -86,7 +80,6 @@ public class PanelAsientos extends PanelModulo {
         }
         agregarBoton("Escribir precios", this::escribirPrecios);
         agregarBoton("Precios de referencia", () -> {
-            verificarAvionLibre();
             asientos.ponerPreciosDe(destinos.getDestino());
             mostrarVenta();
         });
@@ -94,13 +87,11 @@ public class PanelAsientos extends PanelModulo {
         agregarTitulo("Combustible");
         agregarDato(() -> "1 litro = " + Dinero.pesos(Economia.PRECIO_LITRO));
         agregarContador("Cargado", () -> conModelo(asientos.getLitros()), v -> {
-            verificarAvionLibre();
             int quedo = asientos.cargarCombustible(v);
             mostrarCombustible();
             return quedo;
         }, this::pasoCombustible, v -> Dinero.litros(v));
         agregarBoton("Cargar lo justo", () -> {
-            verificarAvionLibre();
             int justo = litrosJustos();
             if (justo > asientos.getModelo().tanque()) {
                 throw new IllegalStateException(noLlega(justo));
@@ -109,29 +100,8 @@ public class PanelAsientos extends PanelModulo {
             mostrarCombustible();
         });
 
-        agregarBotonHistoria("Confirmar y seguir →", () -> {
-            historia.confirmarAvion();
-            irA("Migración");
-        });
-        historia.alCambiar(() -> {
-            if (historia.getEtapa() == Historia.Etapa.ASIENTOS) {
-                double confianza = historia.factorConfianza();
-                mostrarMensaje("Jornada " + historia.getNumero() + " a " + destinos.getDestino().ciudad()
-                        + ": elige el avión, los precios y el combustible, y pulsa «Confirmar y seguir»."
-                        + (confianza < 1 ? " Por el aterrizaje de emergencia de la jornada anterior, hoy se vende un "
-                                + Math.round((1 - confianza) * 100) + " % menos." : ""));
-            }
-        });
         destinos.alCambiar(lienzo::repaint);
         rutas.alCambiar(lienzo::repaint);
-    }
-
-    /** En el modo historia, el avión no se cambia mientras dura su jornada. */
-    private void verificarAvionLibre() {
-        if (historia.avionBloqueado()) {
-            throw new IllegalStateException("El avión de la jornada " + historia.getNumero()
-                    + " ya está confirmado: se puede cambiar al empezar la siguiente");
-        }
     }
 
     /**
@@ -139,7 +109,6 @@ public class PanelAsientos extends PanelModulo {
      * el final, y el módulo corre el límite de las zonas (ver agregarFila(Grupo)).
      */
     private int cambiarFilas(Grupo zona, int quiere) {
-        verificarAvionLibre();
         int antes = conModelo(asientos.filasEn(zona));
         if (quiere > antes) {
             asientos.agregarFila(zona);
@@ -219,7 +188,6 @@ public class PanelAsientos extends PanelModulo {
 
     /** Pide los tres precios en un formulario y los pone. */
     private void escribirPrecios() {
-        verificarAvionLibre();
         JTextField[] campos = new JTextField[ZONAS.length];
         JPanel formulario = new JPanel(new GridLayout(ZONAS.length, 2, 8, 6));
         for (int i = 0; i < ZONAS.length; i++) {
