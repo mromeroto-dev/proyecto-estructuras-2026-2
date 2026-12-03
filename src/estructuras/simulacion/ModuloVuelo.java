@@ -424,15 +424,14 @@ public class ModuloVuelo {
         finDeTramo = new double[tramos];
         int recorridos = 0;
         for (int i = 0; i < tramos; i++) {
-            delTramo[i] = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(i), this.pasajeros, capacidad);
-            reservaDelTramo[i] = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(i) + Economia.RESERVA_KM, this.pasajeros,
-                    capacidad) - delTramo[i];
+            delTramo[i] = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(i), this.pasajeros);
+            reservaDelTramo[i] = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(i) + Economia.RESERVA_KM, this.pasajeros) - delTramo[i];
             recorridos += ruta.kmTramo(i);
             finDeTramo[i] = i == tramos - 1 ? 1.0 : recorridos / (double) ruta.kmTotal();
         }
         tramo = 0;
         litrosRecargados = 0;
-        litrosPorManiobra = Economia.litrosQueSeGastan(modelo, dificultad.kmSinAlerta(), this.pasajeros, capacidad);
+        litrosPorManiobra = Economia.litrosQueSeGastan(modelo, dificultad.kmSinAlerta(), this.pasajeros);
         duracion = Math.max(30, Math.min(60, 28 + ruta.kmTotal() / 280.0));
         radar = new ColaCircular<>(CAPACIDAD_RADAR);
         t = 0;

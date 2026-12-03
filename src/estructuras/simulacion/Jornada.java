@@ -372,11 +372,11 @@ public class Jornada {
         llegada = Llegada.CON_RESERVA;
         costoLlegada = 0;
         int largo = ruta.tramoMasLargo();
-        litrosReserva = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(largo) + Economia.RESERVA_KM, viajan, capacidad)
-                - Economia.litrosQueSeGastan(modelo, ruta.kmTramo(largo), viajan, capacidad);
+        litrosReserva = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(largo) + Economia.RESERVA_KM, viajan)
+                - Economia.litrosQueSeGastan(modelo, ruta.kmTramo(largo), viajan);
         for (int i = 0; i < ruta.tramos(); i++) {
-            int delTramo = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(i), viajan, capacidad);
-            int reserva = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(i) + Economia.RESERVA_KM, viajan, capacidad)
+            int delTramo = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(i), viajan);
+            int reserva = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(i) + Economia.RESERVA_KM, viajan)
                     - delTramo;
             int gasta = delTramo + maniobrasPorTramo[i];
             int sobran = litros - gasta;

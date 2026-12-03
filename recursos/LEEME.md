@@ -51,6 +51,7 @@ se salta, y si el archivo falta queda una introducción corta.
 abajo, en `sprites/personajes/`:
 
 - `millonario_normal.png` (Máximo), y sus gestos `millonario_contento`, `_enojado` y `_telefono`.
+- `tecnico_normal.png` y `tecnico_contento.png`: explica el tutorial y arregla el índice de destinos.
 - `profesor_normal.png`.
 - `jugador_normal.png` y `jugador_dormido.png`.
 
@@ -69,7 +70,8 @@ diálogo tapa más o menos el cuarto de abajo.
 
 ## El tutorial (`textos/tutorial.txt`) y los créditos (`textos/creditos.txt`)
 
-`tutorial.txt` es lo que explica Máximo en el primer ciclo: una sección por puesto y un paso por
+`tutorial.txt` es lo que explica el técnico en el primer ciclo (en `[quien explica]` se puede poner a
+otro personaje): una sección por puesto y un paso por
 renglón, `lugar: texto`. El lugar es lo que se señala (los nombres están al principio del archivo) y,
 si el renglón empieza con `>`, el paso espera a que el jugador lo haga. Sin el archivo, no hay tutorial.
 
@@ -415,6 +417,8 @@ para que quede alineado con los países.
 | `millonario_contento.png` | imagen | 64 × 192 | La historia: Máximo, el millonario: puede ser bien alto y angosto (contento; si falta, se usa el normal). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
 | `millonario_enojado.png` | imagen | 64 × 192 | La historia: Máximo, el millonario: puede ser bien alto y angosto (enojado; si falta, se usa el normal). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
 | `millonario_telefono.png` | imagen | 64 × 192 | La historia: Máximo, el millonario: puede ser bien alto y angosto (telefono; si falta, se usa el normal). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
+| `tecnico_normal.png` | imagen | 64 × 128 | La historia: el técnico (explica el tutorial y arregla el índice). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
+| `tecnico_contento.png` | imagen | 64 × 128 | La historia: el técnico (explica el tutorial y arregla el índice) (contento; si falta, se usa el normal). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
 | `profesor_normal.png` | imagen | 64 × 128 | La historia: el profesor. De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
 | `jugador_normal.png` | imagen | 64 × 120 | La historia: el jugador. De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
 | `jugador_dormido.png` | imagen | 64 × 120 | La historia: el jugador (dormido; si falta, se usa el normal). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |

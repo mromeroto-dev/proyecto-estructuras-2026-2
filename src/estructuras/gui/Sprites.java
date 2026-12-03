@@ -165,8 +165,10 @@ public final class Sprites {
 
         // El juego: los personajes (de cuerpo entero, de cualquier proporción), los fondos y la interfaz
         String[][] personajes = {{"millonario", "Máximo, el millonario: puede ser bien alto y angosto", "64", "192"},
+            {"tecnico", "el técnico (explica el tutorial y arregla el índice)", "64", "128"},
             {"profesor", "el profesor", "64", "128"}, {"jugador", "el jugador", "64", "120"}};
-        String[][] gestos = {{"normal", "contento", "enojado", "telefono"}, {"normal"}, {"normal", "dormido"}};
+        String[][] gestos = {{"normal", "contento", "enojado", "telefono"}, {"normal", "contento"}, {"normal"},
+            {"normal", "dormido"}};
         for (int p = 0; p < personajes.length; p++) {
             for (String gesto : gestos[p]) {
                 ranura("personajes/" + personajes[p][0] + "_" + gesto, Tipo.IMAGEN, Integer.parseInt(personajes[p][2]),
@@ -326,6 +328,26 @@ public final class Sprites {
      */
     public static Arreglo<Ranura> catalogo() {
         return RANURAS;
+    }
+
+    /**
+     * Indica si un marco es oscuro por dentro (por el color de su centro), para
+     * saber si lo que se escribe encima va claro u oscuro.
+     *
+     * @param nombre el archivo dentro de recursos/sprites/, sin el .png
+     * @return true si es oscuro; false si es claro, no existe o su centro es transparente
+     */
+    public static boolean esOscuro(String nombre) {
+        BufferedImage img = de(nombre);
+        if (img == null) {
+            return false;
+        }
+        int argb = img.getRGB(img.getWidth() / 2, img.getHeight() / 2);
+        if (argb >>> 24 < 128) {
+            return false;
+        }
+        int brillo = 299 * (argb >> 16 & 255) + 587 * (argb >> 8 & 255) + 114 * (argb & 255);
+        return brillo < 140_000;
     }
 
     /**

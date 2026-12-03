@@ -232,17 +232,30 @@ public final class Economia {
     }
 
     /**
-     * Devuelve los litros que gasta un avión en un trayecto.
+     * Devuelve los litros que gasta un avión en un trayecto: lo que gasta
+     * vacío y, por cada pasajero, un poco más (con todos los que le caben al
+     * modelo, un 25 % más). Depende de cuántos van, no de qué tan lleno va: con
+     * menos asientos, o con menos tiquetes vendidos, se gasta menos.
      *
-     * @param modelo     el avión
-     * @param km         los kilómetros que recorre
-     * @param pasajeros  cuántos van a bordo
-     * @param capacidad  cuántos asientos tiene el avión
+     * @param modelo    el avión
+     * @param km        los kilómetros que recorre
+     * @param pasajeros cuántos van a bordo
      * @return los litros que gasta, redondeados hacia arriba
      */
-    public static int litrosQueSeGastan(ModeloAvion modelo, int km, int pasajeros, int capacidad) {
-        double carga = capacidad == 0 ? 0 : pasajeros / (double) capacidad;
+    public static int litrosQueSeGastan(ModeloAvion modelo, int km, int pasajeros) {
+        double carga = pasajeros / (double) modelo.capacidad();
         return (int) Math.ceil(km * modelo.consumo() * (1 + AUMENTO_LLENO * carga));
+    }
+
+    /**
+     * Devuelve los litros de más que gasta cada pasajero en un trayecto.
+     *
+     * @param modelo el avión
+     * @param km     los kilómetros que recorre
+     * @return los litros por pasajero
+     */
+    public static double litrosPorPasajero(ModeloAvion modelo, int km) {
+        return km * modelo.consumo() * AUMENTO_LLENO / modelo.capacidad();
     }
 
     /**
@@ -251,11 +264,10 @@ public final class Economia {
      * @param modelo    el avión
      * @param destino   a dónde va
      * @param pasajeros cuántos van a bordo
-     * @param capacidad cuántos asientos tiene el avión
      * @return los litros del viaje más los de la reserva
      */
-    public static int litrosNecesarios(ModeloAvion modelo, Destino destino, int pasajeros, int capacidad) {
-        return litrosQueSeGastan(modelo, destino.distanciaKm() + RESERVA_KM, pasajeros, capacidad);
+    public static int litrosNecesarios(ModeloAvion modelo, Destino destino, int pasajeros) {
+        return litrosQueSeGastan(modelo, destino.distanciaKm() + RESERVA_KM, pasajeros);
     }
 
     /**
@@ -265,11 +277,24 @@ public final class Economia {
      * @param modelo    el avión
      * @param ruta      la ruta, con sus tramos
      * @param pasajeros cuántos van a bordo
-     * @param capacidad cuántos asientos tiene el avión
      * @return los litros del tramo más largo más los de su reserva
      */
-    public static int litrosNecesarios(ModeloAvion modelo, Ruta ruta, int pasajeros, int capacidad) {
-        return litrosQueSeGastan(modelo, ruta.kmTramoMasLargo() + RESERVA_KM, pasajeros, capacidad);
+    public static int litrosNecesarios(ModeloAvion modelo, Ruta ruta, int pasajeros) {
+        return litrosQueSeGastan(modelo, ruta.kmTramoMasLargo() + RESERVA_KM, pasajeros);
+    }
+
+    /**
+     * Qué se puede hacer con un avión que no llega: si con menos pasajeros
+     * llegaría, vender menos; si no llega ni vacío, cambiar de avión o de ruta.
+     *
+     * @param modelo el avión
+     * @param ruta   la ruta
+     * @return el consejo, como una frase
+     */
+    public static String consejoNoLlega(ModeloAvion modelo, Ruta ruta) {
+        return litrosNecesarios(modelo, ruta, 1) <= modelo.tanque()
+                ? "Elige otro avión, quita asientos o sube los precios."
+                : "Ni casi vacío llega: elige otro avión o una ruta con tramos más cortos.";
     }
 
     /**
@@ -302,7 +327,19 @@ public final class Economia {
      * @return el alcance en kilómetros
      */
     public static int alcanceKm(ModeloAvion modelo) {
-        return (int) (modelo.tanque() / (modelo.consumo() * (1 + AUMENTO_LLENO))) - RESERVA_KM;
+        return alcanceKm(modelo, modelo.capacidad());
+    }
+
+    /**
+     * Devuelve hasta dónde llega un avión con unos pasajeros y el tanque lleno, guardando la reserva.
+     *
+     * @param modelo    el avión
+     * @param pasajeros cuántos van a bordo
+     * @return el alcance en kilómetros
+     */
+    public static int alcanceKm(ModeloAvion modelo, int pasajeros) {
+        double carga = pasajeros / (double) modelo.capacidad();
+        return (int) (modelo.tanque() / (modelo.consumo() * (1 + AUMENTO_LLENO * carga))) - RESERVA_KM;
     }
 
     /**

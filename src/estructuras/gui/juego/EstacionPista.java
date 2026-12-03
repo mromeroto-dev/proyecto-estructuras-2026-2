@@ -7,8 +7,10 @@ import estructuras.simulacion.ModuloPista;
 import java.awt.Rectangle;
 
 /**
- * El puesto de la pista (árbol de segmentos): se elige la hora de salida. En
- * las horas pico se vende más, pero si la franja está llena el avión espera.
+ * El puesto de la pista: se elige la hora de salida. En las horas pico se
+ * vende más, pero si la franja está llena el avión espera. Por dentro, el
+ * primer cupo lo busca el árbol de segmentos, pero aquí no se ve: el árbol se
+ * dibuja solo en la consola.
  */
 final class EstacionPista extends Estacion {
 
@@ -17,7 +19,7 @@ final class EstacionPista extends Estacion {
     private boolean pidio;   // si en este ciclo ya eligió una hora
 
     EstacionPista(PantallaJuego juego) {
-        super(juego, Etapa.PISTA, new LienzoPista(juego.getSimulador().getPista()));
+        super(juego, Etapa.PISTA, new LienzoPista(juego.getSimulador().getPista(), false));
         pista = simulador.getPista();
         dibujo = (LienzoPista) lienzo;
 
@@ -36,20 +38,9 @@ final class EstacionPista extends Estacion {
         titulo("Qué cuesta esperar");
         dato(() -> "La espera cuesta la mitad de volar ese tiempo y, desde " + Economia.RETRASO_CON_COMPENSACION
                 + " min, se compensa a cada pasajero. Si llueve, la pista aguanta la mitad.");
-        titulo("Consultar");
-        dato(() -> {
-            int[] marca = dibujo.getMarca();
-            if (marca == null) {
-                return "Arrastra sobre la gráfica para preguntarle al árbol por un rango de horas.";
-            }
-            int cupo = pista.mayorCupoEntre(marca[0], marca[1]);
-            return "De " + ModuloPista.hora(marca[0]) + " a " + ModuloPista.hora(marca[1] + 1) + "\n*Mayor cupo: " + cupo
-                    + (cupo == 0 ? " (todo lleno)" : "");
-        });
-        botonDeMirar("Quitar la marca", dibujo::quitarMarca);
         ponerMostrador();
 
-        dibujo.alHacerClic(f -> actuar(() -> pedir(f)), (i, j) -> mirar(() -> { }));
+        dibujo.alHacerClic(f -> actuar(() -> pedir(f)), (i, j) -> { });
         pista.alCambiar(() -> {
             refrescar();
             lienzo.repaint();
@@ -75,23 +66,17 @@ final class EstacionPista extends Estacion {
     @Override
     void reiniciar() {
         pidio = false;
-        dibujo.quitarMarca();
     }
 
     @Override
     void empezar() {
-        dibujo.quitarMarca();
         juego.decir("Elige la hora de salida: en las horas pico se vende más, pero si la franja está llena el avión espera"
                 + " en tierra. Haz clic en la gráfica.");
     }
 
     @Override
     Rectangle lugar(String nombre) {
-        return switch (nombre) {
-            case "grafica" -> delLienzo(dibujo.lugarDeLaGrafica());
-            case "arbol" -> delLienzo(dibujo.lugarDelArbol());
-            default -> super.lugar(nombre);
-        };
+        return nombre.equals("grafica") ? delLienzo(dibujo.lugarDeLaGrafica()) : super.lugar(nombre);
     }
 
     @Override

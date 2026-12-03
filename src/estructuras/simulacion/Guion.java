@@ -43,7 +43,7 @@ public final class Guion {
         "Máximo: ¡{jugador}! Compré una aerolínea y no sé manejarla. ¿La diriges por mí?",
     };
     private static final String[][] PERSONAJES_DE_RESPALDO = {{"Profe Jonatan", "profesor"}, {"{jugador}", "jugador"},
-        {"Máximo", "millonario"}};
+        {"Máximo", "millonario"}, {"Técnico", "tecnico"}};
 
     /** Qué es un renglón de una escena. */
     public enum Tipo {

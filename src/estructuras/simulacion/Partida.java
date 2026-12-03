@@ -117,13 +117,18 @@ public final class Partida {
             }
             try {
                 asientos.elegirModelo(modelo);
+                // Primero se quitan las que sobran y luego se ponen las que faltan, sin pasar de lo que le cabe
+                // (en las partidas de antes de que hubiera un máximo puede haber de más)
                 for (int z = 0; z < ZONAS.length; z++) {
-                    int filas = Math.max(0, Math.min(modelo.filas() * 2, Integer.parseInt(p[1 + z].trim())));
-                    while (asientos.filasEn(ZONAS[z]) < filas) {
-                        asientos.agregarFila(ZONAS[z]);
-                    }
+                    int filas = Math.max(0, Integer.parseInt(p[1 + z].trim()));
                     while (asientos.filasEn(ZONAS[z]) > filas) {
                         asientos.borrarFila(ZONAS[z]);
+                    }
+                }
+                for (int z = 0; z < ZONAS.length; z++) {
+                    int filas = Math.min(asientos.filasMaximas(ZONAS[z]), Integer.parseInt(p[1 + z].trim()));
+                    while (asientos.filasEn(ZONAS[z]) < filas && asientos.filas() < modelo.filas()) {
+                        asientos.agregarFila(ZONAS[z]);
                     }
                 }
                 asientos.cargarCombustible(Integer.parseInt(p[1 + ZONAS.length].trim()));

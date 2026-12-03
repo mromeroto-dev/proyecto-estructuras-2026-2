@@ -46,7 +46,7 @@ public final class AjustesGuardados {
      *
      * @param migracion las probabilidades de migración
      * @param historia  la muestra y el índice averiado de cada jornada
-     * @param ventas    qué tanto se venden los tiquetes
+     * @param ventas    los topes de filas de cada clase y qué tanto se venden los tiquetes
      * @param pista     el tráfico y la lluvia de cada jornada, y el peso de la hora de salida
      * @param vuelo     la dificultad del vuelo en cada jornada
      */
@@ -77,6 +77,8 @@ public final class AjustesGuardados {
             agregar(delCiclo(j, "tecnico"), () -> historia.getTecnico(jornada), v -> historia.cambiarTecnico(jornada, v));
         }
 
+        agregar("asientos.topeLujo", ventas::getTopeLujo, ventas::cambiarTopeLujo);
+        agregar("asientos.topeAsistencia", ventas::getTopeAsistencia, ventas::cambiarTopeAsistencia);
         agregar("ventas.alReferencia", ventas::getAlReferencia, ventas::cambiarAlReferencia);
         agregar("ventas.caidaPorMitad", ventas::getCaidaPorMitad, ventas::cambiarCaidaPorMitad);
 

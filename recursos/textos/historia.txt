@@ -19,6 +19,7 @@
 Profe Jonatan = profesor
 {jugador} = jugador
 Máximo = millonario
+Técnico = tecnico
 
 [intro]
 @escena salon
@@ -52,13 +53,15 @@ Máximo (telefono): No se diga más: la vas a dirigir tú. Cinco ciclos, cinco v
 Narrador: Colgó. No preguntó si querías.
 @escena aeropuerto
 Narrador: Y así, sin llegar al paso tres de la inducción, {jugador} aterrizó en El Dorado.
-Máximo (contento): ¡Esta es tu aerolínea! Hoy te voy explicando puesto por puesto, tranqui. Mañana ya te dejo a tu suerte.
+Máximo (contento): ¡Esta es tu aerolínea! Como yo no sé ni prender los aviones, te presento al técnico.
+Técnico: Quiubo. Yo arreglo lo que se dañe. Hoy te explico puesto por puesto, por cuenta de Don Máximo.
+Técnico (contento): De mañana en adelante, si me llamas, cobro.
 
 [ciclo 2]
 @escena oficina
-Máximo: Primer vuelo despachado. De aquí en adelante ya no te explico nada, pero te miro feo si sale mal.
+Máximo: Primer vuelo despachado. De aquí en adelante ya nadie te explica nada, pero te miro feo si sale mal.
 {jugador}: Qué motivador.
-Máximo (contento): Ah, y anoche reinstalaron el sistema otra vez. El índice quedó hecho un desastre.
+Técnico (contento): Ah, y anoche reinstalaron el sistema otra vez. El índice quedó hecho un desastre. Ya sabes mi número.
 
 [ciclo 3]
 @escena oficina

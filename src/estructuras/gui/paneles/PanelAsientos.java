@@ -43,7 +43,7 @@ public class PanelAsientos extends PanelModulo {
      */
     public PanelAsientos(Simulador simulador) {
         super(simulador, "Asientos",
-                "Arreglo dinámico: el mapa de asientos es una matriz a la que se le agregan o quitan filas.",
+                "Arreglo dinámico: el mapa de asientos es una matriz a la que se le quitan y se le devuelven filas.",
                 new LienzoAsientos(simulador.getAsientos(), simulador.getDestinos(), simulador.getRutas(),
                         "Elige un modelo de avión en los botones de la izquierda"));
 
@@ -65,10 +65,11 @@ public class PanelAsientos extends PanelModulo {
         agregarTitulo("Filas por clase");
         for (Grupo zona : ZONAS) {
             agregarContador(nombre(zona), () -> conModelo(asientos.filasEn(zona)), v -> cambiarFilas(zona, v),
-                    () -> 1, v -> v + (v == 1 ? " fila" : " filas"));
+                    () -> 1, v -> v + " de máx. " + asientos.filasMaximas(zona));
         }
-        agregarDato(() -> "<html>Total: <b>" + conModelo(asientos.filas()) + " filas</b> de " + asientos.columnas()
-                + "<br>= <b>" + asientos.capacidad() + " asientos</b></html>");
+        agregarDato(() -> "<html>Total: <b>" + conModelo(asientos.filas()) + " filas</b> de " + asientos.getModelo().filas()
+                + "<br>y <b>" + asientos.capacidad() + " asientos</b> de " + asientos.getModelo().capacidad()
+                + "</html>");
 
         agregarTitulo("Precio del tiquete");
         for (Grupo zona : ZONAS) {
@@ -107,6 +108,8 @@ public class PanelAsientos extends PanelModulo {
     /**
      * − y + de las filas de una clase. La matriz crece o se achica siempre por
      * el final, y el módulo corre el límite de las zonas (ver agregarFila(Grupo)).
+     * El avión no pasa de las filas que le caben: para darle una a una clase hay
+     * que quitársela a otra.
      */
     private int cambiarFilas(Grupo zona, int quiere) {
         int antes = conModelo(asientos.filasEn(zona));
@@ -160,7 +163,7 @@ public class PanelAsientos extends PanelModulo {
             throw new IllegalStateException("Primero elige un modelo de avión");
         }
         Ruta r = ruta();
-        return Economia.litrosNecesarios(asientos.getModelo(), r, asientos.vendidos(destinos.getDestino()), asientos.capacidad());
+        return Economia.litrosNecesarios(asientos.getModelo(), r, asientos.vendidos(destinos.getDestino()));
     }
 
     /** La ruta del vuelo; si el destino se quedó sin camino, un error que lo dice. */
@@ -178,7 +181,7 @@ public class PanelAsientos extends PanelModulo {
         return "El " + asientos.getModelo().nombre() + " no llega a " + r.parada(largo + 1).ciudad()
                 + (r.esDirecta() ? "" : " desde " + r.parada(largo).ciudad() + " (el tramo más largo)") + ": necesita "
                 + Dinero.litros(justo) + " y le caben " + Dinero.litros(asientos.getModelo().tanque())
-                + ". Elige un avión más grande o sube los precios";
+                + ". " + Economia.consejoNoLlega(asientos.getModelo(), r);
     }
 
     /** − y + del combustible: un 2 % del tanque, redondeado a 100 litros. */

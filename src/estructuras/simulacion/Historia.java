@@ -441,14 +441,13 @@ public class Historia {
         if (ruta == null) {
             throw new IllegalStateException(rutas.sinCamino(destino));
         }
-        int necesarios = Economia.litrosNecesarios(asientos.getModelo(), ruta, asientos.vendidos(destino),
-                asientos.capacidad());
+        int necesarios = Economia.litrosNecesarios(asientos.getModelo(), ruta, asientos.vendidos(destino));
         if (necesarios > asientos.getModelo().tanque()) {
             int largo = ruta.tramoMasLargo();
             throw new IllegalStateException("El " + asientos.getModelo().nombre() + " no llega a "
                     + ruta.parada(largo + 1).ciudad() + (ruta.esDirecta() ? "" : " (desde " + ruta.parada(largo).ciudad()
                     + ", el tramo más largo)") + ": con los tiquetes vendidos necesita " + necesarios + " L y le caben "
-                    + asientos.getModelo().tanque() + ". Elige un avión más grande o sube los precios");
+                    + asientos.getModelo().tanque() + ". " + Economia.consejoNoLlega(asientos.getModelo(), ruta));
         }
         if (asientos.getLitros() == 0) {
             throw new IllegalStateException("El avión no tiene combustible: cárgalo antes de vender");
@@ -935,8 +934,8 @@ public class Historia {
         long costo = 0;
         if (j != null) {
             int viajan = j.migracionCerrada() ? j.totalABordo() : j.totalVendidos();
-            int litros = Economia.litrosQueSeGastan(asientos.getModelo(), ruta.kmTotal(), viajan, j.capacidad())
-                    - Economia.litrosQueSeGastan(asientos.getModelo(), sinCierres.kmTotal(), viajan, j.capacidad());
+            int litros = Economia.litrosQueSeGastan(asientos.getModelo(), ruta.kmTotal(), viajan)
+                    - Economia.litrosQueSeGastan(asientos.getModelo(), sinCierres.kmTotal(), viajan);
             costo = Math.max(0, j.costoOperacion() - Economia.costoOperacion(asientos.getModelo(), sinCierres)
                     + (long) litros * Economia.PRECIO_LITRO);
         }

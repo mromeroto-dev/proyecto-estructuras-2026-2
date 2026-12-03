@@ -268,8 +268,12 @@ final class PantallaDialogo extends Animada {
             if (!Sprites.marco(g2, "juego/nombre", nx, ny, an, 38)) {
                 g2.setColor(Tema.JUEGO_BORDE);
                 g2.fill(new RoundRectangle2D.Double(nx - 2, ny - 2, an + 4, 42, 20, 20));
-                g2.setColor(l.dibujo().equals("millonario") ? Tema.PUESTO_INDICE
-                        : l.dibujo().equals("jugador") ? Tema.PUESTO_RUTAS : Tema.PUESTO_PISTA);
+                g2.setColor(switch (l.dibujo()) {
+                    case "millonario" -> Tema.PUESTO_INDICE;
+                    case "jugador" -> Tema.PUESTO_RUTAS;
+                    case "tecnico" -> Tema.PUESTO_HECHO;
+                    default -> Tema.PUESTO_PISTA;
+                });
                 g2.fill(new RoundRectangle2D.Double(nx, ny, an, 38, 18, 18));
             }
             g2.setColor(Tema.JUEGO_TEXTO);

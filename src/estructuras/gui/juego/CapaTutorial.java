@@ -19,7 +19,7 @@ import javax.swing.JComponent;
 import javax.swing.KeyStroke;
 
 /**
- * El tutorial del primer ciclo: Máximo explica el puesto paso por paso. En cada
+ * El tutorial del primer ciclo: el técnico explica el puesto paso por paso. En cada
  * paso se oscurece todo menos lo que se señala (con un aro que late y una
  * flecha que salta) y sale un globo con el texto, que se escribe solo. Los
  * pasos normales siguen con un clic; los que esperan («>» en el archivo) no
@@ -47,6 +47,7 @@ final class CapaTutorial extends Animada {
     private final PantallaJuego juego;
     private final BotonJuego saltar = new BotonJuego("Saltar tutorial", Tema.PUESTO_BLOQUEADO);
     private Arreglo<Paso> pasos = new Arreglo<>();
+    private String quien = "tecnico";
     private Estacion estacion;
     private int actual = -1;
     private double inicioPaso;
@@ -101,6 +102,11 @@ final class CapaTutorial extends Animada {
                     : new Paso(espera, r.substring(0, dosPuntos).trim(), r.substring(dosPuntos + 2).trim()));
         }
         return pasos;
+    }
+
+    /** Cambia quién explica: el dibujo de un personaje (ver Personajes). */
+    void setQuien(String quien) {
+        this.quien = quien;
     }
 
     /** Empieza los pasos de un puesto. */
@@ -248,7 +254,7 @@ final class CapaTutorial extends Animada {
             g2.fill(new RoundRectangle2D.Double(x, y, globo.width, globo.height, 20, 20));
         }
         boolean hablando = !escrito();
-        Personajes.cara(g2, "millonario", hablando ? "" : "contento", x + 22 + CARA / 2.0, y + 18 + CARA / 2.0, CARA, hablando, t);
+        Personajes.cara(g2, quien, hablando ? "" : "contento", x + 22 + CARA / 2.0, y + 18 + CARA / 2.0, CARA, hablando, t);
         g2.setFont(Tema.JUEGO_DIALOGO.deriveFont(17f));
         g2.setColor(Tema.DIALOGO_TEXTO);
         int letras = (int) Math.min(p.texto().length(), Math.max(0, (t - inicioPaso) * LETRAS_POR_SEGUNDO));

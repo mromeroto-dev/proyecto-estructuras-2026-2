@@ -53,7 +53,7 @@ public class LienzoAsientos extends LienzoAvion {
     // Alto de cada parte de la ficha y de la raya que las separa
     private static final int ALTO_ENCABEZADO = 44;
     private static final int ALTO_TIQUETES = 26 + 4 * ALTO_LINEA;
-    private static final int ALTO_COMBUSTIBLE = 26 + ALTO_BARRA + 2 * ALTO_LINEA + 4;
+    private static final int ALTO_COMBUSTIBLE = 26 + ALTO_BARRA + 3 * ALTO_LINEA + 4;
     private static final int ALTO_CUENTAS = 26 + 4 * ALTO_LINEA + 6 + 2;
     private static final int ENTRE_PARTES = 22;
 
@@ -374,14 +374,15 @@ public class LienzoAsientos extends LienzoAvion {
      * El tanque: lo cargado en azul (en rojo si no alcanza para todos los que
      * compraron), con una marca donde está lo justo para llegar con la reserva
      * (con escalas, lo justo para el tramo más largo: en cada escala se vuelve
-     * a llenar). Arriba, a la derecha, lo que cuesta el litro.
+     * a llenar). Arriba, a la derecha, lo que cuesta el litro; abajo, de dónde
+     * sale lo justo: lo del avión solo y lo de cada pasajero.
      */
     private void dibujarCombustible(Graphics2D g2, int x, int y, int ancho) {
         ModeloAvion modelo = asientos.getModelo();
         Destino destino = destinos.getDestino();
         Ruta r = rutas.getRuta();
-        int justo = r == null ? Economia.litrosNecesarios(modelo, destino, asientos.vendidos(destino), asientos.capacidad())
-                : Economia.litrosNecesarios(modelo, r, asientos.vendidos(destino), asientos.capacidad());
+        int justo = r == null ? Economia.litrosNecesarios(modelo, destino, asientos.vendidos(destino))
+                : Economia.litrosNecesarios(modelo, r, asientos.vendidos(destino));
         int cargado = asientos.getLitros();
         boolean llega = justo <= modelo.tanque();
         boolean alcanza = llega && cargado >= justo;
@@ -418,7 +419,8 @@ public class LienzoAsientos extends LienzoAvion {
         g2.setFont(Tema.PEQUENA_NEGRITA);
         if (!llega) {
             g2.setColor(Tema.PELIGRO);
-            g2.drawString("No llega: con el tanque lleno vuela " + Dinero.numero(Economia.alcanceKm(modelo)) + " km"
+            g2.drawString("No llega: con el tanque lleno vuela "
+                    + Dinero.numero(Economia.alcanceKm(modelo, asientos.vendidos(destino))) + " km"
                     + (r != null && !r.esDirecta() ? " (el tramo más largo: " + Dinero.numero(r.kmTramoMasLargo()) + ")" : ""),
                     x, linea);
         } else if (alcanza) {
@@ -429,6 +431,15 @@ public class LienzoAsientos extends LienzoAvion {
             g2.setColor(Tema.PELIGRO);
             g2.drawString("Faltan " + Dinero.litros(justo - cargado) + ": lo justo son " + Dinero.litros(justo), x, linea);
         }
+
+        // De dónde sale lo justo: cada pasajero que compra hace cargar más
+        int km = (r == null ? destino.distanciaKm() : r.kmTramoMasLargo()) + Economia.RESERVA_KM;
+        int vendidos = asientos.vendidos(destino);
+        linea += ALTO_LINEA - 2;
+        g2.setFont(Tema.PEQUENA);
+        g2.setColor(Tema.TEXTO_SUAVE);
+        g2.drawString("Avión solo " + Dinero.litros(Economia.litrosQueSeGastan(modelo, km, 0)) + " + " + vendidos + " pasajeros × "
+                + Dinero.decimal(Economia.litrosPorPasajero(modelo, km)) + " L", x, linea);
     }
 
     /** Lo que entra y lo que sale si viajan todos los que compraron, con la base de cada costo. */
@@ -444,8 +455,7 @@ public class LienzoAsientos extends LienzoAvion {
         // En cada escala se vuelve a cargar lo que gastó el tramo (si viajan todos los que compraron)
         int recargas = 0;
         for (int i = 0; i < r.tramos() - 1; i++) {
-            recargas += Math.min(asientos.getLitros(), Economia.litrosQueSeGastan(modelo, r.kmTramo(i), asientos.vendidos(destino),
-                    asientos.capacidad()));
+            recargas += Math.min(asientos.getLitros(), Economia.litrosQueSeGastan(modelo, r.kmTramo(i), asientos.vendidos(destino)));
         }
         int litros = asientos.getLitros() + recargas;
         long combustible = (long) litros * Economia.PRECIO_LITRO;

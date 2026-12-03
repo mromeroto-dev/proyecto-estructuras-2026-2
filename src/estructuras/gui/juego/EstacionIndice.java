@@ -40,15 +40,15 @@ final class EstacionIndice extends Estacion {
         boton("Rotar a la derecha", Tema.PUESTO_INDICE, () -> rotarElegido(false));
         dato(() -> "A la izquierda sube su hijo derecho; a la derecha, su hijo izquierdo.");
         titulo("Mirar");
-        botonDeMirar("Acercar a la rama", dibujo::acercar);
+        botonDeMirar("Acercar al problema", dibujo::acercar);
         botonDeMirar("Ver todo el índice", dibujo::verTodo);
         titulo("El técnico");
-        dato(() -> historia.isTecnicoLlamado() ? "Cobró " + Dinero.corto(historia.costoTecnico()) + "."
-                : "Lo equilibra todo, pero cobra " + Dinero.corto(historia.tecnicoPorNivel()) + " por nivel de más.\n*Ahora: "
+        alguien("tecnico", () -> historia.isTecnicoLlamado() ? "contento" : "", () -> historia.isTecnicoLlamado()
+                ? "Son " + Dinero.corto(historia.costoTecnico()) + ". Un gusto."
+                : "Te lo arreglo todo: " + Dinero.corto(historia.tecnicoPorNivel()) + " por nivel de más.\n*Ahora: "
                         + Dinero.corto(historia.costoTecnico()));
         boton("Llamar al técnico", Tema.PELIGRO, this::llamarTecnico);
-        dato(() -> "Altura " + destinos.getIndice().altura() + " (lo mínimo: " + destinos.alturaMinima() + "). Rotaciones a mano: "
-                + destinos.getRotacionesAMano() + ".");
+        dato(() -> "Rotaciones a mano: " + destinos.getRotacionesAMano() + ".");
         ponerMostrador();
 
         dibujo.setAyuda(() -> historia.isTecnicoLlamado() ? "El técnico está equilibrando el índice."
@@ -135,7 +135,7 @@ final class EstacionIndice extends Estacion {
             throw new IllegalStateException("El técnico está trabajando en el índice");
         }
         if (!dibujo.listoParaEditar()) {
-            throw new IllegalStateException(dibujo.estaLejos() ? "Primero acércate a la rama dañada: «Acercar a la rama»"
+            throw new IllegalStateException(dibujo.estaLejos() ? "Primero acércate a la rama dañada: «Acercar al problema»"
                     : "Espera a que la cámara termine de moverse");
         }
         Rotacion<Destino> r = destinos.rotar(d.ciudad(), aLaIzquierda);

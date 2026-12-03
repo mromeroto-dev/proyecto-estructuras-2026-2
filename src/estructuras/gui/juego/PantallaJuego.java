@@ -116,6 +116,10 @@ final class PantallaJuego extends JLayeredPane {
         cabecera = new Cabecera(historia, cajon::alternar, this::alternarPausa);
         barra = new BarraPuestos(historia, this::abrir, this::seguir);
         tutorial = new CapaTutorial(this, () -> tutorialSaltado = true);
+        Arreglo<String> quien = textosTutorial.lineas("quien explica");
+        if (!quien.esVacio()) {
+            tutorial.setQuien(quien.obtener(0));
+        }
         balance = new PantallaBalance(historia, afuera::siguienteCiclo);
         pausa = new MenuPausa(this::alternarPausa, this::reiniciarCiclo, afuera::salir);
 

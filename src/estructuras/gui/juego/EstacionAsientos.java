@@ -42,6 +42,7 @@ final class EstacionAsientos extends Estacion {
             ultimoModelo = b;
         }
         titulo("Combustible");
+        dato(this::minimo);
         contador("Cargado", () -> conModelo(asientos.getLitros()), v -> {
             int quedo = asientos.cargarCombustible(v);
             decirCombustible();
@@ -52,7 +53,7 @@ final class EstacionAsientos extends Estacion {
             if (justo > asientos.getModelo().tanque()) {
                 throw new IllegalStateException("El " + asientos.getModelo().nombre() + " no llega: necesita "
                         + Dinero.litros(justo) + " y le caben " + Dinero.litros(asientos.getModelo().tanque())
-                        + ". Elige otro avión o sube los precios.");
+                        + ". " + Economia.consejoNoLlega(asientos.getModelo(), simulador.getRutas().getRuta()));
             }
             asientos.cargarCombustible(justo);
             decirCombustible();
@@ -72,10 +73,11 @@ final class EstacionAsientos extends Estacion {
         titulo("Filas por clase");
         for (Grupo zona : ZONAS) {
             contador(nombre(zona), () -> conModelo(asientos.filasEn(zona)), v -> cambiarFilas(zona, v), () -> 1,
-                    v -> v + (v == 1 ? " fila" : " filas"));
+                    v -> v + " de máx. " + asientos.filasMaximas(zona));
         }
-        dato(() -> asientos.hayModelo() ? "Total: " + asientos.filas() + " filas × " + asientos.columnas() + "\n*"
-                + asientos.capacidad() + " asientos" : " ");
+        dato(() -> asientos.hayModelo() ? "*" + asientos.filas() + " de " + asientos.getModelo().filas() + " filas\n"
+                + asientos.capacidad() + " de " + asientos.getModelo().capacidad() + " asientos. Para agregar en una clase, quita"
+                + " en otra." : " ");
         ponerMostrador();
         simulador.getDestinos().alCambiar(lienzo::repaint);
         simulador.getRutas().alCambiar(lienzo::repaint);
@@ -136,7 +138,8 @@ final class EstacionAsientos extends Estacion {
             asientos.borrarFila(zona);
         }
         juego.decir(nombre(zona) + ": " + asientos.filasEn(zona) + (asientos.filasEn(zona) == 1 ? " fila" : " filas") + ". Van "
-                + asientos.filas() + " filas = " + asientos.capacidad() + " asientos.");
+                + asientos.filas() + " de las " + asientos.getModelo().filas() + " que le caben = " + asientos.capacidad()
+                + " asientos." + cambioElMinimo());
         return asientos.filasEn(zona);
     }
 
@@ -150,7 +153,29 @@ final class EstacionAsientos extends Estacion {
             ingresos += (long) asientos.vendidos(zona, destino()) * asientos.getPrecio(zona);
         }
         juego.decir("Con estos precios se venden " + asientos.vendidos(destino()) + " de " + asientos.capacidad() + " tiquetes: "
-                + Dinero.corto(ingresos) + " si viajan todos.");
+                + Dinero.corto(ingresos) + " si viajan todos." + cambioElMinimo());
+    }
+
+    /** De dónde sale lo mínimo que hay que cargar: el avión solo y cada pasajero que compra. */
+    private String minimo() {
+        if (!asientos.hayModelo()) {
+            return "Lo mínimo depende del avión, de la ruta y de cuántos pasajeros van.";
+        }
+        Ruta r = simulador.getRutas().getRuta();
+        if (r == null) {
+            return " ";
+        }
+        int km = r.kmTramoMasLargo() + Economia.RESERVA_KM;
+        return "*Mínimo: " + Dinero.litros(litrosJustos()) + "\nAvión solo " + Dinero.litros(Economia.litrosQueSeGastan(
+                asientos.getModelo(), km, 0)) + " + " + asientos.vendidos(destino()) + " pasajeros × "
+                + Dinero.decimal(Economia.litrosPorPasajero(asientos.getModelo(), km)) + " L";
+    }
+
+    /** Si con los pasajeros de ahora lo cargado ya no alcanza, lo avisa (al cambiar los precios o las filas). */
+    private String cambioElMinimo() {
+        int justo = litrosJustos();
+        return asientos.getLitros() > 0 && asientos.getLitros() < justo
+                ? " Con esos pasajeros, el combustible mínimo sube a " + Dinero.litros(justo) + "." : "";
     }
 
     private void decirCombustible() {
@@ -173,7 +198,7 @@ final class EstacionAsientos extends Estacion {
         if (r == null) {
             throw new IllegalStateException(simulador.getRutas().sinCamino(destino()));
         }
-        return Economia.litrosNecesarios(asientos.getModelo(), r, asientos.vendidos(destino()), asientos.capacidad());
+        return Economia.litrosNecesarios(asientos.getModelo(), r, asientos.vendidos(destino()));
     }
 
     /** − y + del combustible: un 2 % del tanque, redondeado a 100 litros. */

@@ -45,6 +45,7 @@ import javax.swing.SwingUtilities;
 abstract class Estacion extends JPanel {
 
     private static final int ANCHO_MOSTRADOR = 272;
+    private static final int CARA = 58;
 
     /** La pantalla del juego donde está. */
     protected final PantallaJuego juego;
@@ -314,6 +315,50 @@ abstract class Estacion extends JPanel {
         fila.add(etiqueta, BorderLayout.CENTER);
         fila.add(botones, BorderLayout.EAST);
         agregar(fila);
+    }
+
+    /**
+     * Alguien que habla desde el mostrador: su cara y, al lado, lo que dice (se
+     * vuelve a leer después de cada acción, como un dato).
+     */
+    protected void alguien(String dibujo, Supplier<String> gesto, Supplier<String> texto) {
+        Dato d = new Dato(texto);
+        refrescos.agregar(d::leer);
+        JComponent cara = new JComponent() {
+            @Override
+            public Dimension getPreferredSize() {
+                return new Dimension(CARA + 12, CARA + 10);
+            }
+
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                Tema.configurar(g2);
+                Personajes.cara(g2, dibujo, gesto.get(), CARA / 2.0 + 4, CARA / 2.0 + 4, CARA, false, 0);
+                g2.dispose();
+            }
+        };
+        refrescos.agregar(cara::repaint);
+        JPanel fila = new JPanel(new BorderLayout(6, 0)) {
+            @Override
+            public Dimension getPreferredSize() {
+                return new Dimension(100, Math.max(CARA + 12, d.getPreferredSize().height + 6));
+            }
+
+            @Override
+            public Dimension getMaximumSize() {
+                return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+            }
+        };
+        fila.setOpaque(false);
+        JPanel izquierda = new JPanel(new BorderLayout());
+        izquierda.setOpaque(false);
+        izquierda.add(cara, BorderLayout.NORTH);
+        fila.add(izquierda, BorderLayout.WEST);
+        fila.add(d, BorderLayout.CENTER);
+        fila.setAlignmentX(Component.LEFT_ALIGNMENT);
+        mostrador.add(fila);
+        mostrador.add(Box.createVerticalStrut(6));
     }
 
     /** Un texto que se vuelve a leer después de cada acción (ver Dato). */
