@@ -186,6 +186,11 @@ titulo = Hackerman
 pista = Abre la terminal para que vean que sabes.
 texto = Entraste a la vista de consola. Faltó la capucha.
 
+[spoiler]
+titulo = Spoiler alert
+pista = Hay quien lee primero la última página.
+texto = Viste el árbol de los finales en la consola. Ahora finge sorpresa.
+
 [lector]
 titulo = Leyó los términos y condiciones
 pista = Alguien tenía que llegar al final.
@@ -216,6 +221,11 @@ titulo = Unicornio
 pista = Más plata que usuarios.
 texto = La caja pasó de mil millones. Ya te quieren entrevistar en un pódcast.
 
+[rotacion_doble]
+titulo = Rotación doble
+pista = Caer al rojo y volver a subir.
+texto = Los libros estaban en rojo y volvieron a los números negros. Ni un AVL se recupera así.
+
 [papa]
 titulo = PAPA de 3,0
 pista = Con tres se pasa.
@@ -223,7 +233,7 @@ texto = Terminaste con 60, 61 o 62 % de aciertos. Raspando, pero pasaste.
 
 [matricula]
 titulo = Matrícula de honor
-pista = El mejor final con la ley de tu lado.
+pista = Que en migración no se te escape casi nadie.
 texto = Llegaste al final del ascenso.
 
 [promedio]
@@ -245,6 +255,16 @@ texto = Máximo te hizo socio. La aerolínea ahora está a tu nombre (y las deud
 titulo = Casa por cárcel
 pista = La sospecha llegó al tope.
 texto = La DIAN selló la aerolínea. Al menos tienes wifi.
+
+[ceo]
+titulo = CEO: Chief Estructuras Officer
+pista = Migración en orden y los libros también.
+texto = Te nombraron gerente general. En LinkedIn se ve mejor que en la vida real.
+
+[ley_1116]
+titulo = Ley 1116
+pista = Reorganización empresarial (sin empresa).
+texto = Los libros terminaron en rojo. La Supersociedades te manda saludes.
 
 [grado]
 titulo = Se graduó

@@ -21,6 +21,13 @@ import java.util.Random;
  *
  * En las horas pico se venden más tiquetes (ver Economia.factorHorario) y,
  * por eso mismo, la pista está más llena: hay que buscar un hueco.
+ *
+ * La lluvia es una apuesta. Cuando el pronóstico la anuncia, las demás
+ * aerolíneas cancelan parte de sus vuelos de esas horas (casi siempre pico):
+ * quedan cupos donde no había, y los pasajeros que se quedaron sin vuelo le
+ * compran a la nuestra. Pero si al final llueve, la pista aguanta la mitad, y
+ * hay que esperar a que escampe o a que haya cupo. Para saber cuánto, los
+ * cupos que habría si llueve van en un segundo árbol.
  */
 public class ModuloPista {
 
@@ -75,7 +82,9 @@ public class ModuloPista {
 
     private final int[] operaciones = new int[FRANJAS];
     private final int[] capacidad = new int[FRANJAS];
+    private final int[] cancelados = new int[FRANJAS]; // los vuelos de otras que se cancelaron por el pronóstico
     private ArbolSegmentos cupos;       // máximos: lo que queda libre en cada franja
+    private ArbolSegmentos cuposSiLlueve; // lo mismo, si lloviera lo que dice el pronóstico
     private int pedida = FRANJA_INICIAL;
     private Lluvia pronostico;          // null si no hay riesgo de lluvia
     private boolean llueve;
@@ -115,24 +124,33 @@ public class ModuloPista {
 
     /**
      * Arma un día nuevo con la configuración de la jornada: el tráfico de las
-     * demás aerolíneas y el pronóstico (por defecto, más tráfico cada jornada;
-     * sin lluvia la primera y luego con más probabilidad y más larga; ver
-     * ConfiguracionPista). La hora pedida vuelve a las 10:00.
+     * demás aerolíneas y el pronóstico (por defecto, más tráfico cada jornada,
+     * sobre todo en las horas pico; sin lluvia la primera y luego con más
+     * probabilidad y más larga; ver ConfiguracionPista). Si hay pronóstico, en
+     * esas horas se cancelan vuelos. La hora pedida vuelve a las 10:00.
      *
-     * @param jornada el número de la jornada, de 1 a 3 (fuera de ese rango se usa el más cercano)
+     * @param jornada el número de la jornada, desde 1 (fuera de rango se usa la más cercana)
      * @param azar    de dónde sale el tráfico
      */
     public void nuevoDia(int jornada, Random azar) {
         this.jornada = Math.max(1, Math.min(ConfiguracionPista.JORNADAS, jornada));
         double trafico = configuracion.getTrafico(this.jornada) / 100.0;
+        double pico = configuracion.getTraficoPico(this.jornada) / 100.0;
         for (int f = 0; f < FRANJAS; f++) {
-            double esperado = CAPACIDAD * PERFIL[horaDe(f) - HORA_APERTURA] * trafico;
+            double esperado = CAPACIDAD * PERFIL[horaDe(f) - HORA_APERTURA] * trafico * (esPico(f) ? pico : 1);
             operaciones[f] = (int) Math.max(0, Math.min(CAPACIDAD, Math.round(esperado + azar.nextGaussian() * 0.9)));
             capacidad[f] = CAPACIDAD;
+            cancelados[f] = 0;
         }
         pronostico = configuracion.getLluvia(this.jornada) == 0 ? null
                 : lluviaEntre(configuracion.getLluviaDesde(this.jornada), configuracion.getLluviaHasta(this.jornada),
                         configuracion.getLluviaFranjas(this.jornada), configuracion.getLluvia(this.jornada), azar);
+        if (pronostico != null) {
+            for (int f = pronostico.desde(); f <= pronostico.hasta(); f++) {
+                cancelados[f] = (int) Math.round(operaciones[f] * configuracion.getCancelan() / 100.0);
+                operaciones[f] -= cancelados[f];
+            }
+        }
         llueve = false;
         despegue = null;
         pedida = FRANJA_INICIAL;
@@ -140,23 +158,44 @@ public class ModuloPista {
         avisar();
     }
 
+    /**
+     * El pronóstico: empieza en una de las franjas posibles, de preferencia en
+     * una desde la que alcance a caer en hora pico.
+     */
     private static Lluvia lluviaEntre(int primera, int ultima, int largo, int probabilidad, Random azar) {
-        int desde = primera + azar.nextInt(ultima - primera + 1);
+        Arreglo<Integer> enPico = new Arreglo<>();
+        for (int f = primera; f <= ultima; f++) {
+            if (esPico(f) || esPico(Math.min(FRANJAS - 1, f + largo - 1))) {
+                enPico.agregar(f);
+            }
+        }
+        int desde = enPico.esVacio() ? primera + azar.nextInt(ultima - primera + 1)
+                : enPico.obtener(azar.nextInt(enPico.longitud()));
         return new Lluvia(desde, Math.min(FRANJAS - 1, desde + largo - 1), probabilidad);
     }
 
-    /** Arma el árbol desde cero con los cupos libres de las franjas actuales. O(n). */
+    /** Arma los árboles desde cero con los cupos libres de las franjas actuales. O(n). */
     private void construirArboles() {
         int[] libres = new int[FRANJAS];
+        int[] siLlueve = new int[FRANJAS];
         for (int f = 0; f < FRANJAS; f++) {
             libres[f] = libres(f);
+            siLlueve[f] = libresSiLlueve(f);
         }
         cupos = ArbolSegmentos.deMaximos(libres);
+        cuposSiLlueve = ArbolSegmentos.deMaximos(siLlueve);
     }
 
-    /** Actualiza la hoja de una franja (y su camino hasta la raíz). O(log n). */
+    /** Actualiza la hoja de una franja (y su camino hasta la raíz) en los dos árboles. O(log n). */
     private void actualizar(int f) {
         cupos.asignar(f, libres(f));
+        cuposSiLlueve.asignar(f, libresSiLlueve(f));
+    }
+
+    /** Los cupos que le quedarían a una franja si lloviera lo que dice el pronóstico. */
+    private int libresSiLlueve(int f) {
+        int aguanta = enPronostico(f) ? Math.min(capacidad[f], CAPACIDAD_CON_LLUVIA) : capacidad[f];
+        return Math.max(0, aguanta - operaciones[f]);
     }
 
     // --- La hora de salida ---
@@ -188,6 +227,20 @@ public class ModuloPista {
             return despegue.salida();
         }
         int f = cupos.primeroDesde(pedida, libres -> libres > 0);
+        return f == -1 ? FRANJAS : f;
+    }
+
+    /**
+     * Devuelve la franja en que saldría el vuelo si lloviera lo que dice el
+     * pronóstico: la primera con cupo desde la pedida, en el otro árbol.
+     *
+     * @return la franja de salida, o FRANJAS si no habría cupo hasta el cierre
+     */
+    public int franjaDeSalidaSiLlueve() {
+        if (despegue != null) {
+            return despegue.salida();
+        }
+        int f = cuposSiLlueve.primeroDesde(pedida, libres -> libres > 0);
         return f == -1 ? FRANJAS : f;
     }
 
@@ -296,6 +349,16 @@ public class ModuloPista {
     }
 
     /**
+     * Devuelve cuántos vuelos de las demás aerolíneas se cancelaron en una franja por el pronóstico.
+     *
+     * @param franja la franja
+     * @return los cancelados (ya no cuentan en las operaciones)
+     */
+    public int cancelados(int franja) {
+        return cancelados[franja];
+    }
+
+    /**
      * Devuelve cuántas operaciones aguanta una franja.
      *
      * @param franja la franja
@@ -355,14 +418,56 @@ public class ModuloPista {
     }
 
     /**
-     * Devuelve cuánto se vende saliendo en una franja (ver Economia.factorHorario),
-     * con el peso de la hora que diga la configuración.
+     * Devuelve cuánto se vende saliendo en una franja: lo de su hora y, si está
+     * en el pronóstico de lluvia, lo que suman los pasajeros de los vuelos cancelados.
      *
      * @param franja la franja
      * @return el factor (1 = normal)
      */
     public double factorDe(int franja) {
+        return factorDeLaHora(franja) * (1 + efectoDeLaLluvia(franja));
+    }
+
+    /**
+     * Devuelve cuánto se vende saliendo en una franja solo por la hora (ver
+     * Economia.factorHorario), con el peso que diga la configuración.
+     *
+     * @param franja la franja
+     * @return el factor (1 = normal)
+     */
+    public double factorDeLaHora(int franja) {
         return Economia.factorHorario(horaDe(franja), configuracion.getEfectoHora());
+    }
+
+    /**
+     * Devuelve cuánto más se vende en una franja por el pronóstico de lluvia:
+     * en hora pico, lo que diga la configuración; en las demás, la mitad.
+     *
+     * @param franja la franja
+     * @return por ejemplo 0,12 (0 si la franja no está en el pronóstico)
+     */
+    public double efectoDeLaLluvia(int franja) {
+        return !enPronostico(franja) ? 0 : configuracion.getEfectoLluvia() / (esPico(franja) ? 100.0 : 200.0);
+    }
+
+    /**
+     * Indica si una franja está en el pronóstico de lluvia.
+     *
+     * @param franja la franja
+     * @return true si puede llover en ella
+     */
+    public boolean enPronostico(int franja) {
+        return pronostico != null && franja >= pronostico.desde() && franja <= pronostico.hasta();
+    }
+
+    /**
+     * Indica si una franja es de hora pico.
+     *
+     * @param franja la franja
+     * @return true si cae entre las 7 y las 9 o entre las 17 y las 20
+     */
+    public static boolean esPico(int franja) {
+        return Economia.esHoraPico(horaDe(franja));
     }
 
     /**
@@ -395,7 +500,7 @@ public class ModuloPista {
     /**
      * Devuelve la jornada del día de la pista (de él depende el tráfico).
      *
-     * @return de 1 a 3
+     * @return desde 1
      */
     public int getJornada() {
         return jornada;

@@ -8,8 +8,8 @@ import estructuras.simulacion.ModuloAsientos.ModeloAvion;
  * tiquetes, para ajustarlo en Configuración (aplica enseguida: en Asientos se
  * ve el cambio). Con los valores por defecto, hasta un tercio de las filas
  * puede ser de lujo y hasta un quinto de asistencia; al precio de referencia
- * se vende el 75 % de una zona, y cada vez que el precio
- * sube la mitad de la referencia se vende un 25 % menos (ver Economia.demanda).
+ * se vende el 85 % de una zona, y cada vez que el precio
+ * sube la mitad de la referencia se vende un 45 % menos (ver Economia.demanda).
  * El peso de la hora de salida está en ConfiguracionPista.
  */
 public class ConfiguracionVentas {

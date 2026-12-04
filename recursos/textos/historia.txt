@@ -4,15 +4,18 @@
 # Cada sección entre corchetes es una escena. Adentro, cada renglón es una de estas cosas:
 #   Personaje: lo que dice
 #   Personaje (gesto): lo que dice              el gesto elige el sprite (ver recursos/LEEME.md)
-#   @escena nombre                              cambia el fondo: salon, pasillo, oficina, aeropuerto o negro
+#   @escena nombre                              cambia el fondo: salon, pasillo, oficina, aeropuerto, noticiero o negro
 #   @efecto nombre                              zzz, celular, colgar, temblor o destello
+#   @titular texto                              un letrero de noticiero, hasta que cambie el fondo (ver noticiero.txt)
 # Lo del Narrador (o un renglón sin personaje) sale sin nombre.
 #
 # Comodines: {jugador} (el nombre que escribe al crear la partida), {aerolinea}, {ciclo}, {caja},
-# {aciertos} (en porcentaje) y, en los finales, {final} (lo que decide la aerolínea).
+# {libros} (la caja sin la plata de Máximo que no se ha declarado: es la que cuenta para el final),
+# {capital} (con cuánta plata se empezó), {aciertos} (en porcentaje) y, en los finales, {final} (lo
+# que decide la aerolínea).
 #
-# Una escena vacía o borrada se salta. Las secciones [ganancia], [perdida] y [emergencia] son de una
-# sola línea: se elige una al azar para el balance de cada ciclo.
+# Una escena vacía o borrada se salta. Las secciones [ganancia], [perdida], [emergencia] y
+# [balance en rojo] son de una sola línea: se elige una al azar para el balance de cada ciclo.
 
 [personajes]
 # Quién es quién: «nombre = dibujo». El dibujo es el principio de sus sprites en sprites/personajes/.
@@ -21,6 +24,7 @@ Profe Jonatan = profesor
 Máximo = millonario
 Técnico = tecnico
 Inspectora Rubiela = dian
+Estela Nodo = presentadora
 
 [intro]
 @escena salon
@@ -64,6 +68,7 @@ Técnico (contento): De mañana en adelante, si me llamas, cobro.
 @escena oficina
 Máximo: Primer vuelo despachado. De aquí en adelante ya nadie te explica nada, pero te miro feo si sale mal.
 {jugador}: Qué motivador.
+Máximo: Ah, y la gerencia mira los libros: empezaste con {capital}. Si al final hay más, se acuerdan de ti. Si están en rojo, también.
 Técnico (contento): Ah, y anoche reinstalaron el sistema otra vez. El índice quedó hecho un desastre. Ya sabes mi número.
 
 [ciclo 3]
@@ -71,6 +76,9 @@ Técnico (contento): Ah, y anoche reinstalaron el sistema otra vez. El índice q
 Máximo: Vamos por la mitad. Hoy cerraron más rutas y, según dicen, el índice viene con curvas.
 {jugador}: ¿Zigzag? Eso es doble rotación.
 Máximo: No sé qué dijiste, pero suena a que estuviste en clase.
+Máximo: Por cierto: lo que yo giro por mis favores no sale en los libros. Para la gerencia, esa plata no existe.
+{jugador}: ¿Y si la declaro?
+Máximo (enojado): No uses esa palabra en mi oficina.
 
 [ciclo 4]
 @escena oficina
@@ -81,7 +89,7 @@ Máximo: Van con {caja} en caja. Yo solo digo.
 @escena oficina
 Máximo: Último ciclo. Lo más difícil de todo, todo junto.
 {jugador}: ¿Y después?
-Máximo (contento): Después la gerencia mira cómo te fue en migración y decide. Suerte, {jugador}.
+Máximo (contento): Después la gerencia mira cómo te fue en migración y cuánto hay en los libros, y decide. Suerte, {jugador}.
 
 [ganancia]
 Máximo (contento): ¡Plata! Sabía que ese curso servía para algo.
@@ -96,6 +104,60 @@ Máximo: Tranqui, que plata hay. Pero no abuses.
 [emergencia]
 Máximo (enojado): ¿Aterrizaje de emergencia? ¡Salimos en las noticias! Y no por el buen servicio.
 Máximo (enojado): Mañana nadie va a querer comprar. La próxima, échale gasolina.
+
+# Cuando en los libros no queda plata (en vez de [ganancia] o [perdida])
+[balance en rojo]
+Máximo (enojado): Los libros están en {libros}. Hasta el signo me mira mal.
+Máximo (enojado): ¿Esos números rojos son del diseño? Dime que son del diseño.
+Máximo (enojado): En tu universidad a esto le dicen «en riesgo académico». Aquí le decimos quiebra.
+
+# La primera vez que los libros quedan en rojo (y cada vez que vuelven a caer), antes del ciclo siguiente
+[quedar en rojo]
+@escena oficina
+@efecto celular
+Máximo (telefono): ¡{jugador}! Estoy viendo los libros y están rojos. Yo los mandé a hacer con tinta negra.
+{jugador}: Es que las multas, el combustible, el técnico...
+Técnico: A mí no me metas. Yo cobro lo que dice el árbol.
+Máximo (telefono): Hay {libros}. O sea, no hay: faltan.
+Máximo (telefono): Arréglalo antes del último ciclo. Si los libros cierran así, se acaba la aerolínea. Y tus citas de inscripción.
+@efecto colgar
+{jugador}: ...Las citas no.
+
+# Cuando los libros salen del rojo, antes del ciclo siguiente
+[salir del rojo]
+@escena oficina
+Máximo (contento): ¡Números negros! Hay {libros} en los libros. Retiro lo que dije de ti.
+{jugador}: ¿Y qué dijo de mí?
+Máximo: Nada que haya quedado escrito.
+
+# El mejor final: los aciertos del ascenso y más plata en los libros que al empezar
+[final gerencia]
+@escena oficina
+Narrador: {final}
+Máximo (contento): {aciertos} de aciertos y {libros} en los libros. En los de verdad. Los conté dos veces porque no me lo creía.
+Técnico (contento): Felicitaciones, gerente. De mañana en adelante, si me llamas, cobro el doble.
+{jugador}: ¿Y mi oficina?
+Máximo: La misma. Pero ahora con puerta.
+@escena salon
+Profe Jonatan: ¿Y ese traje?
+{jugador}: Es que ahora soy gerente de una aerolínea, profe.
+Profe Jonatan: Ah, qué bien. Entonces me la trae para el jueves. En Java y con estructuras propias.
+{jugador}: ¿Puedo usar java.util?
+Profe Jonatan: Claro. Y yo puedo ponerle cero.
+
+# Los libros terminaron en rojo
+[final quiebra]
+@escena oficina
+@efecto temblor
+Narrador: {final}
+Máximo (enojado): {libros}. Y ese menos no es una rayita decorativa.
+Técnico: Yo me llevo los computadores. Me quedaron debiendo unas rotaciones.
+Máximo (telefono): ¿Aló? ¿Compran aerolíneas usadas? Un solo dueño, poco kilometraje, letras chinas originales.
+@efecto colgar
+@escena salon
+Profe Jonatan: Miren este grafo dirigido: del vértice Caja salen todas las aristas y no entra ninguna. ¿Cómo se llama?
+{jugador}: Mi aerolínea, profe.
+Profe Jonatan: Se llama fuente. Pero se la valgo.
 
 [final ascenso]
 @escena oficina

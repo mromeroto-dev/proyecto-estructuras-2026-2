@@ -11,16 +11,20 @@ import estructuras.simulacion.ModuloAsientos.ModeloAvion;
  * precio, cuánto combustible se gasta y cuánto cuesta cada cosa. Los valores
  * son en pesos colombianos y aproximados: sirven para el juego, no son reales.
  *
- * - Precio de referencia: económica cuesta 120.000 más 400 por kilómetro;
+ * - Precio de referencia: económica cuesta 105.000 más 350 por kilómetro;
  *   lujo, 3,5 veces eso; asistencia, lo mismo que económica (es el mismo
  *   asiento, solo que sube primero).
- * - Demanda: al precio de referencia se vende el 75 % de una zona. Cada vez
- *   que el precio sube la mitad de la referencia, se vende un 25 % menos (y
- *   al revés), entre el 0 % y el 100 %: a dos veces y media la referencia ya
- *   no compra nadie. Y nadie paga más del triple (TOPE_DE_PRECIO), se
- *   configure como se configure la demanda.
+ * - Demanda: al precio de referencia se vende el 85 % de una zona. Cada vez
+ *   que el precio sube la mitad de la referencia, se vende un 45 % menos (y
+ *   al revés): un poco más barato se llena, y a menos del doble ya no compra
+ *   nadie. Y nadie paga más del triple (TOPE_DE_PRECIO), se configure como se
+ *   configure la demanda.
  * - Hora de salida: en las horas pico (de 7 a 9 y de 17 a 20) se vende hasta
- *   un 15 % más, y al mediodía hasta un 15 % menos (ver factorHorario).
+ *   un 15 % más, y al mediodía hasta un 15 % menos (ver factorHorario). Con
+ *   pronóstico de lluvia, un poco más (ver ModuloPista.efectoDeLaLluvia). La
+ *   hora cuenta antes del tope del 100 %: si sobra gente, el avión va lleno y
+ *   se puede subir el precio sin perder pasajeros (ver ModuloAsientos.precioParaLlenar);
+ *   y al mediodía también se llena, si se baja bastante el precio.
  * - Combustible: cada avión gasta unos litros por kilómetro vacío, y lleno
  *   gasta un 25 % más. Hay que llegar con una reserva de media hora de vuelo.
  * - Escalas (ver Ruta): en cada una el avión vuelve a llenar el tanque con lo
@@ -29,7 +33,8 @@ import estructuras.simulacion.ModuloAsientos.ModeloAvion;
  *   en tierra, que cuesta la mitad de una hora de vuelo (como el retraso).
  * - Retraso: si la pista está llena a la hora pedida, el avión espera en
  *   tierra; cada minuto cuesta la mitad de lo que cuesta un minuto de vuelo y,
- *   desde la hora de espera, a cada pasajero se le da una compensación.
+ *   por cada hora completa de espera, a cada pasajero se le devuelve parte de
+ *   su tiquete (COMPENSACION_POR_HORA).
  * - Técnico del índice: si el índice de destinos se degenera y no se arregla
  *   a mano, el técnico cobra por cada nivel de altura que le sobre.
  * - Vuelo: el copiloto cobra por cada intervención y cada maniobra sin alerta
@@ -47,9 +52,9 @@ public final class Economia {
     /** La reserva: lo que se recorre en media hora más de vuelo, en km. */
     public static final int RESERVA_KM = Destino.VELOCIDAD_KMH / 2;
     /** Con cuánta plata empieza la aerolínea la historia. */
-    public static final long CAPITAL_INICIAL = 300_000_000L;
-    /** Por cada pasajero que no debía pasar migración, una multa de tantos tiquetes suyos. */
-    public static final double TIQUETES_DE_MULTA = 2.0;
+    public static final long CAPITAL_INICIAL = 500_000_000L;
+    /** Por cada pasajero que no debía pasar, una multa de tantos tiquetes suyos (cada ciclo tiene la suya: ConfiguracionMigracion). */
+    public static final double TIQUETES_DE_MULTA = 1.0;
     /** Multa por un error de procedimiento (no decomisar algo leve, o decomisar algo permitido). */
     public static final int MULTA_PROCEDIMIENTO = 300_000;
     /** Multa por aterrizar sin la reserva mínima de combustible. */
@@ -64,16 +69,18 @@ public final class Economia {
      * espanta a los clientes.
      */
     public static final double MALA_PRENSA = 0.20;
-    /** Desde cuántos minutos de retraso se compensa a los pasajeros. */
+    /** Cada cuántos minutos de retraso se compensa a los pasajeros. */
     public static final int RETRASO_CON_COMPENSACION = 60;
-    /** Lo que se le da a cada pasajero si el vuelo sale con una hora de retraso o más. */
-    public static final int COMPENSACION_RETRASO = 150_000;
+    /** Qué parte de su tiquete se le devuelve a cada pasajero por cada hora completa de retraso. */
+    public static final double COMPENSACION_POR_HORA = 0.15;
+    /** Desde qué factor de demanda una hora es pico. */
+    private static final double FACTOR_PICO = 1.10;
     /** Lo que cobra el técnico del índice por cada nivel de altura de más (cada ciclo tiene su tarifa, ver ConfiguracionHistoria). */
     public static final int TECNICO_POR_NIVEL = 5_000_000;
     /** Por defecto: el porcentaje de una zona que se vende al precio de referencia. */
-    public static final int VENTA_A_REFERENCIA = 75;
+    public static final int VENTA_A_REFERENCIA = 85;
     /** Por defecto: cuántos puntos menos se venden cada vez que el precio sube la mitad de la referencia. */
-    public static final int CAIDA_POR_MITAD = 25;
+    public static final int CAIDA_POR_MITAD = 45;
     /** Nadie compra un tiquete que cuesta más que estas veces el precio de referencia. */
     public static final double TOPE_DE_PRECIO = 3.0;
 
@@ -95,7 +102,7 @@ public final class Economia {
      * @return el precio de referencia, redondeado a diez mil pesos
      */
     public static int precioReferencia(Destino destino, Grupo zona) {
-        double economica = 120_000 + 400.0 * destino.distanciaKm();
+        double economica = 105_000 + 350.0 * destino.distanciaKm();
         double precio = zona == Grupo.LUJO ? 3.5 * economica : economica;
         return (int) (Math.round(precio / 10_000) * 10_000);
     }
@@ -124,12 +131,20 @@ public final class Economia {
      * @return la fracción vendida, del 0 al 1 (0 si el precio pasa de TOPE_DE_PRECIO veces la referencia)
      */
     public static double demanda(int precio, int referencia, int alReferencia, int caidaPorMitad) {
+        return Math.min(1.0, interesados(precio, referencia, alReferencia, caidaPorMitad));
+    }
+
+    /**
+     * Como demanda, pero sin el tope del 100 %: cuánta gente quiere el tiquete
+     * a ese precio, comparada con los asientos de la zona (1,3 = un 30 % más
+     * de gente que asientos).
+     */
+    private static double interesados(int precio, int referencia, int alReferencia, int caidaPorMitad) {
         double r = precio / (double) referencia;
         if (r > TOPE_DE_PRECIO) {
             return 0; // nadie paga eso
         }
-        double fraccion = alReferencia / 100.0 - 2 * (caidaPorMitad / 100.0) * (r - 1);
-        return Math.max(0, Math.min(1.0, fraccion));
+        return Math.max(0, alReferencia / 100.0 - 2 * (caidaPorMitad / 100.0) * (r - 1));
     }
 
     /**
@@ -160,7 +175,10 @@ public final class Economia {
 
     /**
      * Devuelve cuántos tiquetes de una zona se venden a un precio, con la
-     * demanda de la hora de salida y la de una configuración de ventas.
+     * demanda de la hora de salida y la de una configuración de ventas. La
+     * hora cuenta antes del tope: en una hora pico, a un precio en el que
+     * normalmente se vende el 90 %, ya se llena; y al mediodía se llena si el
+     * precio es tan bajo que querrían comprar más de los que caben.
      *
      * @param asientos      cuántos asientos tiene la zona
      * @param precio        el precio del tiquete
@@ -172,7 +190,7 @@ public final class Economia {
      */
     public static int vendidos(int asientos, int precio, int referencia, double factorHora, int alReferencia,
             int caidaPorMitad) {
-        return (int) Math.round(asientos * Math.min(1.0, demanda(precio, referencia, alReferencia, caidaPorMitad) * factorHora));
+        return (int) Math.round(asientos * Math.min(1.0, interesados(precio, referencia, alReferencia, caidaPorMitad) * factorHora));
     }
 
     /**
@@ -201,21 +219,32 @@ public final class Economia {
     }
 
     /**
-     * Devuelve lo que cuesta salir tarde: la espera en tierra (la mitad de lo
-     * que cuesta el mismo tiempo en el aire) y, desde la hora de retraso, la
-     * compensación de cada pasajero.
+     * Indica si una hora es pico (de 7 a 9 y de 17 a 20): en ellas se vende más.
      *
-     * @param modelo    el avión
-     * @param minutos   cuántos minutos esperó
-     * @param pasajeros cuántos iban a bordo
+     * @param hora la hora de salida, de 6 a 21
+     * @return true si es hora pico
+     */
+    public static boolean esHoraPico(int hora) {
+        return factorHorario(hora) >= FACTOR_PICO;
+    }
+
+    /**
+     * Devuelve lo que cuesta salir tarde: la espera en tierra (la mitad de lo
+     * que cuesta el mismo tiempo en el aire) y, por cada hora completa de
+     * retraso, una parte de lo que pagaron los pasajeros (nunca más que todo).
+     *
+     * @param modelo   el avión
+     * @param minutos  cuántos minutos esperó
+     * @param tiquetes lo que pagaron por sus tiquetes los que iban a bordo
      * @return el costo del retraso (0 si salió a tiempo)
      */
-    public static long costoRetraso(ModeloAvion modelo, int minutos, int pasajeros) {
+    public static long costoRetraso(ModeloAvion modelo, int minutos, long tiquetes) {
         if (minutos <= 0) {
             return 0;
         }
         long espera = Math.round(modelo.costoHora() * (minutos / 60.0) * 0.5);
-        long compensacion = minutos >= RETRASO_CON_COMPENSACION ? (long) COMPENSACION_RETRASO * pasajeros : 0;
+        double parte = Math.min(1, COMPENSACION_POR_HORA * (minutos / RETRASO_CON_COMPENSACION));
+        long compensacion = Math.round(tiquetes * parte);
         return espera + compensacion;
     }
 

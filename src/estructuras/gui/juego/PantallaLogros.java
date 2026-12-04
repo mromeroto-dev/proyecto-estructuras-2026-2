@@ -143,7 +143,7 @@ final class PantallaLogros extends Animada {
             g2.fill(new Rectangle2D.Double(fx, y + 16, an, 14));
             g2.setFont(Tema.NEGRITA);
             g2.setColor(Tema.JUEGO_TEXTO);
-            Lapiz.centrado(g2, hay ? todos[k].getTitulo() : "Final por descubrir", fx + an / 2, y + 15);
+            Lapiz.centrado(g2, hay ? todos[k].getTitulo() : "Por descubrir", fx + an / 2, y + 15);
             Arreglo<ModeloAvion> aviones = Flota.desbloquea(todos[k]);
             g2.setFont(Tema.PEQUENA);
             g2.setColor(hay ? Tema.JUEGO_TEXTO : Tema.JUEGO_TEXTO_SUAVE);

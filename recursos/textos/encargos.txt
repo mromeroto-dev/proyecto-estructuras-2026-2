@@ -13,7 +13,7 @@
 #   pide        lo que dice Máximo por teléfono (se puede repetir: un renglón por cada cosa que dice)
 #   paga        lo que paga Máximo si pasa con todo
 #   sospecha    cuánto sube la sospecha de la DIAN (que va de 0 a 100) si pasa
-#   si pasa, si le falta algo, si no pasa       lo que dice Máximo después
+#   si pasa, si le falta algo, si no pasa       lo que dice Máximo después, por mensaje, cuando aterriza el vuelo
 #
 # Comodines: {jugador}, {aerolinea}, {paga} y, en lo que dice Máximo después, {plata} (lo que pagó o descontó).
 # Estas personas no cuentan en los aciertos de migración. Si pasan pero les decomisas algo, Máximo no paga.
@@ -24,7 +24,7 @@ favores para ser socio = 4
 # Cuánto baja la sospecha al rechazar a alguno
 baja por rechazar = 10
 # Qué porcentaje de lo que iba a pagar descuenta Máximo si lo rechazas
-descuento por rechazar = 25
+descuento por rechazar = 10
 
 [El primo Wílmer]
 ciclo = 2
@@ -39,7 +39,7 @@ pide = Máximo (telefono): El pasaporte lo tiene un poquito vencido y lleva los 
 pide = Máximo (telefono): Tranqui, que eso no cuenta para tu promedio de migración. Solo que no se entere la DIAN.
 paga = 40.000.000
 sospecha = 20
-si pasa = Máximo (contento): Wílmer ya está comiendo maní en el avión. Te giré {plata}, mi llave.
+si pasa = Máximo (contento): Wílmer ya aterrizó y dice que el maní del avión estaba buenísimo. Te giré {plata}, mi llave.
 si le falta algo = Máximo: Wílmer llegó, pero la abuela pregunta por sus ahorros. De eso no te giro nada.
 si no pasa = Máximo (enojado): ¿Devolviste a mi primo? La abuela está llorando. Te descuento {plata}.
 

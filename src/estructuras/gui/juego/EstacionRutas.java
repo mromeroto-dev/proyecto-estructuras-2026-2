@@ -135,6 +135,7 @@ final class EstacionRutas extends Estacion {
         String base = "*" + d.ciudad() + "\n" + r.codigos() + "\n" + (r.esDirecta() ? "Directo" : r.escalas()
                 + (r.escalas() == 1 ? " escala" : " escalas")) + " · " + Dinero.numero(r.kmTotal()) + " km · "
                 + Dinero.decimal(r.horasTotales()) + " h";
+        base += "\nVisa: " + simulador.getMigracion().getVisados().enElManual() + ".";
         Ruta sin = rutas.rutaSinCierres(d);
         if (sin != null && r.horasTotales() - sin.horasTotales() >= 0.05) {
             base += "\n*Desvío: +" + Dinero.decimal(r.horasTotales() - sin.horasTotales()) + " h por los cierres";

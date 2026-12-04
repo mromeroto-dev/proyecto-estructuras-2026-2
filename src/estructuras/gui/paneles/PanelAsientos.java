@@ -26,7 +26,6 @@ import javax.swing.JTextField;
  */
 public class PanelAsientos extends PanelModulo {
 
-    private static final int PASO_PRECIO = 100_000;
     private static final Grupo[] ZONAS = {Grupo.LUJO, Grupo.ASISTENCIA, Grupo.ECONOMICA};
 
     /** El módulo de asientos al que llaman los botones. */
@@ -77,7 +76,7 @@ public class PanelAsientos extends PanelModulo {
                 int quedo = asientos.cambiarPrecio(zona, v);
                 mostrarVenta();
                 return quedo;
-            }, () -> PASO_PRECIO, Dinero::pesos);
+            }, () -> ModuloAsientos.pasoDePrecio(zona, destinos.getDestino()), Dinero::pesos);
         }
         agregarBoton("Escribir precios", this::escribirPrecios);
         agregarBoton("Precios de referencia", () -> {
@@ -138,7 +137,8 @@ public class PanelAsientos extends PanelModulo {
             ingresos += (long) asientos.vendidos(zona, destino) * asientos.getPrecio(zona);
         }
         mostrarMensaje("Con estos precios se venden " + asientos.vendidos(destino) + " de " + asientos.capacidad()
-                + " tiquetes a " + destino.ciudad() + ": entrarían " + Dinero.corto(ingresos) + " si viajan todos.");
+                + " tiquetes a " + destino.ciudad() + ": entrarían " + Dinero.corto(ingresos) + " si viajan todos."
+                + LienzoAsientos.sobraGente(asientos, destino));
     }
 
     private void mostrarCombustible() {

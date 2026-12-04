@@ -126,10 +126,11 @@ final class CapaTutorial extends Animada {
 
     /** Lo quita de una vez, sin avisar. */
     void cancelar() {
-        setVisible(false);
-        pasos = new Arreglo<>();
+        // Primero se olvida el paso: al esconderse, Swing pregunta por lo que hay debajo del mouse (ver contains)
         actual = -1;
+        pasos = new Arreglo<>();
         alTerminar = () -> { };
+        setVisible(false);
     }
 
     private void terminar() {

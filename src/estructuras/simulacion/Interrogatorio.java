@@ -100,6 +100,22 @@ public final class Interrogatorio {
             return efectos;
         }
 
+        /**
+         * Devuelve cuándo sale esta respuesta.
+         *
+         * @return por ejemplo "sospecha menor que 50 %", o "" si sale siempre
+         */
+        public String getCondicion() {
+            String texto = soloSucia ? "con plata sin declarar" : soloLimpia ? "sin plata por declarar" : "";
+            if (desde > 0) {
+                texto += (texto.isEmpty() ? "" : " y ") + "sospecha del " + desde + " % o más";
+            }
+            if (hasta <= Encargos.LIMITE) {
+                texto += (texto.isEmpty() ? "" : " y ") + "sospecha menor que " + hasta + " %";
+            }
+            return texto;
+        }
+
         private boolean sale(int sospecha, boolean haySucia) {
             return sospecha >= desde && sospecha < hasta && !(soloSucia && !haySucia) && !(soloLimpia && haySucia);
         }
@@ -206,6 +222,16 @@ public final class Interrogatorio {
      */
     public Especial getQuien() {
         return quien;
+    }
+
+    /**
+     * Devuelve todas las respuestas que cuelgan de un nodo, se cumpla o no su condición.
+     *
+     * @param paso un nodo de la conversación
+     * @return sus hijos, en orden
+     */
+    public Arreglo<Paso> hijos(Paso paso) {
+        return arbol.hijos(paso);
     }
 
     /**

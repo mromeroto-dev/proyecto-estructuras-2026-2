@@ -24,8 +24,9 @@ import javax.swing.Timer;
 
 /**
  * Dibujo de la pista: arriba, una barra por franja de media hora con las
- * operaciones de las demás aerolíneas (en rojo las franjas llenas), la
- * capacidad de la pista y una raya en cada hora; abajo, el árbol de segmentos
+ * operaciones de las demás aerolíneas (en rojo las franjas llenas; a rayas, lo
+ * que cancelaron por el pronóstico de lluvia), la capacidad de la pista y una
+ * raya en cada hora; abajo, el árbol de segmentos
  * alineado con las barras: cada nodo es una caja tan ancha como su rango y
  * guarda el mayor cupo libre del rango. A la izquierda de cada fila del árbol
  * va cuánto tiempo cubre cada nodo de esa fila (16 h la raíz, media hora las hojas).
@@ -41,7 +42,7 @@ public class LienzoPista extends PanelLienzo {
 
     private static final int MARGEN = 24;
     private static final int X_GRAFICA = 70;        // a la izquierda van los números del eje y el tiempo de cada fila del árbol
-    private static final int Y_GRAFICA = 186;       // borde de arriba de la gráfica
+    private static final int Y_GRAFICA = 204;       // borde de arriba de la gráfica
     private static final int ALTO_GRAFICA = 150;    // con el árbol debajo; sin él, crece con la pantalla
     private static final int ALTO_GRAFICA_MAXIMO = 420;
     private static final int ALTO_CAJA = 18;        // de cada nodo del árbol
@@ -243,18 +244,25 @@ public class LienzoPista extends PanelLienzo {
 
         // La leyenda de los colores de las barras
         int x = MARGEN;
-        int y = 130;
+        int y = 148;
         Object[][] leyenda = {{Tema.PRIMARIO, "con cupo"}, {Tema.ADVERTENCIA, "queda 1"}, {Tema.PELIGRO, "llena"},
-            {Tema.TEXTO, "capacidad"}, {Tema.MAPA_AGUA, "lluvia"}};
+            {Tema.TEXTO, "capacidad"}, {Tema.MAPA_AGUA, "pronóstico"}, {null, "cancelado"}};
         g2.setFont(Tema.PEQUENA);
         for (Object[] l : leyenda) {
-            g2.setColor((Color) l[0]);
-            g2.fillRect(x, y - 9, 10, 10);
+            if (l[0] == null) {
+                if (pista.getPronostico() == null) {
+                    continue;
+                }
+                dibujarCancelado(g2, x, y - 9, 10, 10);
+            } else {
+                g2.setColor((Color) l[0]);
+                g2.fillRect(x, y - 9, 10, 10);
+            }
             g2.setColor(Tema.TEXTO_SUAVE);
             g2.drawString((String) l[1], x + 14, y);
             x += 14 + g2.getFontMetrics().stringWidth((String) l[1]) + 18;
         }
-        g2.drawString("· clic: pedir esa hora" + (conArbol ? " · arrastrar: consultar un rango" : ""), x - 8, y);
+        g2.drawString("· clic: pedir esa hora" + (conArbol ? " · arrastrar: rango" : ""), x - 8, y);
     }
 
     /** La franja de color: a qué hora se pide salir, a qué hora se sale y cuánto se espera. */
@@ -279,20 +287,39 @@ public class LienzoPista extends PanelLienzo {
                     + salidaTexto + " (" + retraso + " min de espera"
                     + (retraso >= Economia.RETRASO_CON_COMPENSACION ? ", con compensación a los pasajeros)." : ").");
         }
-        String linea2 = enPalabras(pista.factorDemanda()) + "."
-                + (pista.getPronostico() == null ? " Sin riesgo de lluvia."
-                        : " Pronóstico: " + pista.getPronostico().probabilidad() + " % de lluvia de "
-                                + ModuloPista.hora(pista.getPronostico().desde()) + " a "
-                                + ModuloPista.hora(pista.getPronostico().hasta() + 1) + ".");
+        Lluvia lluvia = pista.getPronostico();
+        String linea2 = enPalabras(pista.factorDemanda()) + (pista.efectoDeLaLluvia(pedida) > 0
+                ? ": un " + Math.round(100 * pista.efectoDeLaLluvia(pedida)) + " % es gente de vuelos cancelados." : ".");
+        String linea3;
+        if (lluvia == null) {
+            linea3 = "Sin riesgo de lluvia.";
+        } else {
+            linea3 = "Pronóstico: " + lluvia.probabilidad() + " % de lluvia de " + ModuloPista.hora(lluvia.desde()) + " a "
+                    + ModuloPista.hora(lluvia.hasta() + 1) + (d != null ? "." : ". Si llueve, " + siLlueve(pista) + ".");
+        }
         int ancho = Math.max(ANCHO_MINIMO, getWidth()) - 2 * MARGEN;
         int y = 66;
         g2.setColor(color);
-        g2.fillRoundRect(MARGEN, y, ancho, 44, 10, 10);
+        g2.fillRoundRect(MARGEN, y, ancho, 62, 10, 10);
         g2.setColor(Color.WHITE);
         g2.setFont(Tema.PEQUENA_NEGRITA);
         g2.drawString(linea1, MARGEN + 12, y + 18);
         g2.setFont(Tema.PEQUENA);
         g2.drawString(linea2, MARGEN + 12, y + 35);
+        g2.drawString(linea3, MARGEN + 12, y + 52);
+    }
+
+    /**
+     * Qué pasaría con la salida si llueve lo que dice el pronóstico.
+     *
+     * @param pista la pista
+     * @return por ejemplo "saldrías a las 20:00 (90 min de espera)"
+     */
+    public static String siLlueve(ModuloPista pista) {
+        int salida = pista.franjaDeSalidaSiLlueve();
+        int espera = (salida - pista.getPedida()) * ModuloPista.MINUTOS_FRANJA;
+        return espera == 0 ? "igual sales a tiempo" : "saldrías " + (salida >= ModuloPista.FRANJAS ? "después del cierre"
+                : "a las " + ModuloPista.hora(salida)) + " (" + espera + " min de espera)";
     }
 
     private void dibujarGrafica(Graphics2D g2) {
@@ -310,7 +337,8 @@ public class LienzoPista extends PanelLienzo {
             }
             g2.setFont(Tema.DIMINUTA);
             g2.setColor(Tema.PRIMARIO);
-            g2.drawString(pista.isLloviendo() ? "llovió" : "lluvia " + lluvia.probabilidad() + " %", x1 + 3, Y_GRAFICA - 5);
+            g2.drawString(pista.isLloviendo() ? "llovió" : pista.getDespegue() != null ? "no llovió"
+                    : "lluvia " + lluvia.probabilidad() + " %", x1 + 3, Y_GRAFICA - 5);
         }
 
         // El rango marcado
@@ -343,6 +371,10 @@ public class LienzoPista extends PanelLienzo {
                 g2.setColor(libres == 0 ? Tema.PELIGRO : libres == 1 ? Tema.ADVERTENCIA : Tema.PRIMARIO);
                 g2.fillRect(x, base - alto, ancho, alto);
             }
+            int altoCancelados = (int) Math.round(pista.cancelados(f) * porOperacion);
+            if (altoCancelados > 0) {
+                dibujarCancelado(g2, x, base - alto - altoCancelados, ancho, altoCancelados);
+            }
         }
 
         // La capacidad: una raya por franja (más abajo donde llueve)
@@ -370,7 +402,8 @@ public class LienzoPista extends PanelLienzo {
             g2.setFont(Tema.PEQUENA);
             g2.setColor(Tema.TEXTO);
             dibujarTextoCentrado(g2, h + ":00", centro, base + 14);
-            double factor = pista.factorDe(f);
+            // Lo que se vende en la media hora mejor de las dos (con el pronóstico pueden ser distintas)
+            double factor = Math.max(pista.factorDe(f), pista.factorDe(f + 1));
             g2.setFont(Tema.DIMINUTA);
             g2.setColor(factor > 1.0001 ? Tema.EXITO : factor < 0.9999 ? Tema.PELIGRO : Tema.TEXTO_SUAVE);
             dibujarTextoCentrado(g2, porcentaje(factor), centro, base + 29);
@@ -391,6 +424,15 @@ public class LienzoPista extends PanelLienzo {
             int x2 = (xFranja(Math.min(salida, ModuloPista.FRANJAS - 1)) + xFranja(Math.min(salida + 1, ModuloPista.FRANJAS))) / 2;
             dibujarFlecha(g2, x1, y, x2, y, Tema.EXITO);
         }
+    }
+
+    /** El hueco de los vuelos que se cancelaron por el pronóstico: solo el borde, a rayas. */
+    private void dibujarCancelado(Graphics2D g2, int x, int y, int ancho, int alto) {
+        Stroke anterior = g2.getStroke();
+        g2.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[] {3f, 3f}, 0f));
+        g2.setColor(Tema.TEXTO_SUAVE);
+        g2.drawRect(x, y, ancho - 1, alto - 1);
+        g2.setStroke(anterior);
     }
 
     /** Una raya vertical sobre una franja, con su texto arriba (a la izquierda o a la derecha de la raya). */
@@ -473,8 +515,9 @@ public class LienzoPista extends PanelLienzo {
         int f = franjaEn(e.getX(), e.getY());
         if (f >= 0) {
             return ModuloPista.hora(f) + " a " + ModuloPista.hora(f + 1) + " · " + pista.operaciones(f) + " de "
-                    + pista.capacidad(f) + " operaciones" + (pista.libres(f) == 0 ? " (llena)" : "") + " · demanda "
-                    + porcentaje(pista.factorDe(f));
+                    + pista.capacidad(f) + " operaciones" + (pista.libres(f) == 0 ? " (llena)" : "")
+                    + (pista.cancelados(f) == 0 ? "" : " · " + pista.cancelados(f) + (pista.cancelados(f) == 1
+                            ? " cancelado" : " cancelados") + " por el pronóstico") + " · demanda " + porcentaje(pista.factorDe(f));
         }
         ArbolSegmentos arbol = pista.getCupos();
         int nivel = (e.getY() - yArbol()) / (ALTO_CAJA + SEPARACION_NIVELES);

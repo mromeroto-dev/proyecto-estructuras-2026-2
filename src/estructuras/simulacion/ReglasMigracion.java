@@ -6,11 +6,13 @@ import estructuras.modelo.Expediente;
 import estructuras.modelo.ObjetoMaleta;
 import estructuras.modelo.Pasaporte;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 
 /**
  * Las reglas de migración: con ellas se calcula la respuesta correcta para
  * cada pasajero. Las listas son también el "manual del oficial" que se
- * muestra en pantalla.
+ * muestra en pantalla. A quiénes se les pide visa lo dice Visados, porque
+ * cambia de un vuelo a otro.
  *
  * Los objetos que pueden venir en las maletas salen del archivo
  * recursos/textos/objetos.txt (ver ArchivoDeTextos), para cambiarlos sin
@@ -23,9 +25,7 @@ public final class ReglasMigracion {
 
     /** Dónde está el archivo de los objetos, desde la carpeta del proyecto. */
     public static final String ARCHIVO_OBJETOS = "recursos/textos/objetos.txt";
-
-    /** Nacionalidades que necesitan visa para entrar al destino. */
-    public static final String[] NECESITAN_VISA = {"Ecuador"};
+    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private static final String[] RESPALDO_PERMITIDOS = {
         "ropa", "zapatos", "cepillo de dientes", "libro", "cargador", "portátil",
@@ -88,38 +88,25 @@ public final class ReglasMigracion {
     }
 
     /**
-     * Indica si una nacionalidad necesita visa.
-     *
-     * @param nacionalidad el país de nacionalidad
-     * @return true si esa nacionalidad necesita visa (está en NECESITAN_VISA)
-     */
-    public static boolean necesitaVisa(String nacionalidad) {
-        for (String n : NECESITAN_VISA) {
-            if (n.equals(nacionalidad)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
      * Calcula si el pasajero debe pasar. Se llama antes de desempacar,
      * con la maleta completa. Los objetos leves no son motivo de rechazo
      * (se decomisan); eso lo revisa ModuloMigracion al decidir.
      *
-     * @param e     el expediente del pasajero, con la maleta completa
-     * @param fecha la fecha del simulador
+     * @param e       el expediente del pasajero, con la maleta completa
+     * @param fecha   la fecha del simulador
+     * @param visados quiénes necesitan visa en su vuelo
      * @return si debe aprobarse o rechazarse, y por qué
      */
-    public static Evaluacion evaluar(Expediente e, LocalDate fecha) {
+    public static Evaluacion evaluar(Expediente e, LocalDate fecha, Visados visados) {
         Pasaporte p = e.getPasaporte();
         if (p.getVencimiento().isBefore(fecha)) {
-            return new Evaluacion(false, "el pasaporte estaba vencido");
+            return new Evaluacion(false, "el pasaporte estaba vencido desde el " + p.getVencimiento().format(FECHA));
         }
         if (!p.getNombre().equals(e.getPasajero().getNombre())) {
-            return new Evaluacion(false, "el nombre del pasaporte no coincidía con el del tiquete");
+            return new Evaluacion(false, "el pasaporte decía «" + p.getNombre() + "» y el tiquete, «"
+                    + e.getPasajero().getNombre() + "»");
         }
-        if (necesitaVisa(p.getNacionalidad()) && !p.isTieneVisa()) {
+        if (visados.necesita(p.getNacionalidad()) && !p.isTieneVisa()) {
             return new Evaluacion(false, "necesitaba visa y no la tenía");
         }
         if (e.tieneMaleta()) {

@@ -15,14 +15,14 @@ import estructuras.simulacion.Interrogatorio;
 import estructuras.simulacion.Jornada;
 import estructuras.simulacion.ModuloMigracion;
 import estructuras.simulacion.ModuloMigracion.ResultadoDecision;
-import estructuras.simulacion.Simulador;
 import java.awt.Rectangle;
 import javax.swing.Timer;
 
 /**
  * El puesto de migración (cola y pilas): llega sola la muestra del vuelo, y de
  * a uno se revisa el pasaporte y la maleta, y se aprueba o se rechaza. Entre
- * ellos llegan los encargos de Máximo, que llama antes a pedirlos, y la DIAN,
+ * ellos llegan los encargos de Máximo, que llama antes a pedirlos (y escribe al
+ * aterrizar, para decir cómo le fue a su gente), y la DIAN,
  * a la que se le responde (ver Encargos).
  */
 final class EstacionMigracion extends Estacion {
@@ -100,8 +100,10 @@ final class EstacionMigracion extends Estacion {
     @Override
     void empezar() {
         Jornada j = historia.getJornada();
-        juego.decir("Llegan " + j.tamanoMuestra() + " pasajeros, el " + j.getPorcentaje() + " % de los que compraron. Llama al"
-                + " primero y revisa sus papeles.");
+        juego.decir("Llegan " + j.tamanoMuestra() + " pasajeros, el " + j.getPorcentaje() + " % de los que compraron. "
+                + (migracion.getConfiguracion().getProbTrampaFina(historia.getNumero()) == 0
+                        ? "Llama al primero y revisa sus papeles."
+                        : "Mira bien: hay apellidos con una letra cambiada y pasaportes recién vencidos."));
         llegadas.start();
         llamaMaximo(0, 0);
     }
@@ -194,10 +196,7 @@ final class EstacionMigracion extends Estacion {
     }
 
     private String[] comodines(long plata) {
-        Encargos encargos = historia.getEncargos();
-        return new String[] {"jugador", juego.getPartida().getJugador(), "aerolinea", Simulador.AEROLINEA, "paga",
-            Dinero.corto(plata), "plata", Dinero.corto(Math.abs(plata)), "sospecha", historia.sospecha() + " %", "sucia",
-            Dinero.corto(encargos.getSucia())};
+        return juego.comodines(plata);
     }
 
     private static Arreglo<String> una(String respuesta) {
@@ -252,7 +251,11 @@ final class EstacionMigracion extends Estacion {
         juego.refrescar();
     }
 
-    /** Se decidió sobre alguien de parte de Máximo: él reacciona. */
+    /**
+     * Se decidió sobre alguien de parte de Máximo: se dice qué paga y cómo va
+     * la sospecha. Lo que él dice llega por mensaje al aterrizar (ver
+     * PantallaJuego.mensajesDeMaximo), que es cuando se entera.
+     */
     private void decidioRecomendado(ResultadoDecision r) {
         boolean termino = historia.revisar();
         Encargos.Reaccion reaccion = historia.getEncargos().getUltima();
@@ -264,10 +267,6 @@ final class EstacionMigracion extends Estacion {
             juego.decir(texto);
         } else {
             juego.error(texto);
-        }
-        if (!reaccion.dice().isEmpty()) {
-            juego.getConversacion().mostrar(juego.getGuion().linea(reaccion.dice(), comodines(reaccion.plata())), "Mensaje", true,
-                    una("Listo"), k -> { });
         }
         if (termino) {
             juego.refrescar();

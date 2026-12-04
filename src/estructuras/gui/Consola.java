@@ -7,6 +7,7 @@ import estructuras.gui.paneles.PanelAbordaje;
 import estructuras.gui.paneles.PanelAsientos;
 import estructuras.gui.paneles.PanelConfiguracion;
 import estructuras.gui.paneles.PanelDestinos;
+import estructuras.gui.paneles.PanelHistoria;
 import estructuras.gui.paneles.PanelIndice;
 import estructuras.gui.paneles.PanelInicio;
 import estructuras.gui.paneles.PanelMigracion;
@@ -14,11 +15,13 @@ import estructuras.gui.paneles.PanelPista;
 import estructuras.gui.paneles.PanelRutas;
 import estructuras.gui.paneles.PanelVuelo;
 import estructuras.modelo.Ruta;
+import estructuras.simulacion.Progreso;
 import estructuras.simulacion.Simulador;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -44,14 +47,17 @@ public class Consola extends JPanel {
     private final ButtonGroup grupoMenu = new ButtonGroup();
     /** Los botones del menú, en orden (su texto es el nombre de la sección). */
     private final Arreglo<BotonMenu> botones = new Arreglo<>();
+    /** Qué hacer al abrir una sección (recibe su nombre). */
+    private Consumer<String> alAbrir = nombre -> { };
 
     /**
      * Crea la consola con todas las secciones.
      *
      * @param simulador la simulación que comparten todas las secciones (las partidas del juego tienen la suya)
+     * @param progreso  los finales y los logros que se llevan en el juego
      * @param alSalir   qué hacer al pulsar «Menú del juego»
      */
-    public Consola(Simulador simulador, Runnable alSalir) {
+    public Consola(Simulador simulador, Progreso progreso, Runnable alSalir) {
         super(new BorderLayout());
         construirMenu(simulador);
         agregarSeccion("Inicio", new PanelInicio());
@@ -63,6 +69,7 @@ public class Consola extends JPanel {
         agregarSeccion("Migración", new PanelMigracion(simulador));
         agregarSeccion("Abordaje", new PanelAbordaje(simulador));
         agregarSeccion("Vuelo", new PanelVuelo(simulador));
+        agregarSeccion("Historia", new PanelHistoria(simulador, progreso));
         menu.add(Box.createVerticalGlue()); // Configuración y la salida quedan abajo del todo
         agregarSeccion("Configuración", new PanelConfiguracion(simulador));
 
@@ -89,9 +96,23 @@ public class Consola extends JPanel {
         for (int i = 0; i < botones.longitud(); i++) {
             if (botones.obtener(i).getText().equals(nombre)) {
                 botones.obtener(i).setSelected(true);
-                tarjetas.show(contenido, nombre);
+                abrir(nombre);
             }
         }
+    }
+
+    /**
+     * Pone qué hacer cada vez que se abre una sección.
+     *
+     * @param accion recibe el nombre de la sección
+     */
+    public void alAbrir(Consumer<String> accion) {
+        alAbrir = accion;
+    }
+
+    private void abrir(String nombre) {
+        tarjetas.show(contenido, nombre);
+        alAbrir.accept(nombre);
     }
 
     private void construirMenu(Simulador simulador) {
@@ -130,7 +151,7 @@ public class Consola extends JPanel {
         BotonMenu boton = new BotonMenu(nombre);
         boton.setAlignmentX(Component.LEFT_ALIGNMENT);
         boton.setMaximumSize(new Dimension(Integer.MAX_VALUE, boton.getPreferredSize().height));
-        boton.addActionListener(e -> tarjetas.show(contenido, nombre));
+        boton.addActionListener(e -> abrir(nombre));
         grupoMenu.add(boton);
         if (grupoMenu.getButtonCount() == 1) {
             boton.setSelected(true);

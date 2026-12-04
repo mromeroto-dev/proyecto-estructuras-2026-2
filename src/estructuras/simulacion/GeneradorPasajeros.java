@@ -21,7 +21,8 @@ public class GeneradorPasajeros {
         "Gómez", "Rodríguez", "Martínez", "López", "García", "Pérez", "Sánchez", "Ramírez",
         "Torres", "Díaz", "Vargas", "Castro", "Rojas", "Moreno", "Jiménez", "Herrera"
     };
-    private static final String[] NACIONALIDADES = {
+    /** Las nacionalidades que puede tener un pasajero. */
+    static final String[] NACIONALIDADES = {
         "Colombia", "España", "México", "Argentina", "Perú", "Chile", "Ecuador",
         "Estados Unidos", "Brasil", "Francia"
     };

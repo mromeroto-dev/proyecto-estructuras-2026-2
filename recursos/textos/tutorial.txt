@@ -50,10 +50,10 @@ seguir: Cuando esté listo, a vender tiquetes.
 [migracion]
 lienzo: Migración. Aquí llega una muestra de los que compraron, en una fila: el primero que llega es el primero que se atiende.
 > boton Llamar siguiente: Llama al primero a la ventanilla.
-lienzo: Compara el pasaporte con el tiquete: el nombre, la fecha de vencimiento y la visa si la necesita. El manual de abajo dice las reglas.
+lienzo: Compara el pasaporte con el tiquete: el nombre, la fecha de vencimiento y la visa si la necesita. El manual de abajo dice las reglas, y las de las visas cambian cada ciclo: mira el noticiero. En los vuelos nacionales no se pide.
 > boton Sacar objeto: La maleta es una pila: lo último que entró es lo primero que sale. Si trae maleta, sácale los objetos y decomisa lo que no se puede llevar.
 > mostrador: Si todo está bien, apruébalo; si no, recházalo. Ojo: lo que decidas con la muestra se extiende a todo el vuelo.
-centro: Así con todos. Cada error sale en los negativos, y de los aciertos depende el final.
+centro: Así con todos. Cada error sale en los negativos y casi siempre cuesta plata: de los aciertos y de la plata depende el final.
 
 [abordaje]
 lienzo: El abordaje va solo: cada pasajero entra a la cola de su prioridad y suben primero los de asistencia, luego los de lujo y al final económica.

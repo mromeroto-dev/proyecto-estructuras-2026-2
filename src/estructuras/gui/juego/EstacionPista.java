@@ -4,11 +4,14 @@ import estructuras.gui.paneles.LienzoPista;
 import estructuras.simulacion.Economia;
 import estructuras.simulacion.Historia.Etapa;
 import estructuras.simulacion.ModuloPista;
+import estructuras.simulacion.ModuloPista.Lluvia;
 import java.awt.Rectangle;
 
 /**
  * El puesto de la pista: se elige la hora de salida. En las horas pico se
- * vende más, pero si la franja está llena el avión espera. Por dentro, el
+ * vende más, pero si la franja está llena el avión espera. El pronóstico de
+ * lluvia es una apuesta: deja cupos y gente de los vuelos que se cancelan,
+ * pero si llueve la pista aguanta la mitad (ver ModuloPista). Por dentro, el
  * primer cupo lo busca el árbol de segmentos, pero aquí no se ve: el árbol se
  * dibuja solo en la consola.
  */
@@ -33,11 +36,20 @@ final class EstacionPista extends Estacion {
             int retraso = pista.retrasoEsperado();
             String hora = salida >= ModuloPista.FRANJAS ? "al cierre" : "a las " + ModuloPista.hora(salida);
             return "Demanda: " + LienzoPista.porcentaje(pista.factorDemanda()) + "\n*" + (retraso == 0 ? "Sales " + hora + ", a tiempo"
-                    : "Sales " + hora + ": " + retraso + " min de espera");
+                    : "Sales " + hora + ": " + retraso + " min de espera")
+                    + (pista.getPronostico() == null ? "" : "\nSi llueve, " + LienzoPista.siLlueve(pista) + ".");
+        });
+        titulo("El pronóstico");
+        dato(() -> {
+            Lluvia lluvia = pista.getPronostico();
+            return lluvia == null ? "Hoy no hay riesgo de lluvia."
+                    : "*" + lluvia.probabilidad() + " % de lluvia de " + ModuloPista.hora(lluvia.desde()) + " a "
+                            + ModuloPista.hora(lluvia.hasta() + 1) + "\nOtras aerolíneas cancelaron: hay cupos y su gente te"
+                            + " compra a ti. Pero si llueve, la pista aguanta la mitad.";
         });
         titulo("Qué cuesta esperar");
-        dato(() -> "La espera cuesta la mitad de volar ese tiempo y, desde " + Economia.RETRASO_CON_COMPENSACION
-                + " min, se compensa a cada pasajero. Si llueve, la pista aguanta la mitad.");
+        dato(() -> "La mitad de volar ese tiempo y, por cada hora completa, el "
+                + Math.round(100 * Economia.COMPENSACION_POR_HORA) + " % de los tiquetes.");
         ponerMostrador();
 
         dibujo.alHacerClic(f -> actuar(() -> pedir(f)), (i, j) -> { });
@@ -70,8 +82,10 @@ final class EstacionPista extends Estacion {
 
     @Override
     void empezar() {
-        juego.decir("Elige la hora de salida: en las horas pico se vende más, pero si la franja está llena el avión espera"
-                + " en tierra. Haz clic en la gráfica.");
+        juego.decir(pista.getPronostico() == null ? "Elige la hora de salida: en las horas pico se vende más, pero si la"
+                + " franja está llena el avión espera en tierra. Haz clic en la gráfica."
+                : "Puede llover: en esas horas hay cupos y más gente quiere volar (en Asientos le cobras más), pero si"
+                        + " llueve te toca esperar. ¿Te arriesgas? Haz clic en la gráfica.");
     }
 
     @Override
@@ -90,6 +104,7 @@ final class EstacionPista extends Estacion {
         int salida = pista.franjaDeSalida();
         juego.decir("Pides las " + ModuloPista.hora(franja) + " (demanda " + LienzoPista.porcentaje(pista.factorDemanda()) + "). "
                 + (salida == franja ? "Esa franja tiene cupo." : salida >= ModuloPista.FRANJAS ? "No queda cupo hasta el cierre."
-                        : "Está llena: sales a las " + ModuloPista.hora(salida) + "."));
+                        : "Está llena: sales a las " + ModuloPista.hora(salida) + ".")
+                + (pista.enPronostico(franja) ? " Si llueve, " + LienzoPista.siLlueve(pista) + "." : ""));
     }
 }

@@ -77,6 +77,7 @@ public final class Encargos {
     private boolean declaro;
     private Interrogatorio interrogatorio;   // la visita de este ciclo, o null
     private Reaccion ultima;
+    private Arreglo<Reaccion> reacciones = new Arreglo<>(); // las de este ciclo, en orden
 
     /** Lee los encargos y las visitas de sus archivos. */
     public Encargos() {
@@ -100,7 +101,7 @@ public final class Encargos {
         Arreglo<String> reglas = secciones.lineas(REGLAS);
         paraSocio = (int) Encargo.numero(Encargo.valor(reglas, "favores para ser socio", "4"));
         bajaPorRechazar = (int) Encargo.numero(Encargo.valor(reglas, "baja por rechazar", "10"));
-        descuento = (int) Encargo.numero(Encargo.valor(reglas, "descuento por rechazar", "25"));
+        descuento = (int) Encargo.numero(Encargo.valor(reglas, "descuento por rechazar", "10"));
         dian = new Secciones(archivoDian);
     }
 
@@ -120,15 +121,16 @@ public final class Encargos {
         soborno = false;
         declaro = false;
         ultima = null;
+        reacciones = new Arreglo<>();
         interrogatorio = Interrogatorio.leer(dian, ciclo);
     }
 
     /** Los que llegan a migración en este ciclo: los recomendados y, si hay visita, la DIAN. */
-    Arreglo<Expediente> llegan(LocalDate fecha, Random azar) {
+    Arreglo<Expediente> llegan(LocalDate fecha, Random azar, Visados visados) {
         Arreglo<Expediente> lista = new Arreglo<>();
         Arreglo<Encargo> suyos = deEsteCiclo();
         for (int k = 0; k < suyos.longitud(); k++) {
-            lista.agregar(suyos.obtener(k).expediente(fecha, azar));
+            lista.agregar(suyos.obtener(k).expediente(fecha, azar, visados));
         }
         if (interrogatorio != null) {
             Especial e = interrogatorio.getQuien();
@@ -165,13 +167,14 @@ public final class Encargos {
             cambiarSospecha(encargo.getSospecha() / 2);
         } else {
             r = Resultado.NO_PASO;
-            plata = -encargo.getPaga() * descuento / 100;
+            plata = -descuentoPor(encargo);
             rechazados++;
             descuentos -= plata;
             cambiarSospecha(-bajaPorRechazar);
         }
         ultima = new Reaccion(encargo, r, plata, sospecha - antes, r == Resultado.PASO ? encargo.getSiPasa()
                 : r == Resultado.LE_FALTA ? encargo.getSiFalta() : encargo.getSiNoPasa());
+        reacciones.agregar(ultima);
         return ultima;
     }
 
@@ -243,6 +246,35 @@ public final class Encargos {
     }
 
     /**
+     * Devuelve la visita de la DIAN de cualquier ciclo, sin empezar (para verla por fuera de una partida).
+     *
+     * @param ciclo el ciclo, desde 1
+     * @return la conversación, o null si en ese ciclo no hay visita
+     */
+    public Interrogatorio visita(int ciclo) {
+        return Interrogatorio.leer(dian, ciclo);
+    }
+
+    /**
+     * Devuelve cuánto baja la sospecha al rechazar a un recomendado.
+     *
+     * @return los puntos
+     */
+    public int getBajaPorRechazar() {
+        return bajaPorRechazar;
+    }
+
+    /**
+     * Devuelve lo que descuenta Máximo si se rechaza a un recomendado.
+     *
+     * @param encargo de quién se trata
+     * @return en pesos
+     */
+    public long descuentoPor(Encargo encargo) {
+        return encargo.getPaga() * descuento / 100;
+    }
+
+    /**
      * Devuelve lo que se le puede responder ahora a la DIAN.
      *
      * @return las respuestas (vacío si no hay visita o ya terminó)
@@ -258,6 +290,17 @@ public final class Encargos {
      */
     public Reaccion getUltima() {
         return ultima;
+    }
+
+    /**
+     * Devuelve cómo reaccionó Máximo a cada uno de su gente en este ciclo, en
+     * el orden en que se decidió. Lo que dice se muestra al aterrizar: es
+     * cuando él se entera de cómo les fue.
+     *
+     * @return las reacciones del ciclo (vacío si todavía no hay ninguna)
+     */
+    public Arreglo<Reaccion> getReacciones() {
+        return reacciones;
     }
 
     /**

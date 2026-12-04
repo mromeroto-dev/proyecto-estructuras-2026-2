@@ -108,6 +108,7 @@ public class Jornada {
 
     // Lo que sale al cerrar la migración (ya se sabe quiénes viajan)
     private long ingresos;
+    private double tiquetesDeMulta = Economia.TIQUETES_DE_MULTA;
     private long multas;
     private int litrosGastados;    // en cada tramo, nunca más de lo cargado
     private int litrosRecargados;  // lo que se volvió a cargar en las escalas a las que llegó
@@ -305,6 +306,16 @@ public class Jornada {
     }
 
     /**
+     * Cambia la multa por cada pasajero que representa el que no debía pasar
+     * (cada ciclo tiene la suya, ver ConfiguracionMigracion).
+     *
+     * @param porcentaje en porcentaje de un tiquete suyo
+     */
+    void ponerMulta(int porcentaje) {
+        tiquetesDeMulta = porcentaje / 100.0;
+    }
+
+    /**
      * Saca de la fila de llegada al siguiente pasajero de la muestra (o a
      * alguien especial que se metió en ella).
      *
@@ -372,9 +383,9 @@ public class Jornada {
         multas = (long) erroresDeProcedimiento * Economia.MULTA_PROCEDIMIENTO;
         for (int z = 0; z < ZONAS; z++) {
             ingresos += (long) aBordo[z] * precios[z];
-            // Los que no debían pasar también se extienden al vuelo: por cada uno, dos tiquetes suyos
-            // por cada pasajero que representa
-            multas += Math.round(Math.min(extender(indebidos[z]), totalABordo()) * Economia.TIQUETES_DE_MULTA * precios[z]);
+            // Los que no debían pasar también se extienden al vuelo: por cada uno, la multa es de
+            // tantos tiquetes suyos por cada pasajero que representa
+            multas += Math.round(Math.min(extender(indebidos[z]), totalABordo()) * tiquetesDeMulta * precios[z]);
         }
         calcularVuelo();
     }
@@ -475,7 +486,7 @@ public class Jornada {
      */
     void despegar(ModuloPista pista, Random azar) {
         despegue = pista.despegar(azar);
-        costoRetraso = Economia.costoRetraso(modelo, despegue.retraso(), totalABordo());
+        costoRetraso = Economia.costoRetraso(modelo, despegue.retraso(), ingresos);
     }
 
     /**

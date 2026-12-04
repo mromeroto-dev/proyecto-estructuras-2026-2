@@ -52,7 +52,11 @@ public class PanelPista extends PanelModulo {
                     : "<html>Sales <b>" + hora + "</b>: esperas " + retraso + " min en tierra.</html>";
         });
         agregarDato(() -> "<html>Haz clic en la gráfica para pedir otra hora. La espera cuesta la mitad de volar ese"
-                + " tiempo y, desde " + Economia.RETRASO_CON_COMPENSACION + " min, se compensa a cada pasajero.</html>");
+                + " tiempo y, por cada hora completa, el " + Math.round(100 * Economia.COMPENSACION_POR_HORA)
+                + " % de los tiquetes.</html>");
+        agregarDato(() -> pista.getPronostico() == null ? "<html>Hoy no hay riesgo de lluvia.</html>"
+                : "<html>Con el pronóstico, las otras aerolíneas cancelan: hay cupos y más gente quiere volar. Si llueve, "
+                        + LienzoPista.siLlueve(pista) + ".</html>");
         agregarBoton("Primer cupo desde aquí", () -> {
             int salida = pista.franjaDeSalida();
             mostrarMensaje(salida >= ModuloPista.FRANJAS

@@ -157,7 +157,7 @@ public final class Sprites {
         ranura("ui/barra", Tipo.MARCO, 6, 6, "El riel de las barras de desplazamiento.");
         ranura("ui/barra_perilla", Tipo.MARCO, 6, 6, "La parte que se arrastra de las barras de desplazamiento.");
         for (String seccion : new String[] {"inicio", "indice", "destinos", "rutas", "pista", "asientos", "migracion",
-            "abordaje", "vuelo", "configuracion", "menu_del_juego"}) {
+            "abordaje", "vuelo", "historia", "configuracion", "menu_del_juego"}) {
             ranura("iconos/" + seccion, Tipo.IMAGEN, 12, 12, "El ícono de la sección en el menú de la consola (se ve a 24 × 24).");
         }
 
@@ -175,9 +175,10 @@ public final class Sprites {
         String[][] personajes = {{"millonario", "Máximo, el millonario: puede ser bien alto y angosto", "64", "192"},
             {"tecnico", "el técnico (explica el tutorial y arregla el índice)", "64", "128"},
             {"profesor", "el profesor", "64", "128"}, {"jugador", "el jugador", "64", "120"},
-            {"dian", "quien viene de la DIAN", "64", "124"}};
+            {"dian", "quien viene de la DIAN", "64", "124"},
+            {"presentadora", "la presentadora del noticiero", "64", "124"}};
         String[][] gestos = {{"normal", "contento", "enojado", "telefono"}, {"normal", "contento"}, {"normal"},
-            {"normal", "dormido"}, {"normal"}};
+            {"normal", "dormido"}, {"normal"}, {"normal", "contento"}};
         for (int p = 0; p < personajes.length; p++) {
             for (String gesto : gestos[p]) {
                 ranura("personajes/" + personajes[p][0] + "_" + gesto, Tipo.IMAGEN, Integer.parseInt(personajes[p][2]),
@@ -189,13 +190,16 @@ public final class Sprites {
         }
         for (String[] escena : new String[][] {{"menu", "El menú inicial, los créditos y el balance"},
             {"salon", "La historia: el salón de clase"}, {"pasillo", "La historia: el pasillo de la universidad"},
-            {"oficina", "La historia: la oficina de la aerolínea"}, {"aeropuerto", "La historia: el aeropuerto"}}) {
+            {"oficina", "La historia: la oficina de la aerolínea"}, {"aeropuerto", "La historia: el aeropuerto"},
+            {"noticiero", "La historia: el estudio del noticiero (la presentadora va a la derecha y el titular, abajo a la"
+                + " izquierda)"}}) {
             ranura("escenas/" + escena[0], Tipo.FONDO, 320, 180, escena[1] + "." + DE_FONDO);
         }
         ranura("juego/titulo", Tipo.IMAGEN, 240, 80, "El título del menú inicial (se ve a 480 × 160).");
         ranura("juego/casilla", Tipo.MARCO, 24, 24, "Una casilla de guardado del menú inicial.");
         ranura("juego/dialogo", Tipo.MARCO, 24, 24, "El papel de los diálogos, del tutorial, de la pausa y del balance.");
         ranura("juego/nombre", Tipo.MARCO, 12, 12, "El letrero con el nombre del que habla.");
+        ranura("juego/titular", Tipo.MARCO, 12, 12, "El letrero del titular del noticiero.");
         ranura("juego/fondo", Tipo.FONDO, 32, 32, "Lo que se ve detrás de los puestos." + DE_FONDO);
         ranura("juego/cabecera", Tipo.FONDO, 32, 32, "La franja de arriba del juego." + DE_FONDO);
         ranura("juego/barra", Tipo.FONDO, 32, 32, "La barra de puestos." + DE_FONDO);

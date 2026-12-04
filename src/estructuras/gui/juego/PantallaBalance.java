@@ -159,7 +159,7 @@ final class PantallaBalance extends Animada {
         Lapiz.conBordeCentrado(g2, "Fin del ciclo " + historia.getNumero() + " · " + jornada.getDestino().ciudad(), w / 2.0, 40,
                 Tema.JUEGO_TEXTO, Tema.JUEGO_BORDE, 5);
 
-        int altoArbol = 150;
+        int altoArbol = h >= 740 ? 172 : 150;
         int yTarjetas = 80;
         int altoBoton = seguir.getHeight() + 26;
         int altoTarjetas = h - yTarjetas - altoArbol - altoBoton - 18;
@@ -175,11 +175,19 @@ final class PantallaBalance extends Animada {
         tarjeta(g2, margen, ya, w - 2 * margen, altoArbol);
         ArbolHistoria.dibujar(g2, historia, margen + 6, ya + 4, w - 2 * margen - 12, altoArbol - 8, t);
 
-        // La caja, al lado del botón
+        // La caja y lo que cuenta para el final, al lado del botón
+        long libros = historia.enLibros();
         g2.setFont(Tema.JUEGO_SUBTITULO);
         String caja = "Caja: " + Dinero.corto(historia.caja());
-        Lapiz.conBorde(g2, caja, margen + 6, h - 34, historia.caja() < 0 ? Lapiz.aclarar(Tema.PELIGRO, 0.4) : Tema.JUEGO_ORO,
+        Lapiz.conBorde(g2, caja, margen + 6, h - 42, historia.caja() < 0 ? Lapiz.aclarar(Tema.PELIGRO, 0.4) : Tema.JUEGO_ORO,
                 Tema.JUEGO_BORDE, 3);
+        g2.setFont(Tema.NORMAL);
+        String cuenta = libros == historia.caja() ? "" : "En los libros: " + Dinero.corto(libros)
+                + " (la plata de Máximo sin declarar no cuenta). ";
+        cuenta += libros < 0 ? "Si termina en rojo, la aerolínea quiebra."
+                : "La gerencia quiere más de " + Dinero.corto(Economia.CAPITAL_INICIAL) + " al final.";
+        Lapiz.conBorde(g2, Lapiz.recortar(g2.getFontMetrics(), cuenta, w - 2 * margen - seguir.getWidth() - 30), margen + 6, h - 16,
+                libros < 0 ? Lapiz.aclarar(Tema.PELIGRO, 0.5) : Tema.JUEGO_TEXTO, Tema.JUEGO_BORDE, 2);
     }
 
     private static void tarjeta(Graphics2D g2, int x, int y, int w, int h) {

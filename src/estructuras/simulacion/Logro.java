@@ -142,6 +142,9 @@ public enum Logro {
     /** Abrir la consola. */
     HACKER("Hackerman", "Abre la terminal para que vean que sabes.",
             "Entraste a la vista de consola. Faltó la capucha."),
+    /** Abrir la historia en la consola. */
+    SPOILER("Spoiler alert", "Hay quien lee primero la última página.",
+            "Viste el árbol de los finales en la consola. Ahora finge sorpresa."),
     /** Ver los créditos enteros. */
     LECTOR("Leyó los términos y condiciones", "Alguien tenía que llegar al final.",
             "Viste los créditos completos. Sácanos en la foto."),
@@ -160,13 +163,16 @@ public enum Logro {
     /** Mucha plata. */
     UNICORNIO("Unicornio", "Más plata que usuarios.",
             "La caja pasó de mil millones. Ya te quieren entrevistar en un pódcast."),
+    /** Salir del rojo. */
+    ROTACION_DOBLE("Rotación doble", "Caer al rojo y volver a subir.",
+            "Los libros estaban en rojo y volvieron a los números negros. Ni un AVL se recupera así."),
 
     // Los finales
     /** Pasar raspando. */
     PAPA("PAPA de 3,0", "Con tres se pasa.",
             "Terminaste con 60, 61 o 62 % de aciertos. Raspando, pero pasaste."),
     /** El final del ascenso. */
-    MATRICULA("Matrícula de honor", "El mejor final con la ley de tu lado.",
+    MATRICULA("Matrícula de honor", "Que en migración no se te escape casi nadie.",
             "Llegaste al final del ascenso."),
     /** El final de seguir. */
     PROMEDIO("El promedio del salón", "Ni fu ni fa.",
@@ -180,6 +186,12 @@ public enum Logro {
     /** El final de la DIAN. */
     CASA_POR_CARCEL("Casa por cárcel", "La sospecha llegó al tope.",
             "La DIAN selló la aerolínea. Al menos tienes wifi."),
+    /** El final de la gerencia. */
+    CEO("CEO: Chief Estructuras Officer", "Migración en orden y los libros también.",
+            "Te nombraron gerente general. En LinkedIn se ve mejor que en la vida real."),
+    /** El final de la quiebra. */
+    LEY_1116("Ley 1116", "Reorganización empresarial (sin empresa).",
+            "Los libros terminaron en rojo. La Supersociedades te manda saludes."),
     /** Todos los demás. */
     GRADO("Se graduó", "Todos los demás.",
             "Lograste todo. Ya solo falta la tesis.");

@@ -1,8 +1,11 @@
 package estructuras.gui.juego;
 
 import estructuras.datos.Arreglo;
+import estructuras.gui.Dinero;
 import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
+import estructuras.simulacion.Economia;
+import estructuras.simulacion.Encargos;
 import estructuras.simulacion.Guion;
 import estructuras.simulacion.Historia;
 import estructuras.simulacion.Historia.Etapa;
@@ -202,6 +205,45 @@ final class PantallaJuego extends JLayeredPane {
     /** Donde alguien habla y se le responde, encima del puesto. */
     CapaConversacion getConversacion() {
         return conversacion;
+    }
+
+    /**
+     * Los comodines de lo que dicen Máximo y la DIAN: el jugador, la
+     * aerolínea, la plata de un encargo, la sospecha y la plata sin declarar.
+     *
+     * @param plata lo que paga Máximo (o, si es negativo, lo que descuenta)
+     */
+    String[] comodines(long plata) {
+        Encargos encargos = historia.getEncargos();
+        return new String[] {"jugador", partida.getJugador(), "aerolinea", Simulador.AEROLINEA, "paga",
+            Dinero.corto(plata), "plata", Dinero.corto(Math.abs(plata)), "sospecha", historia.sospecha() + " %", "sucia",
+            Dinero.corto(encargos == null ? 0 : encargos.getSucia())};
+    }
+
+    /**
+     * Al aterrizar, Máximo escribe lo que piensa de cada uno de su gente de
+     * este ciclo, un mensaje detrás de otro (si no hubo encargos, nada).
+     */
+    void mensajesDeMaximo() {
+        mensajeDeMaximo(0);
+    }
+
+    private void mensajeDeMaximo(int desde) {
+        Encargos encargos = historia.getEncargos();
+        Arreglo<Encargos.Reaccion> hoy = encargos == null ? new Arreglo<>() : encargos.getReacciones();
+        int k = desde;
+        while (k < hoy.longitud() && hoy.obtener(k).dice().isEmpty()) {
+            k++;
+        }
+        if (k >= hoy.longitud()) {
+            return;
+        }
+        Encargos.Reaccion r = hoy.obtener(k);
+        Arreglo<String> listo = new Arreglo<>();
+        listo.agregar("Listo");
+        int siguiente = k + 1;
+        conversacion.mostrar(guion.linea(r.dice(), comodines(r.plata())), "Mensaje", true, listo,
+                elegida -> mensajeDeMaximo(siguiente));
     }
 
     /** El puesto que se está viendo. */
@@ -421,10 +463,24 @@ final class PantallaJuego extends JLayeredPane {
         tutorial.cancelar();
         cajon.cerrar();
         Jornada j = historia.getJornada();
-        String seccion = j.getLlegada() == Jornada.Llegada.EMERGENCIA ? "emergencia" : j.ganancia() >= 0 ? "ganancia" : "perdida";
-        balance.mostrar(guion.alAzar(seccion, new Random(partida.getSemilla() + historia.getNumero()), "jugador",
-                partida.getJugador(), "aerolinea", Simulador.AEROLINEA), simulador.getModuloVuelo().getCopiloto().nombre());
+        Guion.Linea dice = null;
+        if (j.getLlegada() == Jornada.Llegada.EMERGENCIA) {
+            dice = deMaximo("emergencia");
+        } else if (historia.enLibros() < 0) {
+            dice = deMaximo("balance en rojo");
+        }
+        if (dice == null) {
+            dice = deMaximo(j.ganancia() >= 0 ? "ganancia" : "perdida");
+        }
+        balance.mostrar(dice, simulador.getModuloVuelo().getCopiloto().nombre());
         estacion(vista).pausar(true);
+    }
+
+    /** Algo que dice Máximo al ver el balance, al azar entre lo que hay en una sección del guion (null si no hay nada). */
+    private Guion.Linea deMaximo(String seccion) {
+        return guion.alAzar(seccion, new Random(partida.getSemilla() + historia.getNumero()), "jugador", partida.getJugador(),
+                "aerolinea", Simulador.AEROLINEA, "caja", Dinero.corto(historia.caja()), "libros", Dinero.corto(historia.enLibros()),
+                "capital", Dinero.corto(Economia.CAPITAL_INICIAL));
     }
 
     // --- Pausa ---

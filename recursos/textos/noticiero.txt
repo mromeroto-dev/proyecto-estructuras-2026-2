@@ -1,0 +1,109 @@
+# El noticiero con que empieza cada ciclo: dice a quiénes se les pide visa desde ese día. Se puede cambiar sin tocar
+# el código (en UTF-8; se lee al entrar a una partida).
+#
+# Cada sección es la emisión de un ciclo. Si hay varias del mismo, como [ciclo 2] y [ciclo 2 otra], cada partida ve
+# una (siempre la misma). Primero van las reglas de ese ciclo, que reemplazan a las del anterior:
+#   visa = Ecuador, Perú            la necesitan los de esos países, en cualquier vuelo internacional
+#   visa = nadie                    no la necesita nadie
+#   visa para España = todos        en los vuelos a España, la necesitan todos (menos los de España)
+#   visa para España = Colombia     en los vuelos a España, además, los de Colombia
+# Si una emisión no trae ninguna, siguen las del ciclo anterior. Los vuelos nacionales nunca piden visa, y a nadie se
+# la piden para entrar a su propio país. El manual del oficial se escribe solo con estas reglas.
+#
+# Países de los pasajeros: Colombia, España, México, Argentina, Perú, Chile, Ecuador, Estados Unidos, Brasil y Francia
+# (si una regla nombra otro, también llega gente de ahí).
+# Países a donde se vuela: los mismos, y además Canadá, Panamá y Portugal.
+#
+# Los demás renglones son la escena, igual que en historia.txt (@escena, @efecto, «Personaje (gesto): texto»). Con
+# «@titular texto» sale el letrero del noticiero, hasta que cambie el fondo o salga otro titular.
+# Comodines: los de historia.txt y, además, {visas} (todas las reglas de hoy), {nuevas} (los países que desde hoy la
+# necesitan) y {libres} (los que ya no). El fondo es sprites/escenas/noticiero.png, y la presentadora,
+# sprites/personajes/presentadora_normal.png y presentadora_contento.png.
+
+[ciclo 1]
+visa = Ecuador
+@escena noticiero
+@titular Nace una aerolínea: nadie sabe cómo se lee
+Estela Nodo (contento): Buenos días, Colombia. Esto es el noticiero y son las cinco de la mañana, aunque ustedes no quieran.
+Estela Nodo: Hoy despega {aerolinea}. Preguntamos en la calle cómo se lee y nos contestaron «siguiente».
+@titular Con visa: {visas}
+Estela Nodo: En migración, los de {visas} necesitan visa para los vuelos internacionales. En los nacionales no se le pide a nadie.
+Estela Nodo (contento): Ya volvemos, con el estado de las vías: hay trancón.
+
+[ciclo 2]
+visa = Ecuador, Perú
+@escena noticiero
+@titular Última hora: visa para {nuevas}
+Estela Nodo: Se rompió el diálogo sobre de quién es el ceviche. Desde hoy, los de {nuevas} necesitan visa.
+Estela Nodo: La lista queda así: {visas}. El aeropuerto pide paciencia; los pasajeros pidieron limón.
+Estela Nodo (contento): En otras noticias, la Nacional entró a paro. Y salió. Y volvió a entrar.
+
+[ciclo 2 otra]
+visa = Argentina, Ecuador
+@escena noticiero
+@titular Última hora: visa para {nuevas}
+Estela Nodo: Un termo de mate activó la alarma del aeropuerto por tercera vez esta semana. Desde hoy, los de {nuevas} necesitan visa.
+Estela Nodo: Es decir, la necesitan {visas}. El termo sigue detenido.
+Estela Nodo (contento): En otras noticias, TransMilenio anunció una ruta nueva. Pasa por las mismas partes.
+
+[ciclo 3]
+visa = Brasil, Perú
+@escena noticiero
+@titular {libres}: sin visa. {nuevas}: con visa
+Estela Nodo (contento): Buenas noticias para los de {libres}: desde hoy ya no necesitan visa. Estaban haciendo fila desde el semestre pasado.
+Estela Nodo: Malas para los de {nuevas}: ahora sí la necesitan. La cancillería explicó que las visas son una cola: salen unos y entran otros.
+Estela Nodo: Quedan así: {visas}. Y un consejo: en los vuelos nacionales no hace falta. Dejen de preguntar.
+
+[ciclo 3 otra]
+visa = Chile, Ecuador
+@escena noticiero
+@titular Última hora: visa para {nuevas}
+Estela Nodo: Se cayó el sistema de migración. Al levantarse, {nuevas} apareció en la lista de visas y nadie sabe por qué.
+Estela Nodo: Los ingenieros dicen que no es un error, es una funcionalidad. La lista: {visas}.
+Estela Nodo (contento): En deportes, empatamos. Con eso nos sirve, si los otros pierden, y si llueve.
+
+[ciclo 4]
+visa = Brasil, México
+visa para Estados Unidos = todos
+@escena noticiero
+@titular Estados Unidos le pide visa a todo el mundo
+Estela Nodo: Estados Unidos anunció que le pide visa a todos. La próxima cita disponible es para cuando usted se gradúe.
+Estela Nodo: O sea, nunca. Solo entran sin ella los que ya son de allá.
+@titular Las visas de hoy: {visas}
+Estela Nodo: Para los demás vuelos internacionales, la necesitan Brasil y México. Anoten, que esto sale en el parcial.
+
+[ciclo 4 otra]
+visa = Argentina, Perú
+visa para España = todos
+@escena noticiero
+@titular España le pide visa a todo el mundo
+Estela Nodo: España anunció que le pide visa a todos, menos a los españoles. A ellos les pide paciencia.
+@titular Las visas de hoy: {visas}
+Estela Nodo: Para los demás vuelos internacionales, la necesitan Argentina y Perú.
+Estela Nodo (contento): En cultura, un estudiante vio un AVL equilibrado en la carrera séptima. Los expertos creen que fue un bus.
+
+[ciclo 5]
+visa = Argentina, Brasil, Francia
+visa para Estados Unidos = todos
+visa para España = Colombia, Ecuador
+@escena noticiero
+@efecto temblor
+@titular Caos de visas: cambió todo otra vez
+Estela Nodo: Última hora, última de verdad. Argentina, Brasil y Francia necesitan visa en todos los vuelos internacionales.
+Estela Nodo: Para Estados Unidos, todos. Para España, además, los de Colombia y los de Ecuador.
+@titular Las visas de hoy: {visas}
+Estela Nodo: Si no alcanzó a copiar, está en el manual del oficial. Si no tiene manual, está en problemas.
+Estela Nodo (contento): Y se rumora que la DIAN anda preguntando por una aerolínea con letras chinas. Que tengan un feliz vuelo.
+
+[ciclo 5 otra]
+visa = Chile, México, Perú
+visa para España = todos
+visa para Francia = Colombia, Argentina
+@escena noticiero
+@efecto temblor
+@titular Caos de visas: cambió todo otra vez
+Estela Nodo: Última hora, última de verdad. Chile, México y Perú necesitan visa en todos los vuelos internacionales.
+Estela Nodo: Para España, todos. Para Francia, además, los de Colombia y los de Argentina.
+@titular Las visas de hoy: {visas}
+Estela Nodo: Si le parece injusto, haga fila. Si hay fila, es una cola. Y si se cuela, es TransMilenio.
+Estela Nodo (contento): Y se rumora que la DIAN anda preguntando por una aerolínea con letras chinas. Que tengan un feliz vuelo.
