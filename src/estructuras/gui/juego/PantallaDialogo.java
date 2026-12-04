@@ -8,6 +8,7 @@ import estructuras.simulacion.Guion.Tipo;
 import java.awt.Color;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.Shape;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
@@ -26,7 +27,9 @@ import javax.swing.KeyStroke;
  * «Saltar» termina la escena.
  *
  * Los efectos («@efecto») duran hasta el siguiente renglón o efecto: zzz (salen
- * zetas), celular (vibra un celular), colgar (se apaga), temblor y destello.
+ * zetas), celular (vibra un celular), colgar (se apaga), temblor y destello. Un
+ * titular («@titular») es el letrero de un noticiero: dura hasta que cambie el
+ * fondo o salga otro.
  */
 final class PantallaDialogo extends Animada {
 
@@ -42,6 +45,8 @@ final class PantallaDialogo extends Animada {
     private double cambioEscena = -10;   // cuándo cambió el fondo
     private String efecto = "";
     private double inicioEfecto;
+    private String titular = "";
+    private double inicioTitular;
     private double inicioLinea;
     private boolean completa;
     // Los que están en escena: a la izquierda el jugador, a la derecha el último que habló de los demás
@@ -88,6 +93,7 @@ final class PantallaDialogo extends Animada {
         actual = -1;
         escena = "negro";
         efecto = "";
+        titular = "";
         izquierda = "";
         derecha = "";
         reiniciarTiempo();
@@ -133,6 +139,10 @@ final class PantallaDialogo extends Animada {
                 izquierda = "";
                 derecha = "";
                 efecto = "";
+                titular = "";
+            } else if (l.tipo() == Tipo.TITULAR) {
+                titular = l.texto();
+                inicioTitular = segundos();
             } else if (l.tipo() == Tipo.EFECTO) {
                 efecto = l.texto().toLowerCase();
                 inicioEfecto = segundos();
@@ -208,6 +218,9 @@ final class PantallaDialogo extends Animada {
         personaje(g2, izquierda, gestoIzquierda, w * 0.24, piso, disponible, escala, entroIzquierda, l, t, -1);
         personaje(g2, derecha, gestoDerecha, w * 0.72, piso, disponible, escala, entroDerecha, l, t, 1);
 
+        if (!titular.isEmpty()) {
+            titular(g2, w, h, t);
+        }
         if (efecto.equals("zzz")) {
             zetas(g2, izquierda.isEmpty() ? w * 0.3 : w * 0.24, piso - disponible * 0.62, desde);
         } else if (efecto.equals("celular") || (efecto.equals("colgar") && desde < 1)) {
@@ -304,6 +317,40 @@ final class PantallaDialogo extends Animada {
         }
     }
 
+    /** El letrero del noticiero: una franja que entra desde la izquierda, con el titular en uno o dos renglones. */
+    private void titular(Graphics2D g2, int w, int h, double t) {
+        double entra = Lapiz.suave((t - inicioTitular) / 0.45);
+        int x = Math.max(16, w / 40);
+        int ancho = (int) (w * 0.56) - x;
+        g2.setFont(Tema.JUEGO_BOTON);
+        FontMetrics fm = g2.getFontMetrics();
+        Arreglo<String> renglones = Lapiz.partir(fm, titular, ancho - 48);
+        int alto = renglones.longitud() * (fm.getHeight() + 2) + 20;
+        int y = h - altoCuadro() - Math.max(16, w / 40) / 2 - 34 - alto;
+        Shape recorte = g2.getClip();
+        g2.clipRect(x - 4, y - 34, (int) ((ancho + 8) * entra), alto + 40);
+        if (!Sprites.marco(g2, "juego/titular", x, y, ancho, alto)) {
+            g2.setColor(Tema.JUEGO_BORDE);
+            g2.fill(new RoundRectangle2D.Double(x - 2, y - 2, ancho + 4, alto + 4, 8, 8));
+            g2.setColor(Tema.PANEL);
+            g2.fill(new RoundRectangle2D.Double(x, y, ancho, alto, 6, 6));
+            g2.setColor(Tema.PELIGRO);
+            g2.fill(new RoundRectangle2D.Double(x, y, 10, alto, 6, 6));
+        }
+        g2.setFont(Tema.NEGRITA);
+        int an = g2.getFontMetrics().stringWidth("NOTICIAS") + 28;
+        g2.setColor(Tema.PELIGRO);
+        g2.fill(new RoundRectangle2D.Double(x, y - 28, an, 28, 6, 6));
+        g2.setColor(Tema.TEXTO_SOBRE_COLOR);
+        Lapiz.centrado(g2, "NOTICIAS", x + an / 2.0, y - 14);
+        g2.setFont(Tema.JUEGO_BOTON);
+        g2.setColor(Sprites.esOscuro("juego/titular") ? Tema.TEXTO_SOBRE_COLOR : Tema.TEXTO);
+        for (int k = 0; k < renglones.longitud(); k++) {
+            g2.drawString(renglones.obtener(k), x + 26, y + 10 + fm.getAscent() + k * (fm.getHeight() + 2));
+        }
+        g2.setClip(recorte);
+    }
+
     /** El color del letrero con el nombre de cada personaje. */
     static Color colorDe(String dibujo) {
         return switch (dibujo) {
@@ -311,6 +358,7 @@ final class PantallaDialogo extends Animada {
             case "jugador" -> Tema.PUESTO_RUTAS;
             case "tecnico" -> Tema.PUESTO_HECHO;
             case "dian" -> Tema.ESPECIAL_DIAN;
+            case "presentadora" -> Tema.PELIGRO;
             default -> Tema.PUESTO_PISTA;
         };
     }

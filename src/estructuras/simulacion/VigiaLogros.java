@@ -105,7 +105,7 @@ public final class VigiaLogros {
         for (Grupo g : Grupo.values()) {
             if (j.asientos(g) > 0) {
                 double veces = j.precio(g) / (double) Math.max(1, Economia.precioReferencia(j.getDestino(), g));
-                si(veces >= 2.5 && j.vendidos(g) > 0, Logro.REVENTA);
+                si(veces >= 2.5, Logro.REVENTA); // a ese precio ya no compra nadie: basta con ponerlo
                 regalado &= veces <= 0.5;
             }
         }
@@ -141,6 +141,7 @@ public final class VigiaLogros {
         }
         si(historia.caja() < 0, Logro.QUIEBRA);
         si(historia.caja() >= UNICORNIO, Logro.UNICORNIO);
+        si(historia.salioDelRojo(), Logro.ROTACION_DOBLE);
     }
 
     private void alTerminar() {
@@ -170,6 +171,8 @@ public final class VigiaLogros {
         si(historia.getFinal() == Final.DESPIDO, Logro.BLOQUEADO);
         si(historia.getFinal() == Final.SOCIO, Logro.TESTAFERRO);
         si(historia.getFinal() == Final.DIAN, Logro.CASA_POR_CARCEL);
+        si(historia.getFinal() == Final.GERENCIA, Logro.CEO);
+        si(historia.getFinal() == Final.QUIEBRA, Logro.LEY_1116);
     }
 
     // --- Lo que avisa la pantalla ---

@@ -551,4 +551,36 @@ public class LienzoAsientos extends LienzoAvion {
             case ECONOMICA -> "Económica";
         };
     }
+
+    /**
+     * Si en alguna clase hay más gente que asientos, dice hasta cuánto se le
+     * puede cobrar sin que le sobren asientos (ver ModuloAsientos.precioParaLlenar).
+     * Lo usan los mensajes de Asientos, en la consola y en el juego.
+     *
+     * @param asientos el módulo, con el avión y los precios de ahora
+     * @param destino  a dónde va el vuelo (si es null, no se sabe)
+     * @return el aviso («Sobra gente: puedes cobrar hasta $990.000 en económica
+     *         sin perder pasajeros»), empezando con un espacio, o "" si en ninguna clase sobra
+     */
+    public static String sobraGente(ModuloAsientos asientos, Destino destino) {
+        if (destino == null || !asientos.hayModelo()) {
+            return "";
+        }
+        String[] partes = new String[ZONAS.length];
+        int n = 0;
+        for (Grupo zona : ZONAS) {
+            int hasta = asientos.precioParaLlenar(zona, destino);
+            if (hasta > asientos.getPrecio(zona)) {
+                partes[n++] = Dinero.pesos(hasta) + " en " + nombre(zona).toLowerCase();
+            }
+        }
+        if (n == 0) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder(" Sobra gente: puedes cobrar hasta ");
+        for (int k = 0; k < n; k++) {
+            sb.append(k == 0 ? "" : k == n - 1 ? " y " : ", ").append(partes[k]);
+        }
+        return sb.append(" sin perder pasajeros.").toString();
+    }
 }

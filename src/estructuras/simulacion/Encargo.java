@@ -89,14 +89,15 @@ public final class Encargo {
     /**
      * Arma el expediente con que se presenta en la ventanilla.
      *
-     * @param fecha la fecha del simulador
-     * @param azar  de dónde salen el número y la fecha del pasaporte
+     * @param fecha   la fecha del simulador
+     * @param azar    de dónde salen el número y la fecha del pasaporte
+     * @param visados quiénes necesitan visa en su vuelo
      * @return el expediente, marcado como especial
      */
-    Expediente expediente(LocalDate fecha, Random azar) {
+    Expediente expediente(LocalDate fecha, Random azar, Visados visados) {
         String numero = String.format("PA%07d", azar.nextInt(10_000_000));
         LocalDate vence = papeles.startsWith("venc") ? fecha.minusDays(30 + azar.nextInt(900)) : fecha.plusDays(200 + azar.nextInt(2000));
-        boolean visa = ReglasMigracion.necesitaVisa(nacionalidad) && !papeles.startsWith("visa");
+        boolean visa = visados.necesita(nacionalidad) && !papeles.startsWith("visa");
         Pila<ObjetoMaleta> pila = null;
         if (maleta.length > 0) {
             pila = new Pila<>();
@@ -111,6 +112,16 @@ public final class Encargo {
     }
 
     // --- Consultas ---
+
+    /**
+     * Devuelve qué tienen de malo sus papeles.
+     *
+     * @return por ejemplo "el pasaporte vencido", o "" si están bien
+     */
+    public String getProblema() {
+        return papeles.startsWith("venc") ? "el pasaporte vencido" : papeles.startsWith("nombre") ? "otro nombre en el pasaporte"
+                : papeles.startsWith("visa") ? "sin visa" : "";
+    }
 
     /**
      * Devuelve en qué ciclo llega.

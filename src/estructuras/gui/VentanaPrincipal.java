@@ -69,7 +69,12 @@ public class VentanaPrincipal extends JFrame {
 
         juego = new Juego(partidas, simulador.getAjustesGuardados(), telon::cambiar, () -> telon.cambiar(this::mostrarConsola),
                 () -> dispatchEvent(new WindowEvent(this, WindowEvent.WINDOW_CLOSING)));
-        consola = new Consola(simulador, () -> telon.cambiar(this::mostrarJuego));
+        consola = new Consola(simulador, partidas.getProgreso(), () -> telon.cambiar(this::mostrarJuego));
+        consola.alAbrir(seccion -> {
+            if (seccion.equals("Historia")) {
+                juego.vioLaHistoria();
+            }
+        });
         // El juego se amplía con la ventana (en una pantalla grande, todo se vería muy chiquito)
         raiz.add(new Zoom(juego, TAMANO_JUEGO, ZOOM_MAXIMO), "juego");
         raiz.add(consola, "consola");

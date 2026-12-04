@@ -44,22 +44,29 @@ public final class AjustesGuardados {
     /**
      * Junta los ajustes de todas las configuraciones.
      *
-     * @param migracion las probabilidades de migración
+     * @param migracion la dificultad de migración en cada ciclo
      * @param historia  la muestra y el índice averiado de cada jornada
      * @param ventas    los topes de filas de cada clase y qué tanto se venden los tiquetes
-     * @param pista     el tráfico y la lluvia de cada jornada, y el peso de la hora de salida
+     * @param pista     el tráfico y la lluvia de cada jornada, y el peso de la hora de salida y del pronóstico
      * @param vuelo     la dificultad del vuelo en cada jornada
      */
     public AjustesGuardados(ConfiguracionMigracion migracion, ConfiguracionHistoria historia, ConfiguracionVentas ventas,
             ConfiguracionPista pista, ConfiguracionVuelo vuelo) {
-        agregar("migracion.vencido", migracion::getProbVencido, migracion::cambiarProbVencido);
-        agregar("migracion.nombreDistinto", migracion::getProbNombreDistinto, migracion::cambiarProbNombreDistinto);
-        agregar("migracion.sinVisa", migracion::getProbSinVisa, migracion::cambiarProbSinVisa);
-        agregar("migracion.maleta", migracion::getProbMaleta, migracion::cambiarProbMaleta);
-        agregar("migracion.objetoLeve", migracion::getProbObjetoLeve, migracion::cambiarProbObjetoLeve);
-        agregar("migracion.objetoGrave", migracion::getProbObjetoGrave, migracion::cambiarProbObjetoGrave);
-        agregar("migracion.minObjetos", migracion::getMinObjetos, migracion::cambiarMinObjetos);
-        agregar("migracion.maxObjetos", migracion::getMaxObjetos, migracion::cambiarMaxObjetos);
+        for (int j = 1; j <= ConfiguracionMigracion.JORNADAS; j++) {
+            int c = j;
+            agregar(delCiclo(j, "vencido"), () -> migracion.getProbVencido(c), v -> migracion.cambiarProbVencido(c, v));
+            agregar(delCiclo(j, "nombreDistinto"), () -> migracion.getProbNombreDistinto(c),
+                    v -> migracion.cambiarProbNombreDistinto(c, v));
+            agregar(delCiclo(j, "sinVisa"), () -> migracion.getProbSinVisa(c), v -> migracion.cambiarProbSinVisa(c, v));
+            agregar(delCiclo(j, "trampaFina"), () -> migracion.getProbTrampaFina(c), v -> migracion.cambiarProbTrampaFina(c, v));
+            agregar(delCiclo(j, "maleta"), () -> migracion.getProbMaleta(c), v -> migracion.cambiarProbMaleta(c, v));
+            agregar(delCiclo(j, "objetoLeve"), () -> migracion.getProbObjetoLeve(c), v -> migracion.cambiarProbObjetoLeve(c, v));
+            agregar(delCiclo(j, "objetoGrave"), () -> migracion.getProbObjetoGrave(c),
+                    v -> migracion.cambiarProbObjetoGrave(c, v));
+            agregar(delCiclo(j, "minObjetos"), () -> migracion.getMinObjetos(c), v -> migracion.cambiarMinObjetos(c, v));
+            agregar(delCiclo(j, "maxObjetos"), () -> migracion.getMaxObjetos(c), v -> migracion.cambiarMaxObjetos(c, v));
+            agregar(delCiclo(j, "multa"), () -> migracion.getMulta(c), v -> migracion.cambiarMulta(c, v));
+        }
         agregar("migracion.reclamo", migracion::getProbReclamo, migracion::cambiarProbReclamo);
 
         for (int j = 1; j <= ConfiguracionHistoria.JORNADAS; j++) {
@@ -79,13 +86,17 @@ public final class AjustesGuardados {
 
         agregar("asientos.topeLujo", ventas::getTopeLujo, ventas::cambiarTopeLujo);
         agregar("asientos.topeAsistencia", ventas::getTopeAsistencia, ventas::cambiarTopeAsistencia);
-        agregar("ventas.alReferencia", ventas::getAlReferencia, ventas::cambiarAlReferencia);
-        agregar("ventas.caidaPorMitad", ventas::getCaidaPorMitad, ventas::cambiarCaidaPorMitad);
+        agregar("ventas.seVendeAlReferencia", ventas::getAlReferencia, ventas::cambiarAlReferencia);
+        agregar("ventas.menosCadaMitad", ventas::getCaidaPorMitad, ventas::cambiarCaidaPorMitad);
 
         agregar("pista.efectoHora", pista::getEfectoHora, pista::cambiarEfectoHora);
+        agregar("pista.efectoLluvia", pista::getEfectoLluvia, pista::cambiarEfectoLluvia);
+        agregar("pista.cancelan", pista::getCancelan, pista::cambiarCancelan);
         for (int j = 1; j <= ConfiguracionPista.JORNADAS; j++) {
             int jornada = j;
             agregar(delCiclo(j, "trafico"), () -> pista.getTrafico(jornada), v -> pista.cambiarTrafico(jornada, v));
+            agregar(delCiclo(j, "traficoPico"), () -> pista.getTraficoPico(jornada),
+                    v -> pista.cambiarTraficoPico(jornada, v));
             agregar(delCiclo(j, "lluvia"), () -> pista.getLluvia(jornada), v -> pista.cambiarLluvia(jornada, v));
             agregar(delCiclo(j, "lluviaDesde"), () -> pista.getLluviaDesde(jornada), v -> pista.cambiarLluviaDesde(jornada, v));
             agregar(delCiclo(j, "lluviaHasta"), () -> pista.getLluviaHasta(jornada), v -> pista.cambiarLluviaHasta(jornada, v));
@@ -111,7 +122,10 @@ public final class AjustesGuardados {
     /**
      * La clave de un ajuste de un ciclo, por ejemplo "ciclo2.trafico". (Cuando
      * la historia tenía tres jornadas se llamaban de otra manera, por ejemplo
-     * "pista.trafico.2": esas ya no se leen, porque no son los mismos ciclos.)
+     * "pista.trafico.2": esas ya no se leen, porque no son los mismos ciclos.
+     * Tampoco las de cuando migración era igual en todos, como "migracion.maleta",
+     * ni las de la venta de antes, cuando al precio de referencia se vendía el
+     * 75 %: "ventas.alReferencia" y "ventas.caidaPorMitad".)
      */
     private static String delCiclo(int ciclo, String clave) {
         return "ciclo" + ciclo + "." + clave;

@@ -36,6 +36,7 @@ public final class Flota {
         return switch (modelo.nombre()) {
             case "Airbus A350-900" -> Final.SOCIO;
             case "Boeing 777-300ER" -> Final.ASCENSO;
+            case "Airbus A380-800" -> Final.GERENCIA;
             default -> null;
         };
     }

@@ -40,12 +40,13 @@ public final class Partidas {
      * @param jugador    el nombre del jugador
      * @param ciclo      el ciclo que sigue, de 1 a Historia.JORNADAS
      * @param caja       con cuánta plata va
+     * @param libros     cuánta de esa plata está en los libros (sin la de Máximo que no se ha declarado)
      * @param aciertos   las decisiones de migración correctas
      * @param decisiones las decisiones de migración
      * @param fin        el final al que se llegó, o null si no ha terminado
      * @param guardada   cuándo se guardó por última vez
      */
-    public record Casilla(int casilla, String jugador, int ciclo, long caja, int aciertos, int decisiones,
+    public record Casilla(int casilla, String jugador, int ciclo, long caja, long libros, int aciertos, int decisiones,
             Historia.Final fin, LocalDate guardada) {
 
         /**
@@ -126,8 +127,9 @@ public final class Partidas {
             decisiones += ciclos.obtener(k).getAciertos() + ciclos.obtener(k).getErrores();
         }
         boolean terminada = ciclos.longitud() >= Historia.JORNADAS;
-        return new Casilla(casilla, p.getJugador(), Math.min(Historia.JORNADAS, ciclos.longitud() + 1), caja, aciertos,
-                decisiones, terminada ? Historia.finalPara(aciertos, decisiones, favores,
+        long libros = Historia.enLibros(ciclos, ciclos.longitud());
+        return new Casilla(casilla, p.getJugador(), Math.min(Historia.JORNADAS, ciclos.longitud() + 1), caja, libros, aciertos,
+                decisiones, terminada ? Historia.finalPara(aciertos, decisiones, libros, favores,
                         ciclos.obtener(ciclos.longitud() - 1).getSospecha(), new Encargos().getParaSocio()) : null,
                 java.time.Instant.ofEpochMilli(archivo(casilla).lastModified()).atZone(java.time.ZoneId.systemDefault())
                         .toLocalDate());

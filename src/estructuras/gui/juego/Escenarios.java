@@ -11,6 +11,7 @@ import java.awt.Shape;
 import java.awt.Stroke;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 
 /**
@@ -21,7 +22,7 @@ import java.awt.geom.RoundRectangle2D;
 final class Escenarios {
 
     /** Los que se dibujan; otro nombre se ve negro (o con su sprite, si existe). */
-    static final String[] NOMBRES = {"menu", "salon", "pasillo", "oficina", "aeropuerto"};
+    static final String[] NOMBRES = {"menu", "salon", "pasillo", "oficina", "aeropuerto", "noticiero"};
 
     private Escenarios() {
     }
@@ -45,6 +46,7 @@ final class Escenarios {
             case "pasillo" -> pasillo(g2, w, h, t);
             case "oficina" -> oficina(g2, w, h, t);
             case "aeropuerto" -> aeropuerto(g2, w, h, t);
+            case "noticiero" -> noticiero(g2, w, h, t);
             default -> {
                 g2.setColor(Tema.JUEGO_BORDE);
                 g2.fillRect(0, 0, w, h);
@@ -230,6 +232,94 @@ final class Escenarios {
         g2.setPaint(new GradientPaint(0, piso, Lapiz.mezclar(Tema.PERSONAJE_ROPA, Color.WHITE, 0.55), 0, h,
                 Lapiz.mezclar(Tema.PERSONAJE_ROPA, Color.WHITE, 0.25)));
         g2.fillRect(0, piso, w, h - piso);
+    }
+
+    /** El estudio del noticiero: la pantalla con el globo que gira, las luces y el «en vivo». */
+    private static void noticiero(Graphics2D g2, int w, int h, double t) {
+        int piso = (int) (h * 0.7);
+        g2.setPaint(new GradientPaint(0, 0, Tema.JUEGO_BORDE, 0, piso, Tema.ESPECIAL_DIAN));
+        g2.fillRect(0, 0, w, piso);
+        // Las franjas de luz de la pared, que van pasando
+        for (int k = 0; k < 7; k++) {
+            double u = (k / 7.0 + t * 0.015) % 1;
+            Path2D franja = new Path2D.Double();
+            franja.moveTo(w * (u * 1.3 - 0.2), 0);
+            franja.lineTo(w * (u * 1.3 - 0.12), 0);
+            franja.lineTo(w * (u * 1.3 - 0.28), piso);
+            franja.lineTo(w * (u * 1.3 - 0.36), piso);
+            franja.closePath();
+            Lapiz.conAlfa(g2, 0.08 + 0.05 * (k % 2), () -> {
+                g2.setColor(Tema.CIELO_BAJO);
+                g2.fill(franja);
+            });
+        }
+        // La pantalla
+        double px = w * 0.07;
+        double py = h * 0.09;
+        double pw = w * 0.5;
+        double ph = h * 0.44;
+        g2.setColor(Tema.JUEGO_BORDE);
+        g2.fill(new RoundRectangle2D.Double(px - 10, py - 10, pw + 20, ph + 20, 18, 18));
+        RoundRectangle2D pantalla = new RoundRectangle2D.Double(px, py, pw, ph, 10, 10);
+        g2.setPaint(new GradientPaint((float) px, (float) py, Tema.PRIMARIO_PRESIONADO, (float) (px + pw), (float) (py + ph),
+                Tema.JUEGO_FONDO));
+        g2.fill(pantalla);
+        Shape recorte = g2.getClip();
+        g2.clip(pantalla);
+        // El globo: los meridianos pasan de un lado al otro
+        double r = ph * 0.36;
+        double gx = px + pw * 0.28;
+        double gy = py + ph * 0.5;
+        Stroke antes = g2.getStroke();
+        g2.setPaint(new GradientPaint((float) (gx - r), (float) (gy - r), Tema.CIELO_ALTO, (float) (gx + r), (float) (gy + r),
+                Tema.PRIMARIO_PRESIONADO));
+        g2.fill(new Ellipse2D.Double(gx - r, gy - r, 2 * r, 2 * r));
+        g2.setColor(Tema.CIELO_BAJO);
+        g2.setStroke(new BasicStroke(2f));
+        for (int k = 0; k < 6; k++) {
+            double ancho = r * Math.cos((k / 6.0 + t * 0.06) % 1 * Math.PI);
+            g2.draw(new Ellipse2D.Double(gx - Math.abs(ancho), gy - r, 2 * Math.abs(ancho), 2 * r));
+        }
+        for (int k = -2; k <= 2; k++) {
+            double y = k * r / 3;
+            double medio = Math.sqrt(r * r - y * y);
+            g2.draw(new java.awt.geom.Line2D.Double(gx - medio, gy + y, gx + medio, gy + y));
+        }
+        g2.draw(new Ellipse2D.Double(gx - r, gy - r, 2 * r, 2 * r));
+        // Un avión le da la vuelta
+        double a = t * 0.5;
+        AffineTransform giro = g2.getTransform();
+        g2.translate(gx + r * 1.22 * Math.cos(a), gy + r * 0.5 * Math.sin(a));
+        g2.scale(Math.sin(a) > 0 ? -1 : 1, 1);
+        avionDeLejos(g2, 0.9);
+        g2.setTransform(giro);
+        g2.setFont(Tema.JUEGO_TITULO.deriveFont((float) (ph * 0.17)));
+        Lapiz.conBordeCentrado(g2, "NOTICIAS", px + pw * 0.71, py + ph * 0.42, Tema.JUEGO_TEXTO, Tema.JUEGO_BORDE, 3);
+        g2.setFont(Tema.JUEGO_SUBTITULO.deriveFont((float) (ph * 0.062)));
+        g2.setColor(Tema.JUEGO_ORO);
+        Lapiz.centrado(g2, "las que son y las que no", px + pw * 0.71, py + ph * 0.58);
+        g2.setClip(recorte);
+        // En vivo
+        double ex = px + pw - 98;
+        double ey = py + 14;
+        g2.setColor(Tema.PELIGRO);
+        g2.fill(new RoundRectangle2D.Double(ex, ey, 84, 26, 8, 8));
+        g2.setColor(Tema.TEXTO_SOBRE_COLOR);
+        if (t % 1.2 < 0.7) {
+            g2.fill(new Ellipse2D.Double(ex + 10, ey + 9, 8, 8));
+        }
+        g2.setFont(Tema.PEQUENA_NEGRITA);
+        Lapiz.centrado(g2, "EN VIVO", ex + 49, ey + 13);
+        g2.setStroke(antes);
+        // El piso, que brilla, y la mesa
+        g2.setPaint(new GradientPaint(0, piso, Tema.MENU_SELECCION, 0, h, Tema.JUEGO_BORDE));
+        g2.fillRect(0, piso, w, h - piso);
+        g2.setColor(Tema.PUESTO_VUELO);
+        g2.fillRect(0, piso, w, 4);
+        g2.setColor(Tema.JUEGO_BARRA);
+        g2.fill(new RoundRectangle2D.Double(w * 0.52, h * 0.62, w * 0.4, h * 0.3, 40, 40));
+        g2.setColor(Tema.PUESTO_VUELO);
+        g2.fill(new RoundRectangle2D.Double(w * 0.515, h * 0.612, w * 0.41, 10, 10, 10));
     }
 
     private static void pared(Graphics2D g2, int w, int piso, Color c) {

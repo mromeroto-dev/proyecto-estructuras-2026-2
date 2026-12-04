@@ -13,6 +13,7 @@ import estructuras.modelo.ObjetoMaleta;
 import estructuras.modelo.Pasaporte;
 import estructuras.simulacion.ModuloMigracion;
 import estructuras.simulacion.ReglasMigracion;
+import estructuras.simulacion.Visados;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -1074,21 +1075,25 @@ public class LienzoMigracion extends PanelLienzo {
     }
 
     /**
-     * Lo que dice el manual: los objetos graves y leves (de
-     * recursos/textos/objetos.txt) y cuándo rechazar. Las listas van primero,
-     * porque si la mesa es baja es lo que más hace falta ver.
+     * Lo que dice el manual: las visas, los objetos graves y leves (de
+     * recursos/textos/objetos.txt) y cuándo rechazar. Las visas van primero,
+     * porque son lo que cambia con cada noticiero y con el destino, y luego las
+     * listas: si la mesa es baja, lo del final no se alcanza a ver.
      */
-    private static String[] parrafosManual() {
+    private String[] parrafosManual() {
+        Visados visados = migracion.getVisados();
+        boolean hayVisas = !visados.necesitan().esVacio();
         return new String[] {
+            "Visa: " + visados.enElManual() + ".",
             "Graves (rechazar): " + String.join(", ", ReglasMigracion.OBJETOS_GRAVES) + ".",
             "Leves (decomisar y dejar pasar): " + String.join(", ", ReglasMigracion.OBJETOS_LEVES) + ".",
-            "Rechazar también si el pasaporte está vencido, si el nombre no es el del tiquete o si falta la visa (la "
-                    + "necesitan: " + String.join(", ", ReglasMigracion.NECESITAN_VISA) + ")."
+            "Rechazar también si el pasaporte está vencido (el de hoy sirve)" + (hayVisas ? "," : " o")
+                    + " si el nombre no es igual al del tiquete" + (hayVisas ? " o si le falta la visa." : ".")
         };
     }
 
     /** Lo que mide el texto del manual con la letra que tenga el lápiz. */
-    private static int altoManual(Graphics2D g2, int anchoTexto) {
+    private int altoManual(Graphics2D g2, int anchoTexto) {
         FontMetrics fm = g2.getFontMetrics();
         int lineas = 0;
         for (String parrafo : parrafosManual()) {

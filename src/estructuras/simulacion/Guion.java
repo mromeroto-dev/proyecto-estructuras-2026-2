@@ -18,8 +18,9 @@ import estructuras.datos.Arreglo;
  *
  * Cada sección es una escena. Un renglón «Personaje (gesto): texto» es algo
  * que alguien dice (el gesto es opcional y elige su sprite), y los que
- * empiezan con @ son indicaciones: «@escena» cambia el fondo y «@efecto» hace
- * que pase algo (ver PantallaDialogo). Los comodines entre llaves ({jugador},
+ * empiezan con @ son indicaciones: «@escena» cambia el fondo, «@efecto» hace
+ * que pase algo (ver PantallaDialogo) y «@titular» pone un letrero de noticiero
+ * hasta que cambie el fondo. Los comodines entre llaves ({jugador},
  * {aerolinea}, {final}...) se cambian por su valor.
  *
  * La sección [personajes] dice qué dibujo usa cada uno (la carpeta de sus
@@ -43,7 +44,7 @@ public final class Guion {
         "Máximo: ¡{jugador}! Compré una aerolínea y no sé manejarla. ¿La diriges por mí?",
     };
     private static final String[][] PERSONAJES_DE_RESPALDO = {{"Profe Jonatan", "profesor"}, {"{jugador}", "jugador"},
-        {"Máximo", "millonario"}, {"Técnico", "tecnico"}, {"DIAN", "dian"}};
+        {"Máximo", "millonario"}, {"Técnico", "tecnico"}, {"DIAN", "dian"}, {"Estela Nodo", "presentadora"}};
 
     /** Qué es un renglón de una escena. */
     public enum Tipo {
@@ -52,7 +53,9 @@ public final class Guion {
         /** Cambia el fondo. */
         ESCENA,
         /** Pasa algo. */
-        EFECTO
+        EFECTO,
+        /** Sale un titular, como en un noticiero. */
+        TITULAR
     }
 
     /**
@@ -62,7 +65,7 @@ public final class Guion {
      * @param quien  quién lo dice (con los comodines ya cambiados), o "" si no lo dice nadie
      * @param dibujo la carpeta de los sprites de quien habla (por ejemplo "millonario"), o "" si no tiene
      * @param gesto  el gesto con que lo dice, por ejemplo "contento" ("" = normal)
-     * @param texto  lo que dice, o el nombre de la escena o del efecto
+     * @param texto  lo que dice, el titular, o el nombre de la escena o del efecto
      */
     public record Linea(Tipo tipo, String quien, String dibujo, String gesto, String texto) {
     }
@@ -98,6 +101,17 @@ public final class Guion {
                 renglones.agregar(r);
             }
         }
+        return lineas(renglones, reemplazos);
+    }
+
+    /**
+     * Entiende una escena que no está en el archivo del guion (por ejemplo, la del noticiero).
+     *
+     * @param renglones  sus renglones
+     * @param reemplazos los comodines y sus valores, de a pares
+     * @return la escena, lista para mostrarla
+     */
+    public Arreglo<Linea> lineas(Arreglo<String> renglones, String... reemplazos) {
         Arreglo<Linea> escena = new Arreglo<>();
         for (int k = 0; k < renglones.longitud(); k++) {
             escena.agregar(entender(renglones.obtener(k), reemplazos));
@@ -136,6 +150,9 @@ public final class Guion {
             int espacio = renglon.indexOf(' ');
             String orden = espacio < 0 ? renglon.substring(1) : renglon.substring(1, espacio);
             String valor = espacio < 0 ? "" : renglon.substring(espacio + 1).trim();
+            if (orden.equalsIgnoreCase("titular")) {
+                return new Linea(Tipo.TITULAR, "", "", "", cambiar(valor, reemplazos));
+            }
             return new Linea(orden.equalsIgnoreCase("escena") ? Tipo.ESCENA : Tipo.EFECTO, "", "", "", valor);
         }
         int dosPuntos = renglon.indexOf(": ");

@@ -2,6 +2,7 @@ package estructuras.gui.paneles;
 
 import estructuras.modelo.Expediente;
 import estructuras.modelo.Grupo;
+import estructuras.simulacion.ConfiguracionMigracion;
 import estructuras.simulacion.ModuloMigracion;
 import estructuras.simulacion.ModuloMigracion.ResultadoDecision;
 import estructuras.simulacion.Simulador;
@@ -30,6 +31,8 @@ public class PanelMigracion extends PanelModulo {
     private int totalLlegadas;
     /** Cuántos de ellos ya llegaron. */
     private int llegadasHechas;
+    /** De qué ciclo es la dificultad de los que llegan. */
+    private int ciclo = ConfiguracionMigracion.LIBRE;
 
     /**
      * Crea la pantalla de migración con sus botones y su lienzo.
@@ -45,6 +48,11 @@ public class PanelMigracion extends PanelModulo {
         dibujo = (LienzoMigracion) lienzo;
 
         agregarTitulo("Fila");
+        agregarContador("Dificultad", () -> ciclo, v -> {
+            ciclo = Math.max(1, Math.min(ConfiguracionMigracion.JORNADAS, v));
+            migracion.setCiclo(ciclo);
+            return ciclo;
+        }, () -> 1, v -> "ciclo " + v);
         agregarBoton("Llega un pasajero", () -> llegan(1));
         agregarBoton("Llegan 5 pasajeros", () -> llegan(5));
         agregarBoton("Llamar siguiente", () -> {

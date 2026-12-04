@@ -132,7 +132,7 @@ final class EstacionVuelo extends Estacion {
         }
     }
 
-    /** El vuelo terminó (llegó, o se vació el tanque): pasa al balance. */
+    /** El vuelo terminó (llegó, o se vació el tanque): llegan los mensajes de Máximo y se pasa al balance. */
     private void alTerminar() {
         if (!enCurso() || !historia.revisar()) {
             return;
@@ -149,6 +149,7 @@ final class EstacionVuelo extends Estacion {
                 juego.decir(texto);
             }
         }
+        juego.mensajesDeMaximo(); // ya aterrizó: Máximo se entera de cómo le fue a su gente
         juego.refrescar();
     }
 }

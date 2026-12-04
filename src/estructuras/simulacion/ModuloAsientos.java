@@ -58,13 +58,18 @@ public class ModuloAsientos {
         new ModeloAvion("Airbus A320neo", 30, 6, 4, 2, 3.3, 26_700, 26_000_000),
         new ModeloAvion("Boeing 787-9 Dreamliner", 49, 6, 7, 3, 7.6, 126_000, 62_000_000),
         new ModeloAvion("Airbus A350-900", 35, 9, 6, 2, 7.2, 141_000, 66_000_000),
-        new ModeloAvion("Boeing 777-300ER", 38, 9, 8, 3, 10.2, 181_000, 80_000_000)
+        new ModeloAvion("Boeing 777-300ER", 38, 9, 8, 3, 10.2, 181_000, 80_000_000),
+        new ModeloAvion("Airbus A380-800", 54, 9, 10, 4, 11.2, 250_000, 90_000_000)
     };
 
     /** El precio más bajo que se puede poner a un tiquete. */
     public static final int PRECIO_MINIMO = 50_000;
     /** El precio más alto que se puede poner a un tiquete. */
     public static final int PRECIO_MAXIMO = 60_000_000;
+    /** Los precios que calcula el módulo (ver precioParaLlenar y pasoDePrecio) van en múltiplos de esto. */
+    public static final int REDONDEO_PRECIO = 10_000;
+    /** Cuánto suben o bajan los botones de precio, como parte del precio de referencia (un 5 %). */
+    public static final double PASO_PRECIO = 0.05;
 
     /** Cada cuántos asientos hay un pasillo. */
     public static final int ASIENTOS_POR_BLOQUE = 3;
@@ -443,8 +448,56 @@ public class ModuloAsientos {
      * @return cuántos se venden (ver Economia.vendidos)
      */
     public int vendidos(Grupo zona, Destino destino) {
-        return Economia.vendidos(asientosEn(zona), getPrecio(zona), Economia.precioReferencia(destino, zona),
+        return vendidosA(zona, destino, getPrecio(zona));
+    }
+
+    /** Cuántos tiquetes de una zona se venderían a otro precio, con la hora y la confianza de ahora. */
+    private int vendidosA(Grupo zona, Destino destino, int precio) {
+        return Economia.vendidos(asientosEn(zona), precio, Economia.precioReferencia(destino, zona),
                 factorDemanda() * factorConfianza(), ventas.getAlReferencia(), ventas.getCaidaPorMitad());
+    }
+
+    /**
+     * Devuelve lo más que se puede cobrar en una zona sin que le sobren
+     * asientos. Sirve cuando hay más gente que asientos (en las horas pico,
+     * por ejemplo): hasta ese precio, la zona sigue llena.
+     *
+     * @param zona    la zona
+     * @param destino a dónde va el vuelo
+     * @return el precio, en múltiplos de REDONDEO_PRECIO (0 si la zona no
+     *         tiene asientos o no se llena ni al precio más bajo)
+     */
+    public int precioParaLlenar(Grupo zona, Destino destino) {
+        int asientos = asientosEn(zona);
+        if (asientos == 0 || vendidosA(zona, destino, PRECIO_MINIMO) < asientos) {
+            return 0;
+        }
+        // Búsqueda binaria en pasos de REDONDEO_PRECIO: a más precio, se vende lo mismo o menos
+        int lleno = PRECIO_MINIMO / REDONDEO_PRECIO;       // a este precio se llena
+        int noLleno = PRECIO_MAXIMO / REDONDEO_PRECIO + 1; // y a este ya no (no se puede poner)
+        while (noLleno - lleno > 1) {
+            int medio = (lleno + noLleno) >>> 1;
+            if (vendidosA(zona, destino, medio * REDONDEO_PRECIO) >= asientos) {
+                lleno = medio;
+            } else {
+                noLleno = medio;
+            }
+        }
+        return lleno * REDONDEO_PRECIO;
+    }
+
+    /**
+     * Devuelve cuánto suben o bajan los botones de precio de una zona: el 5 %
+     * de su precio de referencia (PASO_PRECIO), en múltiplos de REDONDEO_PRECIO.
+     * Así, en un vuelo corto el paso es pequeño y en uno largo, grande.
+     *
+     * @param zona    la zona
+     * @param destino a dónde va el vuelo
+     * @return el paso, en pesos (al menos REDONDEO_PRECIO)
+     */
+    public static int pasoDePrecio(Grupo zona, Destino destino) {
+        long paso = Math.round(Economia.precioReferencia(destino, zona) * PASO_PRECIO / REDONDEO_PRECIO) * REDONDEO_PRECIO;
+        return (int) Math.max(REDONDEO_PRECIO, paso);
     }
 
     /**

@@ -4,6 +4,7 @@ import estructuras.datos.Arreglo;
 import estructuras.gui.Aviones;
 import estructuras.gui.Dinero;
 import estructuras.simulacion.AjustesGuardados;
+import estructuras.simulacion.Economia;
 import estructuras.simulacion.Flota;
 import estructuras.simulacion.Guion;
 import estructuras.simulacion.Historia;
@@ -11,6 +12,7 @@ import estructuras.simulacion.Historia.Etapa;
 import estructuras.simulacion.Historia.Final;
 import estructuras.simulacion.Logro;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
+import estructuras.simulacion.Noticiero;
 import estructuras.simulacion.Partida;
 import estructuras.simulacion.Partidas;
 import estructuras.simulacion.Progreso;
@@ -25,8 +27,8 @@ import javax.swing.JPanel;
 /**
  * El juego: el menú inicial, los créditos, los logros, las escenas del guion y
  * la partida. Muestra una pantalla a la vez y decide cuál sigue: de una
- * partida nueva, la introducción; al empezar cada ciclo, su escena (si la
- * tiene) y los puestos; y al terminar el último, el final, el avión que
+ * partida nueva, la introducción; al empezar cada ciclo, el noticiero, su
+ * escena (si la tiene) y los puestos; y al terminar el último, el final, el avión que
  * desbloquea (si es nuevo) y los créditos. Encima de todo salen los logros que
  * se van consiguiendo.
  *
@@ -49,6 +51,7 @@ public final class Juego extends JLayeredPane {
     private Guion guion = new Guion();
     private PantallaJuego pantalla;   // la partida en juego, o null
     private boolean fueALaConsola;
+    private boolean vioLaHistoria;    // en la consola, desde la última vez que se estuvo en el menú
 
     /**
      * Crea el juego, en el menú inicial.
@@ -120,6 +123,15 @@ public final class Juego extends JLayeredPane {
             fueALaConsola = false;
             progreso.lograr(Logro.HACKER); // al volver: allá no se vería
         }
+        if (vioLaHistoria) {
+            vioLaHistoria = false;
+            progreso.lograr(Logro.SPOILER);
+        }
+    }
+
+    /** Anota que en la consola se abrió la historia, con todos los finales (el logro sale al volver al menú). */
+    public void vioLaHistoria() {
+        vioLaHistoria = true;
     }
 
     private void verCreditos() {
@@ -152,7 +164,7 @@ public final class Juego extends JLayeredPane {
         guion = new Guion(); // se vuelve a leer: así los cambios del archivo se ven sin cerrar el programa
         if (partida.isTerminada()) {
             Partidas.Casilla c = partidas.ver(partida.getCasilla());
-            telon.accept(() -> verFinal(partida, c.fin(), c.aciertos(), c.decisiones(), c.caja()));
+            telon.accept(() -> verFinal(partida, c.fin(), c.aciertos(), c.decisiones(), c.caja(), c.libros()));
             return;
         }
         telon.accept(() -> {
@@ -186,8 +198,32 @@ public final class Juego extends JLayeredPane {
         });
     }
 
-    /** Muestra la escena con que empieza el ciclo (si la tiene) y luego los puestos. */
+    /**
+     * Muestra el noticiero, la escena con que empieza el ciclo (si la tiene) y
+     * luego los puestos. Si los libros acaban de quedar en rojo o de salir de
+     * él, antes de todo va la escena de eso.
+     */
     private void empezarCiclo(Partida partida) {
+        Historia historia = partida.getSimulador().getHistoria();
+        String plata = historia.quedoEnRojo() ? "quedar en rojo" : historia.salioDelRojo() ? "salir del rojo" : null;
+        if (plata == null || !escena(plata, partida, () -> telon.accept(() -> noticiero(partida)))) {
+            noticiero(partida);
+        }
+    }
+
+    /** El noticiero del ciclo, si lo hay. */
+    private void noticiero(Partida partida) {
+        Noticiero.Emision emision = partida.getSimulador().getHistoria().getEmision();
+        if (emision == null || emision.renglones().esVacio()) {
+            escenaDelCiclo(partida);
+            return;
+        }
+        ver("dialogo");
+        dialogo.mostrar(guion.lineas(emision.renglones(), comodines(partida, emision.comodines())),
+                () -> telon.accept(() -> escenaDelCiclo(partida)));
+    }
+
+    private void escenaDelCiclo(Partida partida) {
         int ciclo = partida.getSimulador().getHistoria().getNumero();
         Runnable puestos = () -> {
             if (pantalla != null) {
@@ -206,7 +242,8 @@ public final class Juego extends JLayeredPane {
             historia.siguienteJornada();
             partida.guardar();
             if (historia.getEtapa() == Etapa.FINAL) {
-                verFinal(partida, historia.getFinal(), historia.aciertos(), historia.decisiones(), historia.caja());
+                verFinal(partida, historia.getFinal(), historia.aciertos(), historia.decisiones(), historia.caja(),
+                        historia.enLibros());
             } else {
                 empezarCiclo(partida);
             }
@@ -214,7 +251,7 @@ public final class Juego extends JLayeredPane {
     }
 
     /** La escena del final y, después, el avión que desbloquea (la primera vez) y los créditos. */
-    private void verFinal(Partida partida, Final fin, int aciertos, int decisiones, long caja) {
+    private void verFinal(Partida partida, Final fin, int aciertos, int decisiones, long caja, long libros) {
         Runnable despues = this::verCreditos;
         if (progreso.agregarFinal(fin) && !Flota.desbloquea(fin).esVacio()) {
             ModeloAvion modelo = Flota.desbloquea(fin).obtener(0);
@@ -227,7 +264,7 @@ public final class Juego extends JLayeredPane {
         Runnable alTerminar = despues;
         Arreglo<Guion.Linea> lineas = guion.escena("final " + fin.name().toLowerCase(), "jugador", partida.getJugador(),
                 "aerolinea", Simulador.AEROLINEA, "ciclo", String.valueOf(Historia.JORNADAS), "caja", Dinero.corto(caja),
-                "aciertos", (decisiones == 0 ? 0 : Math.round(100f * aciertos / decisiones)) + " %", "final", fin.getDescripcion());
+                "libros", Dinero.corto(libros), "capital", Dinero.corto(Economia.CAPITAL_INICIAL), "aciertos", (decisiones == 0 ? 0 : Math.round(100f * aciertos / decisiones)) + " %", "final", fin.getDescripcion());
         if (lineas.esVacio()) {
             alTerminar.run();
             return;
@@ -238,10 +275,7 @@ public final class Juego extends JLayeredPane {
 
     /** Muestra una escena del guion. Devuelve false (y no hace nada) si el guion no la tiene. */
     private boolean escena(String nombre, Partida partida, Runnable despues) {
-        Historia historia = partida.getSimulador().getHistoria();
-        Arreglo<Guion.Linea> lineas = guion.escena(nombre, "jugador", partida.getJugador(), "aerolinea", Simulador.AEROLINEA,
-                "ciclo", String.valueOf(historia.getNumero()), "caja", Dinero.corto(historia.caja()), "aciertos",
-                (historia.decisiones() == 0 ? 0 : Math.round(100f * historia.aciertos() / historia.decisiones())) + " %");
+        Arreglo<Guion.Linea> lineas = guion.escena(nombre, comodines(partida));
         if (lineas.esVacio()) {
             if (nombre.equals("intro")) {
                 despues.run(); // sin introducción se pasa derecho al primer ciclo
@@ -252,6 +286,19 @@ public final class Juego extends JLayeredPane {
         ver("dialogo");
         dialogo.mostrar(lineas, despues);
         return true;
+    }
+
+    /** Los comodines de las escenas y sus valores, de a pares: los de la partida y, después, los otros que se den. */
+    private static String[] comodines(Partida partida, String... otros) {
+        Historia historia = partida.getSimulador().getHistoria();
+        String[] suyos = {"jugador", partida.getJugador(), "aerolinea", Simulador.AEROLINEA, "ciclo",
+            String.valueOf(historia.getNumero()), "caja", Dinero.corto(historia.caja()), "libros",
+            Dinero.corto(historia.enLibros()), "capital", Dinero.corto(Economia.CAPITAL_INICIAL), "aciertos",
+            (historia.decisiones() == 0 ? 0 : Math.round(100f * historia.aciertos() / historia.decisiones())) + " %"};
+        String[] todos = new String[suyos.length + otros.length];
+        System.arraycopy(suyos, 0, todos, 0, suyos.length);
+        System.arraycopy(otros, 0, todos, suyos.length, otros.length);
+        return todos;
     }
 
     /** Las pantallas que se están viendo (para las pruebas). */

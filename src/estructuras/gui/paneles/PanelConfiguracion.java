@@ -26,6 +26,7 @@ import estructuras.simulacion.Guion;
 import estructuras.simulacion.Logro;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloPista;
+import estructuras.simulacion.Noticiero;
 import estructuras.simulacion.ObstaculosDelVuelo;
 import estructuras.simulacion.ReglasMigracion;
 import estructuras.simulacion.Secciones;
@@ -101,7 +102,7 @@ public class PanelConfiguracion extends Fondo {
 
     /** La simulación (de ella salen las líneas del copiloto, para contarlas). */
     private final Simulador simulador;
-    /** Las probabilidades de migración. */
+    /** La dificultad de migración en cada ciclo. */
     private final ConfiguracionMigracion migracion;
     /** La muestra, las rutas cerradas y el índice averiado de cada ciclo. */
     private final ConfiguracionHistoria historia;
@@ -112,6 +113,8 @@ public class PanelConfiguracion extends Fondo {
     /** La dificultad del vuelo en cada ciclo. */
     private final ConfiguracionVuelo vuelo;
 
+    /** El ciclo que se está ajustando en migración. */
+    private int jornadaMigracion = 1;
     /** El ciclo que se está ajustando en la historia. */
     private int cicloHistoria = 1;
     /** El ciclo que se está ajustando en la pista. */
@@ -173,33 +176,44 @@ public class PanelConfiguracion extends Fondo {
     // --- Los módulos ---
 
     private void construirMigracion() {
-        agregarModulo("Migración", "Aplica a los pasajeros que lleguen después.");
+        agregarModulo("Migración", "Aplica a los pasajeros que lleguen después (en el juego, desde el próximo ciclo o al "
+                + "retomar la partida).");
+        agregarSelector(v -> jornadaMigracion = v + 1, ciclos());
 
         agregarGrupo("Pasaporte", "Cada pasaporte trae como mucho un problema, así que entre los tres no pasan de 100 %.");
         agregarDeslizador("Pasaporte vencido", 0, 100, " %",
-                migracion::getProbVencido, migracion::cambiarProbVencido);
-        agregarDeslizador("Nombre distinto al del tiquete", 0, 100, " %",
-                migracion::getProbNombreDistinto, migracion::cambiarProbNombreDistinto);
+                () -> migracion.getProbVencido(jornadaMigracion), v -> migracion.cambiarProbVencido(jornadaMigracion, v));
+        agregarDeslizador("Nombre distinto al del tiquete", 0, 100, " %", () -> migracion.getProbNombreDistinto(jornadaMigracion),
+                v -> migracion.cambiarProbNombreDistinto(jornadaMigracion, v));
         agregarDeslizador("Sin visa cuando la necesita", 0, 100, " %",
-                migracion::getProbSinVisa, migracion::cambiarProbSinVisa);
+                () -> migracion.getProbSinVisa(jornadaMigracion), v -> migracion.cambiarProbSinVisa(jornadaMigracion, v));
 
-        agregarGrupo("Maleta", "Probabilidad de que el pasajero lleve maleta, de lo que pueda traer dentro "
-                + "y de que reclame lo que quede en la mesa.");
+        agregarGrupo("Maleta", "Probabilidad de que el pasajero lleve maleta y de lo que pueda traer dentro.");
         agregarDeslizador("Lleva maleta", 0, 100, " %",
-                migracion::getProbMaleta, migracion::cambiarProbMaleta);
+                () -> migracion.getProbMaleta(jornadaMigracion), v -> migracion.cambiarProbMaleta(jornadaMigracion, v));
         agregarDeslizador("Trae un objeto leve", 0, 100, " %",
-                migracion::getProbObjetoLeve, migracion::cambiarProbObjetoLeve);
+                () -> migracion.getProbObjetoLeve(jornadaMigracion), v -> migracion.cambiarProbObjetoLeve(jornadaMigracion, v));
         agregarDeslizador("Trae un objeto grave", 0, 100, " %",
-                migracion::getProbObjetoGrave, migracion::cambiarProbObjetoGrave);
+                () -> migracion.getProbObjetoGrave(jornadaMigracion), v -> migracion.cambiarProbObjetoGrave(jornadaMigracion, v));
         agregarDeslizador("Mínimo de objetos", 1, ConfiguracionMigracion.LIMITE_OBJETOS, "",
-                migracion::getMinObjetos, migracion::cambiarMinObjetos);
+                () -> migracion.getMinObjetos(jornadaMigracion), v -> migracion.cambiarMinObjetos(jornadaMigracion, v));
         agregarDeslizador("Máximo de objetos", 1, ConfiguracionMigracion.LIMITE_OBJETOS, "",
-                migracion::getMaxObjetos, migracion::cambiarMaxObjetos);
+                () -> migracion.getMaxObjetos(jornadaMigracion), v -> migracion.cambiarMaxObjetos(jornadaMigracion, v));
+
+        agregarGrupo("Qué tan difícil es verlos", "Las trampas finas: el pasaporte venció hace unos días, el apellido cambia por "
+                + "una letra, la visa falta por el país al que va el vuelo o el objeto grave va en el fondo. La multa se "
+                + "paga por cada uno que pasó y no debía.");
+        agregarDeslizador("Son trampas finas", 0, 100, " %", () -> migracion.getProbTrampaFina(jornadaMigracion),
+                v -> migracion.cambiarProbTrampaFina(jornadaMigracion, v));
+        agregarDeslizador("Multa (% del tiquete)", 0, ConfiguracionMigracion.MULTA_MAXIMA, " %",
+                () -> migracion.getMulta(jornadaMigracion), v -> migracion.cambiarMulta(jornadaMigracion, v));
+        agregarResumen(() -> "Con esto, en el ciclo " + jornadaMigracion + " habría que rechazar a unos "
+                + Math.round(migracion.porcentajeRechazoEsperado(jornadaMigracion) * 15 / 100)
+                + " de cada 15 pasajeros (menos en los vuelos nacionales, que no piden visa).");
+
+        agregarGrupo("Reclamos", "En todos los ciclos.");
         agregarDeslizador("Reclama lo que quedó en la mesa", 0, 100, " %",
                 migracion::getProbReclamo, migracion::cambiarProbReclamo);
-
-        agregarResumen(() -> String.format("Con esta configuración, cerca de %d de cada 100 pasajeros deberían ser rechazados.",
-                Math.round(migracion.porcentajeRechazoEsperado())));
     }
 
     private void construirHistoria() {
@@ -254,6 +268,7 @@ public class PanelConfiguracion extends Fondo {
         agregarGrupo("Hora de salida", "En las horas pico se vende más y al mediodía menos (hasta un 15 % con 100 %).");
         agregarDeslizador("Peso de la hora de salida", 0, ConfiguracionPista.EFECTO_HORA_MAXIMO, " %",
                 pista::getEfectoHora, pista::cambiarEfectoHora);
+
         agregarResumen(() -> "Con esto, de cada zona se vende el " + venta(0.5) + " % a mitad de precio, el " + venta(1.0)
                 + " % al de referencia y el " + venta(2.0) + " % al doble.");
     }
@@ -287,7 +302,10 @@ public class PanelConfiguracion extends Fondo {
         agregarSelector(v -> jornadaPista = v + 1, ciclos());
         agregarDeslizador("Tráfico de las demás aerolíneas", 0, ConfiguracionPista.TRAFICO_MAXIMO, " %",
                 () -> pista.getTrafico(jornadaPista), v -> pista.cambiarTrafico(jornadaPista, v));
-        agregarGrupo("Lluvia", "Si llueve, la pista aguanta la mitad de operaciones mientras dura.");
+        agregarDeslizador("...y en las horas pico, por", 0, ConfiguracionPista.TRAFICO_MAXIMO, " %",
+                () -> pista.getTraficoPico(jornadaPista), v -> pista.cambiarTraficoPico(jornadaPista, v));
+        agregarGrupo("Lluvia", "Con el pronóstico, las demás aerolíneas cancelan vuelos en esas horas (casi siempre pico): quedan "
+                + "cupos y más gente te compra. Pero si llueve, la pista aguanta la mitad.");
         agregarDeslizador("Probabilidad de que llueva", 0, 100, " %",
                 () -> pista.getLluvia(jornadaPista), v -> pista.cambiarLluvia(jornadaPista, v));
         agregarDeslizador("Puede empezar desde las", 0, ModuloPista.FRANJAS - 1, ModuloPista::hora,
@@ -296,11 +314,17 @@ public class PanelConfiguracion extends Fondo {
                 () -> pista.getLluviaHasta(jornadaPista), v -> pista.cambiarLluviaHasta(jornadaPista, v));
         agregarDeslizador("Dura", 1, ConfiguracionPista.LLUVIA_MAXIMA, PanelConfiguracion::duracion,
                 () -> pista.getLluviaFranjas(jornadaPista), v -> pista.cambiarLluviaFranjas(jornadaPista, v));
+
         agregarResumen(() -> pista.getLluvia(jornadaPista) == 0 ? "En el ciclo " + jornadaPista + " no llueve."
                 : "En el ciclo " + jornadaPista + " llueve con un " + pista.getLluvia(jornadaPista) + " % de probabilidad, "
                         + duracion(pista.getLluviaFranjas(jornadaPista)) + ", empezando entre las "
                         + ModuloPista.hora(pista.getLluviaDesde(jornadaPista)) + " y las "
-                        + ModuloPista.hora(pista.getLluviaHasta(jornadaPista)) + ".");
+                        + ModuloPista.hora(pista.getLluviaHasta(jornadaPista)) + " (en hora pico, si se puede).");
+        agregarGrupo("La apuesta de la lluvia", "En todos los ciclos. Fuera de las horas pico, se vende la mitad de eso.");
+        agregarDeslizador("Vuelos que se cancelan", 0, 100, " %", pista::getCancelan,
+                pista::cambiarCancelan);
+        agregarDeslizador("En hora pico se vende", 0, ConfiguracionPista.EFECTO_LLUVIA_MAXIMO, v -> v + " % más",
+                pista::getEfectoLluvia, pista::cambiarEfectoLluvia);
     }
 
     /** Cuánto duran tantas franjas de media hora, por ejemplo "1 h 30". */
@@ -390,6 +414,12 @@ public class PanelConfiguracion extends Fondo {
                         + "a leer al entrar a una partida.",
                 () -> new Secciones(Guion.ARCHIVO).isLeido() ? "leído" : "no está: solo queda una introducción corta",
                 () -> new Secciones(Guion.ARCHIVO).isLeido());
+        agregarRecurso("El noticiero", "textos/noticiero.txt",
+                "Una sección por ciclo ([ciclo 2], o varias: [ciclo 2 otra]): a quiénes se les pide visa («visa = Ecuador, Perú», «visa "
+                        + "para España = todos») y lo que dice la presentadora, como en historia.txt. Se vuelve a leer al entrar a "
+                        + "una partida.",
+                () -> new Secciones(Noticiero.ARCHIVO).isLeido() ? "leído" : "no está: solo se le pide visa a Ecuador",
+                () -> new Secciones(Noticiero.ARCHIVO).isLeido());
         agregarRecurso("El tutorial y los créditos", "textos/tutorial.txt|textos/creditos.txt",
                 "tutorial.txt: lo que explica el técnico en cada puesto del primer ciclo, «lugar: texto» por paso. creditos.txt: "
                         + "una sección por título; las que empiezan con un porcentaje arman la barra.",
@@ -416,11 +446,12 @@ public class PanelConfiguracion extends Fondo {
                         + "se ve un avión; sin él, se usa el de la portada de Asientos.",
                 () -> cuantos("aviones/") + " de " + 3 * ModuloAsientos.MODELOS.length, () -> cuantos("aviones/") > 0);
         agregarRecurso("Los personajes y los escenarios", "sprites/personajes/|sprites/escenas/",
-                "Personajes: millonario, tecnico, profesor, jugador y dian, cada uno con _normal y sus gestos (millonario_contento.png...), de "
+                "Personajes: millonario, tecnico, profesor, jugador, dian y presentadora, cada uno con _normal y sus gestos (millonario_contento.png...), de "
                         + "cuerpo entero y con los pies abajo. Pueden tener cualquier proporción (Máximo, bien alto): no se "
-                        + "deforman, y en una escena todos se agrandan igual. Escenas: salon, pasillo, oficina, aeropuerto y "
+                        + "deforman, y en una escena todos se agrandan igual. Escenas: salon, pasillo, oficina, aeropuerto, noticiero y "
                         + "menu (320 × 180). Mientras falten, se dibujan solos.",
-                () -> cuantos("personajes/") + " de 10 y " + cuantos("escenas/") + " de 5",
+                () -> cuantos("personajes/") + " de " + enCatalogo("personajes/") + " y " + cuantos("escenas/") + " de "
+                        + enCatalogo("escenas/"),
                 () -> cuantos("personajes/") + cuantos("escenas/") > 0);
         agregarRecurso("Las rutas", "textos/rutas.txt",
                 "[rutas]: qué ciudades tienen ruta directa («Bogotá - Madrid»). [motivos de cierre]: por qué amanecen "

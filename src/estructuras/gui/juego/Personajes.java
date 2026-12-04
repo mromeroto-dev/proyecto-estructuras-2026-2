@@ -93,7 +93,8 @@ final class Personajes {
      * Dibuja un personaje de pie.
      *
      * @param g2     el lápiz
-     * @param dibujo quién es («millonario», «tecnico», «profesor», «dian» o «jugador»; otro se dibuja como el jugador)
+     * @param dibujo quién es («millonario», «tecnico», «profesor», «dian», «presentadora» o «jugador»; otro se dibuja
+     *               como el jugador)
      * @param gesto  el gesto («» = normal)
      * @param cx     x del centro
      * @param piso   y de los pies
@@ -179,7 +180,7 @@ final class Personajes {
             case "millonario" -> 1.0;
             case "profesor" -> 0.78;
             case "tecnico" -> 0.75;
-            case "dian" -> 0.76;
+            case "dian", "presentadora" -> 0.76;
             default -> 0.72;
         };
     }
@@ -198,6 +199,7 @@ final class Personajes {
             case "profesor" -> profesor(g2, boca);
             case "tecnico" -> tecnico(g2, gesto, boca);
             case "dian" -> dian(g2, boca);
+            case "presentadora" -> presentadora(g2, gesto, boca);
             default -> jugador(g2, gesto, boca, t);
         }
     }
@@ -397,6 +399,59 @@ final class Personajes {
             g2.fill(new Ellipse2D.Double(-1.8, -79.6, 3.6, 2.8));
         } else {
             linea(g2, -2, -78, 2, -78.4);
+        }
+    }
+
+    /** La presentadora del noticiero: blazer rojo, pelo largo, el micrófono de solapa y las hojas. */
+    private static void presentadora(Graphics2D g2, String gesto, boolean boca) {
+        Color blazer = Tema.PELIGRO;
+        Color sombra = Lapiz.oscurecer(blazer, 0.15);
+        rect(g2, Tema.JUEGO_BORDE, -8.6, -3.4, 8, 3.4, 2);
+        rect(g2, Tema.JUEGO_BORDE, 0.6, -3.4, 8, 3.4, 2);
+        rect(g2, Tema.PERSONAJE_TRAJE, -8, -42, 16, 40, 3);
+        // El pelo, por detrás de los hombros
+        g2.setColor(Tema.PERSONAJE_PELO);
+        g2.fill(new RoundRectangle2D.Double(-11.6, -97, 23.2, 34, 18, 18));
+        rect(g2, blazer, -12, -71, 24, 36, 8);
+        poligono(g2, Color.WHITE, -4, -71, 4, -71, 0, -56);
+        poligono(g2, sombra, -4.4, -71, -1, -55, -6.6, -62);
+        poligono(g2, sombra, 4.4, -71, 1, -55, 6.6, -62);
+        circulo(g2, Tema.JUEGO_BORDE, -5, -59, 1.1);   // el micrófono
+        circulo(g2, Tema.JUEGO_ORO, 0, -50, 0.9);
+        circulo(g2, Tema.JUEGO_ORO, 0, -45, 0.9);
+        // Los brazos, doblados hacia las hojas
+        poligono(g2, sombra, -12, -70, -16, -66, -14, -47, -8.6, -49);
+        poligono(g2, sombra, 12, -70, 16, -66, 14, -47, 8.6, -49);
+        poligono(g2, sombra, -14.4, -50, -13, -45, -3, -47, -4, -51);
+        poligono(g2, sombra, 14.4, -50, 13, -45, 3, -47, 4, -51);
+        rect(g2, Color.WHITE, -5, -55, 10, 9, 0.6);
+        g2.setColor(Tema.BORDE);
+        g2.setStroke(new BasicStroke(0.6f));
+        for (int k = 0; k < 3; k++) {
+            linea(g2, -3.6, -52.8 + 2 * k, 3.6, -52.8 + 2 * k);
+        }
+        circulo(g2, Tema.PERSONAJE_PIEL, -4.6, -48, 2.4);
+        circulo(g2, Tema.PERSONAJE_PIEL, 4.6, -48, 2.4);
+        // La cabeza
+        rect(g2, Tema.PERSONAJE_PIEL, -2.6, -75, 5.2, 6, 2);
+        g2.setColor(Tema.PERSONAJE_PIEL);
+        g2.fill(new Ellipse2D.Double(-9, -94, 18, 21));
+        g2.setColor(Tema.PERSONAJE_PELO);
+        g2.fill(new Arc2D.Double(-10.4, -98, 20.8, 19, 0, 180, Arc2D.CHORD));
+        poligono(g2, Tema.PERSONAJE_PELO, -10.2, -89, 3, -89, -9.6, -81);
+        poligono(g2, Tema.PERSONAJE_PELO, 10.2, -89, 5, -89, 9.6, -82);
+        ojos(g2, 0, -83.6, 3.6, 1.2, false);
+        g2.setColor(Tema.JUEGO_ORO);
+        g2.fill(new Ellipse2D.Double(-9.6, -80.4, 1.8, 1.8));
+        g2.fill(new Ellipse2D.Double(7.8, -80.4, 1.8, 1.8));
+        g2.setColor(Lapiz.oscurecer(Tema.PELIGRO, 0.2));
+        g2.setStroke(new BasicStroke(0.9f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        if (boca) {
+            g2.fill(new Ellipse2D.Double(-2, -80, 4, 3));
+        } else if (gesto.equals("contento")) {
+            g2.fill(new Arc2D.Double(-3, -81.4, 6, 5, 180, 180, Arc2D.CHORD));
+        } else {
+            g2.draw(new Arc2D.Double(-2.2, -80.4, 4.4, 2.4, 200, 140, Arc2D.OPEN));
         }
     }
 

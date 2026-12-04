@@ -1,7 +1,6 @@
 package estructuras.gui;
 
 import estructuras.simulacion.Flota;
-import estructuras.simulacion.Historia;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
 import java.awt.Color;
@@ -222,8 +221,11 @@ public final class Aviones {
     private static Color franja(String modelo) {
         for (ModeloAvion m : ModuloAsientos.MODELOS) {
             if (m.nombre().equals(modelo) && Flota.llaveDe(m) != null) {
-                return Flota.llaveDe(m) == Historia.Final.ASCENSO
-                        ? Tema.JUEGO_ORO : Tema.PUESTO_INDICE;
+                return switch (Flota.llaveDe(m)) {
+                    case ASCENSO -> Tema.JUEGO_ORO;
+                    case GERENCIA -> Tema.PUESTO_VUELO;
+                    default -> Tema.PUESTO_INDICE;
+                };
             }
         }
         return Tema.PRIMARIO;

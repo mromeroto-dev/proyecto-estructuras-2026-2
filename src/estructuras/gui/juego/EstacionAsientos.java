@@ -23,7 +23,6 @@ import java.awt.event.MouseEvent;
  */
 final class EstacionAsientos extends Estacion {
 
-    private static final int PASO_PRECIO = 100_000;
     private static final Grupo[] ZONAS = {Grupo.LUJO, Grupo.ASISTENCIA, Grupo.ECONOMICA};
 
     private final ModuloAsientos asientos;
@@ -85,7 +84,7 @@ final class EstacionAsientos extends Estacion {
                 int quedo = asientos.cambiarPrecio(zona, v);
                 decirVenta();
                 return quedo;
-            }, () -> PASO_PRECIO, Dinero::pesos);
+            }, () -> ModuloAsientos.pasoDePrecio(zona, destino()), Dinero::pesos);
         }
         boton("Precios de referencia", Tema.JUEGO_BARRA, () -> {
             asientos.ponerPreciosDe(destino());
@@ -129,7 +128,7 @@ final class EstacionAsientos extends Estacion {
         double confianza = historia.factorConfianza();
         juego.decir("Vuelo a " + destino().ciudad() + ": elige el avión, los precios y el combustible."
                 + (confianza < 1 ? " Por la emergencia del ciclo anterior, hoy se vende un " + Math.round((1 - confianza) * 100)
-                        + " % menos." : ""));
+                        + " % menos." : "") + LienzoAsientos.sobraGente(asientos, destino()));
     }
 
     @Override
@@ -154,7 +153,8 @@ final class EstacionAsientos extends Estacion {
         }
         asientos.elegirModelo(modelo);
         juego.decir(modelo.nombre() + ": " + asientos.capacidad() + " asientos y, lleno, vuela hasta "
-                + Dinero.numero(Economia.alcanceKm(modelo)) + " km sin escalas. El tanque está vacío.");
+                + Dinero.numero(Economia.alcanceKm(modelo)) + " km sin escalas. El tanque está vacío."
+                + LienzoAsientos.sobraGente(asientos, destino()));
     }
 
     private Destino destino() {
@@ -184,7 +184,7 @@ final class EstacionAsientos extends Estacion {
             ingresos += (long) asientos.vendidos(zona, destino()) * asientos.getPrecio(zona);
         }
         juego.decir("Con estos precios se venden " + asientos.vendidos(destino()) + " de " + asientos.capacidad() + " tiquetes: "
-                + Dinero.corto(ingresos) + " si viajan todos." + cambioElMinimo());
+                + Dinero.corto(ingresos) + " si viajan todos." + LienzoAsientos.sobraGente(asientos, destino()) + cambioElMinimo());
     }
 
     /** De dónde sale lo mínimo que hay que cargar: el avión solo y cada pasajero que compra. */

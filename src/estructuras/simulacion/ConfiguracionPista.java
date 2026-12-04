@@ -2,11 +2,12 @@ package estructuras.simulacion;
 
 /**
  * La dificultad de la pista en cada jornada, para ajustarla en
- * Configuración: cuánto tráfico tienen las demás aerolíneas y el pronóstico
- * (con qué probabilidad llueve, entre qué horas puede empezar y cuánto dura).
+ * Configuración: cuánto tráfico tienen las demás aerolíneas (y cuánto más en
+ * las horas pico) y el pronóstico (con qué probabilidad llueve, entre qué
+ * horas puede empezar, cuánto dura y cuántos vuelos se cancelan por él).
  * Aplica desde el próximo día de la pista (la próxima jornada o, en el modo
- * libre, «Nuevo día»). Además, cuánto pesa la hora de salida en la venta de
- * tiquetes, que aplica enseguida.
+ * libre, «Nuevo día»). Además, cuánto pesan la hora de salida y el pronóstico
+ * en la venta de tiquetes, que aplica enseguida.
  *
  * Las horas se guardan como franjas de media hora (ver ModuloPista.franjaDe).
  * Como en ConfiguracionMigracion, los métodos cambiar... ajustan el valor
@@ -22,13 +23,22 @@ public class ConfiguracionPista {
     public static final int LLUVIA_MAXIMA = 12;
     /** Lo más que puede pesar la hora de salida en la venta, en porcentaje del normal. */
     public static final int EFECTO_HORA_MAXIMO = 300;
+    /** Lo más que se puede vender de más por el pronóstico de lluvia, en porcentaje. */
+    public static final int EFECTO_LLUVIA_MAXIMO = 60;
+    /** Por defecto: cuánto más se vende en una hora pico con pronóstico de lluvia, en porcentaje. */
+    public static final int EFECTO_LLUVIA = 12;
+    /** Por defecto: cuántos vuelos de las demás aerolíneas se cancelan por el pronóstico, en porcentaje. */
+    public static final int CANCELAN = 35;
 
     private final int[] trafico = new int[JORNADAS];
+    private final int[] traficoPico = new int[JORNADAS];
     private final int[] lluvia = new int[JORNADAS];
     private final int[] lluviaDesde = new int[JORNADAS];
     private final int[] lluviaHasta = new int[JORNADAS];
     private final int[] lluviaFranjas = new int[JORNADAS];
     private int efectoHora;
+    private int efectoLluvia;
+    private int cancelan;
 
     /** Crea la configuración con los valores por defecto. */
     public ConfiguracionPista() {
@@ -36,12 +46,13 @@ public class ConfiguracionPista {
     }
 
     /**
-     * Vuelve a los valores por defecto: cada jornada, más tráfico (80, 90 y
-     * 100 %); la primera sin lluvia, la segunda con un 50 % de hora y media por
-     * la tarde y la tercera con un 70 % de dos horas, a cualquier hora.
+     * Vuelve a los valores por defecto: cada jornada, más tráfico (del 75 al
+     * 100 %) y, en las últimas, las horas pico llenas; la primera sin lluvia, y
+     * de ahí en adelante con más probabilidad (del 40 al 70 %) y más larga.
      */
     public final void restaurar() {
         int[] t = {75, 80, 90, 95, 100};
+        int[] pico = {100, 105, 110, 120, 130};
         int[] p = {0, 40, 50, 60, 70};
         int mediodia = ModuloPista.franjaDe(12, 0);
         int tarde = ModuloPista.franjaDe(16, 30);
@@ -50,12 +61,15 @@ public class ConfiguracionPista {
         int[] largo = {3, 3, 3, 4, 4};
         for (int k = 0; k < JORNADAS; k++) {
             trafico[k] = t[k];
+            traficoPico[k] = pico[k];
             lluvia[k] = p[k];
             lluviaDesde[k] = desde[k];
             lluviaHasta[k] = hasta[k];
             lluviaFranjas[k] = largo[k];
         }
         efectoHora = 100;
+        efectoLluvia = EFECTO_LLUVIA;
+        cancelan = CANCELAN;
     }
 
     // --- Cambiar ---
@@ -71,6 +85,19 @@ public class ConfiguracionPista {
         int k = indice(jornada);
         trafico[k] = limitar(porcentaje, 0, TRAFICO_MAXIMO);
         return trafico[k];
+    }
+
+    /**
+     * Cambia cuánto más tráfico hay en las horas pico: por cuánto se multiplica el de las demás horas.
+     *
+     * @param jornada    de 1 a JORNADAS
+     * @param porcentaje de 0 a TRAFICO_MAXIMO
+     * @return el que quedó
+     */
+    public int cambiarTraficoPico(int jornada, int porcentaje) {
+        int k = indice(jornada);
+        traficoPico[k] = limitar(porcentaje, 0, TRAFICO_MAXIMO);
+        return traficoPico[k];
     }
 
     /**
@@ -137,6 +164,28 @@ public class ConfiguracionPista {
         return efectoHora;
     }
 
+    /**
+     * Cambia cuánto más se vende en una hora pico con pronóstico de lluvia (en las demás horas, la mitad).
+     *
+     * @param porcentaje de 0 a EFECTO_LLUVIA_MAXIMO
+     * @return el que quedó
+     */
+    public int cambiarEfectoLluvia(int porcentaje) {
+        efectoLluvia = limitar(porcentaje, 0, EFECTO_LLUVIA_MAXIMO);
+        return efectoLluvia;
+    }
+
+    /**
+     * Cambia cuántos vuelos de las demás aerolíneas se cancelan por el pronóstico de lluvia.
+     *
+     * @param porcentaje de 0 a 100
+     * @return el que quedó
+     */
+    public int cambiarCancelan(int porcentaje) {
+        cancelan = limitar(porcentaje, 0, 100);
+        return cancelan;
+    }
+
     // --- Consultar ---
 
     /**
@@ -147,6 +196,16 @@ public class ConfiguracionPista {
      */
     public int getTrafico(int jornada) {
         return trafico[indice(jornada)];
+    }
+
+    /**
+     * Devuelve por cuánto se multiplica el tráfico en las horas pico.
+     *
+     * @param jornada de 1 a JORNADAS
+     * @return en porcentaje
+     */
+    public int getTraficoPico(int jornada) {
+        return traficoPico[indice(jornada)];
     }
 
     /**
@@ -196,6 +255,24 @@ public class ConfiguracionPista {
      */
     public int getEfectoHora() {
         return efectoHora;
+    }
+
+    /**
+     * Devuelve cuánto más se vende en una hora pico con pronóstico de lluvia (en las demás horas, la mitad).
+     *
+     * @return en porcentaje
+     */
+    public int getEfectoLluvia() {
+        return efectoLluvia;
+    }
+
+    /**
+     * Devuelve cuántos vuelos de las demás aerolíneas se cancelan por el pronóstico de lluvia.
+     *
+     * @return en porcentaje
+     */
+    public int getCancelan() {
+        return cancelan;
     }
 
     private static int indice(int jornada) {

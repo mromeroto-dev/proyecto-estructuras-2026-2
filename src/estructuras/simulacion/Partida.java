@@ -62,6 +62,7 @@ public final class Partida {
         }
         simulador.getAsientos().getFlota().setProgreso(partidas.getProgreso());
         simulador.getHistoria().setEncargos(new Encargos());
+        simulador.getHistoria().setNoticiero(new Noticiero());
         ponerAvion();
         vigia = new VigiaLogros(simulador, partidas.getProgreso());
         simulador.getHistoria().continuar(semilla, primerDia, pasados);

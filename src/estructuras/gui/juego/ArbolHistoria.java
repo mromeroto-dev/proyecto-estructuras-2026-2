@@ -2,6 +2,7 @@ package estructuras.gui.juego;
 
 import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
+import estructuras.gui.paneles.LienzoHistoria;
 import estructuras.simulacion.Historia;
 import estructuras.simulacion.Historia.Etapa;
 import estructuras.simulacion.Historia.Final;
@@ -24,21 +25,16 @@ import java.awt.geom.RoundRectangle2D;
 final class ArbolHistoria {
 
     private static final int ANCHO_FINAL = 290;
-    private static final int ALTO_FINAL = 24;
+    private static final int ALTO_FINAL = 24;     // como mucho: si no caben todos, son más bajitos
+    private static final int ENTRE_FINALES = 3;
     private static final int RADIO = 21;
 
     private ArbolHistoria() {
     }
 
-    /** El color de cada final: verde el mejor, naranja el del medio y rojo el peor. */
+    /** El color de cada final. */
     static Color colorDe(Final f) {
-        return switch (f) {
-            case ASCENSO -> Tema.EXITO;
-            case SIGUES -> Tema.ADVERTENCIA;
-            case DESPIDO -> Tema.PELIGRO;
-            case SOCIO -> Tema.PUESTO_INDICE;
-            case DIAN -> Tema.TORMENTA;
-        };
+        return LienzoHistoria.colorDe(f);
     }
 
     /**
@@ -72,11 +68,12 @@ final class ArbolHistoria {
         Final[] finales = Final.values();
         Final alcanzado = terminada ? historia.getFinal() : null;
         Final probable = terminada ? null : historia.getFinalProbable();
-        double paso = Math.min(ALTO_FINAL + 10, (h - ALTO_FINAL - 4) / (double) (finales.length - 1));
+        int alto = Math.min(ALTO_FINAL, (h + ENTRE_FINALES) / finales.length - ENTRE_FINALES);
+        double paso = Math.min(alto + 10, (h - alto) / (double) (finales.length - 1));
         for (int i = 0; i < finales.length; i++) {
             double yf = cy + (i - (finales.length - 1) / 2.0) * paso;
             flecha(g2, xUltimo + RADIO + 5, cy, xFinales - 6, yf, finales[i] == alcanzado ? Tema.PUESTO_HECHO : Tema.PUESTO_BLOQUEADO);
-            fin(g2, xFinales, yf - ALTO_FINAL / 2.0, finales[i], alcanzado, finales[i] == probable, pulso);
+            fin(g2, xFinales, yf - alto / 2.0, alto, finales[i], alcanzado, finales[i] == probable, pulso);
         }
     }
 
@@ -111,37 +108,38 @@ final class ArbolHistoria {
         Lapiz.centrado(g2, c == 1 ? "Tutorial" : "Ciclo " + c, cx, cy + RADIO + 13);
     }
 
-    private static void fin(Graphics2D g2, double x, double y, Final f, Final alcanzado, boolean probable, double pulso) {
+    private static void fin(Graphics2D g2, double x, double y, int alto, Final f, Final alcanzado, boolean probable, double pulso) {
         Color color = colorDe(f);
         boolean apagado = alcanzado != null && f != alcanzado;
         Stroke antes = g2.getStroke();
         if (f == alcanzado) {
             Lapiz.conAlfa(g2, 0.15 + 0.25 * pulso, () -> {
                 g2.setColor(color);
-                g2.fill(new RoundRectangle2D.Double(x - 5, y - 5, ANCHO_FINAL + 10, ALTO_FINAL + 10, 16, 16));
+                g2.fill(new RoundRectangle2D.Double(x - 5, y - 5, ANCHO_FINAL + 10, alto + 10, 16, 16));
             });
             g2.setColor(color);
-            g2.fill(new RoundRectangle2D.Double(x, y, ANCHO_FINAL, ALTO_FINAL, 10, 10));
+            g2.fill(new RoundRectangle2D.Double(x, y, ANCHO_FINAL, alto, 10, 10));
         } else {
-            if (!Sprites.marco(g2, "historia/final", (int) x, (int) y, ANCHO_FINAL, ALTO_FINAL)) {
+            if (!Sprites.marco(g2, "historia/final", (int) x, (int) y, ANCHO_FINAL, alto)) {
                 g2.setColor(Tema.PANEL);
-                g2.fill(new RoundRectangle2D.Double(x, y, ANCHO_FINAL, ALTO_FINAL, 10, 10));
+                g2.fill(new RoundRectangle2D.Double(x, y, ANCHO_FINAL, alto, 10, 10));
             }
             g2.setColor(apagado ? Tema.BORDE : color);
-            g2.fill(new RoundRectangle2D.Double(x, y, 7, ALTO_FINAL, 6, 6));
+            g2.fill(new RoundRectangle2D.Double(x, y, 7, alto, 6, 6));
             g2.setStroke(probable ? new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] {6f, 5f}, 0f)
                     : new BasicStroke(1f));
             g2.setColor(probable ? color : Tema.BORDE);
-            g2.draw(new RoundRectangle2D.Double(x, y, ANCHO_FINAL, ALTO_FINAL, 10, 10));
+            g2.draw(new RoundRectangle2D.Double(x, y, ANCHO_FINAL, alto, 10, 10));
             g2.setStroke(antes);
         }
         g2.setFont(Tema.PEQUENA_NEGRITA);
         g2.setColor(f == alcanzado ? Color.WHITE : apagado ? Tema.TEXTO_SUAVE : Tema.TEXTO);
-        g2.drawString(f.getTitulo(), (float) x + 15, (float) y + 16);
+        float base = (float) (y + alto / 2.0 + 4.5);
+        g2.drawString(f.getTitulo(), (float) x + 15, base);
         g2.setFont(Tema.PEQUENA);
         g2.setColor(f == alcanzado ? Color.WHITE : Tema.TEXTO_SUAVE);
         String condicion = f.getCondicion() + (f.getMinimo() >= 0 ? " en migración" : "");
-        g2.drawString(condicion, (float) (x + ANCHO_FINAL - 10 - g2.getFontMetrics().stringWidth(condicion)), (float) y + 16);
+        g2.drawString(condicion, (float) (x + ANCHO_FINAL - 10 - g2.getFontMetrics().stringWidth(condicion)), base);
     }
 
     private static void flecha(Graphics2D g2, double x1, double y1, double x2, double y2, Color color) {

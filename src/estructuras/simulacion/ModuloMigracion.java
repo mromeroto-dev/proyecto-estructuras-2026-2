@@ -54,6 +54,7 @@ public class ModuloMigracion {
     }
 
     private final GeneradorExpedientes generador;
+    private final Visados visados = new Visados();
     private LocalDate fecha;
 
     private Cola<Expediente> fila = new Cola<>();
@@ -89,6 +90,16 @@ public class ModuloMigracion {
     public ModuloMigracion(GeneradorExpedientes generador, LocalDate fecha) {
         this.generador = generador;
         this.fecha = fecha;
+        generador.setVisados(visados);
+    }
+
+    /**
+     * Devuelve las visas: a quiénes se les pide en el vuelo que se atiende.
+     *
+     * @return las visas de este módulo
+     */
+    public Visados getVisados() {
+        return visados;
     }
 
     /**
@@ -135,6 +146,15 @@ public class ModuloMigracion {
     }
 
     /**
+     * Cambia de qué ciclo es la dificultad de los pasajeros que lleguen por fuera de la historia.
+     *
+     * @param ciclo de 1 a ConfiguracionMigracion.JORNADAS
+     */
+    public void setCiclo(int ciclo) {
+        generador.setCiclo(ciclo);
+    }
+
+    /**
      * Forma a un expediente dado al final de la fila (para pruebas o para conectar otros módulos).
      *
      * @param e el expediente que llega
@@ -158,7 +178,7 @@ public class ModuloMigracion {
         }
         enVentanilla = fila.desencolar();
         frase = enVentanilla.getEspecial() == null ? generador.frase() : enVentanilla.getEspecial().frase();
-        respuestaCorrecta = ReglasMigracion.evaluar(enVentanilla, fecha);
+        respuestaCorrecta = ReglasMigracion.evaluar(enVentanilla, fecha, visados);
         levesEnMaleta = contarLeves(enVentanilla);
         permitidosDecomisados = 0;
         decomisadosAqui = 0;

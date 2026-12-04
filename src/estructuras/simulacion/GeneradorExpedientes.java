@@ -1,5 +1,6 @@
 package estructuras.simulacion;
 
+import estructuras.datos.Arreglo;
 import estructuras.datos.Pila;
 import estructuras.modelo.Expediente;
 import estructuras.modelo.Grupo;
@@ -12,15 +13,36 @@ import java.util.Random;
 /**
  * Crea expedientes aleatorios para migración: un pasajero (del
  * GeneradorPasajeros), su pasaporte (a veces con un problema) y, a veces,
- * una maleta con objetos. Las probabilidades salen de ConfiguracionMigracion.
- * También elige lo que dice cada pasajero (ver FrasesPasajero).
+ * una maleta con objetos. Las probabilidades salen de ConfiguracionMigracion
+ * y dependen del ciclo. También elige lo que dice cada pasajero (ver
+ * FrasesPasajero).
+ *
+ * Los problemas pueden ser trampas finas, que cuesta más ver: el pasaporte
+ * venció hace poquitos días, el apellido cambia por una letra, la visa falta
+ * por la regla del país al que va el vuelo (y no por la de todos los vuelos) o
+ * el objeto grave va en el fondo de la maleta. Y al revés: en los ciclos con
+ * trampas, algunos pasaportes en regla se vencen hoy o en estos días.
  */
 public class GeneradorExpedientes {
+
+    /** Una trampa fina: el pasaporte venció hace máximo tantos días. */
+    static final int DIAS_FINOS = 3;
+    /** En los demás casos venció hace al menos tantos días. */
+    private static final int DIAS_GRUESOS = 30;
+    /** De cada tantas trampas finas posibles, una es un pasaporte en regla que parece vencido. */
+    private static final int FALSAS_ALARMAS = 6;
+    /** Las letras que se confunden al escribir un apellido (la primera por la segunda). */
+    private static final String[][] PARECIDAS = {
+        {"z", "s"}, {"s", "z"}, {"v", "b"}, {"b", "v"}, {"g", "j"}, {"j", "g"}, {"ca", "sa"}, {"cí", "sí"}, {"rr", "r"},
+        {"o", "a"}, {"as", "os"}, {"er", "ar"}, {"é", "á"}, {"í", "é"}, {"ó", "é"}, {"á", "é"}
+    };
 
     private final Random azar;
     private final Random azarFrases;   // aparte: así las frases no cambian los expedientes de una semilla
     private final GeneradorPasajeros pasajeros;
     private final ConfiguracionMigracion configuracion;
+    private Visados visados = new Visados();
+    private int ciclo = ConfiguracionMigracion.LIBRE;
 
     /** Crea un generador aleatorio con la configuración por defecto. */
     public GeneradorExpedientes() {
@@ -86,6 +108,24 @@ public class GeneradorExpedientes {
     }
 
     /**
+     * Pone de dónde sale a quiénes se les pide visa (si no, las de siempre).
+     *
+     * @param visados las visas del vuelo que se atiende
+     */
+    public void setVisados(Visados visados) {
+        this.visados = visados;
+    }
+
+    /**
+     * Dice de qué ciclo es la dificultad que se usa desde ahora (al principio, ConfiguracionMigracion.LIBRE).
+     *
+     * @param ciclo el ciclo, desde 1
+     */
+    public void setCiclo(int ciclo) {
+        this.ciclo = ciclo;
+    }
+
+    /**
      * Crea un expediente al azar: pasajero, pasaporte (con como mucho un
      * problema) y, a veces, una maleta.
      *
@@ -111,25 +151,35 @@ public class GeneradorExpedientes {
     private Expediente generar(LocalDate fecha, Pasajero pasajero) {
         String nombre = pasajero.getNombre();
         LocalDate vencimiento = fecha.plusDays(30 + azar.nextInt(3650));
-        boolean tieneVisa = ReglasMigracion.necesitaVisa(pasajero.getNacionalidad());
+        boolean tieneVisa = visados.necesita(pasajero.getNacionalidad());
 
         // Como mucho un problema por pasaporte: se reparte un número de 0 a 99 entre los tres casos
-        int vencido = configuracion.getProbVencido();
-        int distinto = configuracion.getProbNombreDistinto();
-        int sinVisa = configuracion.getProbSinVisa();
+        int vencido = configuracion.getProbVencido(ciclo);
+        int distinto = configuracion.getProbNombreDistinto(ciclo);
+        int sinVisa = configuracion.getProbSinVisa(ciclo);
         int r = azar.nextInt(100);
+        boolean fina = azar.nextInt(100) < configuracion.getProbTrampaFina(ciclo);
         if (r < vencido) {
-            vencimiento = fecha.minusDays(1 + azar.nextInt(1000));
+            vencimiento = fecha.minusDays(fina ? 1 + azar.nextInt(DIAS_FINOS) : DIAS_GRUESOS + azar.nextInt(1000));
         } else if (r < vencido + distinto) {
-            nombre = cambiarApellido(nombre);
-        } else if (r < vencido + distinto + sinVisa && ReglasMigracion.NECESITAN_VISA.length > 0) {
-            // Para que el caso exista, el pasajero pasa a ser de un país que necesita visa
-            pasajero = conNacionalidad(pasajero, elegir(ReglasMigracion.NECESITAN_VISA));
-            tieneVisa = false;
+            nombre = fina ? cambiarLetra(nombre) : cambiarApellido(nombre);
+        } else if (r < vencido + distinto + sinVisa) {
+            // Para que el caso exista, el pasajero pasa a ser de un país que necesita visa (si en este vuelo no la
+            // necesita nadie, no hay problema)
+            Arreglo<String> posibles = fina ? visados.necesitanPorDestino() : visados.necesitan();
+            if (posibles.esVacio()) {
+                posibles = visados.necesitan();
+            }
+            if (!posibles.esVacio()) {
+                pasajero = conNacionalidad(pasajero, posibles.obtener(azar.nextInt(posibles.longitud())));
+                tieneVisa = false;
+            }
+        } else if (fina && azar.nextInt(FALSAS_ALARMAS) == 0) {
+            vencimiento = fecha.plusDays(azar.nextInt(DIAS_FINOS)); // hoy todavía sirve
         }
 
         Pasaporte pasaporte = new Pasaporte(pasajero.getPasaporte(), nombre, pasajero.getNacionalidad(), vencimiento, tieneVisa);
-        Pila<ObjetoMaleta> maleta = azar.nextInt(100) < configuracion.getProbMaleta() ? generarMaleta() : null;
+        Pila<ObjetoMaleta> maleta = azar.nextInt(100) < configuracion.getProbMaleta(ciclo) ? generarMaleta() : null;
         return new Expediente(pasajero, pasaporte, maleta);
     }
 
@@ -170,12 +220,33 @@ public class GeneradorExpedientes {
         return partes[0] + " " + otroApellido;
     }
 
+    /**
+     * Cambia el apellido por otro que se le parece: una letra por otra que se
+     * confunde con ella («Gómez» por «Gómes», «Vargas» por «Bargas»).
+     */
+    String cambiarLetra(String nombre) {
+        int espacio = nombre.indexOf(' ') + 1;
+        String apellido = nombre.substring(espacio);
+        Arreglo<String> posibles = new Arreglo<>();
+        for (String[] par : PARECIDAS) {
+            for (int i = apellido.toLowerCase().indexOf(par[0]); i >= 0; i = apellido.toLowerCase().indexOf(par[0], i + 1)) {
+                boolean mayuscula = Character.isUpperCase(apellido.charAt(i));
+                String nueva = mayuscula ? Character.toUpperCase(par[1].charAt(0)) + par[1].substring(1) : par[1];
+                posibles.agregar(apellido.substring(0, i) + nueva + apellido.substring(i + par[0].length()));
+            }
+        }
+        return posibles.esVacio() ? cambiarApellido(nombre)
+                : nombre.substring(0, espacio) + posibles.obtener(azar.nextInt(posibles.longitud()));
+    }
+
     private Pila<ObjetoMaleta> generarMaleta() {
-        int min = configuracion.getMinObjetos();
-        int cantidad = min + azar.nextInt(configuracion.getMaxObjetos() - min + 1);
-        // Posición al azar del objeto prohibido (si hay), para que no quede siempre arriba o abajo
-        int posLeve = azar.nextInt(100) < configuracion.getProbObjetoLeve() ? azar.nextInt(cantidad) : -1;
-        int posGrave = azar.nextInt(100) < configuracion.getProbObjetoGrave() ? azar.nextInt(cantidad) : -1;
+        int min = configuracion.getMinObjetos(ciclo);
+        int cantidad = min + azar.nextInt(configuracion.getMaxObjetos(ciclo) - min + 1);
+        // Posición al azar del objeto prohibido (si hay), para que no quede siempre arriba o abajo. Las trampas finas
+        // traen el grave en el fondo: hay que sacarlo todo para verlo
+        int posLeve = azar.nextInt(100) < configuracion.getProbObjetoLeve(ciclo) ? azar.nextInt(cantidad) : -1;
+        boolean alFondo = azar.nextInt(100) < configuracion.getProbTrampaFina(ciclo);
+        int posGrave = azar.nextInt(100) >= configuracion.getProbObjetoGrave(ciclo) ? -1 : alFondo ? 0 : azar.nextInt(cantidad);
         if (posLeve >= 0 && posLeve == posGrave && cantidad > 1) {
             posLeve = (posLeve + 1) % cantidad; // que no se pisen
         }

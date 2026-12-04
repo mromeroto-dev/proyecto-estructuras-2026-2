@@ -50,10 +50,12 @@ import java.util.Random;
  * abordaje y arma un día nuevo en la pista, y mientras dura no deja cambiar el
  * avión, los precios ni el combustible. La aerolínea empieza con un capital
  * (Economia.CAPITAL_INICIAL) y cada ciclo le suma lo que se ganó. El final
- * depende de los aciertos en migración y de los encargos: la gente que Máximo
- * pide dejar pasar y las visitas de la DIAN, que se mezclan en la fila de
- * migración (ver Encargos). Solo hay encargos si se ponen con setEncargos
- * (los pone la partida).
+ * depende de los aciertos en migración, de lo que quede en los libros (la caja
+ * sin la plata de Máximo que no se ha declarado) y de los encargos: la gente
+ * que Máximo pide dejar pasar y las visitas de la DIAN, que se mezclan en la
+ * fila de migración (ver Encargos). Solo hay encargos si se ponen con
+ * setEncargos (los pone la partida). Cada ciclo empieza con el noticiero, que
+ * dice a quiénes se les pide visa (ver Noticiero, que también pone la partida).
  *
  * La partida se guarda al empezar cada ciclo. Al retomarla, el ciclo empieza
  * otra vez desde el índice, con los mismos eventos: en una partida, el azar de
@@ -116,13 +118,17 @@ public class Historia {
     }
 
     /**
-     * Los finales posibles. Los tres primeros dependen del porcentaje de
-     * aciertos en migración: toca el primero cuyo mínimo se alcance. Los otros
-     * dos dependen de los encargos (ver Encargos) y van por delante: si la
-     * sospecha llegó al tope, el de la DIAN; y si no, con los favores que hacen
-     * falta, el del socio.
+     * Los finales posibles. Cuál toca lo decide ArbolFinales, que mira en este
+     * orden: si la sospecha llegó al tope, el de la DIAN; con los favores que
+     * hacen falta, el del socio (ver Encargos); con muchos errores en
+     * migración, el despido; si los libros quedaron en rojo, la quiebra; con
+     * los aciertos del ascenso y más plata en los libros que al empezar, la
+     * gerencia; y si no, según los aciertos, el ascenso o seguir.
      */
     public enum Final {
+        /** Los aciertos del ascenso y, además, más plata en los libros que al empezar. */
+        GERENCIA(-1, "Gerencia general", Simulador.AEROLINEA + " te nombra gerente general: migración en orden y más plata "
+                + "que al empezar. Nadie sabe cómo lo hiciste."),
         /** 85 % de aciertos o más. */
         ASCENSO(85, "Ascenso", "La gerencia de " + Simulador.AEROLINEA
                 + " te asciende a la jefatura de migración: casi no se te escapó nada."),
@@ -132,6 +138,9 @@ public class Historia {
         /** Menos del 60 % de aciertos. */
         DESPIDO(0, "Despido", "Demasiados errores en migración: " + Simulador.AEROLINEA
                 + " prescinde de tus servicios."),
+        /** Los libros terminaron en rojo. */
+        QUIEBRA(-1, "Quiebra", "Los libros de " + Simulador.AEROLINEA
+                + " cerraron en rojo: se venden las sillas, los aviones y hasta la cafetera."),
         /** Le hizo a Máximo los favores que hacían falta, sin que la DIAN lo descubriera. */
         SOCIO(-1, "Socio de Máximo", "Máximo te deja media " + Simulador.AEROLINEA
                 + " a tu nombre. Media. Los papeles los firmas tú."),
@@ -164,19 +173,15 @@ public class Historia {
          * @return el rango de aciertos de este final, o lo que lo causa
          */
         public String getCondicion() {
-            if (this == SOCIO) {
-                return "casi todos los favores";
-            }
-            if (this == DIAN) {
-                return "sospecha al 100 %";
-            }
-            Final[] todos = values();
-            int i = ordinal();
-            if (i == 0) {
-                return "≥ " + minimo + " %";
-            }
-            int maximo = todos[i - 1].minimo - 1;
-            return minimo == 0 ? "< " + (maximo + 1) + " %" : minimo + "–" + maximo + " %";
+            return switch (this) {
+                case GERENCIA -> "≥ " + ASCENSO.minimo + " % y terminar ganando";
+                case ASCENSO -> "≥ " + minimo + " %";
+                case SIGUES -> minimo + "–" + (ASCENSO.minimo - 1) + " %";
+                case DESPIDO -> "< " + SIGUES.minimo + " %";
+                case QUIEBRA -> "los libros en rojo";
+                case SOCIO -> "casi todos los favores";
+                case DIAN -> "sospecha al 100 %";
+            };
         }
 
         /**
@@ -222,6 +227,8 @@ public class Historia {
     private Jornada jornada;                           // la del ciclo actual, o null si todavía no se confirma su avión
     private Arreglo<ResumenCiclo> resumenes = new Arreglo<>(); // los ciclos terminados, en orden (el actual, desde el balance)
     private Encargos encargos;                         // los de Máximo y la DIAN, o null si no hay
+    private Noticiero noticiero;                       // el de cada ciclo, o null si no hay
+    private Noticiero.Emision emision;                 // la del ciclo actual, o null
     private boolean conSemilla;                        // si el azar de cada ciclo sale de la semilla (en una partida)
     private long semilla;
 
@@ -293,6 +300,26 @@ public class Historia {
         this.fechaInicial = migracion.getFecha();
         asientos.setFactorDemanda(pista::factorDemanda);
         asientos.setFactorConfianza(this::factorConfianza);
+        migracion.getVisados().setDestino(() -> destinos.getDestino().pais());
+        expedientes.setVisados(migracion.getVisados());
+    }
+
+    /**
+     * Pone el noticiero, que cada ciclo dice a quiénes se les pide visa (desde el próximo ciclo que empiece).
+     *
+     * @param noticiero el noticiero, o null para jugar sin él, con las visas de siempre
+     */
+    public void setNoticiero(Noticiero noticiero) {
+        this.noticiero = noticiero;
+    }
+
+    /**
+     * Devuelve la emisión del noticiero del ciclo actual.
+     *
+     * @return la emisión, o null si se juega sin noticiero
+     */
+    public Noticiero.Emision getEmision() {
+        return emision;
     }
 
     /**
@@ -391,6 +418,8 @@ public class Historia {
         jornada = null;
         numero = 0;
         etapa = null;
+        emision = null;
+        migracion.getVisados().poner(Visados.porDefecto());
         migracion.reiniciar(fechaInicial);
         abordaje.vaciar();
         vuelo.cancelar();
@@ -493,8 +522,10 @@ public class Historia {
                     + " el precio de referencia)");
         }
         sembrar();
+        expedientes.setCiclo(numero);
         Jornada j = new Jornada(numero, fecha(), asientos, ruta, porcentajeMuestra(), expedientes, pasajeros, azar);
         j.anotarHorario(pista.getPedida(), pista.factorDemanda());
+        j.ponerMulta(migracion.getConfiguracion().getMulta(numero));
         j.anotarConfianza(factorConfianza());
         if (indiceAveriado) {
             j.anotarIndice(destinos.getAveria(), destinos.getRotacionesAMano(), destinos.getRotacionesDelTecnico(),
@@ -505,7 +536,7 @@ public class Historia {
         abordaje.vaciar();
         if (encargos != null) {
             Random azarEncargos = conSemilla ? new Random(semilla + 7919L * numero + 12) : new Random();
-            Arreglo<Expediente> especiales = encargos.llegan(fecha(), azarEncargos);
+            Arreglo<Expediente> especiales = encargos.llegan(fecha(), azarEncargos, migracion.getVisados());
             for (int k = 0; k < especiales.longitud(); k++) {
                 j.colar(especiales.obtener(k), azarEncargos);
             }
@@ -689,7 +720,7 @@ public class Historia {
     }
 
     /**
-     * Devuelve el final al que va el jugador con los aciertos que lleva, o null
+     * Devuelve el final al que va el jugador con lo que lleva, o null
      * si todavía no ha decidido sobre nadie.
      *
      * @return el final que le tocaría si la historia terminara ahora, o null
@@ -825,6 +856,52 @@ public class Historia {
     }
 
     /**
+     * Devuelve lo que hay en los libros: la caja sin la plata de Máximo que no
+     * se ha declarado (ver Encargos). Es la que cuenta para el final.
+     *
+     * @return lo que hay en los libros, en pesos (negativo si están en rojo)
+     */
+    public long enLibros() {
+        return enLibros(resumenes, resumenes.longitud());
+    }
+
+    /**
+     * Devuelve lo que había en los libros después de unos ciclos (sirve también
+     * para las partidas guardadas).
+     *
+     * @param ciclos  los ciclos terminados, en orden
+     * @param cuantos cuántos se cuentan, desde el primero
+     * @return el capital inicial más lo que se ganó en ellos, sin la plata que faltaba por declarar
+     */
+    static long enLibros(Arreglo<ResumenCiclo> ciclos, int cuantos) {
+        long total = Economia.CAPITAL_INICIAL;
+        for (int k = 0; k < cuantos; k++) {
+            total += ciclos.obtener(k).getGanancia();
+        }
+        return cuantos == 0 ? total : total - ciclos.obtener(cuantos - 1).getSucia();
+    }
+
+    /**
+     * Indica si los libros quedaron en rojo en el último ciclo terminado (y en el anterior no lo estaban).
+     *
+     * @return true si acaban de quedar en rojo
+     */
+    public boolean quedoEnRojo() {
+        int n = resumenes.longitud();
+        return n > 0 && enLibros(resumenes, n) < 0 && enLibros(resumenes, n - 1) >= 0;
+    }
+
+    /**
+     * Indica si los libros salieron del rojo en el último ciclo terminado.
+     *
+     * @return true si antes estaban en rojo y ya no
+     */
+    public boolean salioDelRojo() {
+        int n = resumenes.longitud();
+        return n > 0 && enLibros(resumenes, n) >= 0 && enLibros(resumenes, n - 1) < 0;
+    }
+
+    /**
      * Devuelve qué hay que hacer ahora, por ejemplo "Elige el avión en Asientos y pulsa «Confirmar y seguir»".
      *
      * @return qué hay que hacer ahora
@@ -911,12 +988,12 @@ public class Historia {
     }
 
     /**
-     * Devuelve el final que corresponde con los aciertos de todas las jornadas y con los encargos.
+     * Devuelve el final que corresponde con los aciertos de todas las jornadas, la plata y los encargos.
      *
      * @return el final de la historia
      */
     public Final getFinal() {
-        return finalPara(aciertos(), decisiones(), favores(), sospecha(), encargos == null ? Integer.MAX_VALUE
+        return finalPara(aciertos(), decisiones(), enLibros(), favores(), sospecha(), encargos == null ? Integer.MAX_VALUE
                 : encargos.getParaSocio());
     }
 
@@ -925,33 +1002,14 @@ public class Historia {
      *
      * @param aciertos   cuántas decisiones de migración fueron correctas
      * @param decisiones cuántas se tomaron
+     * @param libros     lo que quedó en los libros, en pesos
      * @param favores    cuántos favores se le hicieron a Máximo
      * @param sospecha   cuánto sospecha la DIAN
      * @param paraSocio  cuántos favores hacen falta para el final del socio
      * @return el final
      */
-    static Final finalPara(int aciertos, int decisiones, int favores, int sospecha, int paraSocio) {
-        if (sospecha >= Encargos.LIMITE) {
-            return Final.DIAN;
-        }
-        return favores >= paraSocio && favores > 0 ? Final.SOCIO : finalPara(aciertos, decisiones);
-    }
-
-    /**
-     * Devuelve el final que corresponde a unos aciertos, sin contar los encargos.
-     *
-     * @param aciertos   cuántas decisiones fueron correctas
-     * @param decisiones cuántas se tomaron
-     * @return el final
-     */
-    static Final finalPara(int aciertos, int decisiones) {
-        int porcentaje = decisiones == 0 ? 0 : Math.round(100f * aciertos / decisiones);
-        for (Final f : Final.values()) {
-            if (f.minimo >= 0 && porcentaje >= f.minimo) {
-                return f;
-            }
-        }
-        return Final.DESPIDO;
+    static Final finalPara(int aciertos, int decisiones, long libros, int favores, int sospecha, int paraSocio) {
+        return new ArbolFinales(paraSocio).decidir(new ArbolFinales.Cuentas(aciertos, decisiones, libros, favores, sospecha));
     }
 
     // --- Los negativos ---
@@ -1205,6 +1263,8 @@ public class Historia {
             azarRutas.setSeed(s + 8);
         }
         jornada = null;
+        emision = noticiero == null ? null : noticiero.emision(numero, semilla);
+        migracion.getVisados().poner(emision == null ? Visados.porDefecto() : emision.reglas());
         migracion.reiniciar(fecha());
         abordaje.vaciar();
         vuelo.cancelar();
