@@ -32,8 +32,8 @@ import javax.swing.Timer;
  * Si hay espacio, la ficha va a la derecha del avión y se queda quieta
  * mientras se desplaza el avión; si no, va encima, en dos columnas o en una.
  * Mientras no se ha elegido un modelo, muestra una portada animada con
- * sprites (ver PortadaAsientos), con un avión al azar cada vez que se vuelve a
- * ver; su reloj solo corre mientras se ve.
+ * sprites (ver PortadaAsientos): una animación o un avión al azar cada vez
+ * que se vuelve a ver; su reloj solo corre mientras se ve.
  *
  * @serial exclude
  */

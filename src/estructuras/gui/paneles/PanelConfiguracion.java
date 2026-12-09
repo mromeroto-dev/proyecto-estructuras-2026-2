@@ -496,17 +496,27 @@ public class PanelConfiguracion extends Fondo {
                         + "dibujan con el ícono de siempre.",
                 () -> retratosDePasajeros() + " de 60", () -> retratosDePasajeros() > 0);
         agregarRecurso("Retratos de los copilotos", "sprites/copiloto/",
-                "De cada uno, con su dibujo (copiloto, gladys, capi, robot y profesor): _normal, _habla, _alerta e _interviene "
-                        + "(profesor_habla.png, de 32 × 32; se ven a × 3). Mientras falten, se dibujan solos.",
+                "De cada uno, con su dibujo (mayari, luis, juanpablo, copilot y profesor): el retrato del vuelo (por "
+                        + "ejemplo mayari.png, de 200 × 200; se ve a 112 × 112) y el de la contratación (mayari_presentacion.png). "
+                        + "Si se quiere uno por gesto: _habla, _alerta e _interviene. Mientras falten, se dibujan solos.",
                 () -> cuantos("copiloto/") + " de " + enCatalogo("copiloto/"), () -> cuantos("copiloto/") > 0);
         agregarRecurso("El avión de la portada de Asientos", "sprites/aviones/ y asientos/portada_*.png|sprites/vuelo/cielo.png y nube.png",
-                "Antes de elegir modelo, Asientos muestra un avión que vuela sobre las nubes, todo con sprites. "
-                        + "El avión sale al azar entre los de aviones/ (uno por modelo) y portada_avion.png, todos de "
+                "Antes de elegir modelo, Asientos muestra una de las animaciones de portada (ver «Las animaciones»); "
+                        + "si no hay ninguna, un avión que vuela sobre las nubes, todo con sprites. El avión sale al azar entre los de aviones/ (uno por modelo) y portada_avion.png, todos de "
                         + "60 × 21, de perfil y mirando a la derecha; con _luces al final, el mismo con las luces "
                         + "encendidas, para que parpadeen. portada_nubes.png es el mar de nubes (64 × 24), y el cielo y "
                         + "las nubes sueltas son vuelo/cielo.png y vuelo/nube.png. Lo que falte no se ve.",
                 () -> Aviones.sprites(null).longitud() + (Aviones.sprites(null).longitud() == 1 ? " avión" : " aviones"),
                 () -> Aviones.sprites(null).longitud() > 0);
+        agregarRecurso("Las animaciones", "sprites/animaciones/",
+                "Tiras de cuadros del mismo tamaño, uno al lado del otro, que se pasan en bucle a "
+                        + Sprites.CUADROS_POR_SEGUNDO + " por segundo (cuántos cuadros son sale del ancho de la tira). "
+                        + "menu.png (cuadros de 300 × 200) es la pantalla de título al abrir el juego, que después queda "
+                        + "oscurecida detrás de las casillas; asientos_1.png a asientos_" + Sprites.PORTADAS_ANIMADAS
+                        + ".png (200 × 200) son la portada de Asientos, una al azar. Cubren todo el espacio y lo que sobra "
+                        + "se recorta. Para pasar un video a tira, se saca cada cuadro como imagen (con ffmpeg, por "
+                        + "ejemplo) y se pegan a lo ancho.",
+                () -> cuantos("animaciones/") + " de " + enCatalogo("animaciones/"), () -> cuantos("animaciones/") > 0);
         agregarRecurso("Los fondos", "sprites/ui/fondo.png, fondo_menu.png y fondo_lienzo.png|sprites/vuelo/tablero.png",
                 "El de las pantallas, el del menú, el de las áreas de dibujo y el del tablero del vuelo. Un dibujo "
                         + "pequeño (hasta " + Sprites.MAXIMO_MOSAICO + " px de lado) se repite. Uno más grande es una "
@@ -555,8 +565,18 @@ public class PanelConfiguracion extends Fondo {
             repintarTodo();
         });
         personalizar.add(recargar);
-        agregarTexto(personalizar, "«Volver a cargar» lee otra vez los sprites, para ver los que se agregaron con el programa "
-                + "abierto. Los textos, los colores y las letras se leen al abrir el programa.", Tema.TEXTO_SUAVE,
+        personalizar.add(Box.createVerticalStrut(8));
+        BotonRedondeado revisar = new BotonRedondeado("Revisar los sprites");
+        revisar.setAlignmentX(Component.LEFT_ALIGNMENT);
+        revisar.setMaximumSize(revisar.getPreferredSize());
+        revisar.addActionListener(e -> VisorSprites.mostrar());
+        personalizar.add(revisar);
+        agregarTexto(personalizar, "Al guardar un PNG en recursos/sprites/ con el programa abierto, el cambio se ve solo en un "
+                + "momento: se puede dejar abierta la pantalla donde sale e ir editando. «Volver a cargar» lee otra vez "
+                + "todos los sprites, por si no se vio. «Revisar los sprites» abre una ventana con todos: cuáles están, cuáles "
+                + "faltan, cuáles tienen algo raro y cuáles sobran, y cómo se ve cada uno sin tener que llegar a donde sale. "
+                + "Los textos, los colores y las letras se leen al abrir el programa.",
+                Tema.TEXTO_SUAVE,
                 ANCHO_PERSONALIZAR);
     }
 

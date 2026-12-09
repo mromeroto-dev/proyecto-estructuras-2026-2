@@ -52,6 +52,16 @@ public final class Retratos {
         }
     }
 
+    /**
+     * Olvida los retratos leídos: la próxima vez se vuelven a buscar (por
+     * ejemplo, después de guardar uno con el programa abierto). Se llama desde
+     * el hilo de la interfaz, como de.
+     */
+    public static void olvidar() {
+        mujeres = null;
+        hombres = null;
+    }
+
     private static Arreglo<BufferedImage> cargar(String prefijo) {
         Arreglo<BufferedImage> retratos = new Arreglo<>();
         for (int i = 1; i <= Figura.POR_SEXO; i++) {

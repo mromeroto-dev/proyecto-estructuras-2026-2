@@ -18,14 +18,27 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.TexturePaint;
+import java.awt.Window;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.ClosedWatchServiceException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardWatchEventKinds;
+import java.nio.file.WatchEvent;
+import java.nio.file.WatchKey;
+import java.nio.file.WatchService;
 import java.text.Normalizer;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 import javax.imageio.ImageIO;
+import javax.swing.SwingUtilities;
 
 /**
  * El pixel art de la interfaz: cualquier elemento del catálogo (ver
@@ -46,6 +59,9 @@ import javax.imageio.ImageIO;
  * - Fondo: si el dibujo es pequeño (hasta MAXIMO_MOSAICO píxeles por lado),
  *   se repite como un mosaico; si es más grande, es una escena que cubre todo
  *   el rectángulo, sea del tamaño que sea la ventana (ver fondo).
+ * - Animación: una tira de cuadros del mismo tamaño, uno al lado del otro,
+ *   que se pasan en bucle a CUADROS_POR_SEGUNDO y cubren el rectángulo (ver
+ *   animacion).
  *
  * Los marcos y los mosaicos se ven a Tema.ESCALA_PIXEL (cada píxel del PNG
  * ocupa esa cantidad de píxeles en pantalla). Los fondos se miden por el
@@ -70,7 +86,9 @@ public final class Sprites {
         /** Se repite para cubrir un fondo. */
         MOSAICO("mosaico"),
         /** Un fondo: pequeño, se repite; grande, es una escena que lo cubre todo (ver fondo). */
-        FONDO("mosaico o escena");
+        FONDO("mosaico o escena"),
+        /** Una tira de cuadros, uno al lado del otro, que se pasan en bucle y cubren el espacio (ver animacion). */
+        ANIMACION("animación");
 
         private final String nombre;
 
@@ -117,6 +135,12 @@ public final class Sprites {
      */
     public static final int MAXIMO_MOSAICO = 128;
 
+    /** A cuántos cuadros por segundo se pasan las animaciones. */
+    public static final int CUADROS_POR_SEGUNDO = 10;
+
+    /** Cuántas animaciones puede tener la portada de Asientos (animaciones/asientos_1, _2...). */
+    public static final int PORTADAS_ANIMADAS = 4;
+
     private static final String CARPETA = "recursos/sprites/";
     /** Las carpetas de arte de contenido, que se usan también en la apariencia clásica (ver esContenido). */
     private static final String[] CONTENIDO = {"copiloto/", "objetos/", "obstaculos/", "personajes/", "especiales/", "aviones/",
@@ -124,6 +148,10 @@ public final class Sprites {
     /** Lo que dice el catálogo de cada fondo, después de su descripción. */
     private static final String DE_FONDO = " Pequeño, se repite; grande (más de " + MAXIMO_MOSAICO
             + " px de lado), es una escena que lo llena todo a cualquier tamaño de ventana.";
+    /** Lo que dice el catálogo de cada animación, después de su descripción. */
+    private static final String DE_ANIMACION = " Los cuadros van uno al lado del otro, todos del mismo tamaño y con la"
+            + " proporción sugerida (cuántos son sale del ancho de la tira), y se pasan en bucle a " + CUADROS_POR_SEGUNDO
+            + " por segundo. Se agranda hasta cubrir todo el espacio y lo que sobra se recorta.";
     /** Hasta qué tamaño de cuadrito se busca, al ver si un fondo se exportó agrandado. */
     private static final int MAXIMO_AGRANDADO = 16;
     private static final Arreglo<Ranura> RANURAS = new Arreglo<>();
@@ -200,6 +228,16 @@ public final class Sprites {
         ranura("escenas/noticiero_frente", Tipo.IMAGEN, 320, 180, "La historia: lo que va delante de la presentadora del"
                 + " noticiero (la mesa), con el resto transparente y del mismo tamaño que escenas/noticiero. Si el fondo tiene"
                 + " sprite y este no, no se dibuja nada delante.");
+        ranura("animaciones/menu", Tipo.ANIMACION, 300, 200, "La pantalla de título, al abrir el juego: se ve sola, a toda la"
+                + " pantalla, hasta el primer clic (o Enter); después queda oscurecida detrás de las casillas. Con ella, el menú"
+                + " no usa escenas/menu ni juego/titulo (el título va en la animación). Arriba se recorta poco; lo que sobra"
+                + " sale de abajo." + DE_ANIMACION);
+        for (int i = 1; i <= PORTADAS_ANIMADAS; i++) {
+            ranura("animaciones/asientos_" + i, Tipo.ANIMACION, 200, 200, "La portada de Asientos, antes de elegir modelo:"
+                    + " cada vez que vuelve a verse sale al azar una de las que haya (animaciones/asientos_1 a _"
+                    + PORTADAS_ANIMADAS + "). Si no hay ninguna, se arma con el cielo, las nubes y el avión de antes."
+                    + DE_ANIMACION);
+        }
         ranura("escenas/contratacion", Tipo.FONDO, 320, 180, "La contratación del copiloto, al empezar cada ciclo (el copiloto"
                 + " va a la izquierda, su ficha a la derecha y el cuadro de diálogo abajo)." + DE_FONDO);
         ranura("juego/sello_contratado", Tipo.IMAGEN, 104, 44, "El sello que cae al contratar al copiloto (se ve a 260 × 110,"
@@ -402,9 +440,16 @@ public final class Sprites {
      */
     public static boolean esOscuro(String nombre) {
         BufferedImage img = de(nombre);
-        if (img == null) {
-            return false;
-        }
+        return img != null && esOscuro(img);
+    }
+
+    /**
+     * Indica si una imagen ya leída es oscura por dentro (ver esOscuro con el nombre).
+     *
+     * @param img la imagen
+     * @return true si es oscura; false si es clara o su centro es transparente
+     */
+    public static boolean esOscuro(BufferedImage img) {
         int argb = img.getRGB(img.getWidth() / 2, img.getHeight() / 2);
         if (argb >>> 24 < 128) {
             return false;
@@ -484,10 +529,118 @@ public final class Sprites {
         return hay;
     }
 
-    /** Olvida lo leído: la próxima vez cada sprite se vuelve a buscar en su archivo. */
+    /**
+     * Olvida lo leído: la próxima vez cada sprite se vuelve a buscar en su
+     * archivo (también los retratos de los pasajeros). Después avisa, en el
+     * hilo de la interfaz, a los que lo pidieron con alRecargar.
+     */
     public static synchronized void recargar() {
         CARGADOS.clear();
         REALES.clear();
+        SwingUtilities.invokeLater(() -> {
+            Retratos.olvidar();
+            for (Runnable aviso : AL_RECARGAR) {
+                aviso.run();
+            }
+        });
+    }
+
+    /** A quiénes avisar cuando se vuelven a leer los sprites. */
+    private static final CopyOnWriteArrayList<Runnable> AL_RECARGAR = new CopyOnWriteArrayList<>();
+
+    /**
+     * Pide un aviso cada vez que se vuelven a leer los sprites (al guardar un
+     * PNG o con «Volver a cargar»). El aviso corre en el hilo de la interfaz.
+     *
+     * @param aviso lo que hay que hacer
+     */
+    public static void alRecargar(Runnable aviso) {
+        AL_RECARGAR.add(aviso);
+    }
+
+    /**
+     * Deja de avisar (por ejemplo, al cerrar la ventana que lo pidió).
+     *
+     * @param aviso el mismo que se pasó a alRecargar
+     */
+    public static void quitarAviso(Runnable aviso) {
+        AL_RECARGAR.remove(aviso);
+    }
+
+    // --- Ver los cambios al guardar ---
+
+    /**
+     * Empieza a vigilar la carpeta de los sprites: cada vez que se guarda,
+     * agrega o borra un PNG (por ejemplo, al editarlo con el programa abierto),
+     * los vuelve a leer y repinta todas las ventanas, así que el cambio se ve
+     * en un momento sin tocar nada. Vigila en un hilo aparte, que no impide
+     * cerrar el programa; si la carpeta no existe o no se puede vigilar, no
+     * hace nada (queda «Volver a cargar los sprites», en Configuración).
+     */
+    public static void vigilarCarpeta() {
+        Thread hilo = new Thread(Sprites::vigilar, "sprites-al-guardar");
+        hilo.setDaemon(true);
+        hilo.start();
+    }
+
+    private static void vigilar() {
+        Path raiz = Paths.get(CARPETA);
+        if (!Files.isDirectory(raiz)) {
+            return;
+        }
+        try (WatchService vigia = raiz.getFileSystem().newWatchService()) {
+            registrar(vigia, raiz);
+            while (true) {
+                boolean cambio = revisar(vigia, vigia.take());
+                // Los editores guardan en varios pasos: se espera a que se calme antes de volver a leer
+                WatchKey otra;
+                while ((otra = vigia.poll(300, TimeUnit.MILLISECONDS)) != null) {
+                    cambio |= revisar(vigia, otra);
+                }
+                if (cambio) {
+                    recargar();
+                    SwingUtilities.invokeLater(() -> {
+                        for (Window w : Window.getWindows()) {
+                            w.revalidate();
+                            w.repaint();
+                        }
+                    });
+                }
+            }
+        } catch (IOException | InterruptedException | ClosedWatchServiceException e) {
+            // Sin vigilancia: los cambios se ven con «Volver a cargar los sprites»
+        }
+    }
+
+    /** Lee los avisos de una carpeta: true si cambió algún PNG. Las carpetas nuevas también se vigilan. */
+    private static boolean revisar(WatchService vigia, WatchKey llave) throws IOException {
+        Path carpeta = (Path) llave.watchable();
+        boolean cambio = false;
+        for (WatchEvent<?> aviso : llave.pollEvents()) {
+            if (aviso.kind() == StandardWatchEventKinds.OVERFLOW) {
+                cambio = true; // se perdieron avisos: mejor volver a leer
+                continue;
+            }
+            Path archivo = carpeta.resolve((Path) aviso.context());
+            if (aviso.kind() == StandardWatchEventKinds.ENTRY_CREATE && Files.isDirectory(archivo)) {
+                registrar(vigia, archivo);
+                cambio = true;
+            } else {
+                cambio |= archivo.getFileName().toString().toLowerCase().endsWith(".png");
+            }
+        }
+        llave.reset();
+        return cambio;
+    }
+
+    /** Vigila una carpeta y todas las que tiene adentro. */
+    private static void registrar(WatchService vigia, Path carpeta) throws IOException {
+        try (Stream<Path> todo = Files.walk(carpeta)) {
+            for (Path p : (Iterable<Path>) todo.filter(Files::isDirectory)::iterator) {
+                p.register(vigia, StandardWatchEventKinds.ENTRY_CREATE, StandardWatchEventKinds.ENTRY_MODIFY,
+                        StandardWatchEventKinds.ENTRY_DELETE);
+            }
+        }
     }
 
     /**
@@ -514,12 +667,27 @@ public final class Sprites {
     }
 
     /**
-     * El lado de los cuadritos con que se exportó un dibujo: el mayor b (hasta
-     * MAXIMO_AGRANDADO) tal que la imagen está hecha de cuadritos de b × b de
-     * un solo color, contados desde la esquina de arriba a la izquierda (el
-     * último de cada fila o columna puede quedar cortado). 1 si no se agrandó.
+     * Devuelve un dibujo a su tamaño real, como real pero con una imagen ya
+     * leída (por ejemplo, para revisarla aunque la apariencia no la use).
+     *
+     * @param img la imagen
+     * @return la misma si no se agrandó; si no, reducida
      */
-    private static int tamanoDeCuadrito(BufferedImage img) {
+    public static BufferedImage aTamanoReal(BufferedImage img) {
+        int cuadrito = tamanoDeCuadrito(img);
+        return cuadrito == 1 ? img : reducir(img, cuadrito);
+    }
+
+    /**
+     * Devuelve el lado de los cuadritos con que se exportó un dibujo: el mayor
+     * b (hasta MAXIMO_AGRANDADO) tal que la imagen está hecha de cuadritos de
+     * b × b de un solo color, contados desde la esquina de arriba a la
+     * izquierda (el último de cada fila o columna puede quedar cortado).
+     *
+     * @param img la imagen
+     * @return 1 si no se agrandó; 2 si cada píxel del dibujo es un cuadrito de 2 × 2, etc.
+     */
+    public static int tamanoDeCuadrito(BufferedImage img) {
         int w = img.getWidth();
         int h = img.getHeight();
         int[] p = img.getRGB(0, 0, w, h, null, 0, w);
@@ -624,6 +792,22 @@ public final class Sprites {
         if (img == null) {
             return false;
         }
+        marco(g2, img, x, y, ancho, alto);
+        return true;
+    }
+
+    /**
+     * Dibuja una imagen ya leída como marco en nueve trozos (ver marco con el
+     * nombre), por ejemplo para revisarla aunque la apariencia no la use.
+     *
+     * @param g2    el lápiz
+     * @param img   la imagen
+     * @param x     x de la esquina superior izquierda
+     * @param y     y de la esquina superior izquierda
+     * @param ancho ancho en pantalla
+     * @param alto  alto en pantalla
+     */
+    public static void marco(Graphics2D g2, BufferedImage img, int x, int y, int ancho, int alto) {
         int w = img.getWidth();
         int h = img.getHeight();
         int[] sx = {0, w / 3, w - w / 3, w};
@@ -641,7 +825,6 @@ public final class Sprites {
             }
         }
         restaurar(g2, antes);
-        return true;
     }
 
     /**
@@ -688,12 +871,42 @@ public final class Sprites {
         if (img == null) {
             return false;
         }
+        fondo(g2, img, x, y, ancho, alto);
+        return true;
+    }
+
+    /**
+     * Pinta una imagen ya leída como fondo (ver fondo con el nombre); tiene
+     * que estar a su tamaño real (ver aTamanoReal).
+     *
+     * @param g2    el lápiz
+     * @param img   la imagen, a su tamaño real
+     * @param x     x de la esquina superior izquierda
+     * @param y     y de la esquina superior izquierda
+     * @param ancho ancho en pantalla
+     * @param alto  alto en pantalla
+     */
+    public static void fondo(Graphics2D g2, BufferedImage img, int x, int y, int ancho, int alto) {
         if (Math.max(img.getWidth(), img.getHeight()) <= MAXIMO_MOSAICO) {
             repetir(g2, img, x, y, ancho, alto);
         } else {
             cubrir(g2, img, x, y, ancho, alto);
         }
-        return true;
+    }
+
+    /**
+     * Repite una imagen ya leída a Tema.ESCALA_PIXEL, como mosaico (ver
+     * mosaico con el nombre).
+     *
+     * @param g2    el lápiz
+     * @param img   la imagen
+     * @param x     x de la esquina superior izquierda
+     * @param y     y de la esquina superior izquierda
+     * @param ancho ancho en pantalla
+     * @param alto  alto en pantalla
+     */
+    public static void mosaico(Graphics2D g2, BufferedImage img, int x, int y, int ancho, int alto) {
+        repetir(g2, img, x, y, ancho, alto);
     }
 
     /** Repite la imagen a Tema.ESCALA_PIXEL, con el primer cuadro en (0, 0) del lápiz. */
@@ -729,6 +942,124 @@ public final class Sprites {
         g2.drawImage(img, new AffineTransform(lado, 0, 0, lado, x0, y0), null);
         restaurar(g2, antes);
         g2.setClip(recorte);
+    }
+
+    // --- Animaciones ---
+
+    /**
+     * Dibuja el cuadro que toca de una animación (ver Tipo.ANIMACION),
+     * cubriendo el rectángulo (ver llenar).
+     *
+     * @param g2         el lápiz
+     * @param nombre     la animación (por ejemplo "animaciones/menu"); tiene que estar en el catálogo
+     * @param x          x de la esquina superior izquierda
+     * @param y          y de la esquina superior izquierda
+     * @param ancho      ancho en pantalla
+     * @param alto       alto en pantalla
+     * @param segundos   el tiempo que lleva, para saber qué cuadro toca
+     * @param alineacion qué se recorta a lo alto, si sobra: 0 solo abajo, 0,5 igual arriba y abajo, 1 solo arriba
+     * @return true si había sprite y se dibujó
+     */
+    public static boolean animacion(Graphics2D g2, String nombre, int x, int y, int ancho, int alto, double segundos,
+            double alineacion) {
+        Ranura ranura = buscar(nombre);
+        BufferedImage tira = ranura == null ? null : real(nombre);
+        if (tira == null) {
+            return false;
+        }
+        llenar(g2, cuadro(tira, ranura.ancho(), ranura.alto(), segundos), x, y, ancho, alto, alineacion);
+        return true;
+    }
+
+    /**
+     * Devuelve el ancho de cada cuadro de una tira: el alto de la tira, con la
+     * proporción de la ranura.
+     *
+     * @param tira  la tira, a su tamaño real
+     * @param ancho el ancho sugerido de un cuadro (en la ranura)
+     * @param alto  el alto sugerido de un cuadro
+     * @return el ancho de un cuadro, en píxeles de la tira (al menos 1 y no más que la tira)
+     */
+    public static int anchoDeCuadro(BufferedImage tira, int ancho, int alto) {
+        int lado = (int) Math.round(tira.getHeight() * ancho / (double) alto);
+        return Math.max(1, Math.min(tira.getWidth(), lado));
+    }
+
+    /**
+     * Devuelve cuántos cuadros trae una tira (los que caben enteros).
+     *
+     * @param tira  la tira, a su tamaño real
+     * @param ancho el ancho sugerido de un cuadro
+     * @param alto  el alto sugerido de un cuadro
+     * @return cuántos cuadros, al menos 1
+     */
+    public static int cuadros(BufferedImage tira, int ancho, int alto) {
+        return Math.max(1, tira.getWidth() / anchoDeCuadro(tira, ancho, alto));
+    }
+
+    /**
+     * Devuelve el cuadro de una tira que toca en un momento: van a
+     * CUADROS_POR_SEGUNDO y, al acabarse, vuelven a empezar.
+     *
+     * @param tira     la tira, a su tamaño real
+     * @param ancho    el ancho sugerido de un cuadro
+     * @param alto     el alto sugerido de un cuadro
+     * @param segundos el tiempo que lleva la animación
+     * @return el cuadro (comparte los píxeles con la tira)
+     */
+    public static BufferedImage cuadro(BufferedImage tira, int ancho, int alto, double segundos) {
+        int lado = anchoDeCuadro(tira, ancho, alto);
+        int n = Math.max(1, tira.getWidth() / lado);
+        int k = (int) Math.floorMod((long) Math.floor(segundos * CUADROS_POR_SEGUNDO), (long) n);
+        return tira.getSubimage(k * lado, 0, lado, tira.getHeight());
+    }
+
+    /**
+     * Agranda una imagen, sin suavizar, lo justo para cubrir el rectángulo, y
+     * recorta lo que sobra. A lo ancho queda centrada; a lo alto, según la
+     * alineación. A diferencia de las escenas de fondo, la escala no se
+     * redondea: así se recorta lo menos posible (los píxeles pueden quedar de
+     * tamaños un poco distintos).
+     *
+     * @param g2         el lápiz
+     * @param img        la imagen
+     * @param x          x de la esquina superior izquierda
+     * @param y          y de la esquina superior izquierda
+     * @param ancho      ancho en pantalla
+     * @param alto       alto en pantalla
+     * @param alineacion qué se recorta a lo alto, si sobra: 0 solo abajo, 0,5 igual arriba y abajo, 1 solo arriba
+     */
+    public static void llenar(Graphics2D g2, BufferedImage img, int x, int y, int ancho, int alto, double alineacion) {
+        if (ancho <= 0 || alto <= 0) {
+            return;
+        }
+        double escala = Math.max(ancho / (double) img.getWidth(), alto / (double) img.getHeight());
+        double ancho2 = img.getWidth() * escala;
+        double alto2 = img.getHeight() * escala;
+        double x0 = Math.floor(x + (ancho - ancho2) / 2);
+        double y0 = Math.floor(y + (alto - alto2) * alineacion);
+        Shape recorte = g2.getClip();
+        g2.clipRect(x, y, ancho, alto);
+        Object antes = nitido(g2);
+        g2.drawImage(img, new AffineTransform(escala, 0, 0, escala, x0, y0), null);
+        restaurar(g2, antes);
+        g2.setClip(recorte);
+    }
+
+    /**
+     * Devuelve el nombre del catálogo de las animaciones de la portada de
+     * Asientos que tienen PNG.
+     *
+     * @return por ejemplo {"animaciones/asientos_1", "animaciones/asientos_2"}; vacío si no hay ninguna
+     */
+    public static Arreglo<String> portadasAnimadas() {
+        Arreglo<String> hay = new Arreglo<>();
+        for (int i = 1; i <= PORTADAS_ANIMADAS; i++) {
+            if (hay("animaciones/asientos_" + i)) {
+                hay.agregar("animaciones/asientos_" + i);
+            }
+        }
+        return hay;
     }
 
     /**

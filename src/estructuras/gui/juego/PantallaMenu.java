@@ -33,12 +33,23 @@ import javax.swing.KeyStroke;
  * los logros, los créditos, la consola y salir. Una casilla vacía pide el nombre del
  * jugador y empieza una partida; una ocupada la retoma (o, si ya terminó,
  * muestra su final) y se puede borrar con la caneca, que pide confirmación.
+ *
+ * Si hay animación de título (animaciones/menu), al abrir el juego se ve sola,
+ * a toda la pantalla, hasta el primer clic (o Enter, o espacio); después sigue
+ * pasando, oscurecida, detrás de las casillas, y ocupa el lugar del fondo y del
+ * título de siempre (la animación trae el suyo).
  */
 final class PantallaMenu extends Animada {
 
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final int ANCHO_CASILLA = 300;
     private static final int ALTO_CASILLA = 212;
+    /** La animación de título (ver Sprites.animacion). */
+    private static final String ANIMACION = "animaciones/menu";
+    /** Cuánto se oscurece la animación detrás de las casillas (0 nada, 1 del todo). */
+    private static final double VELO = 0.55;
+    /** En cuántos segundos entra el velo al salir de la pantalla de título. */
+    private static final double ENTRA_EL_VELO = 0.4;
 
     private final Partidas partidas;
     private final Consumer<Partida> alJugar;
@@ -48,6 +59,8 @@ final class PantallaMenu extends Animada {
     private final BotonJuego consola = new BotonJuego("Consola", Tema.PUESTO_RUTAS);
     private final BotonJuego salir = new BotonJuego("Salir", Tema.PUESTO_BLOQUEADO);
     private final Aviso aviso = new Aviso();
+    private boolean enTitulo = true;     // todavía no se ha pasado de la pantalla de título
+    private double salioDelTitulo;       // el segundo (de la animación) en que se pasó
 
     /**
      * Crea el menú.
@@ -79,7 +92,64 @@ final class PantallaMenu extends Animada {
         add(creditos);
         add(consola);
         add(salir);
+        // En la pantalla de título, un clic, Enter o espacio la pasan (después ya no hacen nada aquí)
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                salirDelTitulo();
+            }
+        });
+        AbstractAction pasar = new AbstractAction() {
+            @Override
+            public boolean isEnabled() {
+                return enTitulo(); // desactivada, la tecla le queda a quien la necesite
+            }
+
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                salirDelTitulo();
+            }
+        };
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "pasar");
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0), "pasar");
+        getActionMap().put("pasar", pasar);
         refrescar();
+        mostrarMenu(!enTitulo());
+    }
+
+    /** Indica si se está en la pantalla de título: no se ha pasado y hay animación. */
+    private boolean enTitulo() {
+        return enTitulo && Sprites.hay(ANIMACION);
+    }
+
+    /** Pasa de la pantalla de título al menú (si se estaba en ella). */
+    private void salirDelTitulo() {
+        if (enTitulo()) {
+            enTitulo = false;
+            salioDelTitulo = segundos();
+            mostrarMenu(true);
+            repaint();
+        }
+    }
+
+    /** Muestra u oculta las casillas y los botones de abajo. */
+    private void mostrarMenu(boolean ver) {
+        for (TarjetaCasilla c : casillas) {
+            c.setVisible(ver);
+        }
+        for (BotonJuego b : new BotonJuego[] {logros, creditos, consola, salir}) {
+            b.setVisible(ver);
+        }
+    }
+
+    @Override
+    void avanzar() {
+        if (enTitulo && !Sprites.hay(ANIMACION)) {
+            enTitulo = false; // sin animación (o en la apariencia clásica) no hay pantalla de título
+        }
+        if (casillas[0].isVisible() == enTitulo()) {
+            mostrarMenu(!enTitulo());
+        }
     }
 
     /** Vuelve a leer las casillas (después de jugar o de borrar). */
@@ -115,6 +185,23 @@ final class PantallaMenu extends Animada {
     void dibujar(Graphics2D g2, double t) {
         int w = getWidth();
         int h = getHeight();
+        // La animación de título, si la hay, recortada solo por abajo (el título va arriba)
+        if (Sprites.animacion(g2, ANIMACION, 0, 0, w, h, t, 0)) {
+            if (enTitulo()) {
+                g2.setFont(Tema.JUEGO_SUBTITULO.deriveFont(26f));
+                Lapiz.conAlfa(g2, 0.7 + 0.3 * Math.sin(t * 3), () -> Lapiz.conBordeCentrado(g2,
+                        "Haz clic o pulsa Enter para empezar", w / 2.0, h - 52, Tema.JUEGO_TEXTO, Tema.JUEGO_BORDE, 4));
+                return;
+            }
+            double velo = VELO * Math.min(1, Math.max(0, (t - salioDelTitulo) / ENTRA_EL_VELO));
+            Lapiz.conAlfa(g2, velo, () -> {
+                g2.setColor(Tema.JUEGO_BORDE);
+                g2.fillRect(0, 0, w, h);
+            });
+            g2.setFont(Tema.JUEGO_BOTON);
+            Lapiz.conBordeCentrado(g2, "Elige una casilla", w / 2.0, h * 0.44 - 26, Tema.JUEGO_TEXTO, Tema.JUEGO_BORDE, 3);
+            return;
+        }
         Escenarios.dibujar(g2, "menu", w, h, t);
         double cy = h * 0.2 + 5 * Math.sin(t * 1.3);
         if (!Sprites.centrado(g2, "juego/titulo", w / 2.0, cy, 480, 160)) {
