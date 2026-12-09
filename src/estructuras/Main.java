@@ -1,5 +1,6 @@
 package estructuras;
 
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.gui.VentanaPrincipal;
 import estructuras.simulacion.AjustesGuardados;
@@ -33,6 +34,7 @@ public class Main {
             simulador.getPista().reiniciar(); // el día del modo libre, ya con el tráfico y la lluvia guardados
         }
         Runtime.getRuntime().addShutdownHook(new Thread(() -> ajustes.guardar(AjustesGuardados.ARCHIVO)));
+        Sprites.vigilarCarpeta(); // al guardar un PNG con el programa abierto, el cambio se ve solo
         // Swing exige que la interfaz se construya en el hilo de eventos (EDT)
         SwingUtilities.invokeLater(() -> new VentanaPrincipal(simulador).setVisible(true));
     }
