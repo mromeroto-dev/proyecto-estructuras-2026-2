@@ -555,8 +555,10 @@ public class PanelConfiguracion extends Fondo {
             repintarTodo();
         });
         personalizar.add(recargar);
-        agregarTexto(personalizar, "«Volver a cargar» lee otra vez los sprites, para ver los que se agregaron con el programa "
-                + "abierto. Los textos, los colores y las letras se leen al abrir el programa.", Tema.TEXTO_SUAVE,
+        agregarTexto(personalizar, "Al guardar un PNG en recursos/sprites/ con el programa abierto, el cambio se ve solo en un "
+                + "momento: se puede dejar abierta la pantalla donde sale e ir editando. «Volver a cargar» lee otra vez "
+                + "todos los sprites, por si no se vio. Los textos, los colores y las letras se leen al abrir el programa.",
+                Tema.TEXTO_SUAVE,
                 ANCHO_PERSONALIZAR);
     }
 

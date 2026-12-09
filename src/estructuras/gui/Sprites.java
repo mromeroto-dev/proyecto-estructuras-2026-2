@@ -18,14 +18,26 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.TexturePaint;
+import java.awt.Window;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.ClosedWatchServiceException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardWatchEventKinds;
+import java.nio.file.WatchEvent;
+import java.nio.file.WatchKey;
+import java.nio.file.WatchService;
 import java.text.Normalizer;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 import javax.imageio.ImageIO;
+import javax.swing.SwingUtilities;
 
 /**
  * El pixel art de la interfaz: cualquier elemento del catálogo (ver
@@ -488,6 +500,82 @@ public final class Sprites {
     public static synchronized void recargar() {
         CARGADOS.clear();
         REALES.clear();
+    }
+
+    // --- Ver los cambios al guardar ---
+
+    /**
+     * Empieza a vigilar la carpeta de los sprites: cada vez que se guarda,
+     * agrega o borra un PNG (por ejemplo, al editarlo con el programa abierto),
+     * los vuelve a leer y repinta todas las ventanas, así que el cambio se ve
+     * en un momento sin tocar nada. Vigila en un hilo aparte, que no impide
+     * cerrar el programa; si la carpeta no existe o no se puede vigilar, no
+     * hace nada (queda «Volver a cargar los sprites», en Configuración).
+     */
+    public static void vigilarCarpeta() {
+        Thread hilo = new Thread(Sprites::vigilar, "sprites-al-guardar");
+        hilo.setDaemon(true);
+        hilo.start();
+    }
+
+    private static void vigilar() {
+        Path raiz = Paths.get(CARPETA);
+        if (!Files.isDirectory(raiz)) {
+            return;
+        }
+        try (WatchService vigia = raiz.getFileSystem().newWatchService()) {
+            registrar(vigia, raiz);
+            while (true) {
+                boolean cambio = revisar(vigia, vigia.take());
+                // Los editores guardan en varios pasos: se espera a que se calme antes de volver a leer
+                WatchKey otra;
+                while ((otra = vigia.poll(300, TimeUnit.MILLISECONDS)) != null) {
+                    cambio |= revisar(vigia, otra);
+                }
+                if (cambio) {
+                    recargar();
+                    SwingUtilities.invokeLater(() -> {
+                        for (Window w : Window.getWindows()) {
+                            w.revalidate();
+                            w.repaint();
+                        }
+                    });
+                }
+            }
+        } catch (IOException | InterruptedException | ClosedWatchServiceException e) {
+            // Sin vigilancia: los cambios se ven con «Volver a cargar los sprites»
+        }
+    }
+
+    /** Lee los avisos de una carpeta: true si cambió algún PNG. Las carpetas nuevas también se vigilan. */
+    private static boolean revisar(WatchService vigia, WatchKey llave) throws IOException {
+        Path carpeta = (Path) llave.watchable();
+        boolean cambio = false;
+        for (WatchEvent<?> aviso : llave.pollEvents()) {
+            if (aviso.kind() == StandardWatchEventKinds.OVERFLOW) {
+                cambio = true; // se perdieron avisos: mejor volver a leer
+                continue;
+            }
+            Path archivo = carpeta.resolve((Path) aviso.context());
+            if (aviso.kind() == StandardWatchEventKinds.ENTRY_CREATE && Files.isDirectory(archivo)) {
+                registrar(vigia, archivo);
+                cambio = true;
+            } else {
+                cambio |= archivo.getFileName().toString().toLowerCase().endsWith(".png");
+            }
+        }
+        llave.reset();
+        return cambio;
+    }
+
+    /** Vigila una carpeta y todas las que tiene adentro. */
+    private static void registrar(WatchService vigia, Path carpeta) throws IOException {
+        try (Stream<Path> todo = Files.walk(carpeta)) {
+            for (Path p : (Iterable<Path>) todo.filter(Files::isDirectory)::iterator) {
+                p.register(vigia, StandardWatchEventKinds.ENTRY_CREATE, StandardWatchEventKinds.ENTRY_MODIFY,
+                        StandardWatchEventKinds.ENTRY_DELETE);
+            }
+        }
     }
 
     /**
