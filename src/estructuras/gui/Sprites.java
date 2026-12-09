@@ -255,8 +255,8 @@ public final class Sprites {
         ranura("asientos/asistencia", Tipo.IMAGEN, 16, 16, "Un asiento de asistencia (sin sprite, naranja).");
         ranura("asientos/economica", Tipo.IMAGEN, 16, 16, "Un asiento de económica (sin sprite, gris).");
         ranura("asientos/fuselaje", Tipo.MARCO, 24, 24, "El fuselaje del avión, alrededor de los asientos (Asientos y Abordaje).");
-        ranura("asientos/portada_avion", Tipo.IMAGEN, 60, 21, "La portada de Asientos (antes de elegir modelo): el avión de perfil, mirando a la derecha. Va a su tamaño, con los píxeles del mismo tamaño que los de la escena; sube y baja solo.");
-        ranura("asientos/portada_avion_luces", Tipo.IMAGEN, 60, 21, "El mismo avión con las luces encendidas: se alterna con el anterior para que parpadeen.");
+        ranura("asientos/portada_avion", Tipo.IMAGEN, 60, 21, "El avión de siempre, de perfil y mirando a la derecha: el de los modelos que no tienen el suyo, y uno más de los que salen al azar en la portada de Asientos (antes de elegir modelo). Ahí va a su tamaño, con los píxeles del mismo tamaño que los de la escena, y sube y baja solo.");
+        ranura("asientos/portada_avion_luces", Tipo.IMAGEN, 60, 21, "El mismo avión con las luces encendidas: en la portada se alterna con el anterior para que parpadeen.");
         ranura("asientos/portada_nubes", Tipo.IMAGEN, 64, 24, "La portada de Asientos: el mar de nubes de abajo, que se repite a lo ancho y se corre (que el borde izquierdo empate con el derecho).");
         ranura("abordaje/asiento", Tipo.IMAGEN, 16, 16, "Abordaje: un asiento que espera a su pasajero.");
         ranura("abordaje/asiento_vacio", Tipo.IMAGEN, 16, 16, "Abordaje: un asiento en el que nadie viaja.");
@@ -323,8 +323,8 @@ public final class Sprites {
         for (ModeloAvion m : ModuloAsientos.MODELOS) {
             String llave = Flota.llaveDe(m) == null ? "" : " Se desbloquea con el final «" + Flota.llaveDe(m).getTitulo() + "».";
             ranura(Aviones.de(m.nombre()), Tipo.IMAGEN, 60, 21, "El " + m.nombre() + " de perfil, mirando a la derecha: en la portada"
-                    + " de Asientos, la ficha del vuelo, el tablero, el menú y los logros. Sin él se usa asientos/portada_avion." + llave);
-            ranura(Aviones.de(m.nombre()) + "_luces", Tipo.IMAGEN, 60, 21, "El mismo, con las luces encendidas.");
+                    + " de Asientos (al azar entre los que haya), la ficha del vuelo, el tablero, el menú y los logros. Sin él se usa asientos/portada_avion." + llave);
+            ranura(Aviones.de(m.nombre()) + "_luces", Tipo.IMAGEN, 60, 21, "El mismo, con las luces encendidas (en la portada de Asientos, para que parpadeen).");
             ranura(Aviones.de(m.nombre()) + "_fuselaje", Tipo.MARCO, 48, 48, "El " + m.nombre() + " desde arriba: el marco"
                     + " alrededor de los asientos. Sin él se usa asientos/fuselaje.");
         }

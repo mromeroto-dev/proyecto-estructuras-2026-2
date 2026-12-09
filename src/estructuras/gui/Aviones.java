@@ -1,5 +1,6 @@
 package estructuras.gui;
 
+import estructuras.datos.Arreglo;
 import estructuras.simulacion.Flota;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
@@ -89,6 +90,36 @@ public final class Aviones {
     }
 
     /**
+     * Devuelve los sprites de avión de perfil que hay, sin repetir: el de cada
+     * modelo que tenga el suyo y el básico. De aquí sale al azar el avión de la
+     * portada de Asientos.
+     *
+     * @param modelos los nombres de los modelos que cuentan, o null para todos
+     * @return los nombres de los sprites (vacío si no hay ninguno)
+     */
+    public static Arreglo<String> sprites(String[] modelos) {
+        Arreglo<String> hay = new Arreglo<>();
+        for (ModeloAvion m : ModuloAsientos.MODELOS) {
+            if (Sprites.hay(de(m.nombre())) && (modelos == null || esta(modelos, m.nombre()))) {
+                hay.agregar(de(m.nombre()));
+            }
+        }
+        if (Sprites.hay(BASICO)) {
+            hay.agregar(BASICO);
+        }
+        return hay;
+    }
+
+    private static boolean esta(String[] nombres, String nombre) {
+        for (String n : nombres) {
+            if (nombre.equals(n)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Devuelve el avión de perfil, mirando a la derecha.
      *
      * @param modelo el nombre del modelo, o null para el avión de siempre
@@ -100,16 +131,6 @@ public final class Aviones {
             propio = Sprites.de(BASICO);
         }
         return propio != null ? propio : DIBUJADOS.computeIfAbsent(modelo == null ? "" : modelo, Aviones::dibujar);
-    }
-
-    /**
-     * Devuelve el mismo avión con las luces encendidas.
-     *
-     * @param modelo el nombre del modelo, o null para el avión de siempre
-     * @return el sprite, o null si no hay
-     */
-    public static BufferedImage luces(String modelo) {
-        return modelo != null && Sprites.hay(de(modelo)) ? Sprites.de(de(modelo) + "_luces") : Sprites.de(BASICO + "_luces");
     }
 
     /**
@@ -166,18 +187,6 @@ public final class Aviones {
     }
 
     // --- El dibujado ---
-
-    /**
-     * Devuelve la letra de un píxel del avión dibujado (para las luces: R es la
-     * baliza, S el estrobo y r la punta del ala).
-     *
-     * @param x la columna
-     * @param y la fila
-     * @return la letra
-     */
-    public static char letra(int x, int y) {
-        return AVION[y].charAt(x);
-    }
 
     /** Pasa la cuadrícula a una imagen (con las luces apagadas), con los colores del modelo. */
     private static BufferedImage dibujar(String modelo) {

@@ -1,5 +1,6 @@
 package estructuras.gui.paneles;
 
+import estructuras.datos.Arreglo;
 import estructuras.gui.Aviones;
 import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
@@ -10,27 +11,30 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.util.Random;
 
 /**
- * La portada de Asientos mientras no se ha elegido un modelo: un avión en
- * pixel art que vuela sobre un mar de nubes.
+ * La portada de Asientos mientras no se ha elegido un modelo: un avión que
+ * vuela sobre un mar de nubes. Todo sale de sprites, y lo que falte no se ve:
+ * <ul>
+ * <li>el cielo es vuelo/cielo, estirado a todo el fondo (sin él, el fondo es
+ * de un solo color);</li>
+ * <li>las nubes sueltas son vuelo/nube, a su tamaño, en tres alturas;</li>
+ * <li>el mar de nubes es asientos/portada_nubes, repetido a lo ancho en tres
+ * capas;</li>
+ * <li>el avión sale al azar entre los sprites de avión que haya (ver
+ * Aviones.sprites), cada vez que la portada vuelve a verse. Al pasar el mouse
+ * por un modelo que tiene sprite propio, se ve ese.</li>
+ * </ul>
  *
  * Todo se dibuja en una imagen pequeña que después se agranda sin suavizar,
  * así que cada píxel de la escena es un cuadro de varios píxeles de pantalla,
- * el mismo para el avión, las nubes y el cielo. La escena depende solo del
- * tiempo: el avión sube y baja despacio, sus luces parpadean y deja una estela
- * que sigue el camino que hizo; las nubes pasan a varias velocidades (las
- * lejanas, más despacio) y el mar de nubes de abajo se corre.
- *
- * Con pixel art propio: el del avión (ver Aviones), asientos/portada_nubes (el
- * mar de nubes, que se repite a lo ancho), vuelo/cielo y vuelo/nube. Lo que
- * falte se dibuja como aquí.
+ * el mismo para el avión, las nubes y el cielo. El movimiento depende solo
+ * del tiempo: el avión sube y baja despacio, y si tiene la versión _luces se
+ * alterna con ella para que parpadeen; las nubes pasan a varias velocidades
+ * (las lejanas, más despacio) y el mar de nubes se corre.
  */
 final class PortadaAsientos {
-
-    /** Dónde sale la estela: la tobera del motor, en la cuadrícula del avión. */
-    private static final int TOBERA_X = 32;
-    private static final int TOBERA_Y = 17;
 
     /** Más o menos cuántos píxeles de escena caben a lo ancho y a lo alto (de ahí sale el tamaño del píxel). */
     private static final double ANCHO_ESCENA = 175;
@@ -39,20 +43,48 @@ final class PortadaAsientos {
     // Velocidades, en píxeles de escena por segundo (todo va hacia la izquierda: el avión vuela a la derecha)
     private static final double V_LEJANAS = 4;
     private static final double V_MAR_ATRAS = 9;
-    private static final double V_AIRE = 24;     // las nubes de la altura del avión, y su estela
+    private static final double V_AIRE = 24;     // las nubes de la altura del avión
     private static final double V_MAR_FRENTE = 32;
     private static final double V_MAR_CERCA = 55;
     private static final double V_CERCANA = 70;  // la nube que pasa por delante
-    private static final double V_RAYAS = 110;
 
-    private static final Color BLANCO = Color.WHITE;
+    private final Random azar = new Random();
+    private BufferedImage escena;   // la imagen pequeña; se reusa mientras no cambie el tamaño
+    private String modelo;          // el modelo por el que pasa el mouse (null: ninguno)
+    private String[] candidatos;    // los modelos entre los que se sortea (null: todos)
+    private String sorteado;        // el sprite del avión que salió (null: aún no se sortea o no hay)
 
-    private BufferedImage escena; // la imagen pequeña; se reusa mientras no cambie el tamaño
-    private String modelo;        // el avión que se ve (null: el de siempre)
-
-    /** Cambia el avión que se ve volar: el nombre de un modelo, o null para el de siempre. */
+    /**
+     * Cambia el avión que se ve volar: el de un modelo, si tiene sprite propio.
+     *
+     * @param modelo el nombre del modelo, o null para el que salió al azar
+     */
     void setModelo(String modelo) {
         this.modelo = modelo;
+    }
+
+    /**
+     * Cambia los modelos entre los que se sortea el avión (por ejemplo, los que
+     * ya se pueden usar en el juego) y vuelve a sortear.
+     *
+     * @param modelos los nombres de los modelos, o null para todos
+     */
+    void setCandidatos(String[] modelos) {
+        candidatos = modelos;
+        sortear();
+    }
+
+    /** Escoge al azar otro avión entre los sprites que haya (si hay más de uno, uno distinto al de ahora). */
+    void sortear() {
+        Arreglo<String> hay = Aviones.sprites(candidatos);
+        if (hay.longitud() == 0) {
+            sorteado = null;
+            return;
+        }
+        String antes = sorteado;
+        do {
+            sorteado = hay.obtener(azar.nextInt(hay.longitud()));
+        } while (hay.longitud() > 1 && sorteado.equals(antes));
     }
 
     /** Dibuja la escena en el tiempo t (en segundos), cubriendo el área. */
@@ -86,131 +118,74 @@ final class PortadaAsientos {
 
     private void pintar(Graphics2D g, int w, int h, double t) {
         int horizonte = h * 3 / 4; // donde empieza el mar de nubes
-        cielo(g, w, h, horizonte);
-        nubesLejanas(g, w, horizonte, t);
-        mar(g, w, h, horizonte - 6, t * V_MAR_ATRAS, 4, 1.7,
-                mezcla(BLANCO, Tema.CIELO_BAJO, 0.45), mezcla(Tema.CIELO_BAJO, Tema.CIELO_ALTO, 0.18), 0.65);
-        nubesDelAire(g, w, horizonte, t);
-
-        boolean propio = Aviones.haySprite(modelo);
-        BufferedImage avion = Aviones.perfil(modelo);
-        int xAvion = (int) Math.round(xAvion(w, avion.getWidth(), t));
-        int yAvion = (int) Math.round(yAvion(h, avion.getHeight(), t));
-        rayas(g, w, h, t);
-        estela(g, w, h, horizonte, avion, propio, t);
-        boolean baliza = (t % 1.1) < 0.12;
-        double fase = t % 1.5;
-        boolean estrobo = fase < 0.06 || (fase > 0.16 && fase < 0.22);
-        if (propio) {
-            BufferedImage luces = Aviones.luces(modelo);
-            g.drawImage(baliza && luces != null ? luces : avion, xAvion, yAvion, null);
-        } else {
-            g.drawImage(avion, xAvion, yAvion, null);
-            luces(g, xAvion, yAvion, baliza, estrobo);
+        if (!Sprites.imagen(g, "vuelo/cielo", 0, 0, w, h)) {
+            g.setColor(Tema.CIELO_ALTO);
+            g.fillRect(0, 0, w, h);
         }
-
-        mar(g, w, h, horizonte + 5, t * V_MAR_FRENTE, 6, 0.4,
-                BLANCO, mezcla(BLANCO, Tema.CIELO_BAJO, 0.55), 1);
-        mar(g, w, h, horizonte + 19, t * V_MAR_CERCA, 8, 2.9,
-                BLANCO, mezcla(BLANCO, Tema.CIELO_BAJO, 0.75), 1);
+        nubesLejanas(g, w, horizonte, t);
+        mar(g, w, h, horizonte - 10, t * V_MAR_ATRAS, 0.3, 0.65);
+        nubesDelAire(g, w, horizonte, t);
+        avion(g, w, h, t);
+        mar(g, w, h, horizonte - 1, t * V_MAR_FRENTE, 0.7, 1);
+        mar(g, w, h, horizonte + 11, t * V_MAR_CERCA, 0, 1);
         nubeCercana(g, w, h, t);
     }
 
-    /** El avión se adelanta y se atrasa un poco (muy despacio). */
-    private static double xAvion(int w, int ancho, double t) {
-        return w * 0.5 - ancho / 2.0 + 5 * Math.sin(t * 2 * Math.PI / 11);
-    }
-
-    /** Y sube y baja un poco más rápido. */
-    private static double yAvion(int h, int alto, double t) {
-        return h * 0.40 - alto / 2.0 + 2.4 * Math.sin(t * 2 * Math.PI / 3.4);
-    }
-
-    /** El cielo en franjas, del CIELO_ALTO al CIELO_BAJO, con un renglón tramado entre una y otra; y el sol. */
-    private static void cielo(Graphics2D g, int w, int h, int horizonte) {
-        if (Sprites.imagen(g, "vuelo/cielo", 0, 0, w, h)) {
+    /** El avión: el del modelo por el que pasa el mouse o el que salió al azar, y sus luces cada tanto. */
+    private void avion(Graphics2D g, int w, int h, double t) {
+        String sprite = modelo != null && Sprites.hay(Aviones.de(modelo)) ? Aviones.de(modelo) : sorteadoOSortear();
+        BufferedImage avion = sprite == null ? null : Sprites.de(sprite);
+        if (avion == null) {
             return;
         }
-        for (int y = 0; y < h; y++) {
-            int franja = franja(y, horizonte);
-            int siguiente = franja(y + 1, horizonte);
-            g.setColor(colorFranja(franja));
-            g.fillRect(0, y, w, 1);
-            if (siguiente != franja) {
-                g.setColor(colorFranja(siguiente));
-                for (int x = y % 2; x < w; x += 2) {
-                    g.fillRect(x, y, 1, 1);
-                }
-            }
+        BufferedImage luces = Sprites.de(sprite + "_luces");
+        boolean encendidas = luces != null && (t % 1.1) < 0.12;
+        int x = (int) Math.round(w * 0.5 - avion.getWidth() / 2.0 + 5 * Math.sin(t * 2 * Math.PI / 11)); // se adelanta y se atrasa, muy despacio
+        int y = (int) Math.round(h * 0.40 - avion.getHeight() / 2.0 + 2.4 * Math.sin(t * 2 * Math.PI / 3.4)); // y sube y baja
+        g.drawImage(encendidas ? luces : avion, x, y, null);
+    }
+
+    /** El que salió al azar; si todavía no se ha sorteado (o el que salió ya no está), se sortea. */
+    private String sorteadoOSortear() {
+        if (sorteado == null || !Sprites.hay(sorteado)) {
+            sortear();
         }
-        // El sol, arriba a la derecha, con dos anillos de luz
-        int cx = (int) (w * 0.83);
-        int cy = (int) (h * 0.17);
-        int r = 6;
-        g.setColor(mezcla(colorFranja(franja(cy, horizonte)), BLANCO, 0.22));
-        g.fillOval(cx - r - 5, cy - r - 5, 2 * (r + 5) + 1, 2 * (r + 5) + 1);
-        g.setColor(mezcla(colorFranja(franja(cy, horizonte)), BLANCO, 0.5));
-        g.fillOval(cx - r - 2, cy - r - 2, 2 * (r + 2) + 1, 2 * (r + 2) + 1);
-        g.setColor(mezcla(BLANCO, Tema.ACENTO, 0.12));
-        g.fillOval(cx - r, cy - r, 2 * r + 1, 2 * r + 1);
+        return sorteado;
     }
 
-    private static final int FRANJAS = 7;
-
-    private static int franja(int y, int horizonte) {
-        return Math.min(FRANJAS, (int) (FRANJAS * y / (double) horizonte));
-    }
-
-    private static Color colorFranja(int franja) {
-        return mezcla(Tema.CIELO_ALTO, Tema.CIELO_BAJO, franja / (double) FRANJAS);
-    }
-
-    /** Del color del cielo a la altura y (para que lo lejano se funda con él). */
-    private static Color cieloEn(int y, int horizonte) {
-        return colorFranja(franja(y, horizonte));
-    }
-
-    /** Nubes chicas y pálidas, arriba, que casi no se mueven. */
+    /** Nubes pálidas, arriba, que casi no se mueven. */
     private static void nubesLejanas(Graphics2D g, int w, int horizonte, double t) {
         for (int i = 0; i < 5; i++) {
-            int ancho = 16 + (i * 7) % 12;
-            double x = pasar(w, ancho, i * 0.41 + 0.1, t * V_LEJANAS * (1 + 0.15 * (i % 3)));
-            int y = (int) (horizonte * (0.08 + 0.13 * ((i * 3) % 5)));
-            Color fondo = cieloEn(y, horizonte);
-            if (!nubeConSprite(g, (int) x, y, 0.55)) {
-                nube(g, (int) x, y, ancho, mezcla(fondo, BLANCO, 0.55), mezcla(fondo, BLANCO, 0.3));
-            }
+            double x = pasar(w, i * 0.41 + 0.1, t * V_LEJANAS * (1 + 0.15 * (i % 3)));
+            nube(g, (int) x, (int) (horizonte * (0.08 + 0.13 * ((i * 3) % 5))), 0.55);
         }
     }
 
-    /** Nubes medianas a la altura del avión, detrás de él. */
+    /** Nubes a la altura del avión, detrás de él. */
     private static void nubesDelAire(Graphics2D g, int w, int horizonte, double t) {
         for (int i = 0; i < 3; i++) {
-            int ancho = 30 + (i * 11) % 18;
-            double x = pasar(w, ancho, i * 0.37 + 0.55, t * V_AIRE * (0.9 + 0.1 * i));
-            int y = (int) (horizonte * (0.18 + 0.24 * i));
-            if (!nubeConSprite(g, (int) x, y, 0.9)) {
-                nube(g, (int) x, y, ancho, BLANCO, mezcla(BLANCO, Tema.CIELO_BAJO, 0.6));
-            }
+            double x = pasar(w, i * 0.37 + 0.55, t * V_AIRE * (0.9 + 0.1 * i));
+            nube(g, (int) x, (int) (horizonte * (0.18 + 0.24 * i)), 0.9);
         }
     }
 
-    /** Una nube grande que de vez en cuando pasa rápido por delante de todo, abajo. */
+    /** Una nube que de vez en cuando pasa rápido por delante de todo, abajo. */
     private static void nubeCercana(Graphics2D g, int w, int h, double t) {
-        int ancho = 64;
-        double recorrido = w + ancho + 4 * w; // pasa una vez y tarda en volver
-        double x = w - ((t * V_CERCANA + w * 0.8) % recorrido);
-        if (x < -ancho || x > w) {
+        BufferedImage nube = Sprites.de("vuelo/nube");
+        if (nube == null) {
             return;
         }
-        int y = h - 18;
-        if (!nubeConSprite(g, (int) x, y, 1)) {
-            nube(g, (int) x, y, ancho, BLANCO, mezcla(BLANCO, Tema.CIELO_BAJO, 0.5));
+        double recorrido = w + nube.getWidth() + 4 * w; // pasa una vez y tarda en volver
+        double x = w - ((t * V_CERCANA + w * 0.8) % recorrido);
+        if (x > -nube.getWidth() && x < w) {
+            nube(g, (int) x, h - nube.getHeight() - 2, 1);
         }
     }
 
-    /** x de algo que entra por la derecha y sale por la izquierda, una y otra vez. */
-    private static double pasar(int w, int ancho, double desfase, double corrido) {
+    /** x de algo que entra por la derecha y sale por la izquierda, una y otra vez (con el ancho de la nube). */
+    private static double pasar(int w, double desfase, double corrido) {
+        BufferedImage nube = Sprites.de("vuelo/nube");
+        int ancho = nube == null ? 0 : nube.getWidth();
         double recorrido = w + ancho;
         double x = (desfase * recorrido - corrido) % recorrido;
         if (x < 0) {
@@ -219,141 +194,49 @@ final class PortadaAsientos {
         return x - ancho;
     }
 
-    /** Una nube de pixel art: una base plana en sombra y tres bultos claros encima. */
-    private static void nube(Graphics2D g, int x, int y, int ancho, Color claro, Color sombra) {
-        int alto = Math.max(5, ancho / 3);
-        g.setColor(sombra);
-        g.fillRoundRect(x, y + alto / 3, ancho, alto - alto / 3, alto / 2, alto / 2);
-        g.setColor(claro);
-        g.fillOval(x + ancho / 10, y + alto / 4, ancho * 2 / 5, alto * 2 / 3);
-        g.fillOval(x + ancho * 3 / 10, y, ancho * 2 / 5, alto * 3 / 4);
-        g.fillOval(x + ancho * 11 / 20, y + alto / 5, ancho * 2 / 5, alto * 2 / 3);
-        g.fillRect(x + alto / 4, y + alto / 2, ancho - alto / 2, Math.max(1, alto / 4));
-    }
-
-    /** La nube de vuelo/nube, si hay, a su tamaño (con algo de transparencia si es lejana). */
-    private static boolean nubeConSprite(Graphics2D g, int x, int y, double opacidad) {
+    /** La nube de vuelo/nube, a su tamaño (con algo de transparencia si es lejana). */
+    private static void nube(Graphics2D g, int x, int y, double opacidad) {
         BufferedImage nube = Sprites.de("vuelo/nube");
         if (nube == null) {
-            return false;
+            return;
         }
         Composite antes = g.getComposite();
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) opacidad));
         g.drawImage(nube, x, y, null);
         g.setComposite(antes);
-        return true;
     }
 
     /**
-     * El mar de nubes: un borde de bultos (la suma de dos ondas) que se corre a
-     * la izquierda; arriba más claro y abajo en sombra.
+     * Una capa del mar de nubes: asientos/portada_nubes repetido a lo ancho y
+     * corrido a la izquierda; lo que quede debajo se pinta del color de su
+     * última fila.
+     *
+     * @param arriba   la y del borde de arriba (sin pasarse del fondo de la escena)
+     * @param corrido  cuánto se ha corrido
+     * @param desfase  para que las capas no empiecen iguales (en anchos del sprite)
+     * @param opacidad 1 para opaca
      */
-    private static void mar(Graphics2D g, int w, int h, int base, double corrido, int altura, double fase,
-            Color claro, Color sombra, double opacidad) {
+    private static void mar(Graphics2D g, int w, int h, int arriba, double corrido, double desfase, double opacidad) {
         BufferedImage propio = Sprites.de("asientos/portada_nubes");
+        if (propio == null) {
+            return;
+        }
         Composite antes = g.getComposite();
         if (opacidad < 1) {
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) opacidad));
         }
-        if (propio != null) {
-            int ancho = propio.getWidth();
-            int desde = -(int) Math.floor(corrido % ancho) - ancho;
-            int y = Math.min(base - altura, h - propio.getHeight());
-            for (int x = desde; x < w; x += ancho) {
-                g.drawImage(propio, x, y, null);
-            }
-            if (y + propio.getHeight() < h) {
-                g.setColor(sombra);
-                g.fillRect(0, y + propio.getHeight(), w, h - y - propio.getHeight());
-            }
-        } else {
-            Color medio = mezcla(claro, sombra, 0.45);
-            for (int x = 0; x < w; x++) {
-                double u = x + Math.floor(corrido);
-                double bulto = 0.6 * Math.abs(Math.sin(u / 7.0 + fase)) + 0.4 * Math.abs(Math.sin(u / 17.0 + 2 * fase));
-                int arriba = base - (int) Math.round(altura * bulto);
-                g.setColor(claro);
-                g.fillRect(x, arriba, 1, 3);
-                g.setColor(medio);
-                g.fillRect(x, arriba + 3, 1, 3);
-                g.setColor(sombra);
-                g.fillRect(x, arriba + 6, 1, h - arriba - 6);
-            }
+        int ancho = propio.getWidth();
+        int alto = propio.getHeight();
+        int desde = -(int) Math.floor((corrido + desfase * ancho) % ancho) - ancho;
+        int y = Math.min(arriba, h - alto);
+        for (int x = desde; x < w; x += ancho) {
+            g.drawImage(propio, x, y, null);
+        }
+        Color abajo = new Color(propio.getRGB(ancho / 2, alto - 1), true);
+        if (y + alto < h && abajo.getAlpha() > 0) {
+            g.setColor(abajo);
+            g.fillRect(0, y + alto, w, h - y - alto);
         }
         g.setComposite(antes);
-    }
-
-    /** Rayitas que pasan rápido cerca del avión: se nota la velocidad. */
-    private static void rayas(Graphics2D g, int w, int h, double t) {
-        for (int i = 0; i < 4; i++) {
-            int largo = 5 + (i * 3) % 6;
-            double x = pasar(w, largo, i * 0.29 + 0.13, t * V_RAYAS * (1 + 0.2 * i));
-            int y = (int) (h * (0.22 + 0.11 * i));
-            g.setColor(mezcla(cieloEn(y, h * 3 / 4), BLANCO, 0.45));
-            g.fillRect((int) x, y, largo, 1);
-        }
-    }
-
-    /**
-     * La estela: cada punto salió de la tobera hace un rato y desde entonces
-     * se corrió con el aire, así que dibuja el camino que hizo el avión. Se
-     * va ensanchando y apagando con la distancia (tramada al final).
-     */
-    private static void estela(Graphics2D g, int w, int h, int horizonte, BufferedImage avion, boolean propio, double t) {
-        int toberaX = propio ? avion.getWidth() / 2 : TOBERA_X;
-        int toberaY = propio ? avion.getHeight() * 3 / 4 : TOBERA_Y;
-        double largo = w * 0.55;
-        double paso = 1 / V_AIRE;
-        for (int k = 0; ; k++) {
-            double antes = t - k * paso;
-            double x = xAvion(w, avion.getWidth(), antes) + toberaX - V_AIRE * (t - antes);
-            double d = (xAvion(w, avion.getWidth(), t) + toberaX) - x; // qué tan lejos de la tobera
-            if (x < -2 || d > largo) {
-                break;
-            }
-            int y = (int) Math.round(yAvion(h, avion.getHeight(), antes)) + toberaY;
-            double f = d / largo; // 0 en la tobera, 1 donde se acaba
-            int xi = (int) Math.round(x);
-            if (f > 0.6 && (xi + y) % 2 == 0 || f > 0.85 && (xi + y) % 3 != 0) {
-                continue; // al final se va deshaciendo
-            }
-            g.setColor(mezcla(BLANCO, cieloEn(y, horizonte), 0.15 + 0.55 * f));
-            g.fillRect(xi, y, 1, d < 14 ? 1 : 2);
-        }
-    }
-
-    /** Las luces del avión dibujado: la baliza, el estrobo de la cola y la punta del ala (con un brillo alrededor). */
-    private static void luces(Graphics2D g, int x, int y, boolean baliza, boolean estrobo) {
-        for (int fila = 0; fila < Aviones.ALTO; fila++) {
-            for (int col = 0; col < Aviones.ANCHO; col++) {
-                char c = Aviones.letra(col, fila);
-                if (c == 'R' && baliza) {
-                    brillo(g, x + col, y + fila, Tema.PELIGRO);
-                } else if ((c == 'S' || c == 'r') && estrobo) {
-                    brillo(g, x + col, y + fila, BLANCO);
-                }
-            }
-        }
-    }
-
-    private static void brillo(Graphics2D g, int x, int y, Color color) {
-        Composite antes = g.getComposite();
-        g.setColor(color);
-        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.25f));
-        g.fillRect(x - 1, y - 1, 3, 3);
-        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.5f));
-        g.fillRect(x - 1, y, 3, 1);
-        g.fillRect(x, y - 1, 1, 3);
-        g.setComposite(antes);
-        g.fillRect(x, y, 1, 1);
-    }
-
-    /** De a (f = 0) a b (f = 1). */
-    private static Color mezcla(Color a, Color b, double f) {
-        double g = Math.max(0, Math.min(1, f));
-        return new Color(
-                (int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * g),
-                (int) Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * g),
-                (int) Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * g));
     }
 }

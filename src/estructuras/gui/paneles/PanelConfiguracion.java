@@ -1,6 +1,7 @@
 package estructuras.gui.paneles;
 
 import estructuras.datos.Arreglo;
+import estructuras.gui.Aviones;
 import estructuras.gui.Dinero;
 import estructuras.gui.Recursos;
 import estructuras.gui.Sprites;
@@ -498,12 +499,14 @@ public class PanelConfiguracion extends Fondo {
                 "De cada uno, con su dibujo (copiloto, gladys, capi, robot y profesor): _normal, _habla, _alerta e _interviene "
                         + "(profesor_habla.png, de 32 × 32; se ven a × 3). Mientras falten, se dibujan solos.",
                 () -> cuantos("copiloto/") + " de " + enCatalogo("copiloto/"), () -> cuantos("copiloto/") > 0);
-        agregarRecurso("El avión de la portada de Asientos", "sprites/asientos/portada_*.png|sprites/vuelo/cielo.png y nube.png",
-                "Antes de elegir modelo, Asientos muestra un avión en pixel art que vuela sobre las nubes. "
-                        + "portada_avion.png (60 × 21, de perfil y mirando a la derecha), portada_avion_luces.png (el "
-                        + "mismo con las luces encendidas) y portada_nubes.png (el mar de nubes, 64 × 24); el cielo y "
-                        + "las nubes sueltas son vuelo/cielo.png y vuelo/nube.png. Mientras falten, se dibujan solos.",
-                () -> portadaDeAsientos() + " de 3", () -> portadaDeAsientos() > 0);
+        agregarRecurso("El avión de la portada de Asientos", "sprites/aviones/ y asientos/portada_*.png|sprites/vuelo/cielo.png y nube.png",
+                "Antes de elegir modelo, Asientos muestra un avión que vuela sobre las nubes, todo con sprites. "
+                        + "El avión sale al azar entre los de aviones/ (uno por modelo) y portada_avion.png, todos de "
+                        + "60 × 21, de perfil y mirando a la derecha; con _luces al final, el mismo con las luces "
+                        + "encendidas, para que parpadeen. portada_nubes.png es el mar de nubes (64 × 24), y el cielo y "
+                        + "las nubes sueltas son vuelo/cielo.png y vuelo/nube.png. Lo que falte no se ve.",
+                () -> Aviones.sprites(null).longitud() + (Aviones.sprites(null).longitud() == 1 ? " avión" : " aviones"),
+                () -> Aviones.sprites(null).longitud() > 0);
         agregarRecurso("Los fondos", "sprites/ui/fondo.png, fondo_menu.png y fondo_lienzo.png|sprites/vuelo/tablero.png",
                 "El de las pantallas, el del menú, el de las áreas de dibujo y el del tablero del vuelo. Un dibujo "
                         + "pequeño (hasta " + Sprites.MAXIMO_MOSAICO + " px de lado) se repite. Uno más grande es una "
@@ -681,14 +684,6 @@ public class PanelConfiguracion extends Fondo {
         for (int k = 0; k < Sprites.catalogo().longitud(); k++) {
             String nombre = Sprites.catalogo().obtener(k).nombre();
             hay += nombre.startsWith(carpeta) && Sprites.existe(nombre) ? 1 : 0;
-        }
-        return hay;
-    }
-
-    private static int portadaDeAsientos() {
-        int hay = 0;
-        for (String parte : new String[] {"portada_avion", "portada_avion_luces", "portada_nubes"}) {
-            hay += Sprites.existe("asientos/" + parte) ? 1 : 0;
         }
         return hay;
     }
