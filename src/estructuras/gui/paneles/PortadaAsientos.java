@@ -14,8 +14,11 @@ import java.awt.image.BufferedImage;
 import java.util.Random;
 
 /**
- * La portada de Asientos mientras no se ha elegido un modelo: un avión que
- * vuela sobre un mar de nubes. Todo sale de sprites, y lo que falte no se ve:
+ * La portada de Asientos mientras no se ha elegido un modelo. Si hay
+ * animaciones de portada (animaciones/asientos_1, _2...; ver
+ * Sprites.portadasAnimadas), es una de ellas, al azar cada vez que la portada
+ * vuelve a verse, cubriendo todo el espacio. Si no hay ninguna, es un avión
+ * que vuela sobre un mar de nubes, armado con sprites; lo que falte no se ve:
  * <ul>
  * <li>el cielo es vuelo/cielo, estirado a todo el fondo (sin él, el fondo es
  * de un solo color);</li>
@@ -53,9 +56,11 @@ final class PortadaAsientos {
     private String modelo;          // el modelo por el que pasa el mouse (null: ninguno)
     private String[] candidatos;    // los modelos entre los que se sortea (null: todos)
     private String sorteado;        // el sprite del avión que salió (null: aún no se sortea o no hay)
+    private String animada;         // la animación que salió (null: aún no se sortea o no hay)
 
     /**
-     * Cambia el avión que se ve volar: el de un modelo, si tiene sprite propio.
+     * Cambia el avión que se ve volar: el de un modelo, si tiene sprite propio
+     * (solo en la portada armada con sprites; las animaciones traen el suyo).
      *
      * @param modelo el nombre del modelo, o null para el que salió al azar
      */
@@ -74,21 +79,32 @@ final class PortadaAsientos {
         sortear();
     }
 
-    /** Escoge al azar otro avión entre los sprites que haya (si hay más de uno, uno distinto al de ahora). */
+    /** Escoge al azar otra animación y otro avión entre los que haya (si hay más de uno, distinto al de ahora). */
     void sortear() {
-        Arreglo<String> hay = Aviones.sprites(candidatos);
-        if (hay.longitud() == 0) {
-            sorteado = null;
-            return;
-        }
-        String antes = sorteado;
-        do {
-            sorteado = hay.obtener(azar.nextInt(hay.longitud()));
-        } while (hay.longitud() > 1 && sorteado.equals(antes));
+        animada = otro(Sprites.portadasAnimadas(), animada);
+        sorteado = otro(Aviones.sprites(candidatos), sorteado);
     }
 
-    /** Dibuja la escena en el tiempo t (en segundos), cubriendo el área. */
+    /** Uno al azar de los que hay, distinto de antes si se puede; null si no hay ninguno. */
+    private String otro(Arreglo<String> hay, String antes) {
+        if (hay.longitud() == 0) {
+            return null;
+        }
+        String nuevo;
+        do {
+            nuevo = hay.obtener(azar.nextInt(hay.longitud()));
+        } while (hay.longitud() > 1 && nuevo.equals(antes));
+        return nuevo;
+    }
+
+    /** Dibuja la portada en el tiempo t (en segundos), cubriendo el área. */
     void dibujar(Graphics2D g2, Rectangle area, double t) {
+        if (animada == null || !Sprites.hay(animada)) {
+            animada = otro(Sprites.portadasAnimadas(), animada); // la primera vez, o si se borró la que había salido
+        }
+        if (animada != null && Sprites.animacion(g2, animada, area.x, area.y, area.width, area.height, t, 0.5)) {
+            return;
+        }
         int px = tamPixel(area.width, area.height);
         int w = (area.width + px - 1) / px;
         int h = (area.height + px - 1) / px;
@@ -148,7 +164,7 @@ final class PortadaAsientos {
     /** El que salió al azar; si todavía no se ha sorteado (o el que salió ya no está), se sortea. */
     private String sorteadoOSortear() {
         if (sorteado == null || !Sprites.hay(sorteado)) {
-            sortear();
+            sorteado = otro(Aviones.sprites(candidatos), sorteado);
         }
         return sorteado;
     }

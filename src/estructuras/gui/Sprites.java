@@ -59,6 +59,9 @@ import javax.swing.SwingUtilities;
  * - Fondo: si el dibujo es pequeño (hasta MAXIMO_MOSAICO píxeles por lado),
  *   se repite como un mosaico; si es más grande, es una escena que cubre todo
  *   el rectángulo, sea del tamaño que sea la ventana (ver fondo).
+ * - Animación: una tira de cuadros del mismo tamaño, uno al lado del otro,
+ *   que se pasan en bucle a CUADROS_POR_SEGUNDO y cubren el rectángulo (ver
+ *   animacion).
  *
  * Los marcos y los mosaicos se ven a Tema.ESCALA_PIXEL (cada píxel del PNG
  * ocupa esa cantidad de píxeles en pantalla). Los fondos se miden por el
@@ -83,7 +86,9 @@ public final class Sprites {
         /** Se repite para cubrir un fondo. */
         MOSAICO("mosaico"),
         /** Un fondo: pequeño, se repite; grande, es una escena que lo cubre todo (ver fondo). */
-        FONDO("mosaico o escena");
+        FONDO("mosaico o escena"),
+        /** Una tira de cuadros, uno al lado del otro, que se pasan en bucle y cubren el espacio (ver animacion). */
+        ANIMACION("animación");
 
         private final String nombre;
 
@@ -130,6 +135,12 @@ public final class Sprites {
      */
     public static final int MAXIMO_MOSAICO = 128;
 
+    /** A cuántos cuadros por segundo se pasan las animaciones. */
+    public static final int CUADROS_POR_SEGUNDO = 10;
+
+    /** Cuántas animaciones puede tener la portada de Asientos (animaciones/asientos_1, _2...). */
+    public static final int PORTADAS_ANIMADAS = 4;
+
     private static final String CARPETA = "recursos/sprites/";
     /** Las carpetas de arte de contenido, que se usan también en la apariencia clásica (ver esContenido). */
     private static final String[] CONTENIDO = {"copiloto/", "objetos/", "obstaculos/", "personajes/", "especiales/", "aviones/",
@@ -137,6 +148,10 @@ public final class Sprites {
     /** Lo que dice el catálogo de cada fondo, después de su descripción. */
     private static final String DE_FONDO = " Pequeño, se repite; grande (más de " + MAXIMO_MOSAICO
             + " px de lado), es una escena que lo llena todo a cualquier tamaño de ventana.";
+    /** Lo que dice el catálogo de cada animación, después de su descripción. */
+    private static final String DE_ANIMACION = " Los cuadros van uno al lado del otro, todos del mismo tamaño y con la"
+            + " proporción sugerida (cuántos son sale del ancho de la tira), y se pasan en bucle a " + CUADROS_POR_SEGUNDO
+            + " por segundo. Se agranda hasta cubrir todo el espacio y lo que sobra se recorta.";
     /** Hasta qué tamaño de cuadrito se busca, al ver si un fondo se exportó agrandado. */
     private static final int MAXIMO_AGRANDADO = 16;
     private static final Arreglo<Ranura> RANURAS = new Arreglo<>();
@@ -213,6 +228,16 @@ public final class Sprites {
         ranura("escenas/noticiero_frente", Tipo.IMAGEN, 320, 180, "La historia: lo que va delante de la presentadora del"
                 + " noticiero (la mesa), con el resto transparente y del mismo tamaño que escenas/noticiero. Si el fondo tiene"
                 + " sprite y este no, no se dibuja nada delante.");
+        ranura("animaciones/menu", Tipo.ANIMACION, 300, 200, "La pantalla de título, al abrir el juego: se ve sola, a toda la"
+                + " pantalla, hasta el primer clic (o Enter); después queda oscurecida detrás de las casillas. Con ella, el menú"
+                + " no usa escenas/menu ni juego/titulo (el título va en la animación). Arriba se recorta poco; lo que sobra"
+                + " sale de abajo." + DE_ANIMACION);
+        for (int i = 1; i <= PORTADAS_ANIMADAS; i++) {
+            ranura("animaciones/asientos_" + i, Tipo.ANIMACION, 200, 200, "La portada de Asientos, antes de elegir modelo:"
+                    + " cada vez que vuelve a verse sale al azar una de las que haya (animaciones/asientos_1 a _"
+                    + PORTADAS_ANIMADAS + "). Si no hay ninguna, se arma con el cielo, las nubes y el avión de antes."
+                    + DE_ANIMACION);
+        }
         ranura("escenas/contratacion", Tipo.FONDO, 320, 180, "La contratación del copiloto, al empezar cada ciclo (el copiloto"
                 + " va a la izquierda, su ficha a la derecha y el cuadro de diálogo abajo)." + DE_FONDO);
         ranura("juego/sello_contratado", Tipo.IMAGEN, 104, 44, "El sello que cae al contratar al copiloto (se ve a 260 × 110,"
@@ -917,6 +942,124 @@ public final class Sprites {
         g2.drawImage(img, new AffineTransform(lado, 0, 0, lado, x0, y0), null);
         restaurar(g2, antes);
         g2.setClip(recorte);
+    }
+
+    // --- Animaciones ---
+
+    /**
+     * Dibuja el cuadro que toca de una animación (ver Tipo.ANIMACION),
+     * cubriendo el rectángulo (ver llenar).
+     *
+     * @param g2         el lápiz
+     * @param nombre     la animación (por ejemplo "animaciones/menu"); tiene que estar en el catálogo
+     * @param x          x de la esquina superior izquierda
+     * @param y          y de la esquina superior izquierda
+     * @param ancho      ancho en pantalla
+     * @param alto       alto en pantalla
+     * @param segundos   el tiempo que lleva, para saber qué cuadro toca
+     * @param alineacion qué se recorta a lo alto, si sobra: 0 solo abajo, 0,5 igual arriba y abajo, 1 solo arriba
+     * @return true si había sprite y se dibujó
+     */
+    public static boolean animacion(Graphics2D g2, String nombre, int x, int y, int ancho, int alto, double segundos,
+            double alineacion) {
+        Ranura ranura = buscar(nombre);
+        BufferedImage tira = ranura == null ? null : real(nombre);
+        if (tira == null) {
+            return false;
+        }
+        llenar(g2, cuadro(tira, ranura.ancho(), ranura.alto(), segundos), x, y, ancho, alto, alineacion);
+        return true;
+    }
+
+    /**
+     * Devuelve el ancho de cada cuadro de una tira: el alto de la tira, con la
+     * proporción de la ranura.
+     *
+     * @param tira  la tira, a su tamaño real
+     * @param ancho el ancho sugerido de un cuadro (en la ranura)
+     * @param alto  el alto sugerido de un cuadro
+     * @return el ancho de un cuadro, en píxeles de la tira (al menos 1 y no más que la tira)
+     */
+    public static int anchoDeCuadro(BufferedImage tira, int ancho, int alto) {
+        int lado = (int) Math.round(tira.getHeight() * ancho / (double) alto);
+        return Math.max(1, Math.min(tira.getWidth(), lado));
+    }
+
+    /**
+     * Devuelve cuántos cuadros trae una tira (los que caben enteros).
+     *
+     * @param tira  la tira, a su tamaño real
+     * @param ancho el ancho sugerido de un cuadro
+     * @param alto  el alto sugerido de un cuadro
+     * @return cuántos cuadros, al menos 1
+     */
+    public static int cuadros(BufferedImage tira, int ancho, int alto) {
+        return Math.max(1, tira.getWidth() / anchoDeCuadro(tira, ancho, alto));
+    }
+
+    /**
+     * Devuelve el cuadro de una tira que toca en un momento: van a
+     * CUADROS_POR_SEGUNDO y, al acabarse, vuelven a empezar.
+     *
+     * @param tira     la tira, a su tamaño real
+     * @param ancho    el ancho sugerido de un cuadro
+     * @param alto     el alto sugerido de un cuadro
+     * @param segundos el tiempo que lleva la animación
+     * @return el cuadro (comparte los píxeles con la tira)
+     */
+    public static BufferedImage cuadro(BufferedImage tira, int ancho, int alto, double segundos) {
+        int lado = anchoDeCuadro(tira, ancho, alto);
+        int n = Math.max(1, tira.getWidth() / lado);
+        int k = (int) Math.floorMod((long) Math.floor(segundos * CUADROS_POR_SEGUNDO), (long) n);
+        return tira.getSubimage(k * lado, 0, lado, tira.getHeight());
+    }
+
+    /**
+     * Agranda una imagen, sin suavizar, lo justo para cubrir el rectángulo, y
+     * recorta lo que sobra. A lo ancho queda centrada; a lo alto, según la
+     * alineación. A diferencia de las escenas de fondo, la escala no se
+     * redondea: así se recorta lo menos posible (los píxeles pueden quedar de
+     * tamaños un poco distintos).
+     *
+     * @param g2         el lápiz
+     * @param img        la imagen
+     * @param x          x de la esquina superior izquierda
+     * @param y          y de la esquina superior izquierda
+     * @param ancho      ancho en pantalla
+     * @param alto       alto en pantalla
+     * @param alineacion qué se recorta a lo alto, si sobra: 0 solo abajo, 0,5 igual arriba y abajo, 1 solo arriba
+     */
+    public static void llenar(Graphics2D g2, BufferedImage img, int x, int y, int ancho, int alto, double alineacion) {
+        if (ancho <= 0 || alto <= 0) {
+            return;
+        }
+        double escala = Math.max(ancho / (double) img.getWidth(), alto / (double) img.getHeight());
+        double ancho2 = img.getWidth() * escala;
+        double alto2 = img.getHeight() * escala;
+        double x0 = Math.floor(x + (ancho - ancho2) / 2);
+        double y0 = Math.floor(y + (alto - alto2) * alineacion);
+        Shape recorte = g2.getClip();
+        g2.clipRect(x, y, ancho, alto);
+        Object antes = nitido(g2);
+        g2.drawImage(img, new AffineTransform(escala, 0, 0, escala, x0, y0), null);
+        restaurar(g2, antes);
+        g2.setClip(recorte);
+    }
+
+    /**
+     * Devuelve el nombre del catálogo de las animaciones de la portada de
+     * Asientos que tienen PNG.
+     *
+     * @return por ejemplo {"animaciones/asientos_1", "animaciones/asientos_2"}; vacío si no hay ninguna
+     */
+    public static Arreglo<String> portadasAnimadas() {
+        Arreglo<String> hay = new Arreglo<>();
+        for (int i = 1; i <= PORTADAS_ANIMADAS; i++) {
+            if (hay("animaciones/asientos_" + i)) {
+                hay.agregar("animaciones/asientos_" + i);
+            }
+        }
+        return hay;
     }
 
     /**

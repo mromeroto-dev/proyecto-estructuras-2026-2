@@ -501,13 +501,22 @@ public class PanelConfiguracion extends Fondo {
                         + "Si se quiere uno por gesto: _habla, _alerta e _interviene. Mientras falten, se dibujan solos.",
                 () -> cuantos("copiloto/") + " de " + enCatalogo("copiloto/"), () -> cuantos("copiloto/") > 0);
         agregarRecurso("El avión de la portada de Asientos", "sprites/aviones/ y asientos/portada_*.png|sprites/vuelo/cielo.png y nube.png",
-                "Antes de elegir modelo, Asientos muestra un avión que vuela sobre las nubes, todo con sprites. "
-                        + "El avión sale al azar entre los de aviones/ (uno por modelo) y portada_avion.png, todos de "
+                "Antes de elegir modelo, Asientos muestra una de las animaciones de portada (ver «Las animaciones»); "
+                        + "si no hay ninguna, un avión que vuela sobre las nubes, todo con sprites. El avión sale al azar entre los de aviones/ (uno por modelo) y portada_avion.png, todos de "
                         + "60 × 21, de perfil y mirando a la derecha; con _luces al final, el mismo con las luces "
                         + "encendidas, para que parpadeen. portada_nubes.png es el mar de nubes (64 × 24), y el cielo y "
                         + "las nubes sueltas son vuelo/cielo.png y vuelo/nube.png. Lo que falte no se ve.",
                 () -> Aviones.sprites(null).longitud() + (Aviones.sprites(null).longitud() == 1 ? " avión" : " aviones"),
                 () -> Aviones.sprites(null).longitud() > 0);
+        agregarRecurso("Las animaciones", "sprites/animaciones/",
+                "Tiras de cuadros del mismo tamaño, uno al lado del otro, que se pasan en bucle a "
+                        + Sprites.CUADROS_POR_SEGUNDO + " por segundo (cuántos cuadros son sale del ancho de la tira). "
+                        + "menu.png (cuadros de 300 × 200) es la pantalla de título al abrir el juego, que después queda "
+                        + "oscurecida detrás de las casillas; asientos_1.png a asientos_" + Sprites.PORTADAS_ANIMADAS
+                        + ".png (200 × 200) son la portada de Asientos, una al azar. Cubren todo el espacio y lo que sobra "
+                        + "se recorta. Para pasar un video a tira, se saca cada cuadro como imagen (con ffmpeg, por "
+                        + "ejemplo) y se pegan a lo ancho.",
+                () -> cuantos("animaciones/") + " de " + enCatalogo("animaciones/"), () -> cuantos("animaciones/") > 0);
         agregarRecurso("Los fondos", "sprites/ui/fondo.png, fondo_menu.png y fondo_lienzo.png|sprites/vuelo/tablero.png",
                 "El de las pantallas, el del menú, el de las áreas de dibujo y el del tablero del vuelo. Un dibujo "
                         + "pequeño (hasta " + Sprites.MAXIMO_MOSAICO + " px de lado) se repite. Uno más grande es una "

@@ -49,6 +49,7 @@ import javax.swing.JTextField;
 import javax.swing.ListCellRenderer;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
@@ -243,6 +244,7 @@ final class VisorSprites extends JFrame {
             @Override
             public void windowClosed(WindowEvent e) {
                 Sprites.quitarAviso(alRecargar);
+                vista.reloj.stop();
                 abierta = null;
             }
         });
@@ -530,6 +532,26 @@ final class VisorSprites extends JFrame {
                         ? "Es pequeño (hasta " + Sprites.MAXIMO_MOSAICO + " px de lado), así que se repite como un mosaico."
                         : "Es una escena: se agranda para cubrir toda la ventana y lo que sobra se recorta por los bordes.");
             }
+            case ANIMACION -> {
+                BufferedImage real = cuadrito > 1 ? Sprites.aTamanoReal(img) : img;
+                if (cuadrito > 1) {
+                    notas.agregar("Está exportada a ×" + cuadrito + ": se reduce sola a " + real.getWidth() + " × "
+                            + real.getHeight() + ".");
+                }
+                int lado = Sprites.anchoDeCuadro(real, e.ancho(), e.alto());
+                int n = Sprites.cuadros(real, e.ancho(), e.alto());
+                String dura = String.valueOf(n / (double) Sprites.CUADROS_POR_SEGUNDO).replace('.', ',').replaceAll(",0$", "");
+                notas.agregar(n == 1 ? "Tiene un solo cuadro: se ve quieta. Los cuadros van uno al lado del otro, de "
+                        + lado + " × " + real.getHeight() + " cada uno."
+                        : n + " cuadros de " + lado + " × " + real.getHeight() + ": dura " + dura + " s a "
+                                + Sprites.CUADROS_POR_SEGUNDO + " cuadros por segundo, y vuelve a empezar.");
+                if (real.getWidth() % lado != 0) {
+                    notas.agregar("El ancho de la tira (" + real.getWidth() + ") no es un múltiplo del de un cuadro (" + lado
+                            + "): lo que sobra a la derecha no se ve. Cada cuadro tiene que tener la proporción sugerida ("
+                            + e.ancho() + " × " + e.alto() + ") y el alto de la tira.");
+                    estado = Estado.AVISO;
+                }
+            }
             case IMAGEN -> {
                 double propia = w / (double) h;
                 double sugerida = e.ancho() / (double) e.alto();
@@ -673,6 +695,9 @@ final class VisorSprites extends JFrame {
                 int mx = 26;
                 int my = (ALTO - lado) / 2;
                 BufferedImage img = leido(entrada.nombre());
+                if (img != null && entrada.tipo() == Sprites.Tipo.ANIMACION) {
+                    img = Sprites.cuadro(img, entrada.ancho(), entrada.alto(), 0); // de una tira, el primer cuadro
+                }
                 if (img != null) {
                     ajedrez(g2, mx, my, lado, lado);
                     double f = Math.min(lado / (double) img.getWidth(), lado / (double) img.getHeight());
@@ -697,13 +722,23 @@ final class VisorSprites extends JFrame {
     private final class Vista extends JComponent {
 
         private static final int MARGEN = 18;
+        /** Mientras se ve una animación, la redibuja a su ritmo. */
+        final Timer reloj = new Timer(1000 / Sprites.CUADROS_POR_SEGUNDO, e -> repaint());
+        private final long inicio = System.nanoTime();
         private Entrada entrada;
         private Revision revision;
         private int altoUsado = 400;
+        private BufferedImage tiraReal;   // la animación elegida, a su tamaño real (se reduce una sola vez)
+        private BufferedImage tiraLeida;  // de qué archivo leído salió tiraReal
 
         void mostrar(Entrada e, Revision r) {
             entrada = e;
             revision = r;
+            if (e != null && e.tipo() == Sprites.Tipo.ANIMACION && archivo(e.nombre()).isFile()) {
+                reloj.start();
+            } else {
+                reloj.stop();
+            }
             repaint();
         }
 
@@ -813,6 +848,7 @@ final class VisorSprites extends JFrame {
                     case MARCO -> marcos(g2, img, x, y, util);
                     case MOSAICO -> mosaicos(g2, img, x, y, util);
                     case FONDO -> fondos(g2, Sprites.aTamanoReal(img), x, y, util);
+                    case ANIMACION -> animaciones(g2, img, x, y, util);
                     default -> imagenes(g2, img, x, y, util);
                 };
             }
@@ -870,11 +906,39 @@ final class VisorSprites extends JFrame {
             return ventana(g2, real, x, y + 8, w2, h1, "Una angosta");
         }
 
+        /** La animación pasando, en una ventana ancha y en una angosta, como en el programa. */
+        private int animaciones(Graphics2D g2, BufferedImage img, int x, int y, int util) {
+            if (tiraLeida != img) {
+                tiraLeida = img;
+                tiraReal = Sprites.aTamanoReal(img);
+            }
+            double segundos = (System.nanoTime() - inicio) / 1e9;
+            BufferedImage cuadro = Sprites.cuadro(tiraReal, entrada.ancho(), entrada.alto(), segundos);
+            int n = Sprites.cuadros(tiraReal, entrada.ancho(), entrada.alto());
+            int k = (int) Math.floorMod((long) Math.floor(segundos * Sprites.CUADROS_POR_SEGUNDO), (long) n);
+            int w1 = Math.min(util, 440);
+            int h1 = w1 * 9 / 16;
+            int w2 = h1 * 3 / 4;
+            boolean alLado = w1 + 16 + w2 <= util;
+            int abajo = ventana(g2, cuadro, x, y, w1, h1, "Una ventana ancha (16:9) · cuadro " + (k + 1) + " de " + n);
+            if (alLado) {
+                ventana(g2, cuadro, x + w1 + 16, y, w2, h1, "Una angosta");
+            } else {
+                abajo = ventana(g2, cuadro, x, abajo + 8, w2, h1, "Una angosta");
+            }
+            return parrafo(g2, "Centrada; si sobra a lo alto, se recorta igual arriba y abajo (en el menú, solo abajo).",
+                    Tema.PEQUENA, Tema.TEXTO_SUAVE, x, abajo + 4, util);
+        }
+
         private int ventana(Graphics2D g2, BufferedImage real, int x, int y, int ancho, int alto, String rotulo) {
             ajedrez(g2, x, y, ancho, alto);
             Shape antes = g2.getClip();
             g2.clipRect(x, y, ancho, alto);
-            Sprites.fondo(g2, real, x, y, ancho, alto);
+            if (entrada.tipo() == Sprites.Tipo.ANIMACION) {
+                Sprites.llenar(g2, real, x, y, ancho, alto, 0.5);
+            } else {
+                Sprites.fondo(g2, real, x, y, ancho, alto);
+            }
             g2.setClip(antes);
             g2.setColor(Tema.BORDE);
             g2.drawRect(x, y, ancho - 1, alto - 1);
