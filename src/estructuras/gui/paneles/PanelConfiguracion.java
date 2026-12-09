@@ -496,8 +496,9 @@ public class PanelConfiguracion extends Fondo {
                         + "dibujan con el ícono de siempre.",
                 () -> retratosDePasajeros() + " de 60", () -> retratosDePasajeros() > 0);
         agregarRecurso("Retratos de los copilotos", "sprites/copiloto/",
-                "De cada uno, con su dibujo (copiloto, gladys, capi, robot y profesor): _normal, _habla, _alerta e _interviene "
-                        + "(profesor_habla.png, de 32 × 32; se ven a × 3). Mientras falten, se dibujan solos.",
+                "De cada uno, con su dibujo (mayari, luis, juanpablo, copilot y profesor): el retrato del vuelo (por "
+                        + "ejemplo mayari.png, de 200 × 200; se ve a 112 × 112) y el de la contratación (mayari_presentacion.png). "
+                        + "Si se quiere uno por gesto: _habla, _alerta e _interviene. Mientras falten, se dibujan solos.",
                 () -> cuantos("copiloto/") + " de " + enCatalogo("copiloto/"), () -> cuantos("copiloto/") > 0);
         agregarRecurso("El avión de la portada de Asientos", "sprites/aviones/ y asientos/portada_*.png|sprites/vuelo/cielo.png y nube.png",
                 "Antes de elegir modelo, Asientos muestra un avión que vuela sobre las nubes, todo con sprites. "
@@ -555,9 +556,17 @@ public class PanelConfiguracion extends Fondo {
             repintarTodo();
         });
         personalizar.add(recargar);
+        personalizar.add(Box.createVerticalStrut(8));
+        BotonRedondeado revisar = new BotonRedondeado("Revisar los sprites");
+        revisar.setAlignmentX(Component.LEFT_ALIGNMENT);
+        revisar.setMaximumSize(revisar.getPreferredSize());
+        revisar.addActionListener(e -> VisorSprites.mostrar());
+        personalizar.add(revisar);
         agregarTexto(personalizar, "Al guardar un PNG en recursos/sprites/ con el programa abierto, el cambio se ve solo en un "
                 + "momento: se puede dejar abierta la pantalla donde sale e ir editando. «Volver a cargar» lee otra vez "
-                + "todos los sprites, por si no se vio. Los textos, los colores y las letras se leen al abrir el programa.",
+                + "todos los sprites, por si no se vio. «Revisar los sprites» abre una ventana con todos: cuáles están, cuáles "
+                + "faltan, cuáles tienen algo raro y cuáles sobran, y cómo se ve cada uno sin tener que llegar a donde sale. "
+                + "Los textos, los colores y las letras se leen al abrir el programa.",
                 Tema.TEXTO_SUAVE,
                 ANCHO_PERSONALIZAR);
     }

@@ -34,6 +34,7 @@ import java.nio.file.WatchService;
 import java.text.Normalizer;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
@@ -414,9 +415,16 @@ public final class Sprites {
      */
     public static boolean esOscuro(String nombre) {
         BufferedImage img = de(nombre);
-        if (img == null) {
-            return false;
-        }
+        return img != null && esOscuro(img);
+    }
+
+    /**
+     * Indica si una imagen ya leída es oscura por dentro (ver esOscuro con el nombre).
+     *
+     * @param img la imagen
+     * @return true si es oscura; false si es clara o su centro es transparente
+     */
+    public static boolean esOscuro(BufferedImage img) {
         int argb = img.getRGB(img.getWidth() / 2, img.getHeight() / 2);
         if (argb >>> 24 < 128) {
             return false;
@@ -496,10 +504,42 @@ public final class Sprites {
         return hay;
     }
 
-    /** Olvida lo leído: la próxima vez cada sprite se vuelve a buscar en su archivo. */
+    /**
+     * Olvida lo leído: la próxima vez cada sprite se vuelve a buscar en su
+     * archivo (también los retratos de los pasajeros). Después avisa, en el
+     * hilo de la interfaz, a los que lo pidieron con alRecargar.
+     */
     public static synchronized void recargar() {
         CARGADOS.clear();
         REALES.clear();
+        SwingUtilities.invokeLater(() -> {
+            Retratos.olvidar();
+            for (Runnable aviso : AL_RECARGAR) {
+                aviso.run();
+            }
+        });
+    }
+
+    /** A quiénes avisar cuando se vuelven a leer los sprites. */
+    private static final CopyOnWriteArrayList<Runnable> AL_RECARGAR = new CopyOnWriteArrayList<>();
+
+    /**
+     * Pide un aviso cada vez que se vuelven a leer los sprites (al guardar un
+     * PNG o con «Volver a cargar»). El aviso corre en el hilo de la interfaz.
+     *
+     * @param aviso lo que hay que hacer
+     */
+    public static void alRecargar(Runnable aviso) {
+        AL_RECARGAR.add(aviso);
+    }
+
+    /**
+     * Deja de avisar (por ejemplo, al cerrar la ventana que lo pidió).
+     *
+     * @param aviso el mismo que se pasó a alRecargar
+     */
+    public static void quitarAviso(Runnable aviso) {
+        AL_RECARGAR.remove(aviso);
     }
 
     // --- Ver los cambios al guardar ---
@@ -602,12 +642,27 @@ public final class Sprites {
     }
 
     /**
-     * El lado de los cuadritos con que se exportó un dibujo: el mayor b (hasta
-     * MAXIMO_AGRANDADO) tal que la imagen está hecha de cuadritos de b × b de
-     * un solo color, contados desde la esquina de arriba a la izquierda (el
-     * último de cada fila o columna puede quedar cortado). 1 si no se agrandó.
+     * Devuelve un dibujo a su tamaño real, como real pero con una imagen ya
+     * leída (por ejemplo, para revisarla aunque la apariencia no la use).
+     *
+     * @param img la imagen
+     * @return la misma si no se agrandó; si no, reducida
      */
-    private static int tamanoDeCuadrito(BufferedImage img) {
+    public static BufferedImage aTamanoReal(BufferedImage img) {
+        int cuadrito = tamanoDeCuadrito(img);
+        return cuadrito == 1 ? img : reducir(img, cuadrito);
+    }
+
+    /**
+     * Devuelve el lado de los cuadritos con que se exportó un dibujo: el mayor
+     * b (hasta MAXIMO_AGRANDADO) tal que la imagen está hecha de cuadritos de
+     * b × b de un solo color, contados desde la esquina de arriba a la
+     * izquierda (el último de cada fila o columna puede quedar cortado).
+     *
+     * @param img la imagen
+     * @return 1 si no se agrandó; 2 si cada píxel del dibujo es un cuadrito de 2 × 2, etc.
+     */
+    public static int tamanoDeCuadrito(BufferedImage img) {
         int w = img.getWidth();
         int h = img.getHeight();
         int[] p = img.getRGB(0, 0, w, h, null, 0, w);
@@ -712,6 +767,22 @@ public final class Sprites {
         if (img == null) {
             return false;
         }
+        marco(g2, img, x, y, ancho, alto);
+        return true;
+    }
+
+    /**
+     * Dibuja una imagen ya leída como marco en nueve trozos (ver marco con el
+     * nombre), por ejemplo para revisarla aunque la apariencia no la use.
+     *
+     * @param g2    el lápiz
+     * @param img   la imagen
+     * @param x     x de la esquina superior izquierda
+     * @param y     y de la esquina superior izquierda
+     * @param ancho ancho en pantalla
+     * @param alto  alto en pantalla
+     */
+    public static void marco(Graphics2D g2, BufferedImage img, int x, int y, int ancho, int alto) {
         int w = img.getWidth();
         int h = img.getHeight();
         int[] sx = {0, w / 3, w - w / 3, w};
@@ -729,7 +800,6 @@ public final class Sprites {
             }
         }
         restaurar(g2, antes);
-        return true;
     }
 
     /**
@@ -776,12 +846,42 @@ public final class Sprites {
         if (img == null) {
             return false;
         }
+        fondo(g2, img, x, y, ancho, alto);
+        return true;
+    }
+
+    /**
+     * Pinta una imagen ya leída como fondo (ver fondo con el nombre); tiene
+     * que estar a su tamaño real (ver aTamanoReal).
+     *
+     * @param g2    el lápiz
+     * @param img   la imagen, a su tamaño real
+     * @param x     x de la esquina superior izquierda
+     * @param y     y de la esquina superior izquierda
+     * @param ancho ancho en pantalla
+     * @param alto  alto en pantalla
+     */
+    public static void fondo(Graphics2D g2, BufferedImage img, int x, int y, int ancho, int alto) {
         if (Math.max(img.getWidth(), img.getHeight()) <= MAXIMO_MOSAICO) {
             repetir(g2, img, x, y, ancho, alto);
         } else {
             cubrir(g2, img, x, y, ancho, alto);
         }
-        return true;
+    }
+
+    /**
+     * Repite una imagen ya leída a Tema.ESCALA_PIXEL, como mosaico (ver
+     * mosaico con el nombre).
+     *
+     * @param g2    el lápiz
+     * @param img   la imagen
+     * @param x     x de la esquina superior izquierda
+     * @param y     y de la esquina superior izquierda
+     * @param ancho ancho en pantalla
+     * @param alto  alto en pantalla
+     */
+    public static void mosaico(Graphics2D g2, BufferedImage img, int x, int y, int ancho, int alto) {
+        repetir(g2, img, x, y, ancho, alto);
     }
 
     /** Repite la imagen a Tema.ESCALA_PIXEL, con el primer cuadro en (0, 0) del lápiz. */
