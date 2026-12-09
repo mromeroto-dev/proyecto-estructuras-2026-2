@@ -1,14 +1,39 @@
-# El copiloto de cada ciclo: «ciclo = nombre | dibujo» (en UTF-8; se lee al entrar a una partida).
+# El copiloto de cada ciclo: «ciclo = nombre | dibujo | habilidad» (en UTF-8; se lee al entrar a una partida).
 #
-# El dibujo es el principio de sus sprites, en sprites/copiloto/: gladys_normal.png, gladys_habla.png,
-# gladys_alerta.png y gladys_interviene.png (de 32 × 32). Mientras no estén, se dibuja uno.
-# También es el nombre del archivo de lo que dice: copilotos/gladys.txt. Lo que no esté en su archivo lo dice
-# con las líneas de copiloto.txt (ahí se explican las secciones y los comodines).
+# El dibujo es el principio de sus sprites, en sprites/copiloto/:
+# - mayari.png: el retrato del tablero del vuelo (cuadrado, por ejemplo de 400 × 400).
+# - mayari_presentacion.png: el de la pantalla de su contratación, al empezar el ciclo (de la cintura para
+#   arriba y con el fondo transparente, del tamaño que sea).
+# - Si se quiere, uno por gesto: mayari_habla, mayari_alerta y mayari_interviene (si falta, se usa el retrato).
+# Mientras no estén, se dibuja uno.
+# También es el nombre del archivo de lo que dice: copilotos/mayari.txt (ahí va su presentación). Lo que no esté en
+# su archivo lo dice con las líneas de copiloto.txt (ahí se explican las secciones y los comodines).
+# La habilidad es una de estas: prueba, atajo, planeo, despeje o recuperacion (ver [habilidades]). Si no se pone,
+# va la de su ciclo, en ese orden. Si no se pone el dibujo, va el de siempre de su ciclo (mayari, luis, juanpablo,
+# copilot y profesor).
 # Lo que cobra cada uno por intervenir se ajusta en Configuración, en «Vuelo».
 
 [copilotos]
-1 = Yeison | copiloto
-2 = Doña Gladys | gladys
-3 = Capi Bermúdez | capi
-4 = CoPilot-IA | robot
-5 = Profe Jonatan | profesor
+1 = Mayari Aquino | mayari | prueba
+2 = Don Luis | luis | atajo
+3 = Juan Pablo | juanpablo | planeo
+4 = CoPilot-IA | copilot | despeje
+5 = Profe Jonatan | profesor | recuperacion
+
+# El nombre de cada habilidad y lo que hace: «clave = nombre | lo que hace» ({segundos} es lo que dura).
+# Cada una se activa sola una vez en cada vuelo, en un momento al azar. Si se le deja el vuelo al copiloto
+# antes de que se active, ya no se activa.
+[habilidades]
+prueba = Período de prueba | Por {segundos} s, si tiene que esquivar por usted, no se lo cobra.
+atajo = Atajo | Por {segundos} s, el avión avanza al doble por un atajo: el vuelo se acorta y lo que se salta no gasta combustible.
+planeo = Planeo | Por {segundos} s apaga los motores y planea: no se gasta combustible, ni con las maniobras sin alerta.
+despeje = Ruta despejada | Vacía el radar y, por {segundos} s, no llega ningún obstáculo.
+recuperacion = Recuperación | Por {segundos} s, el obstáculo que falle no se cobra: vuelve al final del radar para intentarlo otra vez.
+
+# Los letreros de la pantalla de contratación, que sale al empezar cada ciclo ({ciclo} es su número).
+# Lo que dice cada copiloto ahí está en su archivo, en la sección [presentacion].
+[contratacion]
+titulo = Copiloto del ciclo {ciclo}
+sello = ¡Contratado!
+habilidad = Habilidad
+seguir = A volar →

@@ -206,14 +206,19 @@ final class CapaConversacion extends Animada {
         int y = yCuadro();
         int ancho = anchoCuadro();
         int alto = altoCuadro();
-        // Quien habla, de pie detrás del cuadro
+        // Quien habla, de pie detrás del cuadro, con las piernas (o, si es de busto, la cintura) tapadas por el cuadro,
+        // como en las novelas visuales; el jugador no se ve. Nunca más arriba que la cabecera: la caja y el ciclo se
+        // siguen viendo. Así, aunque el cuadro sea alto (muchas respuestas), no queda diminuto
         boolean hablando = !escrito();
-        if (!dibujo.isEmpty()) {
-            int disponible = Math.max(80, y + 34 - 16);
+        if (Personajes.seVe(dibujo)) {
+            boolean busto = Personajes.esBusto(dibujo);
+            int techo = juego.altoCabecera() + 12;
+            int piso = y + Math.min(alto / 2, busto ? 90 : 110);
+            int disponible = Math.max(80, busto ? Math.min((int) (h * 0.66), piso - techo) : piso - techo);
             double escala = Personajes.escala(new String[] {dibujo}, disponible);
             int altoFigura = Personajes.alto(dibujo, gesto, escala, disponible);
             double vibra = llamada && t - entro < 0.7 ? 3 * Math.sin(t * 70) : 0;
-            Lapiz.conAlfa(g2, u, () -> Personajes.dibujar(g2, dibujo, gesto, w * 0.5 + (1 - u) * 120 + vibra, y + 34, altoFigura,
+            Lapiz.conAlfa(g2, u, () -> Personajes.dibujar(g2, dibujo, gesto, w * 0.5 + (1 - u) * 120 + vibra, piso, altoFigura,
                     hablando, t));
         }
         if (!Sprites.marco(g2, "juego/dialogo", x, y, ancho, alto)) {

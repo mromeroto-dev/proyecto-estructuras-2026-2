@@ -13,6 +13,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
@@ -21,15 +22,17 @@ import javax.swing.JComponent;
 import javax.swing.KeyStroke;
 
 /**
- * Una escena del guion (ver Guion): el fondo, los personajes de cuerpo entero
- * y el cuadro de diálogo, donde el texto se escribe solo. Con un clic, con el
- * espacio o con Enter se termina de escribir o se pasa al renglón siguiente;
- * «Saltar» termina la escena.
+ * Una escena del guion (ver Guion): el fondo, el personaje con quien se habla
+ * y el cuadro de diálogo, donde el texto se escribe solo. El jugador no se ve:
+ * la escena es lo que él ve, y lo que dice sale solo en el cuadro. Con un
+ * clic, con el espacio o con Enter se termina de escribir o se pasa al renglón
+ * siguiente; «Saltar» termina la escena.
  *
- * Los efectos («@efecto») duran hasta el siguiente renglón o efecto: zzz (salen
- * zetas), celular (vibra un celular), colgar (se apaga), temblor y destello. Un
- * titular («@titular») es el letrero de un noticiero: dura hasta que cambie el
- * fondo o salga otro.
+ * Los efectos («@efecto») duran hasta el siguiente renglón o efecto: zzz (el
+ * jugador se duerme: salen zetas del cuadro de diálogo y, mientras habla
+ * dormido, el cuadro cabecea), celular (vibra un celular), colgar (se apaga),
+ * temblor y destello. Un titular («@titular») es el letrero de un noticiero:
+ * dura hasta que cambie el fondo o salga otro.
  */
 final class PantallaDialogo extends Animada {
 
@@ -49,13 +52,10 @@ final class PantallaDialogo extends Animada {
     private double inicioTitular;
     private double inicioLinea;
     private boolean completa;
-    // Los que están en escena: a la izquierda el jugador, a la derecha el último que habló de los demás
-    private String izquierda = "";
-    private String gestoIzquierda = "";
-    private String derecha = "";
-    private String gestoDerecha = "";
-    private double entroIzquierda;
-    private double entroDerecha;
+    // El que está en escena: el último que habló (sin contar al jugador, que no se ve)
+    private String enEscena = "";
+    private String gestoEnEscena = "";
+    private double entro;
 
     /** Crea la pantalla, sin ninguna escena. */
     public PantallaDialogo() {
@@ -94,8 +94,7 @@ final class PantallaDialogo extends Animada {
         escena = "negro";
         efecto = "";
         titular = "";
-        izquierda = "";
-        derecha = "";
+        enEscena = "";
         reiniciarTiempo();
         siguiente();
     }
@@ -136,8 +135,7 @@ final class PantallaDialogo extends Animada {
             if (l.tipo() == Tipo.ESCENA) {
                 escena = l.texto();
                 cambioEscena = segundos();
-                izquierda = "";
-                derecha = "";
+                enEscena = "";
                 efecto = "";
                 titular = "";
             } else if (l.tipo() == Tipo.TITULAR) {
@@ -159,27 +157,24 @@ final class PantallaDialogo extends Animada {
         }
     }
 
-    /** El que habla entra a escena (si no estaba). */
+    /** El que habla entra a escena (si no estaba). El jugador no se ve; si habla despierto, se acaban las zetas. */
     private void entrar(Linea l) {
-        if (l.dibujo().isEmpty()) {
+        if (l.dibujo().equals(Personajes.JUGADOR) && efecto.equals("zzz") && !l.gesto().equals("dormido")) {
+            efecto = ""; // se despertó
+        }
+        if (!Personajes.seVe(l.dibujo())) {
             return;
         }
-        if (l.dibujo().equals("jugador")) {
-            if (izquierda.isEmpty()) {
-                entroIzquierda = segundos();
-            }
-            izquierda = l.dibujo();
-            gestoIzquierda = l.gesto();
-            if (efecto.equals("zzz") && !l.gesto().equals("dormido")) {
-                efecto = ""; // se despertó
-            }
-        } else {
-            if (!derecha.equals(l.dibujo())) {
-                entroDerecha = segundos();
-            }
-            derecha = l.dibujo();
-            gestoDerecha = l.gesto();
+        if (!enEscena.equals(l.dibujo())) {
+            entro = segundos();
         }
+        enEscena = l.dibujo();
+        gestoEnEscena = l.gesto();
+    }
+
+    /** Si el que habla es el jugador, dormido. */
+    private static boolean dormido(Linea l) {
+        return l.dibujo().equals(Personajes.JUGADOR) && l.gesto().equals("dormido");
     }
 
     @Override
@@ -211,20 +206,25 @@ final class PantallaDialogo extends Animada {
         }
         Escenarios.dibujar(g2, escena, w, h, t);
 
-        // Los personajes: se apoyan detrás del cuadro de diálogo. El que habla se ve adelante y los demás, apagados
-        int piso = h - altoCuadro() + 34;
-        int disponible = piso - 24;
-        double escala = Personajes.escala(new String[] {izquierda, derecha}, disponible);
-        personaje(g2, izquierda, gestoIzquierda, w * 0.24, piso, disponible, escala, entroIzquierda, l, t, -1);
-        personaje(g2, derecha, gestoDerecha, w * 0.72, piso, disponible, escala, entroDerecha, l, t, 1);
+        // El personaje, al centro como en las novelas visuales (en el noticiero, a la derecha: el titular va a la
+        // izquierda). Se apoya detrás del cuadro de diálogo y, si habla otro, se ve apagado. Los de cuerpo entero
+        // tienen los pies justo detrás del borde de arriba; los de busto son más grandes y tienen la cintura tapada
+        if (!enEscena.isEmpty()) {
+            boolean busto = Personajes.esBusto(enEscena);
+            int piso = busto ? h - altoCuadro() / 2 : h - altoCuadro() + 34;
+            int disponible = busto ? (int) (h * 0.72) : piso - 24;
+            double escala = Personajes.escala(new String[] {enEscena}, disponible);
+            personaje(g2, w * (escena.equals("noticiero") ? 0.72 : 0.5), piso, disponible, escala, l, t);
+        }
+        Escenarios.delante(g2, escena, w, h); // la mesa del noticiero, delante de la presentadora
 
         if (!titular.isEmpty()) {
             titular(g2, w, h, t);
         }
-        if (efecto.equals("zzz")) {
-            zetas(g2, izquierda.isEmpty() ? w * 0.3 : w * 0.24, piso - disponible * 0.62, desde);
-        } else if (efecto.equals("celular") || (efecto.equals("colgar") && desde < 1)) {
-            celular(g2, w * 0.5, h * 0.34, desde, efecto.equals("colgar"));
+        if (efecto.equals("celular") || (efecto.equals("colgar") && desde < 1)) {
+            // Al centro si no hay nadie; si no, a un lado, para no taparle la cara al que está en escena
+            double x = enEscena.isEmpty() ? 0.5 : escena.equals("noticiero") ? 0.3 : 0.8;
+            celular(g2, w * x, h * 0.34, desde, efecto.equals("colgar"));
         } else if (efecto.equals("destello") && desde < 0.6) {
             Lapiz.conAlfa(g2, 1 - desde / 0.6, () -> {
                 g2.setColor(Color.WHITE);
@@ -242,15 +242,14 @@ final class PantallaDialogo extends Animada {
         cuadro(g2, l, w, h, t);
     }
 
-    private void personaje(Graphics2D g2, String dibujo, String gesto, double cx, int piso, int disponible, double escala,
-            double entro, Linea l, double t, int lado) {
-        if (dibujo.isEmpty()) {
-            return;
-        }
+    /** El que está en escena: entra desde la derecha y, mientras habla, da un saltico al empezar cada renglón. */
+    private void personaje(Graphics2D g2, double cx, int piso, int disponible, double escala, Linea l, double t) {
+        String dibujo = enEscena;
+        String gesto = gestoEnEscena;
         boolean habla = dibujo.equals(l.dibujo());
         double u = Lapiz.suave((t - entro) / 0.35);
         int alto = Personajes.alto(dibujo, gesto, escala, disponible);
-        double x = cx + lado * (1 - u) * 120;
+        double x = cx + (1 - u) * 120;
         double salto = habla ? -4 * Math.abs(Math.sin(Math.min(1, (t - inicioLinea) / 0.3) * Math.PI)) : 0;
         boolean callado = !habla && !l.dibujo().isEmpty(); // habla otro: este se ve apagado
         Lapiz.conAlfa(g2, u, () -> Personajes.dibujar(g2, dibujo, gesto, x, piso + salto, alto,
@@ -263,6 +262,13 @@ final class PantallaDialogo extends Animada {
         int x = margen;
         int y = h - alto - margen / 2;
         int ancho = w - 2 * margen;
+        AffineTransform antes = g2.getTransform();
+        if (dormido(l)) {
+            // El jugador habla dormido: el cuadro cabecea despacio, como quien se duerme en clase
+            double cabeceo = Math.sin(t * 1.6);
+            g2.rotate(0.012 * cabeceo, x, y + alto);
+            g2.translate(0, 3 * cabeceo);
+        }
         if (!Sprites.marco(g2, "juego/dialogo", x, y, ancho, alto)) {
             g2.setColor(Tema.JUEGO_BORDE);
             g2.fill(new RoundRectangle2D.Double(x - 3, y - 3, ancho + 6, alto + 6, 26, 26));
@@ -315,6 +321,10 @@ final class PantallaDialogo extends Animada {
             g2.setColor(Tema.ACENTO);
             g2.fill(flecha);
         }
+        if (efecto.equals("zzz")) {
+            zetas(g2, x + ancho - 130, y + 8, t - inicioEfecto); // el jugador duerme: las zetas salen del cuadro
+        }
+        g2.setTransform(antes);
     }
 
     /** El letrero del noticiero: una franja que entra desde la izquierda, con el titular en uno o dos renglones. */
@@ -355,7 +365,7 @@ final class PantallaDialogo extends Animada {
     static Color colorDe(String dibujo) {
         return switch (dibujo) {
             case "millonario" -> Tema.PUESTO_INDICE;
-            case "jugador" -> Tema.PUESTO_RUTAS;
+            case Personajes.JUGADOR -> Tema.PUESTO_RUTAS;
             case "tecnico" -> Tema.PUESTO_HECHO;
             case "dian" -> Tema.ESPECIAL_DIAN;
             case "presentadora" -> Tema.PELIGRO;
@@ -363,7 +373,7 @@ final class PantallaDialogo extends Animada {
         };
     }
 
-    /** Zetas que suben y se van borrando. */
+    /** Zetas que suben desde (x, y), corriéndose a la derecha, y se van borrando. */
     private static void zetas(Graphics2D g2, double x, double y, double t) {
         for (int k = 0; k < 4; k++) {
             double u = (t / 2.4 + k * 0.25) % 1;
@@ -371,7 +381,7 @@ final class PantallaDialogo extends Animada {
                 continue;
             }
             g2.setFont(Tema.JUEGO_TITULO.deriveFont((float) (18 + 34 * u)));
-            double zx = x + 40 + 70 * u + 14 * Math.sin(u * 7 + k);
+            double zx = x + 70 * u + 14 * Math.sin(u * 7 + k);
             double zy = y - 150 * u;
             Lapiz.conAlfa(g2, Math.min(1, 3 * u) * (1 - u), () -> Lapiz.conBorde(g2, "Z", zx, zy, Color.WHITE, Tema.JUEGO_BORDE, 2));
         }
@@ -382,7 +392,7 @@ final class PantallaDialogo extends Animada {
         double aparece = Lapiz.rebote(Math.min(1, t / 0.4));
         double alfa = colgando ? 1 - t : 1;
         double vibra = colgando ? 0 : (t % 1.2 < 0.5 ? Math.sin(t * 70) * 0.1 : 0);
-        java.awt.geom.AffineTransform antes = g2.getTransform();
+        AffineTransform antes = g2.getTransform();
         Lapiz.conAlfa(g2, alfa, () -> {
             g2.translate(cx, cy);
             g2.scale(colgando ? 1 : aparece, colgando ? 1 : aparece);

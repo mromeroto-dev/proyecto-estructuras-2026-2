@@ -1,6 +1,6 @@
 package estructuras.gui.juego;
 
-import estructuras.gui.Aviones;
+import estructuras.datos.Arreglo;
 import estructuras.gui.Dinero;
 import estructuras.gui.Tema;
 import estructuras.gui.paneles.LienzoAsientos;
@@ -54,13 +54,19 @@ final class EstacionAsientos extends Estacion {
 
                 @Override
                 public void mouseExited(MouseEvent e) {
-                    dibujo.setVistaPrevia(Aviones.getInsignia());
+                    dibujo.setVistaPrevia(null);
                 }
             });
             primerModelo = primerModelo == null ? b : primerModelo;
             ultimoModelo = b;
         }
-        dibujo.setVistaPrevia(Aviones.getInsignia());
+        // En la portada sale al azar uno de los aviones que ya se pueden usar (los bloqueados no se adelantan)
+        Arreglo<ModeloAvion> suyos = asientos.getFlota().disponibles();
+        String[] nombres = new String[suyos.longitud()];
+        for (int i = 0; i < nombres.length; i++) {
+            nombres[i] = suyos.obtener(i).nombre();
+        }
+        dibujo.setAvionesDePortada(nombres);
         titulo("Combustible");
         dato(this::minimo);
         contador("Cargado", () -> conModelo(asientos.getLitros()), v -> {

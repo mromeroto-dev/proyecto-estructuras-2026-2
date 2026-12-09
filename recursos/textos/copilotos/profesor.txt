@@ -1,5 +1,10 @@
 # El profe Jonatan, en el último ciclo: el vuelo se califica. Las secciones y los comodines se explican en copiloto.txt.
 
+# Lo que dice en la pantalla de su contratación: un renglón por cada clic, en orden
+[presentacion]
+Buenas. Sí, el profe de Estructuras. ¿Que qué hago de copiloto? Pues el radar es una cola circular, y alguien tiene que revisar que la usen bien.
+Hoy el vuelo se califica. Haga las cosas bien para que estén bien, y listo, ahí quedan.
+
 [saludo]
 Conque llamada de spam, ¿no? Siéntese bien, que este vuelo a {destino} se califica.
 Buenas. Como no pasó al tablero, yo vine al avión. Rumbo a {destino}. ¿Alguna duda?
@@ -65,3 +70,13 @@ Llegamos a {destino} y no toqué nada. Le pongo su 5,0... y no pasa al tablero.
 
 [sin alerta al llegar]
 Y {litros} L en maniobras que nadie pidió. Eso no se lo valgo.
+
+# Cuando se activa su habilidad ({habilidad} es su nombre y {segundos}, lo que dura)
+[habilidad]
+Hoy no hay recuperación... Bueno, solo por hoy: {segundos} segundos. Lo que falle vuelve al final de la cola.
+Le doy una segunda oportunidad: lo que falle en estos {segundos} segundos lo encolo otra vez.
+
+# Cuando falla con la recuperación: el obstáculo vuelve al final del radar, sin cobrar
+[interviene sin cobro]
+Esa no cuenta. Desencolo, encolo al final, y la repite.
+Mal, pero se la dejo recuperar: va al final de la cola. ¿Alguna duda?

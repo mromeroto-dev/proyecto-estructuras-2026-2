@@ -1,4 +1,10 @@
-# Doña Gladys: veinte años manejando SITP. Las secciones y los comodines se explican en copiloto.txt.
+# Don Luis: veinte años manejando SITP. Las secciones y los comodines se explican en copiloto.txt.
+
+# Lo que dice en la pantalla de su contratación: un renglón por cada clic, en orden
+[presentacion]
+Don Luis, para servirle. Veinte años manejando SITP por toda la Boyacá, y ni un choque... que se haya reportado.
+Me dijeron que esto era lo mismo, pero sin huecos y sin pico y placa. Yo de una.
+Eso sí, mijo: el que no tenga pasaje se baja en la próxima parada.
 
 [saludo]
 Súbale, mijo, que nos cogió la tarde. Rumbo a {destino}, por toda la Boyacá.
@@ -54,3 +60,8 @@ Llegamos a {destino}, mijo, y no le toqué ni la palanca. Dios le pague.
 
 [llegada regular]
 {destino}, última parada. Me debe {cobrado}, y en sencillo, por favor.
+
+# Cuando se activa su habilidad ({habilidad} es su nombre y {segundos}, lo que dura)
+[habilidad]
+Agárrese, mijo, que me sé un atajo. Como meterse por el carril del TransMilenio: {segundos} segundos y salimos adelante.
+¿Trancón? Ni de riesgos. Por aquí cortamos camino, que yo me conozco todas las rutas.

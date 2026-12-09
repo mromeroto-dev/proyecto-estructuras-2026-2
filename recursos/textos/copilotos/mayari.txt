@@ -1,0 +1,28 @@
+# Mayari Aquino, recién graduada: su primer vuelo de verdad. Las secciones y los comodines se explican en copiloto.txt.
+# La presentación y las tres primeras líneas de [al azar] son las del documento de los copilotos; lo demás es un borrador.
+
+# Lo que dice en la pantalla de su contratación: un renglón por cada clic, en orden
+[presentacion]
+Soy Mayari, un gusto... Me gradué hace poco, ¡pero le aseguro que soy una profesional!
+Usted está certificado, ¿verdad?
+
+[saludo]
+¡Vamos a lograrlo! Mi primer vuelo. Rumbo a {destino}.
+Lista para despegar. Bueno, casi lista. Rumbo a {destino}.
+
+[al azar]
+Altitud estable.
+Okay... todo bajo control.
+¡Vamos a lograrlo! Mi primer vuelo.
+En el simulador esto tenía pausa.
+Voy anotando todo, por si me evalúan.
+
+# Cuando se activa su habilidad ({habilidad} es su nombre y {segundos}, lo que dura)
+[habilidad]
+Estoy en período de prueba: estos {segundos} segundos, si esquivo yo, no le cobro.
+¡Déjeme demostrarle! Por {segundos} segundos, mis maniobras van gratis.
+
+# Cuando interviene sin cobrar, por su habilidad
+[interviene sin cobro]
+¡Esquivé yo! Esa no se la cobro: estoy en período de prueba.
+Okay... la tomé yo. Tranquilo, esa va por mi cuenta.

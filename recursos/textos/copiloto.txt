@@ -21,6 +21,11 @@
 #   Y solo en [aterrizaje de emergencia]:
 #     {km}              cuántos kilómetros faltaban para llegar cuando se vació el tanque
 #     {destino}         aquí es la parada a la que iba (la escala o el destino)
+#   Solo en [habilidad]:
+#     {habilidad}       el nombre de la habilidad del copiloto (está en copilotos.txt)
+#     {segundos}        cuántos segundos dura
+#   Y solo en [presentacion]:
+#     {nombre}          el nombre del copiloto
 # - Guarda el archivo en UTF-8 (el bloc de notas lo hace solo) para que salgan las tildes.
 # - Mejor líneas cortas: en el tablero caben unas tres líneas de texto.
 
@@ -123,3 +128,18 @@ Aterrizamos en {destino}. Por mis servicios de hoy: {cobrado}.
 Y las maniobras sin motivo gastaron {litros} L.
 Ojo con las maniobras sin motivo: se fueron {litros} L en eso.
 Ah, y maniobrar sin alerta nos costó {litros} L de combustible.
+
+# Cuando se activa la habilidad del copiloto, una vez en cada vuelo (ver copilotos.txt)
+[habilidad]
+Capitán, déjeme ayudarle: {habilidad}, por {segundos} segundos.
+¡{habilidad}! Aproveche estos {segundos} segundos.
+
+# Cuando el copiloto interviene sin cobrar, por su habilidad (el período de prueba o la recuperación)
+[interviene sin cobro]
+Esquivé yo, pero esta no se la cobro.
+Tomé el control un segundo. Tranquilo: esta va por mi cuenta.
+
+# Lo que dice el copiloto en la pantalla de su contratación, al empezar el ciclo: todos los renglones, en orden
+# (cada copiloto tiene la suya en su archivo; esta es para el que no tenga)
+[presentacion]
+Mucho gusto, capitán. Soy {nombre} y desde hoy vuelo con usted.

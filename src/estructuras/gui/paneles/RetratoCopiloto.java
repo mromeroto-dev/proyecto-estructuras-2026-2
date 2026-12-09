@@ -12,24 +12,26 @@ import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 
 /**
- * El retrato del copiloto en el tablero del vuelo. Cada uno tiene sus sprites
- * en copiloto/ («gladys_normal», «gladys_habla», «gladys_alerta» y
- * «gladys_interviene»); si falta el del gesto se usa el normal, y si no hay
- * ninguno se dibuja: cada uno de los de siempre tiene su cara, y los demás, la
- * del primero.
+ * El retrato del copiloto en el tablero del vuelo. Cada uno tiene el suyo en
+ * copiloto/ («mayari») y, si se quiere, uno por gesto («mayari_habla»,
+ * «mayari_alerta» y «mayari_interviene»); si falta el del gesto se usa el
+ * retrato (o «mayari_normal»), y si no hay ninguno se dibuja una cara.
  */
 final class RetratoCopiloto {
 
-    /** El lado del retrato: un sprite de 32 px a escala 3. */
-    static final int LADO = 96;
+    /** El lado del retrato, en píxeles. */
+    static final int LADO = 112;
 
     private RetratoCopiloto() {
     }
 
-    /** El sprite del copiloto con ese gesto, o null si no hay. */
+    /** El sprite del copiloto con ese gesto (o su retrato), o null si no hay. */
     static BufferedImage sprite(String dibujo, Gesto gesto) {
-        BufferedImage sprite = Sprites.de("copiloto/" + dibujo + "_" + gesto.name().toLowerCase());
-        return sprite != null ? sprite : Sprites.de("copiloto/" + dibujo + "_normal");
+        BufferedImage sprite = Sprites.real("copiloto/" + dibujo + "_" + gesto.name().toLowerCase());
+        if (sprite == null) {
+            sprite = Sprites.real("copiloto/" + dibujo);
+        }
+        return sprite != null ? sprite : Sprites.real("copiloto/" + dibujo + "_normal");
     }
 
     /**
@@ -48,9 +50,8 @@ final class RetratoCopiloto {
         g2.clip(new RoundRectangle2D.Double(x, y, LADO, LADO, 12, 12));
         int cx = x + LADO / 2;
         switch (dibujo) {
-            case "gladys" -> gladys(g2, cx, y, gesto, t);
-            case "capi" -> capi(g2, cx, y, gesto, t);
-            case "robot" -> robot(g2, cx, y, gesto, t);
+            case "luis" -> luis(g2, cx, y, gesto, t);
+            case "copilot" -> robot(g2, cx, y, gesto, t);
             case "profesor" -> profesor(g2, cx, y, gesto, t);
             default -> practicante(g2, cx, y, gesto, t);
         }
@@ -72,18 +73,11 @@ final class RetratoCopiloto {
         }
     }
 
-    /** Doña Gladys: el pelo crespo, las gafas, los aretes y el chaleco del SITP. */
-    private static void gladys(Graphics2D g2, int cx, int y, Gesto gesto, double t) {
-        g2.setColor(Tema.PERSONAJE_PELO);
-        for (int k = 0; k < 9; k++) {
-            double a = Math.PI * (0.95 + 1.1 * k / 8.0);
-            g2.fillOval((int) (cx + 25 * Math.cos(a)) - 11, (int) (y + 44 + 25 * Math.sin(a)) - 11, 22, 22);
-        }
-        g2.fillOval(cx - 33, y + 44, 18, 26);
-        g2.fillOval(cx + 15, y + 44, 18, 26);
+    /** Don Luis: las canas, las gafas, el bigote y el chaleco del SITP. */
+    private static void luis(Graphics2D g2, int cx, int y, Gesto gesto, double t) {
         camisa(g2, cx, y, Tema.PRIMARIO, Tema.ADVERTENCIA);
         cara(g2, cx, y);
-        g2.setColor(Tema.PERSONAJE_PELO);
+        g2.setColor(Tema.BORDE);
         g2.fillArc(cx - 23, y + 20, 46, 30, 10, 160);
         audifonos(g2, cx, y);
         ojos(g2, cx, y, gesto, 0);
@@ -92,44 +86,10 @@ final class RetratoCopiloto {
         g2.drawOval(cx - 20, y + 39, 17, 14);
         g2.drawOval(cx + 3, y + 39, 17, 14);
         g2.drawLine(cx - 3, y + 45, cx + 3, y + 45);
-        g2.setColor(Tema.JUEGO_ORO);
-        g2.fillOval(cx - 26, y + 60, 6, 6);
-        g2.fillOval(cx + 20, y + 60, 6, 6);
         boca(g2, cx, y, gesto, t);
-    }
-
-    /** El capi Bermúdez: la gorra de capitán, el bigote blanco y los ojos que se le cierran. */
-    private static void capi(Graphics2D g2, int cx, int y, Gesto gesto, double t) {
-        camisa(g2, cx, y, Tema.MENU_FONDO, Tema.JUEGO_ORO);
-        g2.setColor(Tema.JUEGO_ORO);
-        for (int k = 0; k < 3; k++) {
-            g2.fillRect(cx - 30, y + 78 + 5 * k, 12, 2);
-            g2.fillRect(cx + 18, y + 78 + 5 * k, 12, 2);
-        }
-        g2.setColor(Tema.BORDE);
-        g2.fillOval(cx - 26, y + 34, 12, 22); // las canas
-        g2.fillOval(cx + 14, y + 34, 12, 22);
-        cara(g2, cx, y);
-        gorra(g2, cx, y, Tema.PANEL, Tema.JUEGO_ORO);
-        g2.setColor(Tema.MENU_FONDO);
-        g2.fillRect(cx - 30, y + 30, 60, 5);
-        boolean dormido = gesto == Gesto.NORMAL;
-        if (dormido) {
-            g2.setColor(Tema.TEXTO);
-            g2.setStroke(new BasicStroke(2f));
-            g2.drawArc(cx - 16, y + 42, 10, 6, 180, 180);
-            g2.drawArc(cx + 6, y + 42, 10, 6, 180, 180);
-            g2.setFont(Tema.NEGRITA);
-            g2.setColor(Tema.MENU_TEXTO);
-            double u = (t / 2) % 1;
-            g2.drawString("z", cx + 30, (int) (y + 30 - 14 * u));
-        } else {
-            ojos(g2, cx, y, gesto, 0);
-        }
-        boca(g2, cx, y, gesto, t);
-        g2.setColor(Color.WHITE);
-        g2.fillArc(cx - 15, y + 51, 16, 12, 0, 180);
-        g2.fillArc(cx - 1, y + 51, 16, 12, 0, 180);
+        g2.setColor(Tema.PERSONAJE_PELO);
+        g2.fillArc(cx - 14, y + 52, 14, 10, 0, 180);
+        g2.fillArc(cx, y + 52, 14, 10, 0, 180);
     }
 
     /** La IA: una pantalla con ojos, la antena y una boca de barras. */

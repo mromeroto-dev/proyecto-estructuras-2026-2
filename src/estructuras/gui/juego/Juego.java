@@ -4,6 +4,7 @@ import estructuras.datos.Arreglo;
 import estructuras.gui.Aviones;
 import estructuras.gui.Dinero;
 import estructuras.simulacion.AjustesGuardados;
+import estructuras.simulacion.Copilotos;
 import estructuras.simulacion.Economia;
 import estructuras.simulacion.Flota;
 import estructuras.simulacion.Guion;
@@ -28,7 +29,7 @@ import javax.swing.JPanel;
  * El juego: el menú inicial, los créditos, los logros, las escenas del guion y
  * la partida. Muestra una pantalla a la vez y decide cuál sigue: de una
  * partida nueva, la introducción; al empezar cada ciclo, el noticiero, su
- * escena (si la tiene) y los puestos; y al terminar el último, el final, el avión que
+ * escena (si la tiene), la contratación de su copiloto y los puestos; y al terminar el último, el final, el avión que
  * desbloquea (si es nuevo) y los créditos. Encima de todo salen los logros que
  * se van consiguiendo.
  *
@@ -47,6 +48,7 @@ public final class Juego extends JLayeredPane {
     private final PantallaCreditos creditos;
     private final PantallaLogros logros;
     private final PantallaDesbloqueo desbloqueo = new PantallaDesbloqueo();
+    private final PantallaContratacion contratacion = new PantallaContratacion();
     private final PantallaDialogo dialogo = new PantallaDialogo();
     private Guion guion = new Guion();
     private PantallaJuego pantalla;   // la partida en juego, o null
@@ -80,6 +82,7 @@ public final class Juego extends JLayeredPane {
         pantallas.add(creditos, "creditos");
         pantallas.add(logros, "logros");
         pantallas.add(desbloqueo, "desbloqueo");
+        pantallas.add(contratacion, "contratacion");
         pantallas.add(dialogo, "dialogo");
         add(pantallas, Integer.valueOf(0));
         add(aviso, Integer.valueOf(100));
@@ -219,6 +222,7 @@ public final class Juego extends JLayeredPane {
             return;
         }
         ver("dialogo");
+        Escenarios.letrerosDel(new Noticiero()); // los de la pantalla del estudio, por si se cambiaron
         dialogo.mostrar(guion.lineas(emision.renglones(), comodines(partida, emision.comodines())),
                 () -> telon.accept(() -> escenaDelCiclo(partida)));
     }
@@ -231,9 +235,18 @@ public final class Juego extends JLayeredPane {
                 pantalla.empezarCiclo();
             }
         };
-        if (!escena("ciclo " + ciclo, partida, () -> telon.accept(puestos))) {
-            puestos.run();
+        Runnable contratar = () -> contratar(partida, puestos);
+        if (!escena("ciclo " + ciclo, partida, () -> telon.accept(contratar))) {
+            contratar.run();
         }
+    }
+
+    /** La contratación del copiloto del ciclo (ver PantallaContratacion) y, después, los puestos. */
+    private void contratar(Partida partida, Runnable puestos) {
+        int ciclo = partida.getSimulador().getHistoria().getNumero();
+        Copilotos copilotos = partida.getSimulador().getModuloVuelo().getCopilotos();
+        contratacion.mostrar(copilotos.de(ciclo), ciclo, copilotos, () -> telon.accept(puestos));
+        ver("contratacion");
     }
 
     private void siguienteCiclo(Partida partida) {

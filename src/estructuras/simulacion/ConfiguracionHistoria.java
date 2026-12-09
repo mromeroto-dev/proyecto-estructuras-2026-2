@@ -6,7 +6,9 @@ package estructuras.simulacion;
  * que empiece. El primero es el tutorial, así que es el más suave:
  *
  * - La muestra de migración: qué porcentaje de los que compraron pasa por la
- *   ventanilla (del 4 % en el primero al 10 % en el último, por defecto).
+ *   ventanilla (del 4 % en el primero al 10 % en el último, por defecto), con
+ *   un tope de pasajeros (de 6 a 14 por defecto) para que la fila no se haga
+ *   eterna en los aviones grandes.
  * - El índice averiado: de cuántos destinos es la rama que se carga en mal
  *   orden (3 en el primero, hasta 9 en el último) y cuánto cobra el técnico
  *   por cada nivel de altura de más.
@@ -24,6 +26,10 @@ public class ConfiguracionHistoria {
     public static final int PRIMERA_CON_INDICE = 1;
     /** La muestra más grande, en porcentaje de los que compraron. */
     public static final int MUESTRA_MAXIMA = 30;
+    /** El tope más bajo que se puede poner a la muestra, en pasajeros. */
+    public static final int TOPE_MINIMO = 3;
+    /** El tope más alto que se puede poner a la muestra, en pasajeros. */
+    public static final int TOPE_MAXIMO = 60;
     /** La rama averiada más pequeña que se puede pedir (el índice tiene 27 destinos). */
     public static final int RAMA_MINIMA = 3;
     /** La rama averiada más grande que se puede pedir. */
@@ -34,6 +40,7 @@ public class ConfiguracionHistoria {
     public static final int RUTAS_CERRADAS_MAXIMO = 10;
 
     private final int[] muestra = new int[JORNADAS];
+    private final int[] tope = new int[JORNADAS];
     private final int[] ramaMinima = new int[JORNADAS];
     private final int[] ramaMaxima = new int[JORNADAS];
     private final int[] tecnico = new int[JORNADAS];
@@ -47,6 +54,7 @@ public class ConfiguracionHistoria {
     /** Vuelve a los valores por defecto. */
     public final void restaurar() {
         int[] m = {4, 5, 7, 8, 10};
+        int[] topes = {6, 8, 10, 12, 14};
         int[] minima = {3, 5, 5, 6, 6};
         int[] maxima = {3, 7, 7, 9, 9};
         int[] cerradas = {1, 2, 3, 3, 4};
@@ -54,6 +62,7 @@ public class ConfiguracionHistoria {
             Economia.TECNICO_POR_NIVEL * 2, Economia.TECNICO_POR_NIVEL * 2};
         for (int k = 0; k < JORNADAS; k++) {
             muestra[k] = m[k];
+            tope[k] = topes[k];
             ramaMinima[k] = minima[k];
             ramaMaxima[k] = maxima[k];
             rutasCerradas[k] = cerradas[k];
@@ -74,6 +83,20 @@ public class ConfiguracionHistoria {
         int k = indice(jornada);
         muestra[k] = limitar(porcentaje, 1, MUESTRA_MAXIMA);
         return muestra[k];
+    }
+
+    /**
+     * Cambia cuántos pasajeros pasan por migración como mucho (sin contar a
+     * los que manda Máximo ni a la DIAN).
+     *
+     * @param jornada de 1 a JORNADAS
+     * @param maximo  de TOPE_MINIMO a TOPE_MAXIMO
+     * @return el que quedó
+     */
+    public int cambiarTope(int jornada, int maximo) {
+        int k = indice(jornada);
+        tope[k] = limitar(maximo, TOPE_MINIMO, TOPE_MAXIMO);
+        return tope[k];
     }
 
     /**
@@ -153,6 +176,16 @@ public class ConfiguracionHistoria {
      */
     public int getMuestra(int jornada) {
         return muestra[indice(jornada)];
+    }
+
+    /**
+     * Devuelve cuántos pasajeros pasan por migración como mucho.
+     *
+     * @param jornada de 1 a JORNADAS (fuera de ese rango se usa la más cercana)
+     * @return de TOPE_MINIMO a TOPE_MAXIMO
+     */
+    public int getTope(int jornada) {
+        return tope[indice(jornada)];
     }
 
     /**

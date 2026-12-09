@@ -3,6 +3,7 @@ package estructuras.gui.juego;
 import estructuras.gui.Aviones;
 import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
+import estructuras.simulacion.Noticiero;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.GradientPaint;
@@ -18,13 +19,54 @@ import java.awt.geom.RoundRectangle2D;
  * Los fondos del juego: el cielo del menú y los escenarios de la historia. Si
  * existe el sprite (escenas/ y su nombre) se usa ese, que llena la pantalla
  * sea del tamaño que sea; si no, se dibuja uno.
+ *
+ * Lo que va delante de los personajes (la mesa del noticiero) se dibuja aparte,
+ * después de ellos (ver delante): con sprite, escenas/ y su nombre con _frente.
  */
 final class Escenarios {
+
+    /** Los letreros de la pantalla del noticiero: el nombre, el lema y el «en vivo» (ver Noticiero.pantalla). */
+    private static String[] letreros;
 
     /** Los que se dibujan; otro nombre se ve negro (o con su sprite, si existe). */
     static final String[] NOMBRES = {"menu", "salon", "pasillo", "oficina", "aeropuerto", "noticiero"};
 
     private Escenarios() {
+    }
+
+    /**
+     * Toma los letreros de la pantalla del noticiero de su archivo (la sección
+     * [pantalla] de noticiero.txt). Si nunca se llama, se leen la primera vez
+     * que se dibuja el noticiero.
+     *
+     * @param noticiero de dónde salen
+     */
+    static void letrerosDel(Noticiero noticiero) {
+        letreros = new String[] {noticiero.pantalla("titulo"), noticiero.pantalla("lema"), noticiero.pantalla("vivo")};
+    }
+
+    /**
+     * Dibuja lo que va delante de los personajes en un fondo: en el noticiero,
+     * la mesa de la presentadora. Si existe el sprite (escenas/ y su nombre con
+     * _frente, transparente y del mismo tamaño que el fondo) se usa ese; si el
+     * fondo tiene sprite y este no, no se dibuja nada (lo de adelante ya viene
+     * en el fondo).
+     *
+     * @param g2     el lápiz
+     * @param nombre cuál fondo (ver NOMBRES)
+     * @param w      el ancho
+     * @param h      el alto
+     */
+    static void delante(Graphics2D g2, String nombre, int w, int h) {
+        if (Sprites.fondo(g2, "escenas/" + nombre + "_frente", 0, 0, w, h) || Sprites.hay("escenas/" + nombre)) {
+            return;
+        }
+        if (nombre.equals("noticiero")) {
+            g2.setColor(Tema.JUEGO_BARRA);
+            g2.fill(new RoundRectangle2D.Double(w * 0.52, h * 0.62, w * 0.4, h * 0.3, 40, 40));
+            g2.setColor(Tema.PUESTO_VUELO);
+            g2.fill(new RoundRectangle2D.Double(w * 0.515, h * 0.612, w * 0.41, 10, 10, 10));
+        }
     }
 
     /**
@@ -293,33 +335,47 @@ final class Escenarios {
         g2.scale(Math.sin(a) > 0 ? -1 : 1, 1);
         avionDeLejos(g2, 0.9);
         g2.setTransform(giro);
-        g2.setFont(Tema.JUEGO_TITULO.deriveFont((float) (ph * 0.17)));
-        Lapiz.conBordeCentrado(g2, "NOTICIAS", px + pw * 0.71, py + ph * 0.42, Tema.JUEGO_TEXTO, Tema.JUEGO_BORDE, 3);
-        g2.setFont(Tema.JUEGO_SUBTITULO.deriveFont((float) (ph * 0.062)));
-        g2.setColor(Tema.JUEGO_ORO);
-        Lapiz.centrado(g2, "las que son y las que no", px + pw * 0.71, py + ph * 0.58);
-        g2.setClip(recorte);
-        // En vivo
-        double ex = px + pw - 98;
-        double ey = py + 14;
-        g2.setColor(Tema.PELIGRO);
-        g2.fill(new RoundRectangle2D.Double(ex, ey, 84, 26, 8, 8));
-        g2.setColor(Tema.TEXTO_SOBRE_COLOR);
-        if (t % 1.2 < 0.7) {
-            g2.fill(new Ellipse2D.Double(ex + 10, ey + 9, 8, 8));
+        if (letreros == null) {
+            letrerosDel(new Noticiero());
         }
-        g2.setFont(Tema.PEQUENA_NEGRITA);
-        Lapiz.centrado(g2, "EN VIVO", ex + 49, ey + 13);
+        // El nombre y el lema, que se encogen si no caben a la derecha del globo
+        double cabe = pw * 0.52;
+        g2.setFont(Tema.JUEGO_TITULO.deriveFont((float) (ph * 0.17)));
+        encoger(g2, letreros[0], cabe);
+        Lapiz.conBordeCentrado(g2, letreros[0], px + pw * 0.71, py + ph * 0.42, Tema.JUEGO_TEXTO, Tema.JUEGO_BORDE, 3);
+        g2.setFont(Tema.JUEGO_SUBTITULO.deriveFont((float) (ph * 0.062)));
+        encoger(g2, letreros[1], cabe);
+        g2.setColor(Tema.JUEGO_ORO);
+        Lapiz.centrado(g2, letreros[1], px + pw * 0.71, py + ph * 0.58);
+        g2.setClip(recorte);
+        // En vivo (si su letrero no se dejó vacío)
+        if (!letreros[2].isEmpty()) {
+            g2.setFont(Tema.PEQUENA_NEGRITA);
+            double an = g2.getFontMetrics().stringWidth(letreros[2]) + 38;
+            double ex = px + pw - 14 - an;
+            double ey = py + 14;
+            g2.setColor(Tema.PELIGRO);
+            g2.fill(new RoundRectangle2D.Double(ex, ey, an, 26, 8, 8));
+            g2.setColor(Tema.TEXTO_SOBRE_COLOR);
+            if (t % 1.2 < 0.7) {
+                g2.fill(new Ellipse2D.Double(ex + 10, ey + 9, 8, 8));
+            }
+            Lapiz.centrado(g2, letreros[2], ex + 24 + (an - 24) / 2, ey + 13);
+        }
         g2.setStroke(antes);
-        // El piso, que brilla, y la mesa
+        // El piso, que brilla (la mesa va delante de la presentadora: ver delante)
         g2.setPaint(new GradientPaint(0, piso, Tema.MENU_SELECCION, 0, h, Tema.JUEGO_BORDE));
         g2.fillRect(0, piso, w, h - piso);
         g2.setColor(Tema.PUESTO_VUELO);
         g2.fillRect(0, piso, w, 4);
-        g2.setColor(Tema.JUEGO_BARRA);
-        g2.fill(new RoundRectangle2D.Double(w * 0.52, h * 0.62, w * 0.4, h * 0.3, 40, 40));
-        g2.setColor(Tema.PUESTO_VUELO);
-        g2.fill(new RoundRectangle2D.Double(w * 0.515, h * 0.612, w * 0.41, 10, 10, 10));
+    }
+
+    /** Si el texto no cabe en ese ancho con la letra que tiene el lápiz, la achica hasta que quepa. */
+    private static void encoger(Graphics2D g2, String texto, double ancho) {
+        int mide = g2.getFontMetrics().stringWidth(texto);
+        if (mide > ancho && mide > 0) {
+            g2.setFont(g2.getFont().deriveFont((float) (g2.getFont().getSize2D() * ancho / mide)));
+        }
     }
 
     private static void pared(Graphics2D g2, int w, int piso, Color c) {

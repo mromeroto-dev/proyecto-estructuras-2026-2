@@ -171,30 +171,39 @@ public final class Sprites {
         ranura("comun/nodo", Tipo.IMAGEN, 16, 16, "Un nodo redondo (el valor va encima).");
         ranura("comun/persona", Tipo.IMAGEN, 16, 16, "La silueta blanca de los pasajeros sin retrato (va sobre el círculo de su color).");
 
-        // El juego: los personajes (de cuerpo entero, de cualquier proporción), los fondos y la interfaz
-        String[][] personajes = {{"millonario", "Máximo, el millonario: puede ser bien alto y angosto", "64", "192"},
-            {"tecnico", "el técnico (explica el tutorial y arregla el índice)", "64", "128"},
-            {"profesor", "el profesor", "64", "128"}, {"jugador", "el jugador", "64", "120"},
-            {"dian", "quien viene de la DIAN", "64", "124"},
-            {"presentadora", "la presentadora del noticiero", "64", "124"}};
+        // El juego: los personajes (de busto o de cuerpo entero; el jugador no se ve), los fondos y la interfaz
+        String[][] personajes = {{"millonario", "Máximo, el millonario", "200", "200"},
+            {"tecnico", "el técnico (explica el tutorial y arregla el índice)", "200", "200"},
+            {"profesor", "el profe Jonatan, el que da la clase (aparte de su retrato de copiloto)", "200", "200"},
+            {"dian", "quien viene de la DIAN", "200", "200"},
+            {"presentadora", "la presentadora del noticiero", "200", "200"}};
         String[][] gestos = {{"normal", "contento", "enojado", "telefono"}, {"normal", "contento"}, {"normal"},
-            {"normal", "dormido"}, {"normal"}, {"normal", "contento"}};
+            {"normal"}, {"normal", "contento"}};
         for (int p = 0; p < personajes.length; p++) {
             for (String gesto : gestos[p]) {
                 ranura("personajes/" + personajes[p][0] + "_" + gesto, Tipo.IMAGEN, Integer.parseInt(personajes[p][2]),
                         Integer.parseInt(personajes[p][3]), "La historia: " + personajes[p][1] + (gesto.equals("normal") ? "."
-                                : " (" + gesto + "; si falta, se usa el normal).") + " De cuerpo entero y con los pies abajo: no se"
-                                + " deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual,"
-                                + " así que el más alto se ve más alto.");
+                                : " (" + gesto + "; si falta, se usa el normal).") + " De busto, de la cintura para arriba y con"
+                                + " el fondo transparente, como los de los copilotos: se ve grande, con la cintura detrás del"
+                                + " cuadro de diálogo, como en las novelas visuales. También puede ser de cuerpo entero (más de"
+                                + " una vez y media tan alto como ancho), con los pies abajo. No se deforma, y los de una escena"
+                                + " se agrandan igual.");
             }
         }
         for (String[] escena : new String[][] {{"menu", "El menú inicial, los créditos y el balance"},
             {"salon", "La historia: el salón de clase"}, {"pasillo", "La historia: el pasillo de la universidad"},
             {"oficina", "La historia: la oficina de la aerolínea"}, {"aeropuerto", "La historia: el aeropuerto"},
             {"noticiero", "La historia: el estudio del noticiero (la presentadora va a la derecha y el titular, abajo a la"
-                + " izquierda)"}}) {
+                + " izquierda; la mesa, delante de ella, va en noticiero_frente)"}}) {
             ranura("escenas/" + escena[0], Tipo.FONDO, 320, 180, escena[1] + "." + DE_FONDO);
         }
+        ranura("escenas/noticiero_frente", Tipo.IMAGEN, 320, 180, "La historia: lo que va delante de la presentadora del"
+                + " noticiero (la mesa), con el resto transparente y del mismo tamaño que escenas/noticiero. Si el fondo tiene"
+                + " sprite y este no, no se dibuja nada delante.");
+        ranura("escenas/contratacion", Tipo.FONDO, 320, 180, "La contratación del copiloto, al empezar cada ciclo (el copiloto"
+                + " va a la izquierda, su ficha a la derecha y el cuadro de diálogo abajo)." + DE_FONDO);
+        ranura("juego/sello_contratado", Tipo.IMAGEN, 104, 44, "El sello que cae al contratar al copiloto (se ve a 260 × 110,"
+                + " torcido).");
         ranura("juego/titulo", Tipo.IMAGEN, 240, 80, "El título del menú inicial (se ve a 480 × 160).");
         ranura("juego/casilla", Tipo.MARCO, 24, 24, "Una casilla de guardado del menú inicial.");
         ranura("juego/dialogo", Tipo.MARCO, 24, 24, "El papel de los diálogos, del tutorial, de la pausa y del balance.");
@@ -246,8 +255,8 @@ public final class Sprites {
         ranura("asientos/asistencia", Tipo.IMAGEN, 16, 16, "Un asiento de asistencia (sin sprite, naranja).");
         ranura("asientos/economica", Tipo.IMAGEN, 16, 16, "Un asiento de económica (sin sprite, gris).");
         ranura("asientos/fuselaje", Tipo.MARCO, 24, 24, "El fuselaje del avión, alrededor de los asientos (Asientos y Abordaje).");
-        ranura("asientos/portada_avion", Tipo.IMAGEN, 60, 21, "La portada de Asientos (antes de elegir modelo): el avión de perfil, mirando a la derecha. Va a su tamaño, con los píxeles del mismo tamaño que los de la escena; sube y baja solo.");
-        ranura("asientos/portada_avion_luces", Tipo.IMAGEN, 60, 21, "El mismo avión con las luces encendidas: se alterna con el anterior para que parpadeen.");
+        ranura("asientos/portada_avion", Tipo.IMAGEN, 60, 21, "El avión de siempre, de perfil y mirando a la derecha: el de los modelos que no tienen el suyo, y uno más de los que salen al azar en la portada de Asientos (antes de elegir modelo). Ahí va a su tamaño, con los píxeles del mismo tamaño que los de la escena, y sube y baja solo.");
+        ranura("asientos/portada_avion_luces", Tipo.IMAGEN, 60, 21, "El mismo avión con las luces encendidas: en la portada se alterna con el anterior para que parpadeen.");
         ranura("asientos/portada_nubes", Tipo.IMAGEN, 64, 24, "La portada de Asientos: el mar de nubes de abajo, que se repite a lo ancho y se corre (que el borde izquierdo empate con el derecho).");
         ranura("abordaje/asiento", Tipo.IMAGEN, 16, 16, "Abordaje: un asiento que espera a su pasajero.");
         ranura("abordaje/asiento_vacio", Tipo.IMAGEN, 16, 16, "Abordaje: un asiento en el que nadie viaja.");
@@ -300,20 +309,22 @@ public final class Sprites {
         Copilotos copilotos = new Copilotos();
         for (int ciclo = 1; ciclo <= ModuloVuelo.NIVELES; ciclo++) {
             String dibujo = copilotos.de(ciclo).dibujo();
-            if (buscar("copiloto/" + dibujo + "_normal") == null) {
-                String quien = "Vuelo: " + copilotos.de(ciclo).nombre() + ", copiloto del ciclo " + ciclo;
-                ranura("copiloto/" + dibujo + "_normal", Tipo.IMAGEN, 32, 32, quien + ", en silencio (se ve a × 3).");
-                ranura("copiloto/" + dibujo + "_habla", Tipo.IMAGEN, 32, 32, quien + ", diciendo algo.");
-                ranura("copiloto/" + dibujo + "_alerta", Tipo.IMAGEN, 32, 32, quien + ", avisando de algo.");
-                ranura("copiloto/" + dibujo + "_interviene", Tipo.IMAGEN, 32, 32, quien + ", con el control del avión.");
+            if (buscar("copiloto/" + dibujo) == null) {
+                String quien = copilotos.de(ciclo).nombre() + ", copiloto del ciclo " + ciclo;
+                ranura("copiloto/" + dibujo, Tipo.IMAGEN, 200, 200, "Vuelo: " + quien + ". El retrato del tablero, cuadrado"
+                        + " (se ve a 112 × 112). Si se quiere uno por gesto: " + dibujo + "_habla, " + dibujo + "_alerta y " + dibujo
+                        + "_interviene (el que falte es este).");
+                ranura("copiloto/" + dibujo + "_presentacion", Tipo.IMAGEN, 200, 200, "La contratación de " + quien
+                        + ", al empezar el ciclo: de la cintura para arriba, con el fondo transparente (se ve grande, a la"
+                        + " izquierda, con los píxeles parejos).");
             }
         }
         // Los aviones: cada modelo puede tener el suyo (ver Aviones)
         for (ModeloAvion m : ModuloAsientos.MODELOS) {
             String llave = Flota.llaveDe(m) == null ? "" : " Se desbloquea con el final «" + Flota.llaveDe(m).getTitulo() + "».";
             ranura(Aviones.de(m.nombre()), Tipo.IMAGEN, 60, 21, "El " + m.nombre() + " de perfil, mirando a la derecha: en la portada"
-                    + " de Asientos, la ficha del vuelo, el tablero, el menú y los logros. Sin él se usa asientos/portada_avion." + llave);
-            ranura(Aviones.de(m.nombre()) + "_luces", Tipo.IMAGEN, 60, 21, "El mismo, con las luces encendidas.");
+                    + " de Asientos (al azar entre los que haya), la ficha del vuelo, el tablero, el menú y los logros. Sin él se usa asientos/portada_avion." + llave);
+            ranura(Aviones.de(m.nombre()) + "_luces", Tipo.IMAGEN, 60, 21, "El mismo, con las luces encendidas (en la portada de Asientos, para que parpadeen).");
             ranura(Aviones.de(m.nombre()) + "_fuselaje", Tipo.MARCO, 48, 48, "El " + m.nombre() + " desde arriba: el marco"
                     + " alrededor de los asientos. Sin él se usa asientos/fuselaje.");
         }

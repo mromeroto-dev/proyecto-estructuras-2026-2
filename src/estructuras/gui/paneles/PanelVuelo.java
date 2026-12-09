@@ -5,6 +5,7 @@ import estructuras.gui.Dinero;
 import estructuras.modelo.Destino;
 import estructuras.modelo.Ruta;
 import estructuras.simulacion.Economia;
+import estructuras.simulacion.Habilidad;
 import estructuras.simulacion.ModuloAsientos;
 import estructuras.simulacion.ModuloAsientos.ModeloAvion;
 import estructuras.simulacion.ModuloVuelo;
@@ -40,6 +41,7 @@ public class PanelVuelo extends PanelModulo {
     private int nivelLibre = 1;
     /** El último suceso que ya se contó abajo, para no repetirlo. */
     private Suceso contado;
+    private boolean habilidadDicha; // si ya se dijo que se activó la habilidad del copiloto
 
     /**
      * Crea la pantalla del vuelo con sus botones y su lienzo.
@@ -73,6 +75,10 @@ public class PanelVuelo extends PanelModulo {
                     + "<br>Copiloto: <b>" + vuelo.getIntervenciones() + "</b> × " + Dinero.corto(vuelo.getCobroPorIntervencion())
                     + "<br>Sin alerta: <b>" + vuelo.getManiobrasSinAlerta() + "</b> × " + Dinero.litros(vuelo.getLitrosPorManiobra())
                     + (vuelo.getEsquivados() > 0 ? "<br>Mejor reacción: " + Dinero.decimal(vuelo.getMejorReaccion()) + " s" : "")
+                    + "<br>Habilidad: <b>" + vuelo.getCopiloto().poder() + "</b> (" + (vuelo.isHabilidadActiva()
+                            ? "le quedan " + Math.round(Math.ceil(vuelo.getSegundosDeHabilidad())) + " s"
+                            : vuelo.isHabilidadUsada() ? "ya la usó" : "todavía no") + ")"
+                    + (vuelo.getLitrosAhorrados() > 0 ? "<br>Ahorrado: " + Dinero.litros(vuelo.getLitrosAhorrados()) : "")
                     + "</html>";
         });
         agregarDato(() -> {
@@ -104,11 +110,28 @@ public class PanelVuelo extends PanelModulo {
         if (s != null && s != contado && s.resultado() == Resultado.TARDE) {
             contado = s;
             mostrarError("No reaccionaste a tiempo a " + s.obstaculo().getTipo() + " " + s.obstaculo().getCarril()
-                    + ": esquivó el copiloto y cobró " + Dinero.corto(vuelo.getCobroPorIntervencion()) + ".");
+                    + ": esquivó el copiloto " + cobro(s) + ".");
+        }
+        if (vuelo.isHabilidadActiva() && !habilidadDicha) {
+            habilidadDicha = true;
+            String radar = vuelo.getHabilidad() == Habilidad.DESPEJE ? " Del radar salieron " + vuelo.getDespejados()
+                    + " obstáculos por el frente de la cola circular." : "";
+            mostrarMensaje("Habilidad de " + vuelo.getCopiloto().nombre() + ": " + vuelo.getCopiloto().poder() + ". "
+                    + vuelo.getCopiloto().queHace() + radar);
         }
         if (vuelo.isTerminado()) {
             alTerminar();
         }
+    }
+
+    /** Lo que cobró el copiloto por un obstáculo que no se esquivó (nada, si su habilidad lo dejó gratis). */
+    private String cobro(Suceso s) {
+        if (s.cobro() > 0) {
+            return "y cobró " + Dinero.corto(s.cobro());
+        }
+        return vuelo.getHabilidad() == Habilidad.RECUPERACION ? "sin cobrar: el obstáculo " + s.obstaculo().getNumero()
+                + " salió por el frente de la cola circular y volvió a entrar por el final («" + vuelo.getCopiloto().poder() + "»)"
+                : "y no lo cobró («" + vuelo.getCopiloto().poder() + "»)";
     }
 
     /** El vuelo acaba de terminar (llegó, o se vació el tanque): abajo se cuenta cómo llegó. */
@@ -146,7 +169,7 @@ public class PanelVuelo extends PanelModulo {
                     + s.obstaculo().getNumero() + " salió por el frente de la cola circular.");
         } else {
             mostrarError("Era " + Maniobra.para(s.obstaculo().getCarril()) + " (venía " + s.obstaculo().getCarril()
-                    + "): corrigió el copiloto y cobró " + Dinero.corto(vuelo.getCobroPorIntervencion()) + ".");
+                    + "): corrigió el copiloto " + cobro(s) + ".");
         }
     }
 
@@ -180,6 +203,7 @@ public class PanelVuelo extends PanelModulo {
         int justo = Math.min(modelo.tanque(), Economia.litrosNecesarios(modelo, ruta, pasajeros));
         int litros = asientos.hayModelo() && asientos.getLitros() > 0 ? asientos.getLitros() : justo;
         contado = null;
+        habilidadDicha = false;
         vuelo.empezar(nivelLibre, ruta, modelo, pasajeros, capacidad, litros, azar);
         dibujo.requestFocusInWindow();
         mostrarMensaje("Despegaste rumbo a " + destino.ciudad() + (ruta.esDirecta() ? "" : " (" + ruta.codigos() + ")")

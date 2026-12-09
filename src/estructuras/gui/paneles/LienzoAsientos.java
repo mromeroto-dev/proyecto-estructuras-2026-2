@@ -31,8 +31,9 @@ import javax.swing.Timer;
  *
  * Si hay espacio, la ficha va a la derecha del avión y se queda quieta
  * mientras se desplaza el avión; si no, va encima, en dos columnas o en una.
- * Mientras no se ha elegido un modelo, muestra una portada animada en pixel
- * art (ver PortadaAsientos); su reloj solo corre mientras se ve.
+ * Mientras no se ha elegido un modelo, muestra una portada animada con
+ * sprites (ver PortadaAsientos), con un avión al azar cada vez que se vuelve a
+ * ver; su reloj solo corre mientras se ve.
  *
  * @serial exclude
  */
@@ -111,12 +112,23 @@ public class LienzoAsientos extends LienzoAvion {
 
     /**
      * Cambia el avión que se ve volar en la portada (por ejemplo, al pasar el
-     * mouse por el botón de un modelo).
+     * mouse por el botón de un modelo): el sprite de ese modelo, si lo tiene.
      *
-     * @param modelo el nombre del modelo, o null para el de siempre
+     * @param modelo el nombre del modelo, o null para el que salió al azar
      */
     public void setVistaPrevia(String modelo) {
         portada.setModelo(modelo);
+        repaint();
+    }
+
+    /**
+     * Cambia los modelos entre los que se sortea el avión de la portada (por
+     * ejemplo, los que ya se pueden usar) y vuelve a sortear.
+     *
+     * @param modelos los nombres de los modelos, o null para todos
+     */
+    public void setAvionesDePortada(String[] modelos) {
+        portada.setCandidatos(modelos);
         repaint();
     }
 
@@ -256,8 +268,12 @@ public class LienzoAsientos extends LienzoAvion {
 
     private void dibujarPortada(Graphics2D g2) {
         Rectangle visible = getVisibleRect();
+        boolean vuelveAVerse = !reloj.isRunning() && isShowing();
+        if (vuelveAVerse) {
+            portada.sortear(); // cada vez que se vuelve a ver, otro avión
+        }
         portada.dibujar(g2, visible, (System.nanoTime() - inicio) / 1e9);
-        if (!reloj.isRunning() && isShowing()) {
+        if (vuelveAVerse) {
             reloj.start();
         }
         String texto = sinModelo;

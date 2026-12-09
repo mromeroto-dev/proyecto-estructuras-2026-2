@@ -100,6 +100,31 @@ public final class Noticiero {
     }
 
     /**
+     * Devuelve un letrero de la pantalla del estudio (lo que se ve detrás de
+     * la presentadora), de la sección [pantalla]: «clave = texto».
+     *
+     * @param clave «titulo» (el nombre del noticiero), «lema» (lo de debajo) o «vivo» (el letrero rojo)
+     * @return el texto (el de siempre si el archivo no lo tiene; "" si se dejó vacío a propósito)
+     */
+    public String pantalla(String clave) {
+        String texto = switch (clave) {
+            case "titulo" -> "NOTICIAS";
+            case "lema" -> "las que son y las que no";
+            case "vivo" -> "EN VIVO";
+            default -> "";
+        };
+        Arreglo<String> lineas = secciones.lineas("pantalla");
+        for (int k = 0; k < lineas.longitud(); k++) {
+            String renglon = lineas.obtener(k);
+            int igual = renglon.indexOf('=');
+            if (igual > 0 && renglon.substring(0, igual).trim().equalsIgnoreCase(clave)) {
+                texto = renglon.substring(igual + 1).trim();
+            }
+        }
+        return texto;
+    }
+
+    /**
      * Indica si el archivo existía y se pudo leer.
      *
      * @return true si se leyó
