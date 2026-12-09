@@ -221,10 +221,12 @@ public class PanelConfiguracion extends Fondo {
                 + "ciclo 1 es el tutorial.");
         agregarSelector(v -> cicloHistoria = v + 1, ciclos());
 
-        agregarGrupo("Muestra de migración", "Qué parte de los que compraron pasa por la ventanilla. Lo que se decide con "
-                + "ella se extiende a todo el vuelo.");
+        agregarGrupo("Muestra de migración", "Qué parte de los que compraron pasa por la ventanilla, y cuántos como mucho "
+                + "(sin contar a los de Máximo ni a la DIAN). Lo que se decide con ella se extiende a todo el vuelo.");
         agregarDeslizador("Pasa por migración", 1, ConfiguracionHistoria.MUESTRA_MAXIMA, " %",
                 () -> historia.getMuestra(cicloHistoria), v -> historia.cambiarMuestra(cicloHistoria, v));
+        agregarDeslizador("Como mucho", ConfiguracionHistoria.TOPE_MINIMO, ConfiguracionHistoria.TOPE_MAXIMO, " pasajeros",
+                () -> historia.getTope(cicloHistoria), v -> historia.cambiarTope(cicloHistoria, v));
 
         agregarGrupo("Rutas cerradas", "Cuántas rutas directas amanecen cerradas (por una tormenta, una huelga...): "
                 + "obligan a volar por otro lado, con más escalas o más kilómetros. Nunca dejan a un destino sin camino.");

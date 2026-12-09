@@ -216,12 +216,15 @@ final class PantallaDialogo extends Animada {
             double escala = Personajes.escala(new String[] {enEscena}, disponible);
             personaje(g2, w * (escena.equals("noticiero") ? 0.72 : 0.5), piso, disponible, escala, l, t);
         }
+        Escenarios.delante(g2, escena, w, h); // la mesa del noticiero, delante de la presentadora
 
         if (!titular.isEmpty()) {
             titular(g2, w, h, t);
         }
         if (efecto.equals("celular") || (efecto.equals("colgar") && desde < 1)) {
-            celular(g2, w * 0.5, h * 0.34, desde, efecto.equals("colgar"));
+            // Al centro si no hay nadie; si no, a un lado, para no taparle la cara al que está en escena
+            double x = enEscena.isEmpty() ? 0.5 : escena.equals("noticiero") ? 0.3 : 0.8;
+            celular(g2, w * x, h * 0.34, desde, efecto.equals("colgar"));
         } else if (efecto.equals("destello") && desde < 0.6) {
             Lapiz.conAlfa(g2, 1 - desde / 0.6, () -> {
                 g2.setColor(Color.WHITE);

@@ -100,7 +100,10 @@ final class EstacionMigracion extends Estacion {
     @Override
     void empezar() {
         Jornada j = historia.getJornada();
-        juego.decir("Llegan " + j.tamanoMuestra() + " pasajeros, el " + j.getPorcentaje() + " % de los que compraron. "
+        // Con el tope, la muestra puede ser menos que el porcentaje del ciclo: se dice cuántos son de verdad
+        int porCada = Math.max(1, Math.round((float) j.totalVendidos() / Math.max(1, j.tamanoMuestra())));
+        juego.decir("Llegan " + j.tamanoMuestra() + " de los " + j.totalVendidos() + " que compraron"
+                + (porCada > 1 ? ": lo que decidas con cada uno vale por unos " + porCada + ". " : ". ")
                 + (migracion.getConfiguracion().getProbTrampaFina(historia.getNumero()) == 0
                         ? "Llama al primero y revisa sus papeles."
                         : "Mira bien: hay apellidos con una letra cambiada y pasaportes recién vencidos."));

@@ -194,9 +194,12 @@ public final class Sprites {
             {"salon", "La historia: el salón de clase"}, {"pasillo", "La historia: el pasillo de la universidad"},
             {"oficina", "La historia: la oficina de la aerolínea"}, {"aeropuerto", "La historia: el aeropuerto"},
             {"noticiero", "La historia: el estudio del noticiero (la presentadora va a la derecha y el titular, abajo a la"
-                + " izquierda)"}}) {
+                + " izquierda; la mesa, delante de ella, va en noticiero_frente)"}}) {
             ranura("escenas/" + escena[0], Tipo.FONDO, 320, 180, escena[1] + "." + DE_FONDO);
         }
+        ranura("escenas/noticiero_frente", Tipo.IMAGEN, 320, 180, "La historia: lo que va delante de la presentadora del"
+                + " noticiero (la mesa), con el resto transparente y del mismo tamaño que escenas/noticiero. Si el fondo tiene"
+                + " sprite y este no, no se dibuja nada delante.");
         ranura("escenas/contratacion", Tipo.FONDO, 320, 180, "La contratación del copiloto, al empezar cada ciclo (el copiloto"
                 + " va a la izquierda, su ficha a la derecha y el cuadro de diálogo abajo)." + DE_FONDO);
         ranura("juego/sello_contratado", Tipo.IMAGEN, 104, 44, "El sello que cae al contratar al copiloto (se ve a 260 × 110,"

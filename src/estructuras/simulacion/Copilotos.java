@@ -19,8 +19,9 @@ import estructuras.datos.Arreglo;
  * retrato del vuelo, y profesor_presentacion, el de la contratación) y el
  * nombre del archivo de sus líneas (recursos/textos/copilotos/profesor.txt,
  * igual a copiloto.txt). Lo que no tenga en su archivo lo dice con las líneas
- * generales, las de copiloto.txt. Si un renglón no dice la habilidad, se usa
- * la de su ciclo por defecto (ver Habilidad, en orden).
+ * generales, las de copiloto.txt. Si un renglón no dice el dibujo o la
+ * habilidad, se usan los de su ciclo por defecto (los del respaldo y los de
+ * Habilidad, en orden).
  */
 public final class Copilotos {
 
@@ -96,6 +97,9 @@ public final class Copilotos {
             for (int k = 0; k < renglones.longitud(); k++) {
                 String[] entendido = entender(renglones.obtener(k), c);
                 if (entendido != null) {
+                    if (entendido[1].isEmpty()) { // sin dibujo: el de siempre de ese ciclo
+                        entendido[1] = RESPALDO[(c - 1) % RESPALDO.length][1];
+                    }
                     datos = entendido;
                     Habilidad suya = Habilidad.deClave(entendido[2]);
                     habilidad = suya == null ? porDefecto(c) : suya;
@@ -140,7 +144,10 @@ public final class Copilotos {
                 descripciones[habilidad.ordinal()].replace("{segundos}", segundos));
     }
 
-    /** El nombre, el dibujo y la habilidad de un renglón «ciclo = nombre | dibujo | habilidad», si es de ese ciclo. */
+    /**
+     * El nombre, el dibujo y la habilidad de un renglón «ciclo = nombre | dibujo | habilidad», si es de ese ciclo
+     * (lo que no diga queda vacío; sin nombre, el renglón no cuenta).
+     */
     private static String[] entender(String renglon, int ciclo) {
         int igual = renglon.indexOf('=');
         if (igual < 0 || !renglon.substring(0, igual).trim().equals(String.valueOf(ciclo))) {
@@ -150,7 +157,7 @@ public final class Copilotos {
         String nombre = p[0].trim();
         String dibujo = p.length > 1 ? p[1].trim().toLowerCase().replaceAll("[^a-z0-9_]", "") : "";
         String habilidad = p.length > 2 ? p[2].trim() : "";
-        return nombre.isEmpty() ? null : new String[] {nombre, dibujo.isEmpty() ? "copiloto" : dibujo, habilidad};
+        return nombre.isEmpty() ? null : new String[] {nombre, dibujo, habilidad};
     }
 
     /**

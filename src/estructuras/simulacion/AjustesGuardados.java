@@ -72,6 +72,7 @@ public final class AjustesGuardados {
         for (int j = 1; j <= ConfiguracionHistoria.JORNADAS; j++) {
             int jornada = j;
             agregar(delCiclo(j, "muestra"), () -> historia.getMuestra(jornada), v -> historia.cambiarMuestra(jornada, v));
+            agregar(delCiclo(j, "tope"), () -> historia.getTope(jornada), v -> historia.cambiarTope(jornada, v));
             agregar(delCiclo(j, "rutasCerradas"), () -> historia.getRutasCerradas(jornada),
                     v -> historia.cambiarRutasCerradas(jornada, v));
         }

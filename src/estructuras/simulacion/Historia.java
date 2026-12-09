@@ -523,7 +523,8 @@ public class Historia {
         }
         sembrar();
         expedientes.setCiclo(numero);
-        Jornada j = new Jornada(numero, fecha(), asientos, ruta, porcentajeMuestra(), expedientes, pasajeros, azar);
+        Jornada j = new Jornada(numero, fecha(), asientos, ruta, porcentajeMuestra(), configuracion.getTope(numero), expedientes,
+                pasajeros, azar);
         j.anotarHorario(pista.getPedida(), pista.factorDemanda());
         j.ponerMulta(migracion.getConfiguracion().getMulta(numero));
         j.anotarConfianza(factorConfianza());

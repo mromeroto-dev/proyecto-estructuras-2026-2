@@ -9,7 +9,8 @@
 # También es el nombre del archivo de lo que dice: copilotos/mayari.txt (ahí va su presentación). Lo que no esté en
 # su archivo lo dice con las líneas de copiloto.txt (ahí se explican las secciones y los comodines).
 # La habilidad es una de estas: prueba, atajo, planeo, despeje o recuperacion (ver [habilidades]). Si no se pone,
-# va la de su ciclo, en ese orden.
+# va la de su ciclo, en ese orden. Si no se pone el dibujo, va el de siempre de su ciclo (mayari, luis, juanpablo,
+# copilot y profesor).
 # Lo que cobra cada uno por intervenir se ajusta en Configuración, en «Vuelo».
 
 [copilotos]

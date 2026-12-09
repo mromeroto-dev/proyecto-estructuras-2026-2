@@ -23,9 +23,10 @@ import java.util.Random;
  *   comparado con el de referencia del destino. Los asientos no vendidos van
  *   vacíos.
  * - Muestra: no pasan por migración todos los que compraron, sino un
- *   porcentaje de ellos, repartido entre las zonas según lo vendido en cada
- *   una (y al menos uno por zona). Cada pasajero de la muestra trae su asiento
- *   y la clase de su zona. Llegan a la fila en desorden.
+ *   porcentaje de ellos (con un tope, si se pone), repartido entre las zonas
+ *   según lo vendido en cada una (y al menos uno por zona). Cada pasajero de
+ *   la muestra trae su asiento y la clase de su zona. Llegan a la fila en
+ *   desorden.
  * - Manifiesto: lo que el oficial decide con la muestra se extiende a todo el
  *   vuelo. Si aprobó a 9 de 10, viaja el 90 % de los que compraron, sin
  *   importar la clase: los aprobados de la muestra, en sus asientos, y los
@@ -189,6 +190,27 @@ public class Jornada {
      */
     public Jornada(int numero, LocalDate fecha, ModuloAsientos asientos, Ruta ruta, int porcentaje,
             GeneradorExpedientes expedientes, GeneradorPasajeros generador, Random azar) {
+        this(numero, fecha, asientos, ruta, porcentaje, Integer.MAX_VALUE, expedientes, generador, azar);
+    }
+
+    /**
+     * Crea la jornada con una ruta y un tope para la muestra: vende los
+     * tiquetes y arma la muestra de pasajeros para migración, que no pasa de
+     * ese tope (salvo por el que va en cada zona con tiquetes vendidos).
+     *
+     * @param numero      el número de la jornada, desde 1
+     * @param fecha       la fecha del día (define qué pasaportes están vencidos)
+     * @param asientos    el módulo de asientos, con el avión, sus zonas, los precios y el combustible
+     * @param ruta        por dónde va el vuelo, de Bogotá a su destino
+     * @param porcentaje  qué porcentaje de los tiquetes vendidos pasa por migración
+     * @param tope        cuántos pasan como mucho
+     * @param expedientes de dónde salen los pasajeros de la muestra
+     * @param generador   de dónde salen los demás pasajeros que viajan
+     * @param azar        para elegir los asientos y el orden de llegada
+     * @throws IllegalStateException si no hay un modelo elegido o el avión no tiene asientos
+     */
+    public Jornada(int numero, LocalDate fecha, ModuloAsientos asientos, Ruta ruta, int porcentaje, int tope,
+            GeneradorExpedientes expedientes, GeneradorPasajeros generador, Random azar) {
         if (!asientos.hayModelo() || asientos.capacidad() == 0) {
             throw new IllegalStateException("La jornada necesita un avión con asientos");
         }
@@ -223,7 +245,7 @@ public class Jornada {
             vendidos[z] = asientos.vendidos(g, destino);
             totalVendidos += vendidos[z];
         }
-        repartirMuestra(Math.max(1, Math.round(totalVendidos * porcentaje / 100f)), totalVendidos);
+        repartirMuestra(Math.max(1, Math.min(tope, Math.round(totalVendidos * porcentaje / 100f))), totalVendidos);
 
         // En cada zona se barajan sus asientos: los primeros se vendieron, y de esos, los primeros son la muestra
         for (Grupo g : Grupo.values()) {
@@ -579,9 +601,10 @@ public class Jornada {
     }
 
     /**
-     * Devuelve qué porcentaje de los tiquetes vendidos pasó por migración.
+     * Devuelve qué porcentaje de los tiquetes vendidos se pidió que pasara por
+     * migración (con el tope, pueden haber pasado menos: ver tamanoMuestra).
      *
-     * @return qué porcentaje de los tiquetes vendidos pasó por migración
+     * @return el porcentaje de la muestra que se pidió
      */
     public int getPorcentaje() {
         return porcentaje;

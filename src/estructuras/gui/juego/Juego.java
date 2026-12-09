@@ -222,6 +222,7 @@ public final class Juego extends JLayeredPane {
             return;
         }
         ver("dialogo");
+        Escenarios.letrerosDel(new Noticiero()); // los de la pantalla del estudio, por si se cambiaron
         dialogo.mostrar(guion.lineas(emision.renglones(), comodines(partida, emision.comodines())),
                 () -> telon.accept(() -> escenaDelCiclo(partida)));
     }

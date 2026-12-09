@@ -181,6 +181,11 @@ final class PantallaJuego extends JLayeredPane {
         return new Dimension(1100, 650);
     }
 
+    /** El alto de la cabecera: lo que se dibuja encima del puesto (como quien habla) no debe taparla. */
+    int altoCabecera() {
+        return cabecera.getPreferredSize().height;
+    }
+
     // --- Consultas ---
 
     Simulador getSimulador() {

@@ -17,8 +17,16 @@
 # Los demás renglones son la escena, igual que en historia.txt (@escena, @efecto, «Personaje (gesto): texto»). Con
 # «@titular texto» sale el letrero del noticiero, hasta que cambie el fondo o salga otro titular.
 # Comodines: los de historia.txt y, además, {visas} (todas las reglas de hoy), {nuevas} (los países que desde hoy la
-# necesitan) y {libres} (los que ya no). El fondo es sprites/escenas/noticiero.png, y la presentadora,
-# sprites/personajes/presentadora_normal.png y presentadora_contento.png.
+# necesitan) y {libres} (los que ya no). El fondo es sprites/escenas/noticiero.png; la mesa, que va delante de la
+# presentadora, sprites/escenas/noticiero_frente.png; y la presentadora, sprites/personajes/presentadora_normal.png y
+# presentadora_contento.png.
+
+# Lo que dice la pantalla del estudio, detrás de la presentadora (si el fondo no tiene sprite): el nombre del
+# noticiero, lo de debajo y el letrero rojo (vacío, no sale).
+[pantalla]
+titulo = NOTICIAS
+lema = las que son y las que no
+vivo = EN VIVO
 
 [ciclo 1]
 visa = Ecuador
