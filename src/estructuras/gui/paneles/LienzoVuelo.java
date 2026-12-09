@@ -9,6 +9,7 @@ import estructuras.gui.Tema;
 import estructuras.gui.componentes.PanelLienzo;
 import estructuras.modelo.Ruta;
 import estructuras.simulacion.Copilotos.Copiloto;
+import estructuras.simulacion.Habilidad;
 import estructuras.simulacion.ModuloVuelo;
 import estructuras.simulacion.ModuloVuelo.Carril;
 import estructuras.simulacion.ModuloVuelo.Estado;
@@ -37,6 +38,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Path2D;
+import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -560,6 +562,17 @@ public class LienzoVuelo extends PanelLienzo {
         if (vuelo.getEstado() != Estado.VOLANDO) {
             return;
         }
+        // Mientras dura la habilidad del copiloto, la ventana se enmarca en dorado
+        if (vuelo.isHabilidadActiva()) {
+            double pulso = 0.55 + 0.25 * Math.sin(segundos() * 5);
+            conAlfa(g2, pulso, () -> {
+                Stroke antes = g2.getStroke();
+                g2.setStroke(new BasicStroke(6f));
+                g2.setColor(Tema.JUEGO_ORO);
+                g2.drawRect(3, 3, w - 6, h - 6);
+                g2.setStroke(antes);
+            });
+        }
         // La regla, siempre a la vista
         g2.setFont(Tema.PEQUENA);
         String regla = "Si viene por un lado, gira al otro (← →). Si viene de frente, sube (↑).";
@@ -575,7 +588,18 @@ public class LienzoVuelo extends PanelLienzo {
         Suceso s = vuelo.getUltimoSuceso();
         double desde = s == null ? 99 : vuelo.getTiempo() - s.cuando();
         double desdeSinAlerta = vuelo.getTiempo() - vuelo.getCuandoSinAlerta();
-        if (desdeSinAlerta < DURACION_AVISO && desdeSinAlerta <= desde) {
+        double desdeHabilidad = vuelo.getTiempo() - vuelo.getCuandoHabilidad();
+        if (desdeHabilidad < 2 * DURACION_AVISO && desdeHabilidad <= desde && desdeHabilidad <= desdeSinAlerta) {
+            // Se acaba de activar la habilidad del copiloto
+            String texto = "¡" + vuelo.getCopiloto().poder() + "! " + vuelo.getCopiloto().nombre() + " te ayuda por "
+                    + Math.round(vuelo.getHabilidad().segundos()) + " s";
+            g2.setFont(Tema.SUBTITULO);
+            int anchoTexto = g2.getFontMetrics().stringWidth(texto) + 32;
+            g2.setColor(Tema.JUEGO_ORO);
+            g2.fillRoundRect((w - anchoTexto) / 2, 50, anchoTexto, 34, 12, 12);
+            g2.setColor(Tema.TEXTO);
+            dibujarTextoCentrado(g2, texto, w / 2, 67);
+        } else if (desdeSinAlerta < DURACION_AVISO && desdeSinAlerta <= desde) {
             String texto = "Maniobra sin alerta: " + Dinero.litros(vuelo.getLitrosPorManiobra()) + " de combustible";
             g2.setFont(Tema.SUBTITULO);
             int anchoTexto = g2.getFontMetrics().stringWidth(texto) + 32;
@@ -591,9 +615,13 @@ public class LienzoVuelo extends PanelLienzo {
                     g2.fillRect(0, 0, w, h);
                 });
             }
+            // Lo que cobra: nada si lo dejó gratis o si el obstáculo volvió al final del radar (por su habilidad)
+            String cobro = s.cobro() > 0 ? Dinero.corto(s.cobro())
+                    : vuelo.getHabilidad() == Habilidad.RECUPERACION ? "vuelve al final del radar" : "no lo cobra";
             String texto = bien ? "¡Esquivado! Reacción: " + Dinero.decimal(s.reaccion()) + " s"
-                    : s.resultado() == Resultado.TARDE ? "¡Tarde! El copiloto toma el control (" + Dinero.corto(vuelo.getCobroPorIntervencion()) + ")"
-                    : "¡Por ahí no! Era " + Maniobra.para(s.obstaculo().getCarril()) + ": corrige el copiloto";
+                    : s.resultado() == Resultado.TARDE ? "¡Tarde! El copiloto toma el control (" + cobro + ")"
+                    : "¡Por ahí no! Era " + Maniobra.para(s.obstaculo().getCarril()) + ": corrige el copiloto"
+                            + (s.cobro() > 0 ? "" : " (" + cobro + ")");
             g2.setFont(Tema.SUBTITULO);
             int anchoTexto = g2.getFontMetrics().stringWidth(texto) + 32;
             g2.setColor(bien ? Tema.EXITO : Tema.PELIGRO);
@@ -710,10 +738,15 @@ public class LienzoVuelo extends PanelLienzo {
         };
         g2.setColor(Tema.MENU_SELECCION);
         g2.fillRoundRect(x, y, RETRATO, RETRATO, 12, 12);
+        // Con el control del avión, el retrato tiembla un poco
+        int tiembla = gesto == Gesto.INTERVIENE ? (int) Math.round(2 * Math.sin(segundos() * 40)) : 0;
         if (sprite != null) {
-            dibujarSprite(g2, sprite, x, y, RETRATO, RETRATO, "", Tema.MENU_SELECCION);
+            Shape recorte = g2.getClip();
+            g2.clip(new RoundRectangle2D.Double(x, y, RETRATO, RETRATO, 12, 12));
+            dibujarSprite(g2, sprite, x + tiembla, y, RETRATO, RETRATO, "", Tema.MENU_SELECCION);
+            g2.setClip(recorte);
         } else {
-            RetratoCopiloto.dibujar(g2, copiloto.dibujo(), x, y, gesto, segundos());
+            RetratoCopiloto.dibujar(g2, copiloto.dibujo(), x + tiembla, y, gesto, segundos());
         }
         Stroke anterior = g2.getStroke();
         g2.setStroke(new BasicStroke(3f));
@@ -728,6 +761,7 @@ public class LienzoVuelo extends PanelLienzo {
         // El globo de lo que dice
         int xGlobo = x + RETRATO + 16;
         int anchoGlobo = ancho - RETRATO - 16;
+        dibujarHabilidad(g2, xGlobo, y + RETRATO + 6, anchoGlobo);
         String mensaje = vuelo.getMensaje();
         g2.setColor(mensaje.isEmpty() ? Tema.MENU_SELECCION : Tema.PANEL);
         g2.fillRoundRect(xGlobo, y, anchoGlobo, RETRATO, 14, 14);
@@ -752,6 +786,36 @@ public class LienzoVuelo extends PanelLienzo {
         for (int k = 0; k < lineas.longitud(); k++) {
             g2.drawString(lineas.obtener(k), xGlobo + 12, yLinea + k * entre);
         }
+    }
+
+    /**
+     * Debajo del globo, la habilidad del copiloto: apagada mientras no se
+     * activa, con la barra de lo que le queda mientras dura, y marcada al
+     * terminar.
+     */
+    private void dibujarHabilidad(Graphics2D g2, int x, int y, int ancho) {
+        if (vuelo.getEstado() == Estado.EN_TIERRA) {
+            return;
+        }
+        Copiloto copiloto = vuelo.getCopiloto();
+        boolean activa = vuelo.isHabilidadActiva();
+        String texto = activa ? copiloto.poder() + ": " + Math.max(1, (int) Math.ceil(vuelo.getSegundosDeHabilidad())) + " s"
+                : vuelo.isHabilidadUsada() ? copiloto.poder() + ": ya la usó en este vuelo"
+                : "Habilidad: " + copiloto.poder() + " (en algún momento del vuelo)";
+        int alto = 22;
+        g2.setColor(Tema.MENU_SELECCION);
+        g2.fillRoundRect(x, y, ancho, alto, alto, alto);
+        if (activa) {
+            g2.setColor(Tema.JUEGO_ORO);
+            g2.fillRoundRect(x, y, (int) Math.max(alto, ancho * vuelo.habilidadRestante()), alto, alto, alto);
+        }
+        g2.setFont(Tema.DIMINUTA);
+        g2.setColor(activa ? Tema.TEXTO : Tema.MENU_TEXTO_SUAVE);
+        FontMetrics fm = g2.getFontMetrics();
+        while (fm.stringWidth(texto) > ancho - 20 && texto.length() > 4) {
+            texto = texto.substring(0, texto.length() - 2).trim() + "…";
+        }
+        g2.drawString(texto, x + 10, y + (alto + fm.getAscent() - fm.getDescent()) / 2);
     }
 
     /** Parte un texto en renglones que quepan en un ancho, sin cortar palabras. */
@@ -841,8 +905,7 @@ public class LienzoVuelo extends PanelLienzo {
                 : ruta.esDirecta() ? "Bogotá → " + vuelo.getDestino() : ruta.codigos();
         String porcentaje = enTierra ? "" : vuelo.isEmergencia()
                 ? Math.round(progreso * 100) + " %  ·  bajó a " + Dinero.numero(vuelo.getKmQueFaltaron()) + " km"
-                : Math.round(progreso * 100) + " %  ·  faltan " + Math.max(0, Math.round(vuelo.getDuracion() - vuelo.getTiempo()))
-                        + " s";
+                : Math.round(progreso * 100) + " %  ·  faltan " + Math.round(vuelo.getSegundosQueFaltan()) + " s";
         // Con una ruta larga no cabe todo: primero se quita «PROGRESO», y si aún no cabe, va solo la próxima parada
         FontMetrics fm = g2.getFontMetrics();
         int cabe = ancho - fm.stringWidth(porcentaje) - 10;

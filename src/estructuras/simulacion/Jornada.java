@@ -135,6 +135,8 @@ public class Jornada {
     private int intervenciones;
     private int litrosManiobras;
     private int[] maniobrasPorTramo;   // los litros de las maniobras sin alerta en cada tramo
+    private int[] ahorroPorTramo;      // los litros que no se gastaron en cada tramo por la habilidad del copiloto
+    private int litrosDevueltos;       // lo que se ahorró en el último tramo: no se usó y se devuelve
     private double mejorReaccion;
     private int maniobrasSinAlerta;
     private long cobroCopiloto;
@@ -195,6 +197,7 @@ public class Jornada {
         this.ruta = ruta;
         this.destino = ruta.destino();
         this.maniobrasPorTramo = new int[ruta.tramos()];
+        this.ahorroPorTramo = new int[ruta.tramos()];
         this.modelo = asientos.getModelo();
         this.capacidad = asientos.capacidad();
         this.litros = asientos.getLitros();
@@ -411,6 +414,7 @@ public class Jornada {
         tramoEmergencia = -1;
         tramoSinReserva = -1;
         litrosAlLlegar = 0;
+        litrosDevueltos = 0;
         llegada = Llegada.CON_RESERVA;
         costoLlegada = 0;
         int largo = ruta.tramoMasLargo();
@@ -420,7 +424,7 @@ public class Jornada {
             int delTramo = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(i), viajan);
             int reserva = Economia.litrosQueSeGastan(modelo, ruta.kmTramo(i) + Economia.RESERVA_KM, viajan)
                     - delTramo;
-            int gasta = delTramo + maniobrasPorTramo[i];
+            int gasta = delTramo + maniobrasPorTramo[i] - ahorroPorTramo[i];
             int sobran = litros - gasta;
             litrosGastados += Math.min(litros, gasta); // no se puede gastar más de lo que había
             if (sobran < 0) {
@@ -441,6 +445,7 @@ public class Jornada {
                 litrosRecargados += gasta; // en la escala se llena otra vez
             } else {
                 litrosAlLlegar = sobran;
+                litrosDevueltos = ahorroPorTramo[i]; // en los otros tramos, lo ahorrado ya se dejó de recargar
             }
         }
     }
@@ -518,6 +523,7 @@ public class Jornada {
         litrosManiobras = vuelo.getLitrosDeManiobras();
         for (int i = 0; i < maniobrasPorTramo.length; i++) {
             maniobrasPorTramo[i] = vuelo.getLitrosDeManiobrasEnTramo(i);
+            ahorroPorTramo[i] = vuelo.getLitrosAhorradosEnTramo(i);
         }
         mejorReaccion = vuelo.getMejorReaccion();
         maniobrasSinAlerta = vuelo.getManiobrasSinAlerta();
@@ -953,12 +959,25 @@ public class Jornada {
     }
 
     /**
-     * Devuelve lo que costó el combustible que se cargó en Bogotá y en las escalas.
+     * Devuelve lo que costó el combustible que se cargó en Bogotá y en las
+     * escalas, menos lo que la habilidad del copiloto ahorró en el último
+     * tramo (ver getLitrosDevueltos).
      *
      * @return el costo del combustible, en pesos
      */
     public long costoCombustible() {
-        return (long) (litros + litrosRecargados) * Economia.PRECIO_LITRO;
+        return (long) (litros + litrosRecargados - litrosDevueltos) * Economia.PRECIO_LITRO;
+    }
+
+    /**
+     * Devuelve los litros que la habilidad del copiloto (el atajo o el
+     * planeo) ahorró en el último tramo: no se usaron, así que no se cobran
+     * (los de los otros tramos ya no se recargaron en la escala).
+     *
+     * @return los litros devueltos
+     */
+    public int getLitrosDevueltos() {
+        return litrosDevueltos;
     }
 
     /**

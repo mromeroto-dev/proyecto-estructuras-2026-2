@@ -171,21 +171,23 @@ public final class Sprites {
         ranura("comun/nodo", Tipo.IMAGEN, 16, 16, "Un nodo redondo (el valor va encima).");
         ranura("comun/persona", Tipo.IMAGEN, 16, 16, "La silueta blanca de los pasajeros sin retrato (va sobre el círculo de su color).");
 
-        // El juego: los personajes (de cuerpo entero, de cualquier proporción), los fondos y la interfaz
-        String[][] personajes = {{"millonario", "Máximo, el millonario: puede ser bien alto y angosto", "64", "192"},
-            {"tecnico", "el técnico (explica el tutorial y arregla el índice)", "64", "128"},
-            {"profesor", "el profesor", "64", "128"}, {"jugador", "el jugador", "64", "120"},
-            {"dian", "quien viene de la DIAN", "64", "124"},
-            {"presentadora", "la presentadora del noticiero", "64", "124"}};
+        // El juego: los personajes (de busto o de cuerpo entero; el jugador no se ve), los fondos y la interfaz
+        String[][] personajes = {{"millonario", "Máximo, el millonario", "200", "200"},
+            {"tecnico", "el técnico (explica el tutorial y arregla el índice)", "200", "200"},
+            {"profesor", "el profe Jonatan, el que da la clase (aparte de su retrato de copiloto)", "200", "200"},
+            {"dian", "quien viene de la DIAN", "200", "200"},
+            {"presentadora", "la presentadora del noticiero", "200", "200"}};
         String[][] gestos = {{"normal", "contento", "enojado", "telefono"}, {"normal", "contento"}, {"normal"},
-            {"normal", "dormido"}, {"normal"}, {"normal", "contento"}};
+            {"normal"}, {"normal", "contento"}};
         for (int p = 0; p < personajes.length; p++) {
             for (String gesto : gestos[p]) {
                 ranura("personajes/" + personajes[p][0] + "_" + gesto, Tipo.IMAGEN, Integer.parseInt(personajes[p][2]),
                         Integer.parseInt(personajes[p][3]), "La historia: " + personajes[p][1] + (gesto.equals("normal") ? "."
-                                : " (" + gesto + "; si falta, se usa el normal).") + " De cuerpo entero y con los pies abajo: no se"
-                                + " deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual,"
-                                + " así que el más alto se ve más alto.");
+                                : " (" + gesto + "; si falta, se usa el normal).") + " De busto, de la cintura para arriba y con"
+                                + " el fondo transparente, como los de los copilotos: se ve grande, con la cintura detrás del"
+                                + " cuadro de diálogo, como en las novelas visuales. También puede ser de cuerpo entero (más de"
+                                + " una vez y media tan alto como ancho), con los pies abajo. No se deforma, y los de una escena"
+                                + " se agrandan igual.");
             }
         }
         for (String[] escena : new String[][] {{"menu", "El menú inicial, los créditos y el balance"},
@@ -195,6 +197,10 @@ public final class Sprites {
                 + " izquierda)"}}) {
             ranura("escenas/" + escena[0], Tipo.FONDO, 320, 180, escena[1] + "." + DE_FONDO);
         }
+        ranura("escenas/contratacion", Tipo.FONDO, 320, 180, "La contratación del copiloto, al empezar cada ciclo (el copiloto"
+                + " va a la izquierda, su ficha a la derecha y el cuadro de diálogo abajo)." + DE_FONDO);
+        ranura("juego/sello_contratado", Tipo.IMAGEN, 104, 44, "El sello que cae al contratar al copiloto (se ve a 260 × 110,"
+                + " torcido).");
         ranura("juego/titulo", Tipo.IMAGEN, 240, 80, "El título del menú inicial (se ve a 480 × 160).");
         ranura("juego/casilla", Tipo.MARCO, 24, 24, "Una casilla de guardado del menú inicial.");
         ranura("juego/dialogo", Tipo.MARCO, 24, 24, "El papel de los diálogos, del tutorial, de la pausa y del balance.");
@@ -300,12 +306,14 @@ public final class Sprites {
         Copilotos copilotos = new Copilotos();
         for (int ciclo = 1; ciclo <= ModuloVuelo.NIVELES; ciclo++) {
             String dibujo = copilotos.de(ciclo).dibujo();
-            if (buscar("copiloto/" + dibujo + "_normal") == null) {
-                String quien = "Vuelo: " + copilotos.de(ciclo).nombre() + ", copiloto del ciclo " + ciclo;
-                ranura("copiloto/" + dibujo + "_normal", Tipo.IMAGEN, 32, 32, quien + ", en silencio (se ve a × 3).");
-                ranura("copiloto/" + dibujo + "_habla", Tipo.IMAGEN, 32, 32, quien + ", diciendo algo.");
-                ranura("copiloto/" + dibujo + "_alerta", Tipo.IMAGEN, 32, 32, quien + ", avisando de algo.");
-                ranura("copiloto/" + dibujo + "_interviene", Tipo.IMAGEN, 32, 32, quien + ", con el control del avión.");
+            if (buscar("copiloto/" + dibujo) == null) {
+                String quien = copilotos.de(ciclo).nombre() + ", copiloto del ciclo " + ciclo;
+                ranura("copiloto/" + dibujo, Tipo.IMAGEN, 200, 200, "Vuelo: " + quien + ". El retrato del tablero, cuadrado"
+                        + " (se ve a 112 × 112). Si se quiere uno por gesto: " + dibujo + "_habla, " + dibujo + "_alerta y " + dibujo
+                        + "_interviene (el que falte es este).");
+                ranura("copiloto/" + dibujo + "_presentacion", Tipo.IMAGEN, 200, 200, "La contratación de " + quien
+                        + ", al empezar el ciclo: de la cintura para arriba, con el fondo transparente (se ve grande, a la"
+                        + " izquierda, con los píxeles parejos).");
             }
         }
         // Los aviones: cada modelo puede tener el suyo (ver Aviones)

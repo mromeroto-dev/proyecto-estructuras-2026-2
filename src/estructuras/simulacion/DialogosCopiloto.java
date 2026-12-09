@@ -83,7 +83,18 @@ public final class DialogosCopiloto {
                 "{destino}. Le paso la cuenta de mis maniobras, capitán: {cobrado}."),
         /** Al llegar, si hubo maniobras sin alerta (va después de la línea de llegada). Comodines: {sinalerta}, {litros}. */
         SIN_ALERTA_AL_LLEGAR("sin alerta al llegar", "Y las maniobras sin motivo gastaron {litros} L.",
-                "Ojo con las maniobras sin motivo: se fueron {litros} L en eso.");
+                "Ojo con las maniobras sin motivo: se fueron {litros} L en eso."),
+        /** Cuando se activa su habilidad (ver Habilidad). Comodines: {habilidad}, {segundos}. */
+        HABILIDAD("habilidad", "Capitán, déjeme ayudarle: {habilidad}, por {segundos} segundos.",
+                "¡{habilidad}! Aproveche estos {segundos} segundos."),
+        /**
+         * Cuando interviene sin cobrar, por su habilidad: en el período de prueba,
+         * o en la recuperación (el obstáculo vuelve al final del radar).
+         */
+        SIN_COBRO("interviene sin cobro", "Esquivé yo, pero esta no se la cobro.",
+                "Tomé el control un segundo. Tranquilo: esta va por mi cuenta."),
+        /** Lo que dice en la pantalla de su contratación, al empezar el ciclo: todos los renglones, en orden. Comodín: {nombre}. */
+        PRESENTACION("presentacion", "Mucho gusto, capitán. Soy {nombre} y desde hoy vuelo con usted.");
 
         private final String seccion;
         private final String[] respaldo;
@@ -189,6 +200,27 @@ public final class DialogosCopiloto {
      */
     public int cuantas(Momento momento) {
         return lineas.obtener(momento.ordinal()).longitud();
+    }
+
+    /**
+     * Devuelve todas las líneas de un momento, en el orden del archivo (por
+     * ejemplo, las de la presentación, que se dicen una tras otra).
+     *
+     * @param momento   cuándo se dicen
+     * @param reemplazos los comodines y sus valores, de a pares
+     * @return las líneas, con los comodines ya cambiados
+     */
+    public Arreglo<String> todas(Momento momento, String... reemplazos) {
+        Arreglo<String> suyas = lineas.obtener(momento.ordinal());
+        Arreglo<String> dichas = new Arreglo<>();
+        for (int i = 0; i < suyas.longitud(); i++) {
+            String linea = suyas.obtener(i);
+            for (int k = 0; k + 1 < reemplazos.length; k += 2) {
+                linea = linea.replace("{" + reemplazos[k] + "}", reemplazos[k + 1]);
+            }
+            dichas.agregar(linea);
+        }
+        return dichas;
     }
 
     /**

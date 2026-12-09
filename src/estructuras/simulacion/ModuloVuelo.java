@@ -42,6 +42,15 @@ import java.util.Random;
  * Dificultad, y se ajusta en ConfiguracionVuelo. También cambia el copiloto:
  * en cada jornada va uno distinto, con sus propias líneas (ver Copilotos).
  *
+ * Cada copiloto tiene una habilidad (ver Habilidad) que se activa sola una vez
+ * por vuelo, en un momento al azar entre el 25 % y el 60 % del vuelo, y dura
+ * unos segundos: sus intervenciones no se cobran (prueba), el avión avanza al
+ * doble por un atajo (atajo), no se gasta combustible (planeo), el radar se
+ * vacía y no llega nada (despeje), o el obstáculo que se falla no se cobra y
+ * vuelve al final de la cola circular (recuperación). Si el capitán le deja el
+ * vuelo al copiloto antes, ya no se activa. Lo que el atajo y el planeo ahorran
+ * de combustible se descuenta del tramo (ver getLitrosAhorradosEnTramo).
+ *
  * El módulo no sabe de pantallas: avanza con el tiempo que le pasan (ver
  * avanzar), y con la misma semilla salen los mismos obstáculos.
  */
@@ -278,8 +287,9 @@ public class ModuloVuelo {
      * @param hecha     la maniobra que hizo el capitán, o null si no hizo ninguna
      * @param reaccion  cuánto tardó en reaccionar desde que se abrió la ventana, en segundos
      * @param cuando    en qué segundo del vuelo pasó
+     * @param cobro     lo que cobró el copiloto por él, en pesos (0 si se esquivó, o si por su habilidad no lo cobró)
      */
-    public record Suceso(Resultado resultado, Obstaculo obstaculo, Maniobra hecha, double reaccion, double cuando) {
+    public record Suceso(Resultado resultado, Obstaculo obstaculo, Maniobra hecha, double reaccion, double cuando, long cobro) {
     }
 
     private final Copilotos copilotos;
@@ -313,6 +323,17 @@ public class ModuloVuelo {
     private int sinAlerta;            // maniobras sin nada a qué reaccionar (cada una gasta combustible)
     private double cuandoSinAlerta = -10;
     private long cobrado;             // lo que lleva cobrado el copiloto por sus intervenciones, en pesos
+
+    // La habilidad del copiloto (ver Habilidad)
+    private boolean conHabilidades = true;
+    private double cuandoHabilidad = Double.MAX_VALUE; // en qué segundo se activa
+    private double finHabilidad = -1; // hasta qué segundo dura (-1 si todavía no se activa)
+    private boolean habilidadUsada;
+    private double adelanto;          // los segundos de ruta que se saltó el atajo
+    private double[] ahorroDelTramo = {0}; // los litros que no se gastaron en cada tramo, por el atajo o el planeo
+    private int sinCobro;             // las intervenciones que no se cobraron (período de prueba)
+    private int recuperados;          // los obstáculos que volvieron al final del radar (recuperación)
+    private int despejados;           // los que se fueron del radar sin pasar (despeje)
 
     // Combustible (en litros)
     private int litrosCargados;       // con eso sale de Bogotá, y con eso sale de cada escala
@@ -443,6 +464,7 @@ public class ModuloVuelo {
         delTramo = new int[tramos];
         reservaDelTramo = new int[tramos];
         maniobrasDelTramo = new int[tramos];
+        ahorroDelTramo = new double[tramos];
         finDeTramo = new double[tramos];
         int recorridos = 0;
         for (int i = 0; i < tramos; i++) {
@@ -457,6 +479,13 @@ public class ModuloVuelo {
         duracion = Math.max(30, Math.min(60, 28 + ruta.kmTotal() / 280.0));
         radar = new ColaCircular<>(CAPACIDAD_RADAR);
         t = 0;
+        adelanto = 0;
+        habilidadUsada = false;
+        finHabilidad = -1;
+        cuandoHabilidad = conHabilidades ? duracion * (0.25 + 0.35 * azar.nextDouble()) : Double.MAX_VALUE;
+        sinCobro = 0;
+        recuperados = 0;
+        despejados = 0;
         paraElProximo = 0.4;
         generados = 0;
         esquivados = 0;
@@ -511,6 +540,20 @@ public class ModuloVuelo {
         }
         double dt = Math.max(0, Math.min(0.25, segundos));
         t += dt;
+        // La habilidad del copiloto: se activa una vez, cuando le toca (y cuando no esté diciendo algo importante)
+        if (!habilidadUsada && !automatico && t >= cuandoHabilidad && t >= protegidoHasta) {
+            activarHabilidad();
+        }
+        if (isHabilidadActiva()) {
+            double queda = Math.max(0, duracion - t - adelanto);
+            if (getHabilidad() == Habilidad.ATAJO) {
+                double salto = Math.min(dt, queda); // por el atajo, el avión avanza al doble
+                adelanto += salto;
+                ahorrar(salto);
+            } else if (getHabilidad() == Habilidad.PLANEO) {
+                ahorrar(Math.min(dt, queda)); // con los motores apagados, ese rato no gasta
+            }
+        }
         // ¿Llegó a una escala? Si el tanque se vació antes, no alcanzó a llegar
         while (tramo < finDeTramo.length - 1 && progreso() >= finDeTramo[tramo]) {
             if (litrosAlLlegar() < 0) {
@@ -530,8 +573,9 @@ public class ModuloVuelo {
         while (!radar.esVacia() && radar.frente().tiempo <= 0) {
             resolver(Resultado.TARDE, null);
         }
-        // El radar detecta otro, si ya toca y le cabe (los últimos segundos del vuelo ya no)
-        if (t < duracion - ALCANCE_RADAR) {
+        // El radar detecta otro, si ya toca y le cabe (los últimos segundos del vuelo ya no, ni con la ruta despejada)
+        boolean despejado = isHabilidadActiva() && getHabilidad() == Habilidad.DESPEJE;
+        if (t + adelanto < duracion - ALCANCE_RADAR && !despejado) {
             paraElProximo -= dt;
             if (paraElProximo <= 0) {
                 if (radar.esLlena()) {
@@ -580,8 +624,37 @@ public class ModuloVuelo {
         if (t >= mensajeHasta) {
             gesto = Gesto.NORMAL;
         }
-        if (t >= duracion && radar.esVacia()) {
+        if (t + adelanto >= duracion && radar.esVacia()) {
             aterrizar();
+        }
+    }
+
+    /**
+     * Se activa la habilidad del copiloto: lo dice, y si es el despeje, el
+     * radar se vacía (cada obstáculo sale por el frente de la cola circular).
+     */
+    private void activarHabilidad() {
+        habilidadUsada = true;
+        Habilidad h = getHabilidad();
+        finHabilidad = t + h.segundos();
+        if (h == Habilidad.DESPEJE) {
+            while (!radar.esVacia()) {
+                radar.desencolar();
+                despejados++;
+            }
+        }
+        decir(Momento.HABILIDAD, Gesto.HABLA, "habilidad", getCopiloto().poder(), "segundos",
+                String.valueOf((int) Math.round(h.segundos())));
+        protegidoHasta = t + 2.2;
+        avisar();
+    }
+
+    /** Anota los litros que no se gastaron en tantos segundos de vuelo del tramo de ahora. */
+    private void ahorrar(double segundosDeVuelo) {
+        double inicio = tramo == 0 ? 0 : finDeTramo[tramo - 1];
+        double segundosDelTramo = (finDeTramo[tramo] - inicio) * duracion;
+        if (segundosDelTramo > 0) {
+            ahorroDelTramo[tramo] = Math.min(delTramo[tramo], ahorroDelTramo[tramo] + delTramo[tramo] * segundosDeVuelo / segundosDelTramo);
         }
     }
 
@@ -632,6 +705,9 @@ public class ModuloVuelo {
      * Si con ella se vacía el tanque, aterrizaje de emergencia.
      */
     private void maniobraSinAlerta() {
+        if (isHabilidadActiva() && getHabilidad() == Habilidad.PLANEO) {
+            return; // planeando, con los motores apagados, la maniobra no gasta (y no hay regaño)
+        }
         sinAlerta++;
         litrosDeManiobras += litrosPorManiobra;
         maniobrasDelTramo[tramo] += litrosPorManiobra;
@@ -648,11 +724,31 @@ public class ModuloVuelo {
         avisar();
     }
 
-    /** Saca al del frente de la cola circular y anota cómo se resolvió. */
+    /**
+     * Saca al del frente de la cola circular y anota cómo se resolvió. Si no
+     * se esquivó y está la recuperación, no se cobra: vuelve a entrar por el
+     * final de la cola, como si lo acabara de detectar el radar.
+     */
     private void resolver(Resultado resultado, Maniobra hecha) {
         Obstaculo o = radar.desencolar();
         double reaccion = Math.max(0, ventana() - Math.max(0, o.tiempo));
-        ultimoSuceso = new Suceso(resultado, o, hecha, reaccion, t);
+        boolean fallo = resultado != Resultado.ESQUIVADO;
+        if (fallo && isHabilidadActiva() && getHabilidad() == Habilidad.RECUPERACION) {
+            recuperados++;
+            ultimoSuceso = new Suceso(resultado, o, hecha, reaccion, t, 0);
+            o.tiempo = ALCANCE_RADAR;
+            o.avisado = false;
+            radar.encolar(o); // acaba de salir uno, así que cabe
+            ultimaManiobra = Maniobra.para(o.carril);
+            cuandoManiobra = t;
+            decir(Momento.SIN_COBRO, Gesto.INTERVIENE, "obstaculo", o.tipo.toString(), "lado", o.carril.toString(),
+                    "maniobra", Maniobra.para(o.carril).toString());
+            protegidoHasta = t + 1.8;
+            avisar();
+            return;
+        }
+        boolean gratis = fallo && isHabilidadActiva() && getHabilidad() == Habilidad.PRUEBA;
+        ultimoSuceso = new Suceso(resultado, o, hecha, reaccion, t, fallo && !gratis ? dificultad.cobroCopiloto() : 0);
         if (resultado == Resultado.ESQUIVADO) {
             esquivados++;
             sumaReacciones += reaccion;
@@ -666,12 +762,16 @@ public class ModuloVuelo {
             } else {
                 equivocadas++;
             }
-            cobrado += dificultad.cobroCopiloto();
+            if (gratis) {
+                sinCobro++;
+            } else {
+                cobrado += dificultad.cobroCopiloto();
+            }
             // El avión se mueve como lo mueve el copiloto
             ultimaManiobra = Maniobra.para(o.carril);
             cuandoManiobra = t;
             if (!automatico) {
-                decir(resultado == Resultado.TARDE ? Momento.TARDE : Momento.EQUIVOCADA, Gesto.INTERVIENE,
+                decir(gratis ? Momento.SIN_COBRO : resultado == Resultado.TARDE ? Momento.TARDE : Momento.EQUIVOCADA, Gesto.INTERVIENE,
                         "obstaculo", o.tipo.toString(), "lado", o.carril.toString(),
                         "maniobra", Maniobra.para(o.carril).toString());
                 protegidoHasta = t + 1.8; // que alcance a leerse antes del aviso del siguiente
@@ -686,7 +786,7 @@ public class ModuloVuelo {
      * dice, y las alertas de combustible vuelven a empezar.
      */
     private void hacerEscala() {
-        int recarga = delTramo[tramo] + maniobrasDelTramo[tramo];
+        int recarga = delTramo[tramo] + maniobrasDelTramo[tramo] - getLitrosAhorradosEnTramo(tramo);
         litrosRecargados += recarga;
         tramo++;
         avisoReserva = false;
@@ -872,7 +972,16 @@ public class ModuloVuelo {
      * @return de 0 (recién despega) a 1 (llegó)
      */
     public double progreso() {
-        return duracion <= 0 ? 0 : Math.max(0, Math.min(1, t / duracion));
+        return duracion <= 0 ? 0 : Math.max(0, Math.min(1, (t + adelanto) / duracion));
+    }
+
+    /**
+     * Devuelve cuántos segundos faltan para llegar (el atajo los acorta).
+     *
+     * @return los segundos que faltan, o 0 si ya llegó
+     */
+    public double getSegundosQueFaltan() {
+        return Math.max(0, duracion - t - adelanto);
     }
 
     /**
@@ -1093,6 +1202,122 @@ public class ModuloVuelo {
         return cuandoSinAlerta;
     }
 
+    // --- Consultas: la habilidad del copiloto ---
+
+    /**
+     * Prende o apaga las habilidades de los copilotos (por defecto, prendidas).
+     * Vale desde el próximo despegue.
+     *
+     * @param prendidas false para que ningún copiloto use su habilidad
+     */
+    public void setHabilidades(boolean prendidas) {
+        conHabilidades = prendidas;
+    }
+
+    /**
+     * Devuelve la habilidad del copiloto de este vuelo.
+     *
+     * @return su habilidad
+     */
+    public Habilidad getHabilidad() {
+        return getCopiloto().habilidad();
+    }
+
+    /**
+     * Indica si la habilidad del copiloto está funcionando ahora.
+     *
+     * @return true mientras dura
+     */
+    public boolean isHabilidadActiva() {
+        return estado == Estado.VOLANDO && t < finHabilidad;
+    }
+
+    /**
+     * Indica si en este vuelo ya se activó la habilidad (dure aún o no).
+     *
+     * @return true si ya se activó
+     */
+    public boolean isHabilidadUsada() {
+        return habilidadUsada;
+    }
+
+    /**
+     * Devuelve qué parte de la habilidad queda.
+     *
+     * @return de 1 (se acaba de activar) a 0 (se acabó o no se ha activado)
+     */
+    public double habilidadRestante() {
+        return isHabilidadActiva() ? (finHabilidad - t) / getHabilidad().segundos() : 0;
+    }
+
+    /**
+     * Devuelve cuántos segundos le quedan a la habilidad.
+     *
+     * @return los segundos, o 0 si no está activa
+     */
+    public double getSegundosDeHabilidad() {
+        return isHabilidadActiva() ? finHabilidad - t : 0;
+    }
+
+    /**
+     * Devuelve en qué segundo del vuelo se activó la habilidad.
+     *
+     * @return el segundo, o -10 si todavía no se ha activado
+     */
+    public double getCuandoHabilidad() {
+        return habilidadUsada ? finHabilidad - getHabilidad().segundos() : -10;
+    }
+
+    /**
+     * Devuelve cuántas intervenciones no se cobraron por el período de prueba.
+     *
+     * @return las intervenciones gratis
+     */
+    public int getSinCobro() {
+        return sinCobro;
+    }
+
+    /**
+     * Devuelve cuántas veces un obstáculo fallado volvió al final del radar (recuperación).
+     *
+     * @return los recuperados
+     */
+    public int getRecuperados() {
+        return recuperados;
+    }
+
+    /**
+     * Devuelve cuántos obstáculos se fueron del radar sin pasar (despeje).
+     *
+     * @return los despejados
+     */
+    public int getDespejados() {
+        return despejados;
+    }
+
+    /**
+     * Devuelve los litros que no se gastaron en un tramo por la habilidad (el atajo o el planeo).
+     *
+     * @param i el tramo, desde 0
+     * @return los litros ahorrados (0 si el tramo no existe)
+     */
+    public int getLitrosAhorradosEnTramo(int i) {
+        return i >= 0 && i < ahorroDelTramo.length ? (int) Math.round(ahorroDelTramo[i]) : 0;
+    }
+
+    /**
+     * Devuelve los litros que no se gastaron en todo el vuelo por la habilidad.
+     *
+     * @return los litros ahorrados
+     */
+    public int getLitrosAhorrados() {
+        int total = 0;
+        for (int i = 0; i < ahorroDelTramo.length; i++) {
+            total += getLitrosAhorradosEnTramo(i);
+        }
+        return total;
+    }
+
     // --- Consultas: el combustible y las alertas ---
 
     /**
@@ -1106,7 +1331,7 @@ public class ModuloVuelo {
 
     /** Lo cargado menos lo que ya gastó este tramo y sus maniobras: negativo si ya se vació el tanque. */
     private double litrosEnElTanque() {
-        return litrosCargados - delTramo[tramo] * progresoDelTramo() - maniobrasDelTramo[tramo];
+        return litrosCargados - delTramo[tramo] * progresoDelTramo() - maniobrasDelTramo[tramo] + ahorroDelTramo[tramo];
     }
 
     /** Qué parte del tramo de ahora va, de 0 a 1. */
@@ -1153,7 +1378,7 @@ public class ModuloVuelo {
      * @return lo cargado menos todo el viaje y las maniobras hasta ahora (negativo si no alcanza)
      */
     public int litrosAlLlegar() {
-        return litrosCargados - delTramo[tramo] - maniobrasDelTramo[tramo];
+        return litrosCargados - delTramo[tramo] - maniobrasDelTramo[tramo] + getLitrosAhorradosEnTramo(tramo);
     }
 
     /**

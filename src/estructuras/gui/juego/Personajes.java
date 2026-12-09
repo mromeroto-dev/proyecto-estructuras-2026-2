@@ -17,15 +17,18 @@ import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 
 /**
- * Los personajes de la historia, de cuerpo entero. Cada uno tiene sus sprites
- * en personajes/ («millonario_normal», «millonario_contento»...); si falta el
- * del gesto se usa el normal, y si no hay ninguno se dibuja uno.
+ * Los personajes de la historia. Cada uno tiene sus sprites en personajes/
+ * («millonario_normal», «millonario_contento»...); si falta el del gesto se
+ * usa el normal, y si no hay ninguno se dibuja uno de cuerpo entero. El
+ * jugador no se ve: la escena es lo que él ve (ver seVe).
  *
- * Un sprite puede tener cualquier proporción (el de Máximo es muy alto y
- * angosto): nunca se deforma, se apoya en el piso y se agranda lo mismo a lo
- * ancho que a lo alto hasta llenar el alto que se le da. Los de una misma
- * escena se agrandan igual, así que uno que se dibujó más alto se ve más alto
- * que los demás.
+ * Un sprite puede ser de cuerpo entero o de busto (de la cintura para arriba,
+ * como los de los copilotos: casi tan ancho como alto, ver esBusto). Los de
+ * busto se ven como en las novelas visuales: grandes, con la cintura detrás
+ * del cuadro de diálogo. Los de cuerpo entero se apoyan en el piso. Ninguno
+ * se deforma: se agranda lo mismo a lo ancho que a lo alto hasta llenar el
+ * alto que se le da, y los de una misma escena se agrandan igual, así que uno
+ * que se dibujó más alto se ve más alto que los demás.
  */
 final class Personajes {
 
@@ -37,6 +40,20 @@ final class Personajes {
     private Personajes() {
     }
 
+    /** El dibujo del jugador, que no se ve. */
+    static final String JUGADOR = "jugador";
+
+    /**
+     * Indica si un personaje se ve en escena. El jugador no: la escena es lo
+     * que él ve, y lo que dice sale solo en el cuadro de diálogo.
+     *
+     * @param dibujo quién es («» si es el narrador)
+     * @return true si hay que dibujarlo
+     */
+    static boolean seVe(String dibujo) {
+        return !dibujo.isEmpty() && !dibujo.equals(JUGADOR);
+    }
+
     /** El sprite de un personaje con un gesto, a su tamaño real, o null si no hay. */
     static BufferedImage sprite(String dibujo, String gesto) {
         if (dibujo.isEmpty()) {
@@ -44,6 +61,19 @@ final class Personajes {
         }
         BufferedImage img = gesto.isEmpty() ? null : Sprites.real("personajes/" + dibujo + "_" + gesto);
         return img != null ? img : Sprites.real("personajes/" + dibujo + "_normal");
+    }
+
+    /**
+     * Indica si el sprite de un personaje es de busto (de la cintura para
+     * arriba): si no es más de una vez y media tan alto como ancho. Los de
+     * cuerpo entero son mucho más altos que anchos.
+     *
+     * @param dibujo quién es
+     * @return true si tiene sprite y es de busto
+     */
+    static boolean esBusto(String dibujo) {
+        BufferedImage img = sprite(dibujo, "");
+        return img != null && img.getHeight() <= img.getWidth() * 1.5;
     }
 
     /**
@@ -93,8 +123,8 @@ final class Personajes {
      * Dibuja un personaje de pie.
      *
      * @param g2     el lápiz
-     * @param dibujo quién es («millonario», «tecnico», «profesor», «dian», «presentadora» o «jugador»; otro se dibuja
-     *               como el jugador)
+     * @param dibujo quién es («millonario», «tecnico», «profesor», «dian» o «presentadora»; otro, sin sprite, se
+     *               dibuja como un estudiante cualquiera)
      * @param gesto  el gesto («» = normal)
      * @param cx     x del centro
      * @param piso   y de los pies
@@ -158,12 +188,15 @@ final class Personajes {
         g2.clip(circulo);
         BufferedImage img = sprite(dibujo, gesto);
         if (img != null) {
-            int lado = Math.min(img.getWidth(), img.getHeight());
+            // De cuerpo entero, el cuadrado de arriba; de busto, la cara (más o menos la mitad de arriba, al centro)
+            boolean busto = img.getHeight() <= img.getWidth() * 1.5;
+            int lado = busto ? (int) (Math.min(img.getWidth(), img.getHeight()) * 0.55) : Math.min(img.getWidth(), img.getHeight());
+            int arriba = busto ? (int) (img.getHeight() * 0.06) : 0;
             Object antes = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
             g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, diametro < lado
                     ? RenderingHints.VALUE_INTERPOLATION_BILINEAR : RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
             g2.drawImage(img, (int) (cx - diametro / 2), (int) (cy - diametro / 2), (int) (cx + diametro / 2),
-                    (int) (cy + diametro / 2), (img.getWidth() - lado) / 2, 0, (img.getWidth() + lado) / 2, lado, null);
+                    (int) (cy + diametro / 2), (img.getWidth() - lado) / 2, arriba, (img.getWidth() + lado) / 2, arriba + lado, null);
             if (antes != null) {
                 g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, antes);
             }
@@ -200,7 +233,7 @@ final class Personajes {
             case "tecnico" -> tecnico(g2, gesto, boca);
             case "dian" -> dian(g2, boca);
             case "presentadora" -> presentadora(g2, gesto, boca);
-            default -> jugador(g2, gesto, boca, t);
+            default -> estudiante(g2, boca);
         }
     }
 
@@ -235,7 +268,7 @@ final class Personajes {
         rect(g2, Tema.PERSONAJE_PIEL, -1.6, -75, 3.2, 4, 1);
         g2.setColor(Tema.PERSONAJE_PIEL);
         g2.fill(new RoundRectangle2D.Double(-4.6, -88, 9.2, 14, 8, 9));
-        ojos(g2, 0, -82.4, 1.9, 0.75, false);
+        ojos(g2, 0, -82.4, 1.9, 0.75);
         g2.setColor(Tema.PERSONAJE_PELO);
         g2.setStroke(new BasicStroke(0.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         if (gesto.equals("enojado")) {
@@ -283,7 +316,7 @@ final class Personajes {
         g2.fill(new Ellipse2D.Double(-9, -96, 18, 22));
         g2.setColor(Tema.TEXTO_SUAVE);
         g2.fill(new Arc2D.Double(-9.6, -98, 19.2, 18, 0, 180, Arc2D.CHORD));
-        ojos(g2, 0, -85, 3.6, 1.2, false);
+        ojos(g2, 0, -85, 3.6, 1.2);
         g2.setColor(Tema.JUEGO_BORDE);
         g2.setStroke(new BasicStroke(0.8f));
         g2.draw(new Ellipse2D.Double(-7, -88.4, 6.4, 6.4));
@@ -338,7 +371,7 @@ final class Personajes {
         g2.fill(new Arc2D.Double(-10.4, -99, 20.8, 20, 0, 180, Arc2D.CHORD));
         rect(g2, Lapiz.oscurecer(overol, 0.25), -13.5, -90.4, 20, 3, 3);
         circulo(g2, Tema.JUEGO_TEXTO, 0, -94.6, 2.2);
-        ojos(g2, 0, -84.4, 3.6, 1.2, false);
+        ojos(g2, 0, -84.4, 3.6, 1.2);
         g2.setColor(Lapiz.oscurecer(Tema.PELIGRO, 0.4));
         g2.setStroke(new BasicStroke(0.9f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         if (boca) {
@@ -386,7 +419,7 @@ final class Personajes {
         g2.fill(new Ellipse2D.Double(-9, -93, 18, 20));
         g2.setColor(Tema.PERSONAJE_PELO);
         g2.fill(new Arc2D.Double(-9.6, -96, 19.2, 14, 0, 180, Arc2D.CHORD));
-        ojos(g2, 0, -84, 3.6, 1.1, false);
+        ojos(g2, 0, -84, 3.6, 1.1);
         g2.setColor(Tema.JUEGO_BORDE);
         g2.setStroke(new BasicStroke(0.9f));
         g2.draw(new RoundRectangle2D.Double(-7.2, -87, 6.2, 5, 2, 2));
@@ -440,7 +473,7 @@ final class Personajes {
         g2.fill(new Arc2D.Double(-10.4, -98, 20.8, 19, 0, 180, Arc2D.CHORD));
         poligono(g2, Tema.PERSONAJE_PELO, -10.2, -89, 3, -89, -9.6, -81);
         poligono(g2, Tema.PERSONAJE_PELO, 10.2, -89, 5, -89, 9.6, -82);
-        ojos(g2, 0, -83.6, 3.6, 1.2, false);
+        ojos(g2, 0, -83.6, 3.6, 1.2);
         g2.setColor(Tema.JUEGO_ORO);
         g2.fill(new Ellipse2D.Double(-9.6, -80.4, 1.8, 1.8));
         g2.fill(new Ellipse2D.Double(7.8, -80.4, 1.8, 1.8));
@@ -455,9 +488,8 @@ final class Personajes {
         }
     }
 
-    /** El jugador: saco con capucha y morral; dormido, con los ojos cerrados y cabeceando. */
-    private static void jugador(Graphics2D g2, String gesto, boolean boca, double t) {
-        boolean dormido = gesto.equals("dormido");
+    /** Alguien sin dibujo propio: un estudiante de saco con capucha y morral. */
+    private static void estudiante(Graphics2D g2, boolean boca) {
         rect(g2, Color.WHITE, -8.6, -3.4, 8, 3.4, 2);
         rect(g2, Color.WHITE, 0.6, -3.4, 8, 3.4, 2);
         rect(g2, Tema.PERSONAJE_TRAJE, -7.6, -38, 7, 36, 2);
@@ -468,10 +500,6 @@ final class Personajes {
         rect(g2, Lapiz.oscurecer(Tema.PERSONAJE_ROPA, 0.15), 9, -70, 6, 27, 5);
         circulo(g2, Tema.PERSONAJE_PIEL, -12, -42, 3);
         circulo(g2, Tema.PERSONAJE_PIEL, 12, -42, 3);
-        AffineTransform antes = g2.getTransform();
-        if (dormido) {
-            g2.rotate(0.16 + 0.05 * Math.sin(t * 1.6), 0, -70);
-        }
         rect(g2, Tema.PERSONAJE_PIEL, -2.6, -75, 5.2, 6, 2);
         g2.setColor(Tema.PERSONAJE_PIEL);
         g2.fill(new Ellipse2D.Double(-9.5, -95, 19, 22));
@@ -479,25 +507,18 @@ final class Personajes {
         g2.fill(new Arc2D.Double(-10.5, -99, 21, 22, 0, 180, Arc2D.CHORD));
         poligono(g2, Tema.PERSONAJE_PELO, -10.4, -88.4, -3, -88.4, -8, -83);
         poligono(g2, Tema.PERSONAJE_PELO, 0, -88.6, 8, -88.6, 4, -85);
-        ojos(g2, 0, -83.6, 3.6, 1.3, dormido);
+        ojos(g2, 0, -83.6, 3.6, 1.3);
         g2.setColor(Lapiz.oscurecer(Tema.PELIGRO, 0.4));
-        if (dormido || boca) {
-            g2.fill(new Ellipse2D.Double(-1.6, -79.4, 3.2, dormido ? 3.6 : 2.6));
+        if (boca) {
+            g2.fill(new Ellipse2D.Double(-1.6, -79.4, 3.2, 2.6));
         } else {
             g2.setStroke(new BasicStroke(0.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g2.draw(new Arc2D.Double(-2, -80, 4, 2.4, 180, 180, Arc2D.OPEN));
         }
-        g2.setTransform(antes);
     }
 
-    private static void ojos(Graphics2D g2, double cx, double cy, double separacion, double radio, boolean cerrados) {
+    private static void ojos(Graphics2D g2, double cx, double cy, double separacion, double radio) {
         g2.setColor(Tema.JUEGO_BORDE);
-        if (cerrados) {
-            g2.setStroke(new BasicStroke(0.9f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g2.draw(new Arc2D.Double(cx - separacion - 1.6, cy - 1, 3.2, 2, 180, 180, Arc2D.OPEN));
-            g2.draw(new Arc2D.Double(cx + separacion - 1.6, cy - 1, 3.2, 2, 180, 180, Arc2D.OPEN));
-            return;
-        }
         g2.fill(new Ellipse2D.Double(cx - separacion - radio, cy - radio, 2 * radio, 2 * radio));
         g2.fill(new Ellipse2D.Double(cx + separacion - radio, cy - radio, 2 * radio, 2 * radio));
     }

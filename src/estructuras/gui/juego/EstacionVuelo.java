@@ -2,6 +2,7 @@ package estructuras.gui.juego;
 
 import estructuras.gui.Dinero;
 import estructuras.gui.paneles.LienzoVuelo;
+import estructuras.simulacion.Habilidad;
 import estructuras.simulacion.Historia.Etapa;
 import estructuras.simulacion.ModuloVuelo;
 import estructuras.simulacion.ModuloVuelo.Estado;
@@ -20,6 +21,7 @@ final class EstacionVuelo extends Estacion {
     private final ModuloVuelo vuelo;
     private final LienzoVuelo dibujo;
     private Suceso contado;      // el último suceso que ya se dijo, para no repetirlo
+    private boolean habilidadDicha; // si ya se dijo que se activó la habilidad del copiloto
 
     EstacionVuelo(PantallaJuego juego) {
         super(juego, Etapa.VUELO, new LienzoVuelo(juego.getSimulador().getModuloVuelo()));
@@ -58,16 +60,29 @@ final class EstacionVuelo extends Estacion {
     @Override
     void reiniciar() {
         contado = null;
+        habilidadDicha = false;
         dibujo.setPausado(true);
     }
 
     @Override
     void empezar() {
         contado = null;
+        habilidadDicha = false;
         dibujo.requestFocusInWindow();
         juego.decir("Rumbo a " + vuelo.getDestino() + ". Tienes " + Dinero.decimal(vuelo.ventana()) + " s para esquivar cada"
                 + " obstáculo con las flechas; si no, lo hace " + vuelo.getCopiloto().nombre() + " y cobra "
-                + Dinero.corto(vuelo.getCobroPorIntervencion()) + ".");
+                + Dinero.corto(vuelo.getCobroPorIntervencion()) + ". En algún momento usará su habilidad, «"
+                + vuelo.getCopiloto().poder() + "».");
+    }
+
+    /** Lo que cobró el copiloto por un obstáculo que no se esquivó, para decirlo después de «esquivó» o «corrigió». */
+    private String cobro(Suceso s) {
+        String quien = vuelo.getCopiloto().nombre();
+        if (s.cobro() > 0) {
+            return quien + " y cobró " + Dinero.corto(s.cobro());
+        }
+        return vuelo.getHabilidad() == Habilidad.RECUPERACION ? quien + " sin cobrar: vuelve al final del radar"
+                : quien + " y no lo cobró (" + vuelo.getCopiloto().poder() + ")";
     }
 
     @Override
@@ -98,9 +113,12 @@ final class EstacionVuelo extends Estacion {
         if (s != null && s != contado && s.resultado() == Resultado.TARDE) {
             contado = s;
             juego.error("No reaccionaste a tiempo a " + s.obstaculo().getTipo() + " " + s.obstaculo().getCarril()
-                    + ": esquivó " + vuelo.getCopiloto().nombre() + " y cobró " + Dinero.corto(vuelo.getCobroPorIntervencion())
-                    + ".");
+                    + ": esquivó " + cobro(s) + ".");
             juego.refrescar();
+        }
+        if (!habilidadDicha && vuelo.isHabilidadActiva()) {
+            habilidadDicha = true;
+            juego.celebrar("¡" + vuelo.getCopiloto().poder() + "! " + vuelo.getCopiloto().queHace());
         }
         if (vuelo.isTerminado()) {
             alTerminar();
@@ -127,8 +145,7 @@ final class EstacionVuelo extends Estacion {
             juego.decir("¡Esquivado! Reaccionaste en " + Dinero.decimal(s.reaccion()) + " s.");
         } else {
             juego.error("Era " + Maniobra.para(s.obstaculo().getCarril()) + " (venía " + s.obstaculo().getCarril()
-                    + "): corrigió " + vuelo.getCopiloto().nombre() + " y cobró " + Dinero.corto(vuelo.getCobroPorIntervencion())
-                    + ".");
+                    + "): corrigió " + cobro(s) + ".");
         }
     }
 
