@@ -476,7 +476,7 @@ public class ModuloVuelo {
         tramo = 0;
         litrosRecargados = 0;
         litrosPorManiobra = Economia.litrosQueSeGastan(modelo, dificultad.kmSinAlerta(), this.pasajeros);
-        duracion = Math.max(30, Math.min(60, 28 + ruta.kmTotal() / 280.0));
+        duracion = Math.max(30, Math.min(60, 28 + ruta.kmTotal() / 280.0)) / modelo.rapidez(); // el jet privado llega antes
         radar = new ColaCircular<>(CAPACIDAD_RADAR);
         t = 0;
         adelanto = 0;

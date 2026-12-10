@@ -245,7 +245,10 @@ public class Jornada {
             vendidos[z] = asientos.vendidos(g, destino);
             totalVendidos += vendidos[z];
         }
-        repartirMuestra(Math.max(1, Math.min(tope, Math.round(totalVendidos * porcentaje / 100f))), totalVendidos);
+        // En el jet privado pasan todos (son pocos): si no, uno solo representaría a todo el avión y un error
+        // se cobraría como si fueran todos
+        int cuantos = modelo.privado() ? totalVendidos : Math.round(totalVendidos * porcentaje / 100f);
+        repartirMuestra(Math.max(1, Math.min(tope, cuantos)), totalVendidos);
 
         // En cada zona se barajan sus asientos: los primeros se vendieron, y de esos, los primeros son la muestra
         for (Grupo g : Grupo.values()) {
@@ -598,6 +601,15 @@ public class Jornada {
      */
     public String getModelo() {
         return modelo.nombre();
+    }
+
+    /**
+     * Devuelve el avión de la jornada.
+     *
+     * @return el avión de la jornada
+     */
+    public ModeloAvion getAvion() {
+        return modelo;
     }
 
     /**

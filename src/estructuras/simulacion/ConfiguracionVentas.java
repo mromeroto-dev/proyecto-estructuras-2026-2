@@ -65,13 +65,17 @@ public class ConfiguracionVentas {
 
     /**
      * Devuelve cuántas filas de una clase le caben como mucho a un avión: de
-     * económica, todas las suyas; de lujo y de asistencia, hasta su tope.
+     * económica, todas las suyas; de lujo y de asistencia, hasta su tope (en el
+     * jet privado, todas pueden ser de lujo).
      *
      * @param modelo el avión
      * @param zona   la clase
      * @return sus filas, como máximo
      */
     public int filasMaximas(ModeloAvion modelo, Grupo zona) {
+        if (modelo.privado() && zona == Grupo.LUJO) {
+            return modelo.filas(); // el jet privado puede ir todo de lujo
+        }
         return switch (zona) {
             case LUJO -> (int) Math.round(modelo.filas() * topeLujo / 100.0);
             case ASISTENCIA -> (int) Math.round(modelo.filas() * topeAsistencia / 100.0);

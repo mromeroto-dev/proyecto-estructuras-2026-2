@@ -90,7 +90,7 @@ final class EstacionAsientos extends Estacion {
                 int quedo = asientos.cambiarPrecio(zona, v);
                 decirVenta();
                 return quedo;
-            }, () -> ModuloAsientos.pasoDePrecio(zona, destino()), Dinero::pesos);
+            }, () -> ModuloAsientos.pasoDePrecio(zona, destino(), asientos.getModelo()), Dinero::pesos);
         }
         boton("Precios de referencia", Tema.JUEGO_BARRA, () -> {
             asientos.ponerPreciosDe(destino());
@@ -157,9 +157,10 @@ final class EstacionAsientos extends Estacion {
             throw new IllegalStateException("El " + modelo.nombre() + " está bloqueado: se desbloquea al llegar al final «"
                     + Flota.llaveDe(modelo).getTitulo() + "», en cualquier partida");
         }
-        asientos.elegirModelo(modelo);
+        asientos.elegirModelo(modelo, destino());
         juego.decir(modelo.nombre() + ": " + asientos.capacidad() + " asientos y, lleno, vuela hasta "
                 + Dinero.numero(Economia.alcanceKm(modelo)) + " km sin escalas. El tanque está vacío."
+                + (modelo.privado() ? " " + Economia.comoEsElPrivado() : "")
                 + LienzoAsientos.sobraGente(asientos, destino()));
     }
 

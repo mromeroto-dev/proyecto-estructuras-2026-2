@@ -36,7 +36,7 @@ el archivo se vuelve a leer al entrar a una partida, así que se puede probar si
 
 | Sección | Cuándo sale |
 |---|---|
-| `[personajes]` | no es una escena: dice qué dibujo usa cada uno («Máximo = millonario») |
+| `[personajes]` | no es una escena: dice qué dibujo usa cada uno («Atigrardo = millonario») |
 | `[intro]` | al crear una partida, antes del primer ciclo |
 | `[ciclo 2]` a `[ciclo 5]` | al empezar ese ciclo (si existe `[ciclo 1]`, también sale, después de la introducción) |
 | `[ganancia]`, `[perdida]`, `[emergencia]` | en el balance de cada ciclo: una línea al azar |
@@ -50,12 +50,12 @@ se salta, y si el archivo falta queda una introducción corta.
 **Los personajes** son PNG de cuerpo entero, con fondo transparente y los pies tocando el borde de
 abajo, en `sprites/personajes/`:
 
-- `millonario_normal.png` (Máximo), y sus gestos `millonario_contento`, `_enojado` y `_telefono`.
+- `millonario_normal.png` (Atigrardo), y sus gestos `millonario_contento`, `_enojado` y `_telefono`.
 - `tecnico_normal.png` y `tecnico_contento.png`: explica el tutorial y arregla el índice de destinos.
 - `profesor_normal.png`.
 - `jugador_normal.png` y `jugador_dormido.png`.
 
-Pueden tener **cualquier proporción**: el de Máximo puede ser bien alto y angosto (por ejemplo,
+Pueden tener **cualquier proporción**: el de Atigrardo puede ser bien alto y angosto (por ejemplo,
 64 × 192). Nunca se deforman: se apoyan en el piso y se agrandan lo mismo a lo ancho que a lo alto,
 a un múltiplo entero siempre que quepa. Los de una misma escena se agrandan igual, así que si uno se
 dibujó más alto, se ve más alto que los demás; solo si alguno queda muy chiquito al lado del otro se
@@ -413,10 +413,10 @@ para que quede alineado con los países.
 
 | Archivo | Cómo se usa | Tamaño sugerido | Qué es |
 |---|---|---|---|
-| `millonario_normal.png` | imagen | 64 × 192 | La historia: Máximo, el millonario: puede ser bien alto y angosto. De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
-| `millonario_contento.png` | imagen | 64 × 192 | La historia: Máximo, el millonario: puede ser bien alto y angosto (contento; si falta, se usa el normal). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
-| `millonario_enojado.png` | imagen | 64 × 192 | La historia: Máximo, el millonario: puede ser bien alto y angosto (enojado; si falta, se usa el normal). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
-| `millonario_telefono.png` | imagen | 64 × 192 | La historia: Máximo, el millonario: puede ser bien alto y angosto (telefono; si falta, se usa el normal). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
+| `millonario_normal.png` | imagen | 64 × 192 | La historia: Atigrardo, el millonario: puede ser bien alto y angosto. De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
+| `millonario_contento.png` | imagen | 64 × 192 | La historia: Atigrardo, el millonario: puede ser bien alto y angosto (contento; si falta, se usa el normal). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
+| `millonario_enojado.png` | imagen | 64 × 192 | La historia: Atigrardo, el millonario: puede ser bien alto y angosto (enojado; si falta, se usa el normal). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
+| `millonario_telefono.png` | imagen | 64 × 192 | La historia: Atigrardo, el millonario: puede ser bien alto y angosto (telefono; si falta, se usa el normal). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
 | `tecnico_normal.png` | imagen | 64 × 128 | La historia: el técnico (explica el tutorial y arregla el índice). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
 | `tecnico_contento.png` | imagen | 64 × 128 | La historia: el técnico (explica el tutorial y arregla el índice) (contento; si falta, se usa el normal). De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |
 | `profesor_normal.png` | imagen | 64 × 128 | La historia: el profesor. De cuerpo entero y con los pies abajo: no se deforma, se agranda lo mismo a lo ancho que a lo alto. Los de una escena se agrandan igual, así que el más alto se ve más alto. |

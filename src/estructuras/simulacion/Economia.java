@@ -42,6 +42,12 @@ import estructuras.simulacion.ModuloAsientos.ModeloAvion;
  * - Aterrizaje de emergencia: si el tanque se vacía antes de llegar, se paga
  *   aterrizar en otro aeropuerto y atender a los pasajeros y, en la jornada
  *   siguiente, se vende menos (MALA_PRENSA).
+ * - Jet privado (ver ModeloAvion.privado): vuela un 25 % más rápido
+ *   (RAPIDEZ_PRIVADO), así que cuesta menos horas y el vuelo dura menos; sus
+ *   tiquetes valen PRECIO_PRIVADO veces los normales; a la gente no le importa
+ *   la hora de salida, y al precio de referencia se llena (PRIVADO_AL_REFERENCIA)
+ *   y subirlo espanta a menos gente (PRIVADO_CAIDA_POR_MITAD): con pocas
+ *   sillas, sale a cuenta cobrar caro.
  */
 public final class Economia {
 
@@ -83,6 +89,14 @@ public final class Economia {
     public static final int CAIDA_POR_MITAD = 45;
     /** Nadie compra un tiquete que cuesta más que estas veces el precio de referencia. */
     public static final double TOPE_DE_PRECIO = 3.0;
+    /** Qué tan rápido vuela un jet privado comparado con los de pasajeros (1,25 = un 25 % más). */
+    public static final double RAPIDEZ_PRIVADO = 1.25;
+    /** Cuántas veces vale un tiquete del jet privado lo que vale el de la misma clase en uno de pasajeros. */
+    public static final double PRECIO_PRIVADO = 4.0;
+    /** En el jet privado: el porcentaje que se vende al precio de referencia (todo). */
+    public static final int PRIVADO_AL_REFERENCIA = 100;
+    /** En el jet privado: cuántos puntos menos se venden cada vez que el precio sube la mitad (menos que en los demás). */
+    public static final int PRIVADO_CAIDA_POR_MITAD = 20;
 
     /** Cuánto se vende en cada hora de salida comparado con lo normal, de las 6 a las 21. */
     private static final double[] FACTOR_HORA = {
@@ -102,8 +116,24 @@ public final class Economia {
      * @return el precio de referencia, redondeado a diez mil pesos
      */
     public static int precioReferencia(Destino destino, Grupo zona) {
+        return precioReferencia(destino, zona, null);
+    }
+
+    /**
+     * Devuelve el precio de referencia de un tiquete en un avión: en el jet
+     * privado vale PRECIO_PRIVADO veces lo normal.
+     *
+     * @param destino a dónde va
+     * @param zona    la clase del tiquete
+     * @param modelo  el avión, o null para uno de pasajeros
+     * @return el precio de referencia, redondeado a diez mil pesos
+     */
+    public static int precioReferencia(Destino destino, Grupo zona, ModeloAvion modelo) {
         double economica = 105_000 + 350.0 * destino.distanciaKm();
         double precio = zona == Grupo.LUJO ? 3.5 * economica : economica;
+        if (modelo != null && modelo.privado()) {
+            precio *= PRECIO_PRIVADO;
+        }
         return (int) (Math.round(precio / 10_000) * 10_000);
     }
 
@@ -313,6 +343,17 @@ public final class Economia {
     }
 
     /**
+     * Cuenta en qué se diferencia el jet privado de los aviones de pasajeros.
+     *
+     * @return la explicación, como una frase
+     */
+    public static String comoEsElPrivado() {
+        return "Es un jet privado: vuela un " + Math.round((RAPIDEZ_PRIVADO - 1) * 100) + " % más rápido, cada silla vale "
+                + Math.round(PRECIO_PRIVADO) + " veces la de un avión de pasajeros, a sus clientes no les importa la hora"
+                + " y, aunque se suba el precio, siguen comprando.";
+    }
+
+    /**
      * Qué se puede hacer con un avión que no llega: si con menos pasajeros
      * llegaría, vender menos; si no llega ni vacío, cambiar de avión o de ruta.
      *
@@ -346,7 +387,7 @@ public final class Economia {
      * @return el costo de operación del vuelo
      */
     public static long costoOperacion(ModeloAvion modelo, Ruta ruta) {
-        return Math.round(modelo.costoHora() * ruta.horasDeVuelo()) + ruta.escalas() * costoEscala(modelo);
+        return Math.round(modelo.costoHora() * modelo.horasDeVuelo(ruta)) + ruta.escalas() * costoEscala(modelo);
     }
 
     /**
@@ -380,7 +421,7 @@ public final class Economia {
      * @return el costo de operación del vuelo
      */
     public static long costoOperacion(ModeloAvion modelo, Destino destino) {
-        return Math.round(modelo.costoHora() * destino.horasDeVuelo());
+        return Math.round(modelo.costoHora() * destino.horasDeVuelo() / modelo.rapidez());
     }
 
     /**

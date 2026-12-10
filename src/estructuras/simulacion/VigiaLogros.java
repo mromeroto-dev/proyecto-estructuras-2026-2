@@ -104,7 +104,7 @@ public final class VigiaLogros {
         boolean regalado = true;
         for (Grupo g : Grupo.values()) {
             if (j.asientos(g) > 0) {
-                double veces = j.precio(g) / (double) Math.max(1, Economia.precioReferencia(j.getDestino(), g));
+                double veces = j.precio(g) / (double) Math.max(1, Economia.precioReferencia(j.getDestino(), g, j.getAvion()));
                 si(veces >= 2.5, Logro.REVENTA); // a ese precio ya no compra nadie: basta con ponerlo
                 regalado &= veces <= 0.5;
             }

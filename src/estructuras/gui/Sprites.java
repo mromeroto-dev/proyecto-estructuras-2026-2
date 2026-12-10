@@ -246,6 +246,13 @@ public final class Sprites {
                     + PORTADAS_ANIMADAS + "). Si no hay ninguna, se arma con el cielo, las nubes y el avión de antes."
                     + DE_ANIMACION);
         }
+        for (ModeloAvion m : ModuloAsientos.MODELOS) {
+            if (Flota.llaveDe(m) != null) {
+                ranura(Aviones.animacion(m.nombre()), Tipo.ANIMACION, 200, 200, "Otra portada de Asientos, la del " + m.nombre()
+                        + ": sale al azar con las de arriba, pero en el juego solo cuando ya se desbloqueó (con el final «"
+                        + Flota.llaveDe(m).getTitulo() + "»); en la vista de consola, siempre." + DE_ANIMACION);
+            }
+        }
         ranura("escenas/contratacion", Tipo.FONDO, 320, 180, "La contratación del copiloto, al empezar cada ciclo (el copiloto"
                 + " va a la izquierda, su ficha a la derecha y el cuadro de diálogo abajo)." + DE_FONDO);
         ranura("juego/sello_contratado", Tipo.IMAGEN, 104, 44, "El sello que cae al contratar al copiloto (se ve a 260 × 110,"
@@ -1060,15 +1067,23 @@ public final class Sprites {
 
     /**
      * Devuelve el nombre del catálogo de las animaciones de la portada de
-     * Asientos que tienen PNG.
+     * Asientos que tienen PNG: las de siempre y las de los modelos que cuentan
+     * (ver Aviones.animacion).
      *
-     * @return por ejemplo {"animaciones/asientos_1", "animaciones/asientos_2"}; vacío si no hay ninguna
+     * @param modelos los nombres de los modelos que ya se pueden usar, o null para todos
+     * @return por ejemplo {"animaciones/asientos_1", "animaciones/gulfstream_g650er"}; vacío si no hay ninguna
      */
-    public static Arreglo<String> portadasAnimadas() {
+    public static Arreglo<String> portadasAnimadas(String[] modelos) {
         Arreglo<String> hay = new Arreglo<>();
         for (int i = 1; i <= PORTADAS_ANIMADAS; i++) {
             if (hay("animaciones/asientos_" + i)) {
                 hay.agregar("animaciones/asientos_" + i);
+            }
+        }
+        for (ModeloAvion m : ModuloAsientos.MODELOS) {
+            String suya = Aviones.animacion(m.nombre());
+            if (hay(suya) && (modelos == null || Aviones.esta(modelos, m.nombre()))) {
+                hay.agregar(suya);
             }
         }
         return hay;

@@ -37,6 +37,7 @@ public final class Flota {
             case "Airbus A350-900" -> Final.SOCIO;
             case "Boeing 777-300ER" -> Final.ASCENSO;
             case "Airbus A380-800" -> Final.GERENCIA;
+            case "Gulfstream G650ER" -> Final.DIAN; // el jet que le incautan a Atigrardo
             default -> null;
         };
     }

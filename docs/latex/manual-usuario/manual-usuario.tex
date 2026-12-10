@@ -1,11 +1,14 @@
 \documentclass[11pt]{article}
 \newcommand{\nombredocumento}{Manual de usuario}
 \input{../preambulo}
+\usepackage{CJKutf8}
+% El nombre de la aerolínea lleva caracteres chinos: pdflatex los dibuja con la fuente gbsn del paquete CJK
+\newcommand{\aerolinea}{\begin{CJK}{UTF8}{gbsn}奇迹祖国\end{CJK} Airlines}
 \graphicspath{{img/}}
 
 \begin{document}
 
-\portada{Manual de usuario}{Versión 8: las rutas con escalas, el vuelo y el modo historia}
+\portada{Manual de usuario}{Versión final: el juego, los copilotos, los encargos de Atigrardo, la DIAN y el jet}
 
 \tableofcontents
 \newpage
@@ -14,16 +17,16 @@
 \section{Introducción}
 % =============================================================================
 
-El \textbf{Simulador de Aerolínea} es una aplicación de escritorio que recrea un vuelo de
-principio a fin: se elige a dónde va, a qué hora sale y en qué avión, se revisa a los pasajeros en
-migración, se los sube al avión y, por último, se vuela. Cada etapa funciona como un pequeño juego
-y usa una estructura de datos distinta de las vistas en el curso de Estructuras de Datos.
+\textbf{\aerolinea} es un simulador de aerolínea para el escritorio: se elige a dónde va el
+vuelo, a qué hora sale y en qué avión, se revisa a los pasajeros en migración, se los sube al avión
+y, por último, se vuela. Cada etapa es un pequeño juego y usa una estructura de datos distinta de
+las vistas en el curso de Estructuras de Datos.
 
 \begin{table}[H]
   \centering
   \begin{tabularx}{\linewidth}{>{\bfseries}l X l}
     \toprule
-    Sección & Qué pasa & Estructura \\
+    Etapa & Qué pasa & Estructura \\
     \midrule
     Índice & Los destinos se buscan por el nombre de la ciudad en un índice que hay que mantener equilibrado.
       & Árbol AVL \\
@@ -41,24 +44,35 @@ y usa una estructura de datos distinta de las vistas en el curso de Estructuras 
       & Cola con prioridad \\
     Vuelo & El capitán esquiva los obstáculos que detecta el radar.
       & Cola circular \\
+    Historia & Los finales posibles salen de un árbol de decisiones que se recorre con lo que pasó.
+      & Árbol binario \\
     \bottomrule
   \end{tabularx}
-  \caption{Secciones del simulador.}
+  \caption{Las etapas del simulador.}
 \end{table}
 
-Hay dos formas de jugar:
+La aplicación tiene dos vistas:
 
 \begin{itemize}
-  \item En el \textbf{modo libre}, cada sección funciona por su cuenta: puedes abrir cualquiera y
-        probar sus botones en el orden que quieras. Es el modo con el que abre la aplicación.
-  \item En el \textbf{modo historia} trabajas tres jornadas en la aerolínea. Cada jornada es un
-        vuelo completo que pasa por todas las secciones, una detrás de otra, y lo que decides en
-        una cambia lo que pasa en las demás (sección~\ref{sec:historia}).
+  \item El \textbf{juego} (sección~\ref{sec:juego}) es con lo que abre: una partida de \textbf{cinco
+        ciclos} en la aerolínea, con un copiloto distinto en cada uno, los encargos de un millonario
+        llamado Atigrardo, las visitas de la DIAN, siete finales, aviones que se desbloquean y
+        53 logros. Cada ciclo es un vuelo completo que pasa por todas las etapas, una detrás de otra,
+        y lo que decides en una cambia lo que pasa en las demás.
+  \item La \textbf{consola} (sección~\ref{sec:ventana}) es la vista de trabajo: cada sección
+        funciona por su cuenta y se pueden probar sus botones en el orden que se quiera, ver las
+        estructuras de datos por dentro y cambiar la configuración. Se abre con el botón
+        \boton{Consola} del menú del juego.
 \end{itemize}
 
-Este manual explica cómo instalar y abrir la aplicación, cómo moverse por ella, cómo se juega el
-modo historia y cómo usar cada sección. Al final están la \textbf{configuración}, que permite
-ajustar la dificultad y cambiar textos e imágenes sin programar, y un glosario.
+Este manual explica cómo instalar y abrir la aplicación, cómo se juega una partida y cómo usar cada
+sección de la consola. Al final están la \textbf{configuración}, que permite ajustar la dificultad
+y cambiar textos e imágenes sin programar, y un glosario.
+
+\begin{nota}[Aviso]
+  Todo lo que aparece en el juego es ficción: los personajes, la aerolínea, los encargos y las
+  visitas de la DIAN son parodia. El humor es de estudiantes; se recomienda discreción.
+\end{nota}
 
 % =============================================================================
 \section{Instalación y ejecución}
@@ -119,31 +133,255 @@ con la extensión \emph{Extension Pack for Java}, también puedes abrir el archi
 \texttt{src/estructuras/Main.java} y pulsar \textbf{Run} encima del método \texttt{main}.
 
 % =============================================================================
-\section{La ventana principal}
+\section{El juego}
+\label{sec:juego}
 % =============================================================================
 
-Todas las secciones comparten la misma organización (figura~\ref{fig:partes}).
+\subsection{El menú y las partidas}
+
+Al abrir aparece la \textbf{pantalla de título}, animada; un clic o la tecla Enter la pasa y deja ver
+el menú (figura~\ref{fig:juego-menu}). Hay \textbf{tres casillas} de guardado: una vacía dice
+\emph{Partida nueva} y, al elegirla, pide el nombre del capitán; una ocupada muestra el nombre, el
+ciclo en que va, la caja, el porcentaje de aciertos en migración y la fecha en que se guardó, y al
+hacer clic sigue donde se quedó. La caneca de la esquina borra la partida (pide confirmación). La
+partida se guarda sola al terminar cada etapa.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{juego-menu}
+  \caption{El menú del juego: dos partidas y una casilla vacía.}
+  \label{fig:juego-menu}
+\end{figure}
+
+Debajo de las casillas están \boton{Logros} (sección~\ref{sec:logros}), \boton{Créditos},
+\boton{Consola} (la vista de trabajo) y \boton{Salir}.
+
+\subsection{Un ciclo}
+
+Una partida tiene \textbf{cinco ciclos}. La primera vez sale un tutorial, que se puede saltar, y la
+historia se cuenta en escenas con diálogos (un clic pasa al siguiente renglón y \boton{Saltar}
+termina la escena). Antes de cada ciclo, el \textbf{noticiero} cuenta qué países piden visa esta vez;
+esas reglas quedan en el manual del oficial de migración.
+
+Cada ciclo empieza con la \textbf{contratación del copiloto} (figura~\ref{fig:juego-contratacion}): uno
+distinto por ciclo, cada uno con una habilidad que usa una vez, en algún momento del vuelo.
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{l l X}
+    \toprule
+    Ciclo & Copiloto & Su habilidad en el vuelo \\
+    \midrule
+    1 & Mayari Aquino & \textbf{Periodo de prueba}: por 10 s, si tiene que esquivar por ti, no lo cobra. \\
+    2 & Don Luis & \textbf{Atajo}: por 8 s el avión avanza al doble; el vuelo se acorta y lo que se salta no
+      gasta combustible. \\
+    3 & Juan Pablo & \textbf{Planeo}: por 10 s apaga los motores y planea; no se gasta combustible. \\
+    4 & CoPilot-IA & \textbf{Ruta despejada}: vacía el radar y, por 8 s, no llega ningún obstáculo. \\
+    5 & El Profe Jonatan & \textbf{Recuperación}: por 12 s, el obstáculo que falles no se cobra y vuelve al
+      final del radar para intentarlo otra vez. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Los copilotos. El combustible que se ahorra con una habilidad se devuelve en el balance.}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{juego-contratacion}
+  \caption{La contratación del copiloto del ciclo 1.}
+  \label{fig:juego-contratacion}
+\end{figure}
+
+Después, el ciclo recorre los \textbf{puestos} de la barra de abajo (figura~\ref{fig:juego-asientos}):
+\textbf{Índice}, \textbf{Rutas}, \textbf{Pista}, \textbf{Asientos}, \textbf{Migración},
+\textbf{Abordaje} y \textbf{Vuelo}. El puesto que toca va resaltado con su nombre; los hechos tienen
+un chulo y los que faltan, un candado. Se puede volver a mirar un puesto hecho, pero lo que se
+confirmó ya no se cambia. El botón naranja de la esquina (\botonhistoria{Vender tiquetes
+$\rightarrow$}, por ejemplo) confirma y pasa al siguiente.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{juego-asientos}
+  \caption{El puesto de Asientos con el jet elegido: arriba, la barra con la pausa, los negativos, el
+    ciclo, la sospecha de la DIAN y la caja; abajo, los puestos.}
+  \label{fig:juego-asientos}
+\end{figure}
+
+Arriba están la \textbf{pausa}, el cajón de los \textbf{negativos} (cada error del ciclo, con lo que
+costó), el \textbf{ciclo} y la fecha, el medidor de la \textbf{sospecha de la DIAN} (cuando ya hay) y la
+\textbf{caja} de la aerolínea, que empieza con \$500 millones.
+
+\subsection{Lo que decides y lo que pasa después}
+
+\begin{itemize}
+  \item \textbf{El índice} puede amanecer averiado: hay que equilibrarlo rotando a mano (gratis) o
+        llamando al técnico (cobra).
+  \item \textbf{El destino y la hora} deciden cuántos tiquetes se venden: en las horas pico se vende
+        más, pero la pista está más llena y, si la franja no tiene cupo, el avión espera en tierra, y
+        desde la primera hora de espera se compensa a los pasajeros. Si se apuesta por una hora con
+        pronóstico de lluvia y llueve, parte de los pasajeros cancela. Algunas rutas amanecen
+        cerradas y obligan a dar la vuelta, con escalas.
+  \item \textbf{El avión, los precios y el combustible}: al precio de referencia se vende el 85\,\% de
+        cada clase; más barato se vende más y más caro, menos. Un avión que no llega con los
+        tiquetes vendidos, o sin combustible, no se puede confirmar.
+  \item \textbf{En migración no pasan todos}: solo una muestra de los que compraron, con un tope por
+        ciclo. Lo que decides con la muestra \textbf{se extiende a todo el vuelo}: si apruebas a 9 de 10,
+        viaja el 90\,\% de los que compraron, y por cada uno que dejaste pasar sin los papeles en regla
+        hay una multa.
+  \item \textbf{El abordaje} se hace solo, con los que viajan.
+  \item \textbf{En el vuelo}, cada obstáculo que no esquivas lo esquiva el copiloto, y cobra por cada
+        intervención; \botonhistoria{Dejar al copiloto} termina el vuelo de una vez. Si el tanque se
+        vacía antes de llegar, hay aterrizaje de emergencia y mala prensa en el ciclo siguiente.
+\end{itemize}
+
+\subsection{Los encargos de Atigrardo y la DIAN}
+
+Desde el segundo ciclo, antes de migración suena el celular: es \textbf{Atigrardo}, un millonario que
+pide dejar pasar a alguien ``de su parte''. Esa persona llega a la fila con el letrero
+\emph{DE PARTE DE ATIGRARDO} y una maleta con cosas que no deberían pasar (figura~\ref{fig:juego-encargo}).
+Los encargos no cuentan como aciertos ni como errores de migración:
+
+\begin{itemize}
+  \item Si pasa con todo lo que lleva, Atigrardo paga, cuenta como un \textbf{favor} y la DIAN sospecha más.
+  \item Si pasa pero se le decomisó algo, no hay plata ni favor, y la sospecha sube la mitad.
+  \item Si se rechaza, Atigrardo descuenta una parte de lo que iba a pagar y la sospecha baja.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{juego-encargo}
+  \caption{Un encargo de Atigrardo en la ventanilla, con la maleta sobre la mesa.}
+  \label{fig:juego-encargo}
+\end{figure}
+
+La plata de los encargos entra a la caja, pero no a los libros: no está declarada. Cuando la
+sospecha sube, viene la \textbf{inspectora de la DIAN} a la fila de migración (figura~\ref{fig:juego-dian}).
+A ella no se la aprueba ni se la rechaza: se le responde, y cada respuesta puede subir o bajar la
+sospecha y costar plata. Declarar deja limpia la plata de los encargos.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{juego-dian}
+  \caption{La visita de la DIAN: cada respuesta mueve la sospecha.}
+  \label{fig:juego-dian}
+\end{figure}
+
+\subsection{El balance}
+
+Al aterrizar, el balance del ciclo (figura~\ref{fig:juego-balance}) muestra la plata, puesto por puesto
+lo que salió bien o costó, y el árbol de los finales con el que llevas marcado. Las cuentas:
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{l X}
+    \toprule
+    Cuenta & Cómo se calcula \\
+    \midrule
+    Tiquetes & Lo que pagaron los que viajaron (a los rechazados se les devuelve). \\
+    Combustible & Todo lo que se cargó, aunque sobre, más lo que se recargó en las escalas, a \$3.500 el litro. \\
+    Operación & Un costo por cada hora de vuelo, según el avión, más cada escala. \\
+    Espera en la pista & El retraso cuesta y, desde la primera hora completa, se compensa a los pasajeros. \\
+    Técnico del índice & Lo que cobró, si se le llamó. \\
+    Multas de migración & Por cada pasajero de la muestra que no debía pasar, tiquetes suyos por cada pasajero
+      que representa en el vuelo; y por cada error de procedimiento, una multa fija. \\
+    Copiloto & Lo que cobró por sus intervenciones en el vuelo. \\
+    Encargos y DIAN & Lo que pagó Atigrardo, lo que descontó y lo que costó la visita de la DIAN. \\
+    Llegada & Si se gastó la reserva de combustible, una multa; si el tanque se vació, el aterrizaje de
+      emergencia. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{El dinero de un ciclo.}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{juego-balance}
+  \caption{El balance de un ciclo a Madrid en el jet.}
+  \label{fig:juego-balance}
+\end{figure}
+
+\subsection{Los finales y los aviones que se desbloquean}
+
+Después del quinto ciclo viene el \textbf{final}. Se decide en este orden: el primero que se cumpla.
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{l X l}
+    \toprule
+    Final & Cuándo & Desbloquea \\
+    \midrule
+    \textbf{La DIAN cierra} & La sospecha de la DIAN llegó al 100\,\%. & Gulfstream G650ER \\
+    \textbf{Socio de Atigrardo} & Le hiciste casi todos los favores sin que la DIAN llegara al tope. & Airbus A350-900 \\
+    \textcolor{peligro}{\textbf{Despido}} & Menos del 60\,\% de aciertos en migración. & --- \\
+    \textbf{Quiebra} & Los libros terminaron en rojo. & --- \\
+    \textbf{Gerencia general} & 85\,\% de aciertos o más y más plata en los libros que al empezar. & Airbus A380-800 \\
+    \textcolor{exito}{\textbf{Ascenso}} & 85\,\% de aciertos o más. & Boeing 777-300ER \\
+    \textcolor{advertencia}{\textbf{Sigues en tu puesto}} & Del 60\,\% al 84\,\%. & --- \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Los finales.}
+\end{table}
+
+Al llegar por primera vez a un final que desbloquea un avión, sale la pantalla de \emph{¡Avión
+desbloqueado!} (figura~\ref{fig:juego-desbloqueo}), y el avión queda disponible \textbf{en todas las
+partidas}. Mientras tanto, en Asientos sale con un candado. En la consola están todos desde el principio.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{juego-desbloqueo}
+  \caption{El jet privado, desbloqueado con el final de la DIAN.}
+  \label{fig:juego-desbloqueo}
+\end{figure}
+
+\begin{nota}[El jet privado]
+  El \textbf{Gulfstream G650ER} tiene 8 sillas, todas de lujo, y llega lleno hasta Europa sin
+  escalas. Vuela un 25\,\% más rápido (menos horas que pagar y un vuelo más corto), cada silla vale
+  4 veces la de un avión de pasajeros, a sus clientes no les importa la hora y, al precio de
+  referencia, se llena; subir el precio espanta a poca gente. En migración pasan todos sus
+  pasajeros. Al elegirlo, los precios pasan solos a los del jet, y trae su propia portada animada en
+  Asientos.
+\end{nota}
+
+\subsection{Los logros}
+\label{sec:logros}
+
+Hay 53 logros, la mayoría chistes de estructuras de datos y de la vida en Bogotá: rotar 12 veces el
+índice en un ciclo, despegar con el avión lleno, revisar una maleta 20 veces\ldots{} Al conseguir uno,
+sale un aviso arriba. El botón \boton{Logros} del menú los muestra todos, con la fecha en que se
+lograron, y arriba los finales a los que ya se llegó (figura~\ref{fig:juego-logros}). Los logros y
+los finales valen para todas las partidas y no se pierden al borrar una.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{juego-logros}
+  \caption{La pantalla de logros, con todos los finales y los 53 logros conseguidos.}
+  \label{fig:juego-logros}
+\end{figure}
+
+% =============================================================================
+\section{La consola}
+\label{sec:ventana}
+% =============================================================================
+
+Todas las secciones de la consola comparten la misma organización (figura~\ref{fig:partes}).
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\linewidth]{ventana-partes}
-  \caption{Partes de la ventana principal (aquí, en la sección de migración).}
+  \caption{Partes de la consola (aquí, en la sección de migración).}
   \label{fig:partes}
 \end{figure}
 
 \begin{description}[leftmargin=2.2em, labelwidth=1.6em, labelsep=0.6em]
   \item[\marca{1}] \textbf{Menú lateral.} Arriba, el nombre de la aerolínea y el vuelo de este
-        momento (de dónde sale y a dónde va). Debajo, las secciones: \menu{Inicio},
-        \menu{Historia}, \menu{Índice}, \menu{Destinos}, \menu{Rutas}, \menu{Pista}, \menu{Asientos},
-        \menu{Migración}, \menu{Abordaje} y \menu{Vuelo}, y abajo del todo \menu{Configuración}.
-        Haz clic en una para abrirla; la sección abierta se marca con una barra azul a la
-        izquierda. En el modo historia, un punto naranja señala la sección donde sigue la jornada.
+        momento (de dónde sale y a dónde va). Debajo, las secciones: \menu{Inicio}, \menu{Índice},
+        \menu{Destinos}, \menu{Rutas}, \menu{Pista}, \menu{Asientos}, \menu{Migración},
+        \menu{Abordaje}, \menu{Vuelo} y \menu{Historia}, y abajo del todo \menu{Configuración} y
+        \menu{Menú del juego}, que vuelve al juego. Haz clic en una para abrirla; la sección abierta
+        queda marcada.
   \item[\marca{2}] \textbf{Encabezado.} El nombre de la sección y una línea que dice qué estructura
         de datos usa y para qué sirve.
   \item[\marca{3}] \textbf{Controles.} Los botones de la sección, agrupados por tema. Si no caben,
-        aparece una barra para desplazarlos. En el modo historia, arriba de todo aparecen en
-        naranja los botones que llevan a la siguiente etapa, como \botonhistoria{Confirmar y
-        seguir $\rightarrow$}, y se esconden los que en la historia no se usan.
+        aparece una barra para desplazarlos.
   \item[\marca{4}] \textbf{Lienzo.} El dibujo de lo que está pasando: aquí se ven las estructuras de datos.
         En varias secciones también se usa con el mouse (por ejemplo, para elegir un país en el
         mapa o una hora en la gráfica de la pista).
@@ -159,156 +397,32 @@ de algo (un pasajero, un nodo, un asiento) aparece un recuadro con sus datos.
 \section{Inicio}
 % =============================================================================
 
-Es la primera pantalla que aparece. Arriba muestra, en ocho tarjetas animadas, las etapas del
-recorrido y la estructura de datos de cada una, en el orden en que se juegan en la historia.
-Abajo está el \textbf{árbol de la historia}: las tres jornadas y los tres finales posibles. Mientras
-juegas el modo historia, el árbol marca el camino: lo jugado en verde, la jornada actual en azul y,
-con borde punteado, el final al que vas. No tiene botones: sirve de presentación.
+Es la primera sección de la consola. Muestra, en tarjetas animadas, las etapas del recorrido y la
+estructura de datos de cada una, en el orden en que se juegan. No tiene botones: sirve de presentación.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.85\linewidth]{inicio}
-  \caption{Pantalla de inicio.}
+  \caption{La sección Inicio de la consola.}
 \end{figure}
 
 % =============================================================================
-\section{Modo historia}
+\section{Historia}
 \label{sec:historia}
 % =============================================================================
 
-En el modo historia trabajas \textbf{tres jornadas} en la aerolínea. Cada jornada es un vuelo
-completo que recorre las secciones en orden, y cada una es más difícil que la anterior. Para
-empezar, abre \menu{Historia} y pulsa \boton{Empezar historia}: la aplicación te lleva a la
-primera etapa.
-
-\begin{table}[H]
-  \centering
-  \begin{tabularx}{\linewidth}{l l X}
-    \toprule
-    Etapa & Sección & Qué hay que hacer \\
-    \midrule
-    0. Índice & \menu{Índice} & Solo en las jornadas 2 y 3: una rama del índice amaneció desordenada y hay que
-      volver a equilibrarlo, rotando a mano (gratis) o llamando al técnico (cobra). \\
-    1. Destino & \menu{Rutas} & Elegir a dónde va el vuelo. Algunas rutas amanecen cerradas: la ruta más corta
-      puede tener escalas. \\
-    2. Pista & \menu{Pista} & Elegir la hora de salida. \\
-    3. Asientos & \menu{Asientos} & Elegir el avión, sus filas por clase, los precios y el combustible. \\
-    4. Migración & \menu{Migración} & Atender a una \textbf{muestra} de los que compraron tiquete. \\
-    5. Abordaje & \menu{Abordaje} & Nada: los pasajeros llegan y suben solos, y el avión despega. \\
-    6. Vuelo & \menu{Vuelo} & Esquivar los obstáculos del camino. \\
-    7. Balance & \menu{Historia} & Ver cómo salió la jornada y pasar a la siguiente. \\
-    \bottomrule
-  \end{tabularx}
-  \caption{Las etapas de cada jornada.}
-\end{table}
-
-En cada sección, arriba de los controles, el botón naranja lleva a la etapa siguiente cuando ya
-está todo hecho: \botonhistoria{Seguir a Destinos $\rightarrow$} en Índice, \botonhistoria{Ir a Rutas
-$\rightarrow$} en Destinos, \botonhistoria{Elegir y seguir $\rightarrow$} en Rutas,
-\botonhistoria{Confirmar y seguir $\rightarrow$} en Pista y en
-Asientos, \botonhistoria{Pasar a abordaje $\rightarrow$} en Migración, \botonhistoria{Despegar
-$\rightarrow$} en Abordaje y \botonhistoria{Ver el balance $\rightarrow$} en Vuelo. Si se te
-olvida dónde ibas, la sección \menu{Historia} lo dice en la franja negra \emph{Ahora:} y el menú
-tiene un punto naranja junto a esa sección.
+La sección \menu{Historia} de la consola muestra cómo se decide el final de una partida: un
+\textbf{árbol de decisiones} en el que cada nodo es una pregunta (¿la sospecha de la DIAN llegó al
+100\,\%?, ¿le hiciste a Atigrardo 4 favores o más?, ¿menos del 60\,\% de aciertos?\ldots) y cada hoja,
+un final. A la izquierda se puede probar: con los botones de migración, la plata en los libros, los
+favores y la sospecha, el árbol marca el camino y dice a qué final se llega. \boton{Las decisiones}
+muestra, además, lo que pasó en cada ciclo de la última partida.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.85\linewidth]{historia}
-  \caption{La sección Historia al empezar la primera jornada: las etapas (la actual en azul) y lo
-    que hay que hacer ahora.}
+  \caption{La sección Historia: el árbol de los finales.}
 \end{figure}
-
-\subsection{Lo que decides y lo que pasa después}
-
-\begin{itemize}
-  \item \textbf{El destino y la hora} deciden cuántos tiquetes se venden: en las horas pico se vende
-        más, pero la pista está más llena y, si la franja no tiene cupo, el avión espera en tierra
-        (y la espera cuesta). Al confirmar el destino, los precios quedan en los de referencia de
-        ese destino.
-  \item \textbf{Las rutas cerradas} (por defecto, 2 en la jornada 1, 3 en la 2 y 4 en la 3) obligan
-        a dar la vuelta: la ruta puede tener escalas o más kilómetros, y eso se paga en horas de
-        vuelo, en tiempo en tierra y en combustible. Nunca dejan a un destino sin camino.
-  \item \textbf{El avión, los precios y el combustible} se confirman juntos y, desde ahí hasta el
-        final del abordaje, ya no se pueden cambiar. No se puede confirmar un avión que no llega al
-        destino con los tiquetes vendidos (por ejemplo, el Boeing 737-800 a Madrid; con escalas,
-        cuenta el tramo más largo), uno sin combustible, ni precios tan altos que no se venda ni un
-        tiquete.
-  \item \textbf{En migración no pasan todos}: solo una muestra (por defecto, el 5\,\% de los que
-        compraron en la jornada 1, el 7\,\% en la 2 y el 10\,\% en la 3), con al menos un pasajero de
-        cada clase. Llegan solos a la fila al abrir la sección, y cada uno trae su asiento en el
-        tiquete. Lo que decides con la muestra \textbf{se extiende a todo el vuelo}: si apruebas a
-        9 de 10, viaja el 90\,\% de los que compraron. A los rechazados se les devuelve el tiquete,
-        y por cada uno que dejaste pasar sin los papeles en regla hay una multa.
-  \item \textbf{El abordaje} se hace solo, en unos segundos, con los que viajan. Si no quieres esperar,
-        \botonhistoria{Despegar $\rightarrow$} lo termina de una vez. Al despegar, el avión sale en la
-        primera franja con cupo desde la hora pedida, y si el pronóstico lo decía, llueve.
-  \item \textbf{En el vuelo}, cada obstáculo que no esquivas lo esquiva el copiloto, y cobra por
-        cada intervención. Maniobrar sin motivo gasta combustible. \botonhistoria{Dejar al
-        copiloto} termina el vuelo de una vez: él esquiva todo lo que falta y cobra cada obstáculo.
-\end{itemize}
-
-\subsection{El balance y el final}
-
-Al terminar el vuelo, \botonhistoria{Ver el balance $\rightarrow$} abre la sección \menu{Historia} con
-el resumen de la jornada (figura~\ref{fig:balance}): por clase, cuántos asientos hay, cuántos se
-vendieron, cuántos pasaron por migración, cuántos se aprobaron, cuántos viajan y cuántos asientos
-van vacíos; y el \textbf{dinero de la jornada}, que se suma a la \textbf{caja} de la aerolínea (empieza
-con \$300 millones).
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.5\linewidth]{historia-balance}
-  \caption{El balance de una jornada a Miami en un Airbus A320neo, con un error en migración y el
-    vuelo en manos del copiloto.}
-  \label{fig:balance}
-\end{figure}
-
-\begin{table}[H]
-  \centering
-  \begin{tabularx}{\linewidth}{l X}
-    \toprule
-    Cuenta & Cómo se calcula \\
-    \midrule
-    Tiquetes & Lo que pagaron los que viajaron (a los rechazados se les devuelve). \\
-    Combustible & Todo lo que se cargó, aunque sobre, más lo que se volvió a cargar en las escalas, a
-      \$3.500 el litro. \\
-    Operación & Tripulación, mantenimiento y tasas: un costo por cada hora de vuelo, según el avión, y la
-      mitad de eso por cada hora en tierra de las escalas. \\
-    Multas de migración & Por cada pasajero de la muestra que no debía pasar, dos tiquetes suyos por cada
-      pasajero que representa en el vuelo; por cada error de procedimiento (por ejemplo, decomisar algo
-      permitido), \$300.000. \\
-    Espera en la pista & Cada minuto de retraso cuesta la mitad de un minuto de vuelo y, desde la hora de
-      espera, se le dan \$150.000 a cada pasajero. \\
-    Llegada & Si se gastó parte de la reserva de combustible, una multa de \$20 millones; si el tanque se
-      vació antes de llegar, un aterrizaje de emergencia (\$60 millones más \$400.000 por pasajero) y, en la
-      jornada siguiente, \textbf{mala prensa}: se vende un 20~\% menos. \\
-    El técnico del índice & Lo que cobró, si se le llamó. \\
-    El copiloto & Lo que cobró por sus intervenciones en el vuelo. \\
-    \bottomrule
-  \end{tabularx}
-  \caption{El dinero de la jornada.}
-\end{table}
-
-Pulsa \botonhistoria{Siguiente jornada $\rightarrow$} para empezar la siguiente. Después de la tercera
-viene el \textbf{final}, que depende del porcentaje de aciertos en migración en las tres jornadas:
-
-\begin{table}[H]
-  \centering
-  \begin{tabular}{l l}
-    \toprule
-    Aciertos en migración & Final \\
-    \midrule
-    85\,\% o más & \textcolor{exito}{\textbf{Ascenso}} \\
-    del 60\,\% al 84\,\% & \textcolor{advertencia}{\textbf{Sigues en tu puesto}} \\
-    menos del 60\,\% & \textcolor{peligro}{\textbf{Despido}} \\
-    \bottomrule
-  \end{tabular}
-  \caption{Los finales de la historia.}
-\end{table}
-
-\botonhistoria{Volver al modo libre} deja la historia en cualquier momento (pide confirmación, porque
-se pierde lo que llevas), y \boton{Empezar historia} la empieza de nuevo.
-
 % =============================================================================
 \section{Índice}
 \label{sec:indice}
@@ -366,7 +480,6 @@ una ciudad entre 27 basta con revisar unos 5 nodos, en vez de recorrerlos todos.
     \mensaje{Primero haz clic en un nodo del árbol} & Elige el nodo que quieres rotar. \\
     \mensaje{Primero acércate a la rama dañada: pulsa «Acercar al problema»} & Solo se rota de cerca, donde se ven los nombres. \\
     \mensaje{\ldots{} no tiene hijo derecho: no hay quién suba\ldots} & Rotar a la izquierda sube el hijo derecho, y ese nodo no tiene: rótalo hacia el otro lado. \\
-    \mensaje{En la historia, el índice solo se rota cuando se avería} & En el modo historia el índice está bien: no hay nada que arreglar. \\
     \mensaje{Primero deja el índice equilibrado\ldots} & Quedan nodos en rojo: rótalos o llama al técnico. \\
     \bottomrule
   \end{tabularx}
@@ -376,9 +489,8 @@ una ciudad entre 27 basta con revisar unos 5 nodos, en vez de recorrerlos todos.
 \subsection{Botones}
 
 \begin{importante}
-  En la historia, rotar a mano es gratis; el técnico cobra por cada nivel de altura que le sobre al
-  índice cuando lo llamas (por defecto, \$5 millones por nivel en la jornada 2 y \$10 millones en la
-  3). Lo que ya rotaste a mano te lo ahorras.
+  En el juego, rotar a mano es gratis; el técnico cobra por cada nivel de altura que le sobre al
+  índice cuando lo llamas, más en cada ciclo. Lo que ya rotaste a mano te lo ahorras.
 \end{importante}
 
 \begin{table}[htbp]
@@ -392,13 +504,10 @@ una ciudad entre 27 basta con revisar unos 5 nodos, en vez de recorrerlos todos.
     \boton{Ver todo el índice} & Aleja la cámara para ver el árbol entero. \\
     \boton{Buscar ciudad} & Pide una ciudad (con o sin tildes) y muestra el camino que recorre el índice para encontrarla. \\
     \multicolumn{2}{l}{\textit{Solo en el modo libre:}} \\
-    \boton{Desordenar una rama} & Vuelve a cargar una rama de 5 a 9 destinos en un mal orden y sin equilibrio, como en la historia. \\
+    \boton{Desordenar una rama} & Vuelve a cargar una rama de 5 a 9 destinos en un mal orden y sin equilibrio, como amanece en el juego. \\
     \boton{Dejarlo equilibrado} & Carga todo de nuevo con el equilibrio automático: el AVL rota solo mientras tanto. \\
     \boton{Un paso del técnico} & El técnico hace una sola rotación: la del nodo desequilibrado más bajo. \\
     \boton{Equilibrar todo} & El técnico rota, de a una y con animación, hasta dejar el índice equilibrado. \\
-    \multicolumn{2}{l}{\textit{Solo en el modo historia:}} \\
-    \botonhistoria{Llamar al técnico} & El técnico arregla todo lo que falte, y cobra. \\
-    \botonhistoria{Seguir a Destinos $\rightarrow$} & Pasa a la siguiente etapa (solo con el índice equilibrado). \\
     \bottomrule
   \end{tabularx}
   \caption{Botones de la sección Índice.}
@@ -463,7 +572,7 @@ de más de 20.040~km, media vuelta a la Tierra.
 puede borrar el destino del vuelo, ni un aeropuerto sin el cual no habría cómo llegar al destino (por
 ejemplo, Lima si el vuelo va a Cusco).
 
-En el modo historia, el catálogo solo se cambia mientras se elige el destino de la jornada.
+En el juego, el catálogo solo se cambia mientras se elige el destino del ciclo.
 
 \subsection{Botones}
 
@@ -477,8 +586,6 @@ En el modo historia, el catálogo solo se cambia mientras se elige el destino de
     \boton{Ver todos los países} & Vuelve a mostrar el mapa entero. \\
     \boton{Agregar aeropuerto} & Pide sus datos y lo agrega como hijo de su país (y al índice y al mapa de rutas). \\
     \boton{Borrar aeropuerto} & Pide una ciudad y la quita del catálogo, del índice y del mapa de rutas. \\
-    \multicolumn{2}{l}{\textit{Solo en el modo historia:}} \\
-    \botonhistoria{Ir a Rutas $\rightarrow$} & Abre la sección Rutas, donde se elige el destino. \\
     \bottomrule
   \end{tabularx}
   \caption{Botones de la sección Destinos.}
@@ -494,7 +601,6 @@ En el modo historia, el catálogo solo se cambia mientras se elige el destino de
     \mensaje{\ldots{} es el destino del vuelo: elige otro antes de borrarlo} & No se puede borrar el destino elegido. \\
     \mensaje{Sin\ldots{} no habría cómo llegar a\ldots} & Ese aeropuerto es la única escala hacia el destino: elige otro destino antes. \\
     \mensaje{El código\ldots{} ya es de\ldots} & Cada aeropuerto tiene su código. \\
-    \mensaje{En la historia, el catálogo solo se cambia mientras se elige el destino} & Espera a la etapa de destino de la próxima jornada. \\
     \bottomrule
   \end{tabularx}
   \caption{Mensajes de la sección Destinos.}
@@ -566,9 +672,8 @@ En cada escala el avión aterriza, vuelve a llenar el tanque con lo que se carg�
 
 \subsection{Rutas cerradas}
 
-Una ruta cerrada sigue en el mapa, pero Dijkstra ya no pasa por ella y busca otro camino. En el modo
-historia, cada jornada amanece con algunas cerradas (por defecto, 2 en la jornada 1, 3 en la 2 y 4 en la
-3), cada una con su motivo: una tormenta, una huelga de controladores, ceniza volcánica\ldots{} Se eligen
+Una ruta cerrada sigue en el mapa, pero Dijkstra ya no pasa por ella y busca otro camino. En el juego,
+cada ciclo amanece con algunas cerradas (más en cada ciclo), cada una con su motivo: una tormenta, una huelga de controladores, ceniza volcánica\ldots{} Se eligen
 entre las que usan los caminos más cortos, así que se notan, pero nunca dejan a un aeropuerto sin camino.
 En el modo libre, haz clic en una ruta para cerrarla o abrirla, o usa los botones. No se puede cerrar una
 ruta si con eso el destino del vuelo se queda sin camino.
@@ -586,10 +691,8 @@ ruta si con eso el destino del vuelo se queda sin camino.
     \boton{Repetir Dijkstra} & Vuelve a animar Dijkstra desde Bogotá. \\
     \multicolumn{2}{l}{\textit{Solo en el modo libre:}} \\
     \boton{Cerrar una ruta} & Pide las dos ciudades de una ruta directa (y un motivo, si quieres) y la cierra. \\
-    \boton{Cerrar 3 al azar} & Abre todas y cierra tres al azar, como amanece una jornada de la historia. \\
+    \boton{Cerrar 3 al azar} & Abre todas y cierra tres al azar, como amanece un ciclo del juego. \\
     \boton{Abrir todas} & Vuelve a abrir todas las rutas. \\
-    \multicolumn{2}{l}{\textit{Solo en el modo historia:}} \\
-    \botonhistoria{Elegir y seguir $\rightarrow$} & Confirma el destino (con su ruta) y pasa a la Pista. \\
     \bottomrule
   \end{tabularx}
   \caption{Botones de la sección Rutas.}
@@ -604,7 +707,6 @@ ruta si con eso el destino del vuelo se queda sin camino.
     \mensaje{No hay cómo llegar a\ldots: todas sus rutas están cerradas} & Elige otro destino, o abre alguna de sus rutas (en el modo libre). \\
     \mensaje{Si se cierra\ldots, no habría cómo llegar a\ldots} & Esa ruta es el único camino al destino del vuelo: elige otro destino antes de cerrarla. \\
     \mensaje{No hay ruta directa entre\ldots} & Solo se cierran las rutas que existen (las líneas del mapa). \\
-    \mensaje{El destino de hoy ya está elegido} & En la historia, el destino se elige una vez por jornada. \\
     \bottomrule
   \end{tabularx}
   \caption{Mensajes de la sección Rutas.}
@@ -676,8 +778,6 @@ cupo en ese rango, y en azul se ven los pocos nodos del árbol que lo respondier
     \boton{Que llueva} & Hace llover en el rango marcado (o en el del pronóstico). \\
     \boton{Despegar} & El avión sale en la primera franja con cupo desde la pedida. \\
     \boton{Nuevo día} & Arma otro día de tráfico. \\
-    \multicolumn{2}{l}{\textit{Solo en el modo historia:}} \\
-    \botonhistoria{Confirmar y seguir $\rightarrow$} & Confirma la hora y pasa a Asientos. \\
     \bottomrule
   \end{tabularx}
   \caption{Botones de la sección Pista.}
@@ -826,7 +926,6 @@ códigos de sus paradas, y las cuentas incluyen las recargas y el tiempo en tier
     \boton{Precios de referencia} & Pone los precios de referencia del destino. \\
     \boton{\textminus} y \boton{+} de \emph{Cargado} & Cargan menos o más combustible. \\
     \boton{Cargar lo justo} & Carga lo necesario para llegar con la reserva si viajan todos. \\
-    \botonhistoria{Confirmar y seguir $\rightarrow$} & (Solo en la historia.) Confirma el avión y pasa a Migración. \\
     \bottomrule
   \end{tabularx}
   \caption{Botones de la sección de asientos.}
@@ -841,8 +940,6 @@ códigos de sus paradas, y las cuentas incluyen las recargas y el tiempo en tier
     \mensaje{Primero elige un modelo de avión} & Pulsa uno de los cinco modelos antes de cambiar filas o cargar combustible. \\
     \mensaje{Ya no quedan filas de\ldots{} para quitar} & Esa clase ya no tiene filas. \\
     \mensaje{El\ldots{} no llega a\ldots: necesita\ldots{} y le caben\ldots} & Con ese avión no se llega al destino: elige uno más grande o sube los precios. \\
-    \mensaje{El avión no tiene combustible: cárgalo en Asientos} & En la historia no se puede confirmar con el tanque vacío. \\
-    \mensaje{El avión de la jornada\ldots{} ya está confirmado\ldots} & En la historia, el avión ya no se cambia hasta la jornada siguiente. \\
     \mensaje{Valor inválido: escribe solo el número, por ejemplo 250000} & El precio tenía letras u otros símbolos. \\
     \bottomrule
   \end{tabularx}
@@ -937,7 +1034,6 @@ orden en que llegaron. La prioridad sí importa en el abordaje, donde la fila es
     \boton{Decomisar} & Le quita al pasajero, para siempre, el objeto de encima de la mesa. \\
     \boton{Aprobar} & Deja pasar al pasajero y le pone al pasaporte el sello \textcolor{exito}{\textbf{APROBADO}}. Solo se puede después de revisar toda la maleta. \\
     \boton{Rechazar} & No lo deja pasar y le pone el sello \textcolor{peligro}{\textbf{RECHAZADO}}. Se puede en cualquier momento. \\
-    \botonhistoria{Pasar a abordaje $\rightarrow$} & (Solo en la historia.) Pasa a la siguiente etapa cuando ya atendiste a toda la muestra. \\
     \bottomrule
   \end{tabularx}
   \caption{Botones de la sección de migración.}
@@ -946,8 +1042,8 @@ orden en que llegaron. La prioridad sí importa en el abordaje, donde la fila es
 \subsection{Atender a un pasajero, paso a paso}
 
 \begin{enumerate}
-  \item Si la fila está vacía, pulsa \boton{Llegan 5 pasajeros}. (En la historia, los de la muestra llegan
-        solos al abrir la sección.)
+  \item Si la fila está vacía, pulsa \boton{Llegan 5 pasajeros}. (En el juego, los de la muestra llegan
+        solos.)
   \item Pulsa \boton{Llamar siguiente}. El pasajero pasa a la ventanilla y te dice algo.
   \item \textbf{Revisa el pasaporte.} Compáralo con el tiquete y con la fecha de hoy:
     \begin{itemize}
@@ -1056,7 +1152,6 @@ rechazo: se decomisan y el pasajero sigue.
     \mensaje{La maleta ya está vacía} & Ya revisaste todo: puedes decidir. \\
     \mensaje{No hay objetos en la mesa para decomisar} (o \emph{para guardar}) & Primero saca un objeto con \boton{Sacar objeto}. \\
     \mensaje{Termina de revisar la maleta antes de aprobar} & Sigue sacando objetos hasta vaciar la maleta (figura~\ref{fig:aviso}). \\
-    \mensaje{Todavía faltan\ldots{} pasajeros por atender} & En la historia hay que decidir sobre toda la muestra antes de pasar al abordaje. \\
     \bottomrule
   \end{tabularx}
   \caption{Mensajes de la sección de migración.}
@@ -1108,11 +1203,10 @@ cruza la pasarela y camina hasta su asiento.
     hasta su puesto, delante de los de clase de lujo y económica, mientras la cola le abre espacio.}
 \end{figure}
 
-\begin{nota}[En el modo historia]
-  No hay que pulsar nada: al abrir la sección, los que viajan llegan a la sala y suben solos, en unos
-  segundos. Los asientos de los rechazados en migración y los que no se vendieron quedan vacíos. Cuando
-  suben todos, el avión despega; \botonhistoria{Despegar $\rightarrow$} lo hace de una vez si no quieres
-  esperar.
+\begin{nota}[En el juego]
+  No hay que pulsar nada: los que viajan llegan a la sala y suben solos, en unos segundos. Los asientos
+  de los rechazados en migración y los que no se vendieron quedan vacíos. Cuando suben todos, el avión
+  despega.
 \end{nota}
 
 \subsection{Los grupos}
@@ -1180,7 +1274,7 @@ llegaron tarde y, como su prioridad es mayor, quedaron delante de todos.
 
 \subsection{Botones}
 
-Estos botones son del modo libre; en la historia el abordaje se hace solo.
+Estos botones son de la consola; en el juego el abordaje se hace solo.
 
 \begin{table}[H]
   \centering
@@ -1295,7 +1389,7 @@ se acaba, o la maniobra es la equivocada, \textbf{interviene el copiloto}: esqui
 
 \begin{importante}
   Maniobrar cuando no hay alerta es una \textbf{maniobra sin alerta} y \textbf{gasta combustible} (lo que
-  el avión gasta en 80 a 120 km, según la jornada). Así no sirve apretar las flechas a lo loco: con unas
+  el avión gasta en 80 a 120 km, según el ciclo). Así no sirve apretar las flechas a lo loco: con unas
   cuantas se va la reserva. Solo no cuenta justo después de esquivar (unas décimas de segundo), para que un
   doble clic no te cueste, y dejar una tecla apretada es una sola maniobra.
 \end{importante}
@@ -1304,8 +1398,8 @@ se acaba, o la maniobra es la equivocada, \textbf{interviene el copiloto}: esqui
   Si el tanque se vacía antes de llegar (porque se cargó de menos o por las maniobras sin alerta), el
   vuelo termina ahí: el copiloto toma el control y baja en el aeropuerto más cercano. La ventana se pone
   roja y un cartel dice a cuántos kilómetros del destino quedó y lo que cuesta (\$60 millones más
-  \$400.000 por pasajero). En el modo historia eso se cobra en el balance y, además, la noticia espanta a
-  los clientes: en la jornada siguiente se vende un 20~\% menos.
+  \$400.000 por pasajero). En el juego eso se cobra en el balance y, además, la noticia espanta a
+  los clientes: en el ciclo siguiente se vende menos.
 \end{importante}
 
 \subsection{Partes de la pantalla}
@@ -1322,7 +1416,7 @@ se acaba, o la maniobra es la equivocada, \textbf{interviene el copiloto}: esqui
   \item[\marca{2}] \textbf{¡Esquiva!} y la barra con el tiempo que queda para reaccionar.
   \item[\marca{3}] \textbf{Las flechas.} Se encienden cuando hay que maniobrar; también se les puede hacer clic.
   \item[\marca{4}] \textbf{El copiloto} y lo que dice: saluda, avisa de lo que viene (no siempre: cada
-        jornada avisa menos), comenta lo que haces y, al final, cómo llegaron.
+        ciclo avisa menos), comenta lo que haces y, al final, cómo llegaron.
   \item[\marca{5}] \textbf{El radar}: la cola circular de seis casillas con los obstáculos detectados, su
         número, el \textbf{frente} (el próximo en llegar) y el \textbf{final} (donde entra el siguiente).
   \item[\marca{6}] \textbf{Progreso.} Cuánto del vuelo va y cuántos segundos faltan (tras un aterrizaje de
@@ -1336,38 +1430,39 @@ se acaba, o la maniobra es la equivocada, \textbf{interviene el copiloto}: esqui
   \item[\marca{9}] \textbf{La cuenta}: obstáculos esquivados, intervenciones del copiloto y maniobras sin alerta.
 \end{description}
 
-La columna de controles repite la cuenta, dice cuánto tiempo hay para reaccionar en esta jornada y en qué
+La columna de controles repite la cuenta, dice cuánto tiempo hay para reaccionar en este ciclo y en qué
 casillas del radar están el frente y el final.
 
-\subsection{Modo libre y modo historia}
+\subsection{En la consola y en el juego}
 
 \begin{itemize}
-  \item En el \textbf{modo libre}, elige la dificultad con \boton{\textminus} y \boton{+} de
-        \emph{Dificultad (jornada)} y pulsa \boton{Despegar}. El vuelo usa el destino de \menu{Destinos} y,
+  \item En la \textbf{consola}, elige la dificultad con \boton{\textminus} y \boton{+} de
+        \emph{Dificultad (ciclo)} y pulsa \boton{Despegar}. El vuelo usa el destino de \menu{Destinos} y,
         si ya elegiste uno, el avión, los pasajeros y el combustible de \menu{Asientos}. \boton{Volver a
         tierra} lo cancela.
-  \item En el \textbf{modo historia}, el vuelo despega solo al terminar el abordaje, con todo lo de la
-        jornada. \botonhistoria{Dejar al copiloto} termina el vuelo de una vez (él esquiva todo lo que
-        falta y cobra cada obstáculo), y \botonhistoria{Ver el balance $\rightarrow$} lleva al balance.
+  \item En el \textbf{juego}, el vuelo despega solo al terminar el abordaje, con todo lo del
+        ciclo, y el copiloto del ciclo usa su habilidad una vez. \botonhistoria{Dejar al copiloto}
+        termina el vuelo de una vez (él esquiva todo lo que falta y cobra cada obstáculo).
 \end{itemize}
 
-Cada jornada es más difícil. Estos son los valores por defecto (se ajustan en \menu{Configuración}):
+Cada ciclo es más difícil. Estos son los valores por defecto (se ajustan en \menu{Configuración}):
 
 \begin{table}[H]
   \centering
-  \begin{tabular}{l c c c}
+  \small
+  \begin{tabular}{l c c c c c}
     \toprule
-    & Jornada 1 & Jornada 2 & Jornada 3 \\
+    & Ciclo 1 & Ciclo 2 & Ciclo 3 & Ciclo 4 & Ciclo 5 \\
     \midrule
-    Tiempo para reaccionar & 1,6 s & 1,2 s & 0,9 s \\
-    Entre un obstáculo y otro & 3,2 a 4,8 s & 2,5 a 3,6 s & 1,7 a 2,6 s \\
-    Se ve venir desde & 4,5 s antes & 4,0 s & 3,5 s \\
-    El copiloto avisa & siempre & 60\,\% & 30\,\% \\
-    El copiloto cobra por intervención & \$1.000.000 & \$2.000.000 & \$3.000.000 \\
-    Cada maniobra sin alerta gasta & 80 km & 100 km & 120 km \\
+    Tiempo para reaccionar & 2,0 s & 1,6 s & 1,3 s & 1,1 s & 0,9 s \\
+    Entre un obstáculo y otro & 3,6--5,2 s & 3,2--4,8 s & 2,7--3,8 s & 2,2--3,2 s & 1,7--2,6 s \\
+    Se ve venir desde & 5,0 s & 4,5 s & 4,1 s & 3,8 s & 3,5 s \\
+    El copiloto avisa & siempre & 90\,\% & 60\,\% & 45\,\% & 30\,\% \\
+    Cobra por intervención & \$0,5 M & \$1 M & \$1,5 M & \$2 M & \$3 M \\
+    Maniobra sin alerta gasta & 60 km & 80 km & 100 km & 110 km & 120 km \\
     \bottomrule
   \end{tabular}
-  \caption{La dificultad del vuelo en cada jornada.}
+  \caption{La dificultad del vuelo en cada ciclo.}
 \end{table}
 
 \begin{table}[H]
@@ -1379,8 +1474,7 @@ Cada jornada es más difícil. Estos son los valores por defecto (se ajustan en 
     \mensaje{Maniobraste sin alerta: \ldots{} de combustible} & No había nada que esquivar: espera a que se enciendan las flechas. \\
     \mensaje{Era girar a la derecha (venía a la izquierda): corrigió el copiloto\ldots} & Maniobraste hacia el lado equivocado. \\
     \mensaje{No reaccionaste a tiempo a\ldots} & Se acabó el tiempo: esquivó el copiloto y cobró. \\
-    \mensaje{El avión está en tierra} & Pulsa \boton{Despegar} (modo libre) o termina el abordaje (historia). \\
-    \mensaje{En el modo historia, el vuelo sale solo al terminar el abordaje} & En la historia no se despega a mano. \\
+    \mensaje{El avión está en tierra} & Pulsa \boton{Despegar}. \\
     \bottomrule
   \end{tabularx}
   \caption{Mensajes de la sección Vuelo.}
@@ -1422,7 +1516,7 @@ El cambio se ve enseguida en toda la ventana y se guarda al cerrar, con los dem�
 
 Cada ajuste tiene un deslizador. Para cambiarlo, arrástralo o haz clic sobre él; después de hacer clic
 también puedes moverlo con las flechas del teclado. El valor elegido aparece a la derecha. En la Pista y
-en el Vuelo, lo que cambia de una jornada a otra se elige con un selector de jornada
+en el Vuelo, lo que cambia de un ciclo a otra se elige con un selector de ciclo
 (figura~\ref{fig:config-vuelo}). Cada parte dice desde cuándo aplica, y debajo de algunas hay un resumen
 de lo que significan los valores (por ejemplo, cuántos de cada 100 pasajeros deberían ser rechazados).
 
@@ -1448,17 +1542,19 @@ de lo que significan los valores (por ejemplo, cuántos de cada 100 pasajeros de
 
 \begin{table}[H]
   \centering
-  \begin{tabular}{l c c c c}
+  \small
+  \begin{tabular}{l c c c c c c}
     \toprule
-    Ajuste & Jornada 1 & Jornada 2 & Jornada 3 & Rango \\
+    Ajuste & Ciclo 1 & Ciclo 2 & Ciclo 3 & Ciclo 4 & Ciclo 5 & Rango \\
     \midrule
-    Muestra de migración & 5\,\% & 7\,\% & 10\,\% & 1--30\,\% \\
-    Rutas cerradas & 2 & 3 & 4 & 0--10 \\
-    Índice averiado: destinos en la rama & --- & 5 a 7 & 6 a 9 & 3--15 \\
-    El técnico cobra por nivel de más & --- & \$5.000.000 & \$10.000.000 & \$0--30.000.000 \\
+    Muestra de migración & 4\,\% & 5\,\% & 7\,\% & 8\,\% & 10\,\% & 1--30\,\% \\
+    \ldots{} pero nunca más de & 6 & 8 & 10 & 12 & 14 & 3--60 \\
+    Rutas cerradas & 1 & 2 & 3 & 3 & 4 & 0--10 \\
+    Destinos en la rama averiada & 3 & 5--7 & 5--7 & 6--9 & 6--9 & 3--15 \\
+    Técnico, por nivel de más & \$2,5 M & \$5 M & \$5 M & \$10 M & \$10 M & \$0--30 M \\
     \bottomrule
   \end{tabular}
-  \caption{Ajustes del modo historia. Aplican desde la próxima jornada que empiece.}
+  \caption{Ajustes del juego. Aplican desde el próximo ciclo que empiece.}
 \end{table}
 
 \begin{table}[H]
@@ -1467,8 +1563,8 @@ de lo que significan los valores (por ejemplo, cuántos de cada 100 pasajeros de
     \toprule
     Ajuste & Por defecto & Rango & Qué controla \\
     \midrule
-    Se vende al precio de referencia & 75\,\% & 10--100\,\% & Qué parte de cada clase se vende al precio de referencia. \\
-    Cada 50\,\% más caro, se vende & 25\,\% menos & 0--75\,\% & Cuánto cae la venta al subir el precio (y cuánto sube al bajarlo). \\
+    Se vende al precio de referencia & 85\,\% & 10--100\,\% & Qué parte de cada clase se vende al precio de referencia. \\
+    Cada 50\,\% más caro, se vende & 45\,\% menos & 0--75\,\% & Cuánto cae la venta al subir el precio (y cuánto sube al bajarlo). \\
     Peso de la hora de salida & 100\,\% & 0--300\,\% & Cuánto cambia la venta según la hora; con 0\,\%, todas las horas venden igual. \\
     \bottomrule
   \end{tabularx}
@@ -1477,22 +1573,24 @@ de lo que significan los valores (por ejemplo, cuántos de cada 100 pasajeros de
 
 \begin{table}[H]
   \centering
-  \begin{tabular}{l c c c c}
+  \small
+  \begin{tabular}{l c c c c c c}
     \toprule
-    Ajuste & Jornada 1 & Jornada 2 & Jornada 3 & Rango \\
+    Ajuste & Ciclo 1 & Ciclo 2 & Ciclo 3 & Ciclo 4 & Ciclo 5 & Rango \\
     \midrule
-    Tráfico de las demás aerolíneas & 80\,\% & 90\,\% & 100\,\% & 0--150\,\% \\
-    Probabilidad de que llueva & 0\,\% & 50\,\% & 70\,\% & 0--100\,\% \\
-    La lluvia puede empezar desde las & 12:00 & 12:00 & 6:30 & 6:00--21:30 \\
-    \ldots{} hasta las & 16:30 & 16:30 & 18:00 & 6:00--21:30 \\
-    Dura & 1 h 30 & 1 h 30 & 2 h & 30 min--6 h \\
+    Tráfico de las demás aerolíneas & 75\,\% & 80\,\% & 90\,\% & 95\,\% & 100\,\% & 0--150\,\% \\
+    \ldots{} en la hora pico & 100\,\% & 105\,\% & 110\,\% & 120\,\% & 130\,\% & 0--150\,\% \\
+    Probabilidad de que llueva & 0\,\% & 40\,\% & 50\,\% & 60\,\% & 70\,\% & 0--100\,\% \\
+    La lluvia empieza desde las & 12:00 & 12:00 & 12:00 & 9:00 & 6:30 & 6:00--21:30 \\
+    \ldots{} hasta las & 16:30 & 16:30 & 16:30 & 18:00 & 18:00 & 6:00--21:30 \\
+    Dura & 1 h 30 & 1 h 30 & 1 h 30 & 2 h & 2 h & 30 min--6 h \\
     \bottomrule
   \end{tabular}
-  \caption{Ajustes de la pista. Aplican desde el próximo día de la pista: la próxima jornada o, en el modo
+  \caption{Ajustes de la pista. Aplican desde el próximo día de la pista: el próximo ciclo o, en el modo
     libre, \boton{Nuevo día}.}
 \end{table}
 
-Los ajustes del \textbf{vuelo} son, por jornada, los de la tabla de la dificultad del vuelo
+Los ajustes del \textbf{vuelo} son, por ciclo, los de la tabla de la dificultad del vuelo
 (sección~\ref{sec:vuelo}), y aplican desde el próximo despegue.
 
 Algunos ajustes se limitan entre sí para que la combinación tenga sentido:
@@ -1509,7 +1607,7 @@ Algunos ajustes se limitan entre sí para que la combinación tenga sentido:
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.5\linewidth]{configuracion-vuelo}
-  \caption{Los ajustes del vuelo, con el selector de jornada, y el botón para restaurar los valores por defecto.}
+  \caption{Los ajustes del vuelo, con el selector de ciclo, y el botón para restaurar los valores por defecto.}
   \label{fig:config-vuelo}
 \end{figure}
 
@@ -1584,12 +1682,12 @@ dibuja como siempre.
   \item[El vuelo no avanza o las flechas del teclado no hacen nada.]
     El vuelo solo corre mientras se ve la sección \menu{Vuelo}. Si el teclado no responde, haz clic una vez
     en el dibujo del vuelo.
-  \item[No me deja confirmar el avión en la historia.]
+  \item[No me deja confirmar el avión en el juego.]
     El avión no llega al destino (o, con escalas, no hace el tramo más largo) con los tiquetes vendidos, el
     tanque está vacío o los precios son tan altos que no se vende ni un tiquete: carga combustible con
     \boton{Cargar lo justo}, ajusta los precios o elige un avión más grande.
   \item[No me deja elegir un destino.]
-    Todas sus rutas están cerradas: elige otro, o en el modo libre abre sus rutas en \menu{Rutas}.
+    Todas sus rutas están cerradas: elige otro, o en la consola abre sus rutas en \menu{Rutas}.
   \item[Con mi fondo no se leen los textos.]
     Sube \texttt{velo} en \texttt{apariencia.txt} (de 0 a 100), o aclara los colores \texttt{TEXTO} y
     \texttt{TEXTO\_SUAVE}.
@@ -1597,8 +1695,8 @@ dibuja como siempre.
     Los textos se leen al abrir la aplicación: ciérrala y ábrela de nuevo. Los sprites se pueden volver a
     leer con \boton{Volver a cargar los sprites}, en \menu{Configuración}.
   \item[Quiero empezar de cero.]
-    Cierra y vuelve a abrir la aplicación: el avión, los pasajeros, la fila de migración, el marcador y la
-    historia se reinician. Los ajustes de la dificultad sí se guardan: para volver a los de siempre, pulsa
+    En el juego, borra la partida con la caneca de su casilla. En la consola, cierra y vuelve a abrir la
+    aplicación: el avión, los pasajeros, la fila de migración y el marcador se reinician. Los ajustes de la dificultad sí se guardan: para volver a los de siempre, pulsa
     \boton{Restaurar valores por defecto} o borra \texttt{ajustes-guardados.txt}.
 \end{description}
 
@@ -1630,9 +1728,10 @@ dibuja como siempre.
   \item[Recorrido en anchura] Recorrido de un grafo por niveles, con una cola: primero los vecinos del inicio, después los vecinos de esos\ldots{} Sirve para saber a qué vértices se puede llegar.
   \item[Escala] Parada en un aeropuerto intermedio de la ruta, donde el avión vuelve a cargar combustible.
   \item[Franja] Media hora del día de la pista.
-  \item[Muestra] Los pasajeros que pasan por migración en el modo historia: una parte de los que compraron.
+  \item[Muestra] Los pasajeros que pasan por migración en el juego: una parte de los que compraron.
   \item[Decomisar] Quitarle al pasajero un objeto prohibido leve para que pueda seguir.
-  \item[Jornada] Un vuelo completo del modo historia, de la primera etapa al balance.
+  \item[Ciclo] Un vuelo completo del juego, de la contratación del copiloto al balance. Una partida tiene cinco.
+  \item[Encargo] Alguien que Atigrardo pide dejar pasar en migración, con algo que no debería pasar.
 \end{description}
 
 \end{document}

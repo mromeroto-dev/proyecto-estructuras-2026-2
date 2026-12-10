@@ -5,6 +5,7 @@ import estructuras.modelo.Asiento;
 import estructuras.modelo.Clase;
 import estructuras.modelo.Destino;
 import estructuras.modelo.Grupo;
+import estructuras.modelo.Ruta;
 import java.util.function.DoubleSupplier;
 
 /**
@@ -38,9 +39,29 @@ public class ModuloAsientos {
      * @param consumo         litros de combustible por kilómetro, vacío (lleno gasta más, ver Economia)
      * @param tanque          cuántos litros de combustible le caben
      * @param costoHora       lo que cuesta operarlo por hora de vuelo, sin el combustible (en pesos)
+     * @param privado         si es un jet privado: puede ir todo de lujo, vuela más rápido
+     *                        (Economia.RAPIDEZ_PRIVADO) y sus tiquetes se venden distinto (ver
+     *                        Economia.precioReferencia con el avión)
      */
     public record ModeloAvion(String nombre, int filas, int columnas, int filasLujo, int filasAsistencia,
-            double consumo, int tanque, int costoHora) {
+            double consumo, int tanque, int costoHora, boolean privado) {
+
+        /**
+         * Crea un avión de pasajeros de los de siempre (no privado).
+         *
+         * @param nombre          el nombre comercial
+         * @param filas           cuántas filas de asientos tiene
+         * @param columnas        cuántos asientos hay por fila
+         * @param filasLujo       cuántas de las primeras filas son de lujo, por defecto
+         * @param filasAsistencia cuántas filas, después de las de lujo, son de asistencia, por defecto
+         * @param consumo         litros por kilómetro, vacío
+         * @param tanque          cuántos litros le caben
+         * @param costoHora       lo que cuesta la hora de vuelo, sin el combustible
+         */
+        public ModeloAvion(String nombre, int filas, int columnas, int filasLujo, int filasAsistencia,
+                double consumo, int tanque, int costoHora) {
+            this(nombre, filas, columnas, filasLujo, filasAsistencia, consumo, tanque, costoHora, false);
+        }
 
         /**
          * Devuelve cuántos asientos le caben.
@@ -50,22 +71,47 @@ public class ModuloAsientos {
         public int capacidad() {
             return filas * columnas;
         }
+
+        /**
+         * Devuelve qué tan rápido vuela comparado con la velocidad de crucero
+         * de siempre (Destino.VELOCIDAD_KMH).
+         *
+         * @return 1 para los de pasajeros; Economia.RAPIDEZ_PRIVADO para los privados
+         */
+        public double rapidez() {
+            return privado ? Economia.RAPIDEZ_PRIVADO : 1;
+        }
+
+        /**
+         * Devuelve cuántas horas tarda en volar una ruta (sin contar las escalas).
+         *
+         * @param ruta la ruta
+         * @return las horas en el aire con este avión
+         */
+        public double horasDeVuelo(Ruta ruta) {
+            return ruta.horasDeVuelo() / rapidez();
+        }
     }
 
-    /** Los modelos que se pueden elegir. Los de un pasillo no llegan a Europa; los de dos, sí. */
+    /**
+     * Los modelos que se pueden elegir. Los de un pasillo no llegan a Europa;
+     * los de dos, sí. El jet privado (8 sillas, todas de lujo) llega hasta
+     * Europa sin escalas.
+     */
     public static final ModeloAvion[] MODELOS = {
         new ModeloAvion("Boeing 737-800", 27, 6, 3, 2, 3.8, 26_000, 28_000_000),
         new ModeloAvion("Airbus A320neo", 30, 6, 4, 2, 3.3, 26_700, 26_000_000),
         new ModeloAvion("Boeing 787-9 Dreamliner", 49, 6, 7, 3, 7.6, 126_000, 62_000_000),
         new ModeloAvion("Airbus A350-900", 35, 9, 6, 2, 7.2, 141_000, 66_000_000),
         new ModeloAvion("Boeing 777-300ER", 38, 9, 8, 3, 10.2, 181_000, 80_000_000),
-        new ModeloAvion("Airbus A380-800", 54, 9, 10, 4, 11.2, 250_000, 90_000_000)
+        new ModeloAvion("Airbus A380-800", 54, 9, 10, 4, 11.2, 250_000, 90_000_000),
+        new ModeloAvion("Gulfstream G650ER", 4, 2, 4, 0, 2.0, 26_000, 14_000_000, true)
     };
 
     /** El precio más bajo que se puede poner a un tiquete. */
     public static final int PRECIO_MINIMO = 50_000;
-    /** El precio más alto que se puede poner a un tiquete. */
-    public static final int PRECIO_MAXIMO = 60_000_000;
+    /** El precio más alto que se puede poner a un tiquete (alcanza para el jet privado en vuelos largos). */
+    public static final int PRECIO_MAXIMO = 200_000_000;
     /** Los precios que calcula el módulo (ver precioParaLlenar y pasoDePrecio) van en múltiplos de esto. */
     public static final int REDONDEO_PRECIO = 10_000;
     /** Cuánto suben o bajan los botones de precio, como parte del precio de referencia (un 5 %). */
@@ -127,6 +173,22 @@ public class ModuloAsientos {
         filasAsistencia = 0;
         cambiarFilasLujo(m.filasLujo());
         cambiarFilasAsistencia(m.filasAsistencia());
+    }
+
+    /**
+     * Elige el modelo del avión y, si se pasa de uno de pasajeros al jet
+     * privado o al revés, pone los precios de referencia del nuevo: los del
+     * otro no le sirven.
+     *
+     * @param m       el modelo
+     * @param destino a dónde va el vuelo
+     */
+    public void elegirModelo(ModeloAvion m, Destino destino) {
+        boolean eraPrivado = modelo != null && modelo.privado();
+        elegirModelo(m);
+        if (eraPrivado != m.privado()) {
+            ponerPreciosDe(destino);
+        }
     }
 
     /**
@@ -288,7 +350,7 @@ public class ModuloAsientos {
      */
     public void ponerPreciosDe(Destino destino) {
         for (Grupo zona : Grupo.values()) {
-            cambiarPrecio(zona, Economia.precioReferencia(destino, zona));
+            cambiarPrecio(zona, Economia.precioReferencia(destino, zona, modelo));
         }
     }
 
@@ -451,10 +513,19 @@ public class ModuloAsientos {
         return vendidosA(zona, destino, getPrecio(zona));
     }
 
-    /** Cuántos tiquetes de una zona se venderían a otro precio, con la hora y la confianza de ahora. */
+    /**
+     * Cuántos tiquetes de una zona se venderían a otro precio, con la hora y
+     * la confianza de ahora. En un jet privado la hora no importa y la gente
+     * paga más sin pensarlo tanto (ver Economia.PRIVADO_AL_REFERENCIA).
+     */
     private int vendidosA(Grupo zona, Destino destino, int precio) {
-        return Economia.vendidos(asientosEn(zona), precio, Economia.precioReferencia(destino, zona),
-                factorDemanda() * factorConfianza(), ventas.getAlReferencia(), ventas.getCaidaPorMitad());
+        int referencia = Economia.precioReferencia(destino, zona, modelo);
+        if (modelo != null && modelo.privado()) {
+            return Economia.vendidos(asientosEn(zona), precio, referencia, factorConfianza(),
+                    Economia.PRIVADO_AL_REFERENCIA, Economia.PRIVADO_CAIDA_POR_MITAD);
+        }
+        return Economia.vendidos(asientosEn(zona), precio, referencia, factorDemanda() * factorConfianza(),
+                ventas.getAlReferencia(), ventas.getCaidaPorMitad());
     }
 
     /**
@@ -496,7 +567,21 @@ public class ModuloAsientos {
      * @return el paso, en pesos (al menos REDONDEO_PRECIO)
      */
     public static int pasoDePrecio(Grupo zona, Destino destino) {
-        long paso = Math.round(Economia.precioReferencia(destino, zona) * PASO_PRECIO / REDONDEO_PRECIO) * REDONDEO_PRECIO;
+        return pasoDePrecio(zona, destino, null);
+    }
+
+    /**
+     * Devuelve cuánto suben o bajan los botones de precio de una zona en un
+     * avión (en el jet privado, el paso sale de su referencia, que es más alta).
+     *
+     * @param zona    la zona
+     * @param destino a dónde va el vuelo
+     * @param modelo  el avión, o null para uno de pasajeros
+     * @return el paso, en pesos (al menos REDONDEO_PRECIO)
+     */
+    public static int pasoDePrecio(Grupo zona, Destino destino, ModeloAvion modelo) {
+        long paso = Math.round(Economia.precioReferencia(destino, zona, modelo) * PASO_PRECIO / REDONDEO_PRECIO)
+                * REDONDEO_PRECIO;
         return (int) Math.max(REDONDEO_PRECIO, paso);
     }
 

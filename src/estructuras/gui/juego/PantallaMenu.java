@@ -294,7 +294,10 @@ final class PantallaMenu extends Animada {
             int h = getHeight();
             int sube = encima && !enLaCaneca ? 0 : 4;
             Color color = datos == null ? Tema.JUEGO_BARRA : datos.terminada() ? Tema.PUESTO_HECHO : Tema.PUESTO_RUTAS;
-            if (!Sprites.marco(g2, "juego/casilla", 0, sube, w, h - 4)) {
+            // Con el sprite no hay franja de color arriba: si es claro, el título va oscuro
+            boolean conSprite = Sprites.marco(g2, "juego/casilla", 0, sube, w, h - 4);
+            boolean claro = conSprite && !Sprites.esOscuro("juego/casilla");
+            if (!conSprite) {
                 g2.setColor(Tema.JUEGO_BORDE);
                 g2.fill(new RoundRectangle2D.Double(0, sube, w, h - 4, 26, 26));
                 g2.setColor(encima ? Lapiz.aclarar(Tema.DIALOGO_FONDO, 0.5) : Tema.DIALOGO_FONDO);
@@ -304,13 +307,17 @@ final class PantallaMenu extends Animada {
                 g2.fill(new java.awt.geom.Rectangle2D.Double(4, 28 + sube, w - 8, 22));
             }
             g2.setFont(Tema.JUEGO_BOTON);
-            g2.setColor(Tema.JUEGO_TEXTO);
+            g2.setColor(claro ? Tema.DIALOGO_TEXTO : Tema.JUEGO_TEXTO);
             g2.drawString("Casilla " + numero, 20, 34 + sube);
             if (datos == null) {
                 vacia(g2, w, sube);
             } else {
                 ocupada(g2, w, sube);
-                Iconos.dibujar(g2, "basura", w - 28, 27 + sube, 22, enLaCaneca ? Tema.JUEGO_ORO : Tema.JUEGO_TEXTO);
+                if (claro) {
+                    Iconos.dibujarTenido(g2, "basura", w - 28, 27 + sube, 22, enLaCaneca ? Tema.PELIGRO : Tema.DIALOGO_BORDE);
+                } else {
+                    Iconos.dibujar(g2, "basura", w - 28, 27 + sube, 22, enLaCaneca ? Tema.JUEGO_ORO : Tema.JUEGO_TEXTO);
+                }
             }
             g2.dispose();
         }

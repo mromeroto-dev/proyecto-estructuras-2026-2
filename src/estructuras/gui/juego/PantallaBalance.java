@@ -75,7 +75,7 @@ final class PantallaBalance extends Animada {
         Ruta ruta = j.getRuta();
         c.agregar(new Cuenta("Tiquetes de los " + j.totalABordo() + " que viajaron", j.getIngresos()));
         c.agregar(new Cuenta("Combustible (" + Dinero.litros(j.getLitros() + j.getLitrosRecargados()) + ")", -j.costoCombustible()));
-        c.agregar(new Cuenta("Operación (" + Dinero.decimal(ruta.horasDeVuelo()) + " h" + (ruta.esDirecta() ? "" : ", " + ruta.escalas()
+        c.agregar(new Cuenta("Operación (" + Dinero.decimal(j.getAvion().horasDeVuelo(ruta)) + " h" + (ruta.esDirecta() ? "" : ", " + ruta.escalas()
                 + (ruta.escalas() == 1 ? " escala" : " escalas")) + ")", -j.costoOperacion()));
         ModuloPista.Despegue d = j.getDespegue();
         if (d != null && d.retraso() > 0) {
