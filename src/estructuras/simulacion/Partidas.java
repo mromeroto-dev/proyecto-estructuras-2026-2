@@ -40,7 +40,7 @@ public final class Partidas {
      * @param jugador    el nombre del jugador
      * @param ciclo      el ciclo que sigue, de 1 a Historia.JORNADAS
      * @param caja       con cuánta plata va
-     * @param libros     cuánta de esa plata está en los libros (sin la de Máximo que no se ha declarado)
+     * @param libros     cuánta de esa plata está en los libros (sin la de Atigrardo que no se ha declarado)
      * @param aciertos   las decisiones de migración correctas
      * @param decisiones las decisiones de migración
      * @param fin        el final al que se llegó, o null si no ha terminado

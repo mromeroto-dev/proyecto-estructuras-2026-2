@@ -87,7 +87,7 @@ public class ConfiguracionHistoria {
 
     /**
      * Cambia cuántos pasajeros pasan por migración como mucho (sin contar a
-     * los que manda Máximo ni a la DIAN).
+     * los que manda Atigrardo ni a la DIAN).
      *
      * @param jornada de 1 a JORNADAS
      * @param maximo  de TOPE_MINIMO a TOPE_MAXIMO

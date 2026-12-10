@@ -19,7 +19,7 @@ public final class ArbolFinales {
      * @param aciertos   cuántas decisiones de migración fueron correctas
      * @param decisiones cuántas se tomaron
      * @param libros     lo que hay en los libros, en pesos
-     * @param favores    cuántos favores se le hicieron a Máximo
+     * @param favores    cuántos favores se le hicieron a Atigrardo
      * @param sospecha   cuánto sospecha la DIAN
      */
     public record Cuentas(int aciertos, int decisiones, long libros, int favores, int sospecha) {
@@ -97,7 +97,7 @@ public final class ArbolFinales {
         Nodo sospecha = pregunta("¿La sospecha de la DIAN llegó al " + Encargos.LIMITE + " %?",
                 "sospecha al " + Encargos.LIMITE + " %", "sospecha por debajo del " + Encargos.LIMITE + " %",
                 c -> c.sospecha() >= Encargos.LIMITE);
-        Nodo favores = pregunta("¿Le hiciste a Máximo " + paraSocio + " favores o más?",
+        Nodo favores = pregunta("¿Le hiciste a Atigrardo " + paraSocio + " favores o más?",
                 paraSocio + " favores o más", "menos de " + paraSocio + " favores",
                 c -> c.favores() >= paraSocio && c.favores() > 0);
         int sigues = Final.SIGUES.getMinimo();

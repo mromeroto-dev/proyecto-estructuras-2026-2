@@ -21,7 +21,7 @@ import javax.swing.Timer;
 /**
  * El puesto de migración (cola y pilas): llega sola la muestra del vuelo, y de
  * a uno se revisa el pasaporte y la maleta, y se aprueba o se rechaza. Entre
- * ellos llegan los encargos de Máximo, que llama antes a pedirlos (y escribe al
+ * ellos llegan los encargos de Atigrardo, que llama antes a pedirlos (y escribe al
  * aterrizar, para decir cómo le fue a su gente), y la DIAN,
  * a la que se le responde (ver Encargos).
  */
@@ -45,7 +45,7 @@ final class EstacionMigracion extends Estacion {
             }
             Jornada j = historia.getJornada();
             return "*Faltan " + historia.faltanEnMigracion() + " de " + (j.tamanoMuestra() + j.getEspeciales()) + "\nAciertos: "
-                    + migracion.getAciertos() + " · errores: " + migracion.getErrores() + loDeMaximo();
+                    + migracion.getAciertos() + " · errores: " + migracion.getErrores() + loDeAtigrardo();
         });
         boton("Llamar siguiente", Tema.PUESTO_RUTAS, this::llamar);
         titulo("La maleta");
@@ -108,7 +108,7 @@ final class EstacionMigracion extends Estacion {
                         ? "Llama al primero y revisa sus papeles."
                         : "Mira bien: hay apellidos con una letra cambiada y pasaportes recién vencidos."));
         llegadas.start();
-        llamaMaximo(0, 0);
+        llamaAtigrardo(0, 0);
     }
 
     @Override
@@ -164,7 +164,7 @@ final class EstacionMigracion extends Estacion {
         if (e.getEspecial() == null) {
             juego.decir("En ventanilla: " + e.getPasajero().getNombre() + (e.tieneMaleta() ? ", con maleta." : ", sin maleta."));
         } else if (e.getEspecial().tipo() == Especial.Tipo.RECOMENDADO) {
-            juego.decir("En ventanilla: " + e.getEspecial().nombre() + ", de parte de Máximo. Para que pague, tiene que pasar con"
+            juego.decir("En ventanilla: " + e.getEspecial().nombre() + ", de parte de Atigrardo. Para que pague, tiene que pasar con"
                     + " todo. Tú decides.");
         } else {
             juego.error("Llegó la DIAN. Piensa bien lo que respondes.");
@@ -179,10 +179,10 @@ final class EstacionMigracion extends Estacion {
         }
     }
 
-    // --- Los encargos de Máximo y la DIAN ---
+    // --- Los encargos de Atigrardo y la DIAN ---
 
     /** Cómo van los encargos, para el mostrador ("" si no hay). */
-    private String loDeMaximo() {
+    private String loDeAtigrardo() {
         Encargos encargos = historia.getEncargos();
         if (encargos == null || encargos.getTodos().esVacio()) {
             return "";
@@ -208,20 +208,20 @@ final class EstacionMigracion extends Estacion {
         return opciones;
     }
 
-    /** Antes de empezar, Máximo llama a pedir sus favores: un renglón detrás de otro. */
-    private void llamaMaximo(int encargo, int renglon) {
+    /** Antes de empezar, Atigrardo llama a pedir sus favores: un renglón detrás de otro. */
+    private void llamaAtigrardo(int encargo, int renglon) {
         Arreglo<Encargo> hoy = historia.getEncargos() == null ? new Arreglo<>() : historia.getEncargos().deEsteCiclo();
         if (encargo >= hoy.longitud()) {
             return;
         }
         Encargo e = hoy.obtener(encargo);
         if (renglon >= e.getPide().longitud()) {
-            llamaMaximo(encargo + 1, 0);
+            llamaAtigrardo(encargo + 1, 0);
             return;
         }
         boolean ultimo = renglon == e.getPide().longitud() - 1;
         juego.getConversacion().mostrar(juego.getGuion().linea(e.getPide().obtener(renglon), comodines(e.getPaga())), "Llamada",
-                renglon == 0, una(ultimo ? "Ya veremos..." : "Ajá..."), k -> llamaMaximo(encargo, renglon + 1));
+                renglon == 0, una(ultimo ? "Ya veremos..." : "Ajá..."), k -> llamaAtigrardo(encargo, renglon + 1));
     }
 
     /** La DIAN pregunta (donde vaya la conversación) y se elige una respuesta. Al llegar a una hoja, se va. */
@@ -255,15 +255,15 @@ final class EstacionMigracion extends Estacion {
     }
 
     /**
-     * Se decidió sobre alguien de parte de Máximo: se dice qué paga y cómo va
+     * Se decidió sobre alguien de parte de Atigrardo: se dice qué paga y cómo va
      * la sospecha. Lo que él dice llega por mensaje al aterrizar (ver
-     * PantallaJuego.mensajesDeMaximo), que es cuando se entera.
+     * PantallaJuego.mensajesDeAtigrardo), que es cuando se entera.
      */
     private void decidioRecomendado(ResultadoDecision r) {
         boolean termino = historia.revisar();
         Encargos.Reaccion reaccion = historia.getEncargos().getUltima();
-        String plata = reaccion.plata() > 0 ? "Máximo te paga " + Dinero.corto(reaccion.plata()) + " al final del ciclo."
-                : reaccion.plata() < 0 ? "Máximo te descuenta " + Dinero.corto(-reaccion.plata()) + "." : "Máximo no paga.";
+        String plata = reaccion.plata() > 0 ? "Atigrardo te paga " + Dinero.corto(reaccion.plata()) + " al final del ciclo."
+                : reaccion.plata() < 0 ? "Atigrardo te descuenta " + Dinero.corto(-reaccion.plata()) + "." : "Atigrardo no paga.";
         String texto = (r.aprobado() ? "Dejaste pasar a " : "Rechazaste a ") + r.expediente().getEspecial().nombre() + ". " + plata
                 + " Sospecha de la DIAN: " + historia.sospecha() + " %.";
         if (reaccion.resultado() == Encargos.Resultado.PASO) {

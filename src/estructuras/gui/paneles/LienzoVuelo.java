@@ -81,6 +81,8 @@ public class LienzoVuelo extends PanelLienzo {
     private static final double DURACION_MANIOBRA = 0.7;   // segundos que dura el ladeo del avión
     private static final double DURACION_PASO = 0.45;      // lo que tarda en irse el obstáculo resuelto
     private static final double DURACION_AVISO = 1.1;      // el cartel de «esquivado» o «copiloto al mando»
+    private static final double HORIZONTE = 0.52;          // a qué parte del alto va el horizonte, sin maniobras
+    private static final double PIE_DE_VENTANA = 0.84;     // a qué parte del alto empieza el tablero de la cabina
 
     private final ModuloVuelo vuelo;
     private final Timer reloj = new Timer(33, e -> tic());
@@ -346,7 +348,7 @@ public class LienzoVuelo extends PanelLienzo {
         g2.clipRect(0, 0, w, h);
         AffineTransform antes = g2.getTransform();
         double cx = w / 2.0 + corre;
-        double y0 = h * 0.52 + baja;
+        double y0 = h * HORIZONTE + baja;
         g2.rotate(ladeo, w / 2.0, y0);
 
         // El cielo y la tierra (más grandes que la ventana, para que al ladear no se vean los bordes)
@@ -354,9 +356,16 @@ public class LienzoVuelo extends PanelLienzo {
         g2.fillRect(-w, (int) (y0 - 2 * h), 3 * w, 2 * h);
         g2.setPaint(new GradientPaint(0, (float) y0, Tema.TIERRA_LEJOS, 0, (float) (y0 + h * 0.6), Tema.TIERRA_CERCA));
         g2.fillRect(-w, (int) y0, 3 * w, 2 * h);
-        // Con pixel art: el cielo y la tierra de sus sprites, encima de los degradados (que cubren lo que sobra al ladear)
-        Sprites.imagen(g2, "vuelo/cielo", -w / 4, (int) (y0 - h * 0.8), w * 3 / 2, (int) (h * 0.8));
-        boolean sueloPropio = Sprites.imagen(g2, "vuelo/suelo", -w / 4, (int) y0, w * 3 / 2, (int) (h * 0.7));
+        // Con pixel art: el cielo y la tierra de sus sprites, encima de los degradados y sin deformarse (ver
+        // Sprites.paisaje), repetidos a lo ancho; lo que se destapa al ladear o al bajar se cubre estirando su fila del
+        // borde. El cielo va del horizonte a lo alto de la ventana. La tierra, del mismo alto, va con su borde de abajo
+        // al pie de la ventana, para que se vea lo de más cerca: lo que sube del horizonte se recorta
+        Sprites.paisaje(g2, "vuelo/cielo", -w, y0 - h * HORIZONTE, 3 * w, h * HORIZONTE, 2 * h, 0);
+        Shape sinTierra = g2.getClip();
+        g2.clipRect(-w, (int) y0, 3 * w, 3 * h);
+        boolean sueloPropio = Sprites.paisaje(g2, "vuelo/suelo", -w, y0 + h * (PIE_DE_VENTANA - 2 * HORIZONTE), 3 * w,
+                h * HORIZONTE, 0, 2 * h);
+        g2.setClip(sinTierra);
 
         // Nubes lejanas, que pasan despacio
         for (int i = 0; i < 6; i++) {
@@ -378,7 +387,7 @@ public class LienzoVuelo extends PanelLienzo {
         for (int k = 0; k < 8; k++) {
             double f = (k + fase) / 8;
             int y = (int) (y0 + f * f * h * 0.6);
-            conAlfa(g2, 0.10 + 0.25 * f, () -> {
+            conAlfa(g2, (sueloPropio ? 0.5 : 1) * (0.10 + 0.25 * f), () -> {
                 g2.setColor(Color.WHITE);
                 g2.drawLine(-w, y, 2 * w, y);
             });

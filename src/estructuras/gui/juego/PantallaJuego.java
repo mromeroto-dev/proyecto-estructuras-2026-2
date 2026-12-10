@@ -101,7 +101,7 @@ final class PantallaJuego extends JLayeredPane {
      * Arma la pantalla de una partida ya empezada (ver Partida.empezar).
      *
      * @param partida la partida
-     * @param guion   de dónde sale lo que dice Máximo en el balance
+     * @param guion   de dónde sale lo que dice Atigrardo en el balance
      * @param afuera  lo que pasa afuera de la partida
      */
     PantallaJuego(Partida partida, Guion guion, Afuera afuera) {
@@ -213,10 +213,10 @@ final class PantallaJuego extends JLayeredPane {
     }
 
     /**
-     * Los comodines de lo que dicen Máximo y la DIAN: el jugador, la
+     * Los comodines de lo que dicen Atigrardo y la DIAN: el jugador, la
      * aerolínea, la plata de un encargo, la sospecha y la plata sin declarar.
      *
-     * @param plata lo que paga Máximo (o, si es negativo, lo que descuenta)
+     * @param plata lo que paga Atigrardo (o, si es negativo, lo que descuenta)
      */
     String[] comodines(long plata) {
         Encargos encargos = historia.getEncargos();
@@ -226,14 +226,14 @@ final class PantallaJuego extends JLayeredPane {
     }
 
     /**
-     * Al aterrizar, Máximo escribe lo que piensa de cada uno de su gente de
+     * Al aterrizar, Atigrardo escribe lo que piensa de cada uno de su gente de
      * este ciclo, un mensaje detrás de otro (si no hubo encargos, nada).
      */
-    void mensajesDeMaximo() {
-        mensajeDeMaximo(0);
+    void mensajesDeAtigrardo() {
+        mensajeDeAtigrardo(0);
     }
 
-    private void mensajeDeMaximo(int desde) {
+    private void mensajeDeAtigrardo(int desde) {
         Encargos encargos = historia.getEncargos();
         Arreglo<Encargos.Reaccion> hoy = encargos == null ? new Arreglo<>() : encargos.getReacciones();
         int k = desde;
@@ -248,7 +248,7 @@ final class PantallaJuego extends JLayeredPane {
         listo.agregar("Listo");
         int siguiente = k + 1;
         conversacion.mostrar(guion.linea(r.dice(), comodines(r.plata())), "Mensaje", true, listo,
-                elegida -> mensajeDeMaximo(siguiente));
+                elegida -> mensajeDeAtigrardo(siguiente));
     }
 
     /** El puesto que se está viendo. */
@@ -470,19 +470,19 @@ final class PantallaJuego extends JLayeredPane {
         Jornada j = historia.getJornada();
         Guion.Linea dice = null;
         if (j.getLlegada() == Jornada.Llegada.EMERGENCIA) {
-            dice = deMaximo("emergencia");
+            dice = deAtigrardo("emergencia");
         } else if (historia.enLibros() < 0) {
-            dice = deMaximo("balance en rojo");
+            dice = deAtigrardo("balance en rojo");
         }
         if (dice == null) {
-            dice = deMaximo(j.ganancia() >= 0 ? "ganancia" : "perdida");
+            dice = deAtigrardo(j.ganancia() >= 0 ? "ganancia" : "perdida");
         }
         balance.mostrar(dice, simulador.getModuloVuelo().getCopiloto().nombre());
         estacion(vista).pausar(true);
     }
 
-    /** Algo que dice Máximo al ver el balance, al azar entre lo que hay en una sección del guion (null si no hay nada). */
-    private Guion.Linea deMaximo(String seccion) {
+    /** Algo que dice Atigrardo al ver el balance, al azar entre lo que hay en una sección del guion (null si no hay nada). */
+    private Guion.Linea deAtigrardo(String seccion) {
         return guion.alAzar(seccion, new Random(partida.getSemilla() + historia.getNumero()), "jugador", partida.getJugador(),
                 "aerolinea", Simulador.AEROLINEA, "caja", Dinero.corto(historia.caja()), "libros", Dinero.corto(historia.enLibros()),
                 "capital", Dinero.corto(Economia.CAPITAL_INICIAL));

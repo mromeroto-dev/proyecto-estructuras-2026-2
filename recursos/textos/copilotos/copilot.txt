@@ -8,7 +8,7 @@ Tengo experiencia en miles de vuelos. Bueno, leí sobre miles de vuelos. En inte
 Puedo cometer errores: verifica el avión. ¿Quieres que te resuma el contrato en formato de tabla?
 
 [saludo]
-¡Claro! Con gusto te ayudo a volar a {destino}. ¿Quieres que lo haga en formato de tabla?
+¡Claro! Con gusto te ayudo a volar a {destino}. ¿Quieres que te haga un paso a paso?
 Hola, soy CoPilot-IA. Puedo cometer errores; verifica el avión. Rumbo a {destino}.
 
 [al azar]
@@ -45,7 +45,7 @@ No había nada. ¿Quieres que finja que sí? {litros} L.
 Modo agente activado. Cada maniobra consume créditos. ¿Seguro? Ya empecé.
 
 [llegada bien]
-Aterrizamos en {destino} sin que yo interviniera. Es decir, sin alucinaciones.
+Aterrizamos en {destino} sin que yo interviniera. Tu límite gratuito ha finalizado.
 
 [llegada regular]
 Llegamos a {destino}. Tu factura de este mes es {cobrado}. ¿Te puedo ayudar en algo más?

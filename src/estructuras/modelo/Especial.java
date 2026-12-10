@@ -14,7 +14,7 @@ public record Especial(Tipo tipo, String nombre, String dibujo, String frase) {
 
     /** Por qué es especial. */
     public enum Tipo {
-        /** Máximo pidió que lo dejaran pasar, con todo lo que lleva. */
+        /** Atigrardo pidió que lo dejaran pasar, con todo lo que lleva. */
         RECOMENDADO,
         /** Viene de la DIAN a hacer preguntas: no se aprueba ni se rechaza, se le responde. */
         DIAN

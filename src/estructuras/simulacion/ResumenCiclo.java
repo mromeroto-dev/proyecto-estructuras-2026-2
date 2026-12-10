@@ -25,7 +25,7 @@ public final class ResumenCiclo {
     private final int[] cuantos = new int[ETAPAS];   // los negativos de cada puesto (por etapa.ordinal())
     private final long[] costos = new long[ETAPAS];
     // Los encargos (ver Encargos)
-    private int favores;       // los que se le hicieron a Máximo en el ciclo
+    private int favores;       // los que se le hicieron a Atigrardo en el ciclo
     private int sospecha;      // la de la DIAN al terminarlo
     private long sucia;        // la plata de los encargos que no se había declarado al terminarlo
 
@@ -34,7 +34,7 @@ public final class ResumenCiclo {
      *
      * @param j         la jornada
      * @param negativos lo malo que pasó en ella
-     * @param encargos  los encargos de Máximo, o null si no hay
+     * @param encargos  los encargos de Atigrardo, o null si no hay
      */
     ResumenCiclo(Jornada j, Arreglo<Negativo> negativos, Encargos encargos) {
         this(j.getNumero(), j.getDestino().ciudad(), j.getModelo(), j.totalABordo(), j.capacidad(), j.getAciertos(),
@@ -199,7 +199,7 @@ public final class ResumenCiclo {
     }
 
     /**
-     * Devuelve cuántos favores se le hicieron a Máximo en el ciclo (ver Encargos).
+     * Devuelve cuántos favores se le hicieron a Atigrardo en el ciclo (ver Encargos).
      *
      * @return los recomendados que pasaron con todo
      */

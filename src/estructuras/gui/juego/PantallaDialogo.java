@@ -414,8 +414,14 @@ final class PantallaDialogo extends Animada {
                 g2.setColor(colgando ? Tema.JUEGO_FONDO : Tema.PUESTO_HECHO);
                 g2.fill(new RoundRectangle2D.Double(-34, -58, 68, 108, 8, 8));
                 g2.setColor(Tema.JUEGO_TEXTO);
+                // El nombre, achicado si no cabe en la pantallita
+                String quien = colgando ? "fin" : "Atigrardo";
                 g2.setFont(Tema.NEGRITA);
-                Lapiz.centrado(g2, colgando ? "fin" : "Máximo", 0, -26);
+                int ancho = g2.getFontMetrics().stringWidth(quien);
+                if (ancho > 62) {
+                    g2.setFont(Tema.NEGRITA.deriveFont(Tema.NEGRITA.getSize2D() * 62f / ancho));
+                }
+                Lapiz.centrado(g2, quien, 0, -26);
                 g2.setColor(colgando ? Tema.PELIGRO : Color.WHITE);
                 g2.fill(new Ellipse2D.Double(-16, 8, 32, 32));
             }

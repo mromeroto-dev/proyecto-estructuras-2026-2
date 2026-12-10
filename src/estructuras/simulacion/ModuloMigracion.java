@@ -335,7 +335,7 @@ public class ModuloMigracion {
         enVentanilla = null;
         frase = null;
         respuestaCorrecta = null;
-        return new ResultadoDecision(e, aprobar, true, "venía de parte de Máximo", null, aprobar);
+        return new ResultadoDecision(e, aprobar, true, "venía de parte de Atigrardo", null, aprobar);
     }
 
     /**

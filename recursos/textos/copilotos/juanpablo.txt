@@ -3,25 +3,25 @@
 
 # Lo que dice en la pantalla de su contratación: un renglón por cada clic, en orden
 [presentacion]
-Juan Pablo, pero en la cabina me dicen Halcón. Bueno, me lo digo yo.
-Vi todas las películas de aviones dos veces: eso cuenta como horas de vuelo, ¿cierto?
-Tranquilo, capitán: usted pilotea y yo pongo el estilo.
+Mi papi hablo con Atigrardo en el club para poder pilotar a estos pobres
+Ya he volado en mi avioneta privada, esto es la misma weonada, no?
+Mi tiempo aquí vale weon. Estos pobres deberían de estar agradecidos que yo sea contratado.
 
 [saludo]
-Gafas puestas, capitán. Rumbo a {destino}, con estilo.
-¿Listo para volar a {destino}? Yo nací listo.
+Arranque eso weon, o sea, estamos perdiendo mi valioso tiempo
+Luego tengo que ir al club, te puedes apurar parce?
 
 [al azar]
-Si fuera por mí, haríamos un giro de barril. Pero los pasajeros...
-Estas gafas no son de adorno: son para el sol. Y de adorno.
-Yo a los aviones les hablo bonito y vuelan solos.
-Con este pulso hasta enhebro una aguja.
+Que oso viajar en clase económica weon, o sea, que tengan un poquito de dignidad esos pobres.
+Estas gafas no son de adorno parce, son traídas de Miami, valen lo que han pagado por este vuelito.
+Tranqui que si esto se estrella, le digo a mi papi que fue un atentado de esos mamertos
+Alla queda la finca de mi papi, bueno, una de las muchas fincas que tenemos weon.
 
 [esquivado]
-¡Eso, Halcón dos! Bueno, usted es el dos.
+Con cuidado weon que me haces derramar mi expresso latte.
 Nada mal. Casi tan bien como lo hubiera hecho yo.
 
 # Cuando se activa su habilidad ({habilidad} es su nombre y {segundos}, lo que dura)
 [habilidad]
-Mire esto: apago los motores y planeamos {segundos} segundos. Gasolina gratis.
-Motores en cero, capitán. Ahora planeamos como los grandes.
+Le voy a enseñar como lo hacemos las grandes elites, le voy a ahorrar a estos pobres {segundos} segundos, y con gasolina gratis.
+Motores en cero, esto es lo que hacemos los pilotos de verdad, o sea, cero gasolina, que nivel.

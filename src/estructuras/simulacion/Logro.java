@@ -89,10 +89,10 @@ public enum Logro {
     // Los encargos y la DIAN
     /** Todos los favores. */
     LAVADORA("Lavadora de 20 kilos", "Con suavizante y todo.",
-            "Dejaste pasar a toda la gente de Máximo. Quedó blanquita."),
+            "Dejaste pasar a toda la gente de Atigrardo. Quedó blanquita."),
     /** Ningún favor. */
-    CONTRALORIA("La Contraloría te quiere", "A Máximo, ni agua.",
-            "No le hiciste ni un favor a Máximo en toda la partida."),
+    CONTRALORIA("La Contraloría te quiere", "A Atigrardo, ni agua.",
+            "No le hiciste ni un favor a Atigrardo en toda la partida."),
     /** El soborno. */
     TINTO("Para el tinto", "¿Con azúcar o con sobre?",
             "Le ofreciste algo a la DIAN para que siguiera derecho."),
@@ -182,7 +182,7 @@ public enum Logro {
             "Te despidieron. Puedes pedir reingreso."),
     /** El final del socio. */
     TESTAFERRO("Testaferro certificado", "Firme aquí, aquí y aquí.",
-            "Máximo te hizo socio. La aerolínea ahora está a tu nombre (y las deudas también)."),
+            "Atigrardo te hizo socio. La aerolínea ahora está a tu nombre (y las deudas también)."),
     /** El final de la DIAN. */
     CASA_POR_CARCEL("Casa por cárcel", "La sospecha llegó al tope.",
             "La DIAN selló la aerolínea. Al menos tienes wifi."),

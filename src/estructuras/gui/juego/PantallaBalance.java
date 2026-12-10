@@ -24,7 +24,7 @@ import java.awt.geom.RoundRectangle2D;
 /**
  * El balance de un ciclo: las cuentas van saliendo de a una, con su cifra, y
  * al final la ganancia; a la derecha, los negativos por puesto y lo que dice
- * Máximo; abajo, el árbol de la historia. Con un clic sale todo de una vez.
+ * Atigrardo; abajo, el árbol de la historia. Con un clic sale todo de una vez.
  */
 final class PantallaBalance extends Animada {
 
@@ -55,7 +55,7 @@ final class PantallaBalance extends Animada {
         });
     }
 
-    /** Muestra el balance del ciclo que acaba de terminar, con lo que dice Máximo (o null) y quién fue el copiloto. */
+    /** Muestra el balance del ciclo que acaba de terminar, con lo que dice Atigrardo (o null) y quién fue el copiloto. */
     void mostrar(Guion.Linea dice, String copiloto) {
         this.dice = dice;
         jornada = historia.getJornada();
@@ -92,10 +92,10 @@ final class PantallaBalance extends Animada {
                     ? " intervención)" : " intervenciones)"), -j.getCobroCopiloto()));
         }
         if (j.getIngresosEncargos() > 0) {
-            c.agregar(new Cuenta("Los encargos de Máximo", j.getIngresosEncargos()));
+            c.agregar(new Cuenta("Los encargos de Atigrardo", j.getIngresosEncargos()));
         }
         if (j.getDescuentosEncargos() > 0) {
-            c.agregar(new Cuenta("Máximo descontó por su gente", -j.getDescuentosEncargos()));
+            c.agregar(new Cuenta("Atigrardo descontó por su gente", -j.getDescuentosEncargos()));
         }
         if (j.getPagosDian() > 0) {
             c.agregar(new Cuenta("La visita de la DIAN", -j.getPagosDian()));
@@ -183,7 +183,7 @@ final class PantallaBalance extends Animada {
                 Tema.JUEGO_BORDE, 3);
         g2.setFont(Tema.NORMAL);
         String cuenta = libros == historia.caja() ? "" : "En los libros: " + Dinero.corto(libros)
-                + " (la plata de Máximo sin declarar no cuenta). ";
+                + " (la plata de Atigrardo sin declarar no cuenta). ";
         cuenta += libros < 0 ? "Si termina en rojo, la aerolínea quiebra."
                 : "La gerencia quiere más de " + Dinero.corto(Economia.CAPITAL_INICIAL) + " al final.";
         Lapiz.conBorde(g2, Lapiz.recortar(g2.getFontMetrics(), cuenta, w - 2 * margen - seguir.getWidth() - 30), margen + 6, h - 16,

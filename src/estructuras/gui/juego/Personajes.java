@@ -237,7 +237,7 @@ final class Personajes {
         }
     }
 
-    /** Máximo: muy alto y flaco, de traje y sombrero de copa. */
+    /** Atigrardo: muy alto y flaco, de traje y sombrero de copa. */
     private static void millonario(Graphics2D g2, String gesto, boolean boca) {
         Color traje = Tema.PERSONAJE_TRAJE;
         rect(g2, Tema.JUEGO_BORDE, -6.6, -3, 6.4, 3, 1);
