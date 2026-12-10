@@ -15,9 +15,9 @@ import java.util.Random;
 
 /**
  * La portada de Asientos mientras no se ha elegido un modelo. Si hay
- * animaciones de portada (animaciones/asientos_1, _2...; ver
- * Sprites.portadasAnimadas), es una de ellas, al azar cada vez que la portada
- * vuelve a verse, cubriendo todo el espacio. Si no hay ninguna, es un avión
+ * animaciones de portada (animaciones/asientos_1, _2... y las de los
+ * modelos que se pueden usar; ver Sprites.portadasAnimadas), es una de ellas,
+ * al azar cada vez que la portada vuelve a verse, cubriendo todo el espacio. Si no hay ninguna, es un avión
  * que vuela sobre un mar de nubes, armado con sprites; lo que falte no se ve:
  * <ul>
  * <li>el cielo es vuelo/cielo, estirado a todo el fondo (sin él, el fondo es
@@ -81,7 +81,7 @@ final class PortadaAsientos {
 
     /** Escoge al azar otra animación y otro avión entre los que haya (si hay más de uno, distinto al de ahora). */
     void sortear() {
-        animada = otro(Sprites.portadasAnimadas(), animada);
+        animada = otro(Sprites.portadasAnimadas(candidatos), animada);
         sorteado = otro(Aviones.sprites(candidatos), sorteado);
     }
 
@@ -100,7 +100,7 @@ final class PortadaAsientos {
     /** Dibuja la portada en el tiempo t (en segundos), cubriendo el área. */
     void dibujar(Graphics2D g2, Rectangle area, double t) {
         if (animada == null || !Sprites.hay(animada)) {
-            animada = otro(Sprites.portadasAnimadas(), animada); // la primera vez, o si se borró la que había salido
+            animada = otro(Sprites.portadasAnimadas(candidatos), animada); // la primera vez, o si se borró la que había salido
         }
         if (animada != null && Sprites.animacion(g2, animada, area.x, area.y, area.width, area.height, t, 0.5)) {
             return;

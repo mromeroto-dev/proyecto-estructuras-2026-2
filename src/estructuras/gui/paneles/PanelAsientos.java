@@ -53,10 +53,11 @@ public class PanelAsientos extends PanelModulo {
         agregarTitulo("Modelo de avión");
         for (ModeloAvion modelo : ModuloAsientos.MODELOS) {
             agregarBoton(modelo.nombre(), () -> {
-                asientos.elegirModelo(modelo);
+                asientos.elegirModelo(modelo, destinos.getDestino());
                 mostrarMensaje(modelo.nombre() + ": " + modelo.filas() + " filas de " + modelo.columnas()
                         + " asientos (" + asientos.capacidad() + " en total) y, lleno, vuela hasta "
-                        + Dinero.numero(Economia.alcanceKm(modelo)) + " km sin escalas. El tanque está vacío.");
+                        + Dinero.numero(Economia.alcanceKm(modelo)) + " km sin escalas. El tanque está vacío."
+                        + (modelo.privado() ? " " + Economia.comoEsElPrivado() : ""));
             });
         }
 
@@ -76,7 +77,7 @@ public class PanelAsientos extends PanelModulo {
                 int quedo = asientos.cambiarPrecio(zona, v);
                 mostrarVenta();
                 return quedo;
-            }, () -> ModuloAsientos.pasoDePrecio(zona, destinos.getDestino()), Dinero::pesos);
+            }, () -> ModuloAsientos.pasoDePrecio(zona, destinos.getDestino(), asientos.getModelo()), Dinero::pesos);
         }
         agregarBoton("Escribir precios", this::escribirPrecios);
         agregarBoton("Precios de referencia", () -> {

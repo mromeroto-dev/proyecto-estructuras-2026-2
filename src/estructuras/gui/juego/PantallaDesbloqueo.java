@@ -2,6 +2,7 @@ package estructuras.gui.juego;
 
 import estructuras.gui.Aviones;
 import estructuras.gui.Dinero;
+import estructuras.gui.Sprites;
 import estructuras.gui.Tema;
 import estructuras.simulacion.Economia;
 import estructuras.simulacion.Historia.Final;
@@ -92,6 +93,17 @@ final class PantallaDesbloqueo extends Animada {
             g2.setFont(Tema.NORMAL);
             g2.setColor(Tema.JUEGO_TEXTO_SUAVE);
             Lapiz.centrado(g2, datos[k][1], dx + an / 2, y + 47);
+        }
+        if (modelo.privado()) {
+            g2.setFont(Tema.JUEGO_DIALOGO);
+            Lapiz.conBordeCentrado(g2, "Jet privado: vuela un " + Math.round((Economia.RAPIDEZ_PRIVADO - 1) * 100)
+                    + " % más rápido y cada silla vale " + Math.round(Economia.PRECIO_PRIVADO) + " veces lo normal",
+                    cx, h * 0.71 + 94, Tema.JUEGO_ORO, Tema.JUEGO_BORDE, 2);
+        }
+        if (Sprites.hay(Aviones.animacion(modelo.nombre()))) {
+            g2.setFont(Tema.JUEGO_DIALOGO);
+            Lapiz.conBordeCentrado(g2, "Y trae su propia portada animada en Asientos", cx, h * 0.71 + (modelo.privado() ? 122 : 94),
+                    Tema.JUEGO_TEXTO, Tema.JUEGO_BORDE, 2);
         }
     }
 }

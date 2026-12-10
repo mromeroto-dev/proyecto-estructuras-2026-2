@@ -80,6 +80,19 @@ public final class Aviones {
     }
 
     /**
+     * Devuelve la animación de la portada de Asientos propia de un modelo:
+     * animaciones/ y su nombre como en de ("Gulfstream G650ER" →
+     * "animaciones/gulfstream_g650er"). Sale al azar con las demás, pero solo
+     * si el modelo ya se puede usar (ver Sprites.portadasAnimadas).
+     *
+     * @param modelo el nombre del modelo
+     * @return el nombre de la animación
+     */
+    public static String animacion(String modelo) {
+        return "animaciones/" + de(modelo).substring("aviones/".length());
+    }
+
+    /**
      * Indica si un modelo se ve con un sprite: el suyo o el básico.
      *
      * @param modelo el nombre del modelo, o null para el avión de siempre
@@ -110,7 +123,8 @@ public final class Aviones {
         return hay;
     }
 
-    private static boolean esta(String[] nombres, String nombre) {
+    /** Indica si un nombre está entre los dados. */
+    static boolean esta(String[] nombres, String nombre) {
         for (String n : nombres) {
             if (nombre.equals(n)) {
                 return true;
@@ -233,6 +247,7 @@ public final class Aviones {
                 return switch (Flota.llaveDe(m)) {
                     case ASCENSO -> Tema.JUEGO_ORO;
                     case GERENCIA -> Tema.PUESTO_VUELO;
+                    case DIAN -> Tema.ESPECIAL_DIAN;
                     default -> Tema.PUESTO_INDICE;
                 };
             }

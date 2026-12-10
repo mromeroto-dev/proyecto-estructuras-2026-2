@@ -208,7 +208,7 @@ public class CapturasManual {
         Pasaporte p = e.getPasaporte();
         return !(p.getVencimiento().isBefore(m.getFecha())
                 || !p.getNombre().equals(e.getPasajero().getNombre())
-                || (ReglasMigracion.necesitaVisa(p.getNacionalidad()) && !p.isTieneVisa())
+                || (m.getVisados().necesita(p.getNacionalidad()) && !p.isTieneVisa())
                 || hayGrave);
     }
 
@@ -228,8 +228,11 @@ public class CapturasManual {
     // --- Cada sección ---
 
     static void capturasInicio() throws Exception {
+        Thread.sleep(1500); // la pantalla de título del juego arranca con su animación
+        enSwing(() -> guardarVentana("juego-titulo"));
+        enSwing(() -> v.mostrarConsola()); // lo demás es de la vista de consola
         Thread.sleep(1500); // la infografía arranca con su animación
-        guardarVentana("inicio");
+        enSwing(() -> guardarVentana("inicio"));
     }
 
     /** Índice: una rama averiada, de cerca, con un nodo en rojo elegido (salen sus botones para rotar). */
@@ -590,68 +593,18 @@ public class CapturasManual {
                     "configuracion-vuelo");
             JComponent personalizar = (JComponent) campo(panel, "personalizar");
             BufferedImage todo = capturar(personalizar);
-            int corte = (yDe(personalizar, "Retratos del copiloto") - 8) * ESCALA; // dos mitades parejas
+            int corte = (yDe(personalizar, "Los copilotos") - 8) * ESCALA; // dos mitades parejas
             guardar(todo.getSubimage(0, 0, todo.getWidth(), corte), "personalizar-1");
             guardar(todo.getSubimage(0, corte, todo.getWidth(), todo.getHeight() - corte), "personalizar-2");
         });
     }
 
-    /**
-     * Una jornada entera del modo historia, con los botones naranjas: a Miami en un A320neo, la
-     * migración casi sin errores, el abordaje y el vuelo de una vez, y el balance.
-     */
+    /** La sección Historia de la consola: el árbol de los finales (el juego tiene sus propias capturas). */
     static void capturasHistoria() throws Exception {
-        Historia h = s.getHistoria();
-        ModuloMigracion m = s.getMigracion();
-        enSwing(() -> {
-            clic("Historia");
-            clic("Empezar historia");
-        });
-        Thread.sleep(400);
         enSwing(() -> {
             clic("Historia");
             guardarVentana("historia");
-            clic("Rutas");
-            JComponent panel = buscarClase(raiz, "PanelRutas");
-            llamar(panel, "elegir", new Class<?>[] {Destino.class}, s.getDestinos().buscar("Miami"));
         });
-        Thread.sleep(1500);
-        enSwing(() -> {
-            clic("Elegir y seguir →");
-            JComponent panel = buscarClase(raiz, "PanelPista");
-            llamar(panel, "pedir", new Class<?>[] {int.class}, 6); // 9:00
-            clic("Confirmar y seguir →");
-            clic("Airbus A320neo");
-            clic("Cargar lo justo");
-            clic("Confirmar y seguir →");
-        });
-        Thread.sleep(800);
-        // La muestra: se atiende a todos, bien salvo el segundo (se aprueba aunque no debía, o al revés)
-        int[] atendidos = {0};
-        while (true) {
-            boolean[] falta = {false};
-            enSwing(() -> falta[0] = h.getEtapa() == Historia.Etapa.MIGRACION);
-            if (!falta[0]) break;
-            enSwing(() -> {
-                clic("Llamar siguiente");
-                boolean grave = revisarMaleta(m);
-                boolean correcto = debeAprobar(m, m.getEnVentanilla(), grave);
-                atendidos[0]++;
-                clic((atendidos[0] == 2) != correcto ? "Aprobar" : "Rechazar");
-            });
-            Thread.sleep(150);
-        }
-        enSwing(() -> clic("Pasar a abordaje →"));
-        Thread.sleep(2500); // el abordaje empieza solo
-        enSwing(() -> clic("Despegar →"));
-        Thread.sleep(2500); // el vuelo despega
-        enSwing(() -> {
-            clic("Dejar al copiloto");
-            clic("Ver el balance →");
-        });
-        Thread.sleep(400);
-        // El lienzo entero (más alto que la ventana), con el balance completo y sin el blanco de abajo
-        enSwing(() -> guardar(hastaElTexto(capturar(buscarClase(raiz, "LienzoHistoria"))), "historia-balance"));
     }
 
     /** Recorta lo que sobra abajo: deja hasta la última fila con algo oscuro (texto), más un margen. */
@@ -676,6 +629,11 @@ public class CapturasManual {
             v = new VentanaPrincipal(s);
             v.pack();
             v.setSize(1320, 820); // el tamaño con que abre en una pantalla de 1920 × 1080
+            if (Boolean.getBoolean("manual.oculto")) { // sin tapar la pantalla de quien esté usando el PC
+                v.setFocusableWindowState(false);
+                v.setAutoRequestFocus(false);
+                v.setLocation(-6000, -6000);
+            }
             v.setVisible(true);
             v.validate();
             raiz = (JComponent) v.getContentPane();
@@ -693,6 +651,8 @@ public class CapturasManual {
             capturasConfiguracion();
             capturasHistoria();
             System.out.println("capturas del manual listas");
+        } catch (Exception e) {
+            e.printStackTrace();
         } finally {
             SwingUtilities.invokeLater(v::dispose);
             Thread.sleep(300);

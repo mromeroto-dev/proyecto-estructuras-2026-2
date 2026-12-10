@@ -2,6 +2,9 @@
 \newcommand{\nombredocumento}{Documento explicativo}
 \input{../preambulo}
 \usetikzlibrary{positioning, arrows.meta}
+\usepackage{CJKutf8}
+% El nombre de la aerolínea lleva caracteres chinos: pdflatex los dibuja con la fuente gbsn del paquete CJK
+\newcommand{\aerolinea}{\begin{CJK}{UTF8}{gbsn}奇迹祖国\end{CJK} Airlines}
 \graphicspath{{../manual-usuario/img/}}
 
 \begin{document}
@@ -12,13 +15,14 @@
 \section{El proyecto}
 % =============================================================================
 
-El proyecto consiste en un \textbf{simulador de aerolínea}: una aplicación de escritorio, hecha
-en Java, que recrea un vuelo de principio a fin. Primero se elige a dónde va, buscando el destino en
+El proyecto consiste en un \textbf{simulador de aerolínea}, \textbf{\aerolinea}: una aplicación de
+escritorio, hecha en Java, que recrea un vuelo de principio a fin. Primero se elige a dónde va, buscando el destino en
 un índice, y por dónde: la ruta más corta, con escalas si hacen falta, sale de un grafo; después, a
 qué hora sale, según el cupo de la pista; luego, el avión, su mapa de asientos
 y el precio de los tiquetes. En el control de migración se revisan el pasaporte y la maleta de cada
 pasajero, en el abordaje suben por grupos de prioridad y, por último, se vuela esquivando los
-obstáculos que detecta el radar. Cada etapa usa una de las estructuras de datos vistas en el curso.
+obstáculos que detecta el radar. Al final de la partida, un árbol de decisión dice cómo terminó la
+historia. Cada etapa usa una de las estructuras de datos vistas en el curso.
 
 \begin{figure}[H]
   \centering
@@ -41,20 +45,48 @@ obstáculos que detecta el radar. Cada etapa usa una de las estructuras de datos
     \node[estructura, below=2mm of migracion] {Cola y pila};
     \node[estructura, below=2mm of abordaje] {Cola con prioridad};
     \node[estructura, below=2mm of vuelo] {Cola circular};
+    \node[etapa, left=0.9cm of vuelo] (final) {Final};
+    \node[estructura, below=2mm of final] {Árbol de\\decisión};
     \draw[flecha] (destinos) -- (rutas);
     \draw[flecha] (rutas) -- (pista);
     \draw[flecha] (pista) -- (asientos);
     \draw[flecha] (asientos.east) -- ++(0.5,0) |- (migracion.east);
     \draw[flecha] (migracion) -- (abordaje);
     \draw[flecha] (abordaje) -- (vuelo);
+    \draw[flecha] (vuelo) -- (final);
   \end{tikzpicture}
-  \caption{El recorrido de un vuelo y la estructura de datos de cada etapa.}
+  \caption{El recorrido de un vuelo, el final de la partida y la estructura de datos de cada etapa.}
 \end{figure}
 
-Las etapas se pueden usar por separado (el \textbf{modo libre}) o encadenadas en el \textbf{modo
-historia}: tres jornadas seguidas, cada una un vuelo completo, en las que lo que se decide en una
-etapa cambia lo que pasa en las siguientes. Por ejemplo, en migración se revisa una muestra de los
-que compraron tiquete, y lo que se decide con ella define quién viaja.
+La aplicación tiene dos vistas. En la \textbf{consola} cada etapa se usa por separado, para probar sus
+botones y ver la estructura por dentro. El \textbf{juego} las encadena: una partida son \textbf{cinco
+ciclos}, cada uno un vuelo completo, en los que lo que se decide en una etapa cambia lo que pasa en las
+siguientes. Por ejemplo, en migración se revisa una muestra de los que compraron tiquete, y lo que se
+decide con ella define quién viaja y cuánto se cobra en multas.
+
+% =============================================================================
+\section{El juego}
+% =============================================================================
+
+El jugador es el nuevo encargado de la aerolínea y arranca con \$500 millones. En cada ciclo:
+
+\begin{itemize}
+  \item \textbf{Contrata un copiloto} distinto, que trae su propia habilidad (esquivar por su cuenta,
+        avisar mejor, revisar un pasajero\ldots) y sus propios diálogos.
+  \item \textbf{Arma el vuelo}: destino, ruta (algunas amanecen cerradas), hora de salida, avión y
+        precios. Si el índice de destinos amanece averiado, hay que equilibrarlo antes.
+  \item \textbf{Revisa a los pasajeros} en migración. Entre ellos vienen los \textbf{encargos} de un
+        millonario apodado \emph{Atigrardo}: gente que pide pasar con algo que no debería. Cada favor
+        paga, pero sube la \textbf{sospecha de la DIAN}, que de vez en cuando llega a hacer preguntas.
+  \item \textbf{Vuela} esquivando los obstáculos y ve el \textbf{balance}: tiquetes, combustible,
+        multas, copiloto y lo que pagó Atigrardo.
+\end{itemize}
+
+Al terminar el quinto ciclo, el árbol de
+decisión elige uno de \textbf{siete finales}. Cuatro de ellos desbloquean un avión para las partidas
+siguientes; el de la DIAN, por ejemplo, desbloquea un jet privado con solo ocho puestos, más rápido y
+con tiquetes mucho más caros. Además hay 53 \textbf{logros} que se ganan jugando (y algunos, a
+propósito, haciéndolo mal). Las partidas se guardan en tres casillas.
 
 % =============================================================================
 \section{¿Por qué un simulador?}
@@ -67,16 +99,19 @@ como quisiéramos. Un simulador, en cambio, nos deja inventar los casos que nece
 Además, lo natural es crear algo dinámico, al estilo de un videojuego: quien lo usa no solo ve las
 estructuras, sino que toma decisiones con ellas.
 
-\begin{nota}[Hacia dónde va el proyecto]
-  La idea es que, a medida que veamos más estructuras en el curso, las vayamos implementando como
-  nuevos procesos del simulador, ya sean \textbf{obligatorios}, \textbf{opcionales} o \textbf{aleatorios}.
+\begin{nota}[Cómo creció el proyecto]
+  La idea fue que, a medida que veíamos más estructuras en el curso, las fuéramos implementando como
+  nuevos procesos del simulador, ya fueran \textbf{obligatorios} (las etapas del vuelo),
+  \textbf{opcionales} (los encargos de Atigrardo, equilibrar el índice a mano o pagarle al técnico) o
+  \textbf{aleatorios} (las rutas cerradas, la lluvia en la pista, la rama averiada del índice, las
+  visitas de la DIAN).
 \end{nota}
 
 % =============================================================================
 \section{Estructuras implementadas}
 % =============================================================================
 
-Las estructuras que hemos implementado hasta el momento son las siguientes. Todas son
+Las estructuras que implementamos son las siguientes. Todas son
 implementaciones propias, siguiendo la lógica vista en clase, sin usar las colecciones de Java
 (\texttt{ArrayList}, \texttt{LinkedList}, \texttt{Stack}\ldots).
 
@@ -190,6 +225,25 @@ Dijkstra ya no pasa por ellas y busca otro camino. Antes de cerrar una, un \text
   \caption{El grafo de rutas: con Bogotá--Madrid cerrada, Dijkstra lleva a Madrid por Barcelona.}
 \end{figure}
 
+\subsection{Árbol de decisión}
+
+Se usa para elegir el final de la partida. Cada nodo interno es una \textbf{pregunta} con dos hijos, el
+del sí y el del no (¿la sospecha de la DIAN llegó al 100\,\%?, ¿le hiciste a Atigrardo 4 favores o
+más?, ¿menos del 60\,\% de aciertos en migración?\ldots), y cada hoja es un \textbf{final}. Para saber
+cuál toca se baja desde la raíz respondiendo cada pregunta con las cuentas de la partida, así que se
+revisan tantas preguntas como la altura del árbol, no todas. Se guarda en el mismo árbol n-ario del
+catálogo, con dos hijos por pregunta.
+
+El camino también se recorre al revés: para decir qué hace falta para llegar a un final, se toma el camino
+de la raíz a su hoja y se anota, en cada pregunta, la respuesta que lleva hacia él. Así se escriben las
+pistas de los finales que faltan, y la sección Historia de la consola dibuja el árbol y marca el camino.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{historia}
+  \caption{El árbol de los finales en la consola, con el camino de unas cuentas de prueba.}
+\end{figure}
+
 % =============================================================================
 \section{Resumen}
 % =============================================================================
@@ -218,6 +272,8 @@ Dijkstra ya no pasa por ellas y busca otro camino. Antes de cerrar una, un \text
       & Arreglo fijo en el que el frente y el final dan la vuelta. \\
     Grafo ponderado & Rutas y escalas
       & Listas de adyacencia; el camino más corto, con Dijkstra. \\
+    Árbol de decisión & Finales de la partida
+      & Árbol n-ario con dos hijos por pregunta; el final se halla bajando desde la raíz. \\
     \bottomrule
   \end{tabularx}
   \caption{Las estructuras de datos del simulador.}

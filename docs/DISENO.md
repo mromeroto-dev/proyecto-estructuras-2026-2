@@ -190,9 +190,9 @@ Está en `gui/juego/` y tiene el aspecto de un videojuego de atender puestos (co
 - **Los diálogos** (`PantallaDialogo`): las escenas de `recursos/textos/historia.txt`
   (`simulacion/Guion`), con fondo, personajes de cuerpo entero y el texto que se escribe solo. La
   historia: en plena clase de Estructuras de Datos con el profe Jonatan, entre bostezo y bostezo, llama
-  **Máximo**, un conocido millonario que compró una aerolínea y no sabe manejarla. Los personajes
+  **Atigrardo**, un conocido millonario que compró una aerolínea y no sabe manejarla. Los personajes
   (`Personajes`) se apoyan en el piso y nunca se deforman: en una escena todos se agrandan lo mismo,
-  así que el sprite de Máximo puede ser bien alto. Los fondos (`Escenarios`) y los personajes sin
+  así que el sprite de Atigrardo puede ser bien alto. Los fondos (`Escenarios`) y los personajes sin
   sprite se dibujan.
 - **La partida** (`PantallaJuego`): arriba, la cabecera (`Cabecera`: pausa, negativos, el ciclo y la
   caja); en el medio, el puesto; y abajo, la línea de mensajes y la **barra de puestos**
@@ -207,7 +207,7 @@ Está en `gui/juego/` y tiene el aspecto de un videojuego de atender puestos (co
   migración, los tiquetes devueltos, el copiloto, las maniobras sin alerta y cómo llegó. Al lado va
   cuántos lleva cada puesto en la partida, y abajo, los totales del ciclo y de la partida.
 - **El balance** (`PantallaBalance`): las cuentas del ciclo, los negativos por puesto, lo que dice
-  Máximo y el **árbol de la historia** (`ArbolHistoria`), con los ciclos y los finales.
+  Atigrardo y el **árbol de la historia** (`ArbolHistoria`), con los ciclos y los finales.
 - **El menú de pausa** (`MenuPausa`, también con Esc): continuar, reiniciar el ciclo, la apariencia y
   volver al menú. El vuelo, el abordaje y las llegadas de migración se detienen.
 - **Los créditos** (`PantallaCreditos`): de `recursos/textos/creditos.txt`.
@@ -305,9 +305,29 @@ tráfico, la muestra, el vuelo) son los de por defecto: se ajustan en **Configur
 7. **Balance:** el dinero del ciclo, cómo llegó el vuelo con su combustible, los aciertos, la
    ocupación, los negativos por puesto y el árbol de la historia.
 
-Después del quinto ciclo viene el **final**. Por ahora depende solo del porcentaje de
-aciertos en migración (85 % o más: ascenso; del 60 % al 84 %: sigues en tu puesto; menos del
-60 %: despido). Cuando lleguen los eventos, contará también el dinero.
+Después del quinto ciclo viene el **final**, que elige un árbol de decisión (`simulacion/ArbolFinales`,
+guardado en un `ArbolNario` con dos hijos por pregunta). Mira, en este orden: si la sospecha de la DIAN
+llegó al 100 %, el de la DIAN; con los favores que pide Atigrardo, el del socio; con menos del 60 % de
+aciertos en migración, el despido; con los libros en rojo, la quiebra; con 85 % o más y más plata que al
+empezar, la gerencia; y si no, el ascenso (85 % o más) o seguir en el puesto. La consola lo dibuja en
+**Historia**.
+
+### Copilotos, encargos, la DIAN, logros y aviones desbloqueables
+
+- **Copilotos** (`simulacion/Copilotos`, `DialogosCopiloto`): cada ciclo se contrata uno distinto
+  (Mayari, Don Luis, Juan Pablo, CoPilot-IA y el profe Jonatan), con su habilidad y sus diálogos.
+- **Encargos** (`simulacion/Encargos`, `Encargo`): entre los pasajeros de migración vienen los de
+  Atigrardo, que piden pasar con algo prohibido. Cada favor paga, pero sube la sospecha de la DIAN
+  (`Encargos.LIMITE` = 100). La DIAN aparece de vez en cuando a interrogar (`Interrogatorio`), y lo
+  que se responde sube o baja la sospecha. Los de los encargos y la DIAN se ven como siluetas negras.
+- **Logros** (`simulacion/Logro`, `VigiaLogros`): 53, que se ganan jugando; se guardan en el progreso
+  (`simulacion/Progreso`), que comparten las tres casillas.
+- **Aviones desbloqueables** (`simulacion/Flota`): el final de la DIAN desbloquea el **Gulfstream G650ER**,
+  el del socio el A350-900, la gerencia el A380-800 y el ascenso el 777-300ER. El jet
+  (`ModeloAvion.privado()`) tiene 8 puestos, todos de lujo, vuela 1,25 veces más rápido (menos
+  combustible y menos tiempo de vuelo), su precio de referencia es 4 veces el normal y en migración se
+  revisa a todos sus pasajeros (la muestra de uno solo representaría a todo el avión). Trae su propia
+  portada animada en Asientos.
 
 ## Dinero y combustible
 

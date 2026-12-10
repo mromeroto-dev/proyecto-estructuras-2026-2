@@ -6,6 +6,7 @@ import estructuras.simulacion.Historia.Etapa;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.Stroke;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Arc2D;
@@ -13,6 +14,7 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
 
 /**
  * Los íconos del juego. Si existe el sprite (juego/icono_ y su nombre) se usa
@@ -59,6 +61,43 @@ final class Iconos {
             case VUELO -> Tema.PUESTO_VUELO;
             case BALANCE, FINAL -> Tema.JUEGO_ORO;
         };
+    }
+
+    /**
+     * Dibuja un ícono centrado y del color dado, también si tiene sprite: el
+     * sprite se tiñe (lo blanco queda del color y lo demás se oscurece igual).
+     * Sirve para un ícono blanco sobre un fondo claro.
+     *
+     * @param g2     el lápiz
+     * @param nombre el ícono (ver dibujar)
+     * @param cx     x del centro
+     * @param cy     y del centro
+     * @param tam    el lado
+     * @param color  el color
+     */
+    static void dibujarTenido(Graphics2D g2, String nombre, double cx, double cy, double tam, Color color) {
+        BufferedImage img = Sprites.de("juego/icono_" + nombre);
+        if (img == null) {
+            dibujar(g2, nombre, cx, cy, tam, color);
+            return;
+        }
+        BufferedImage tenido = new BufferedImage(img.getWidth(), img.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < img.getHeight(); y++) {
+            for (int x = 0; x < img.getWidth(); x++) {
+                int p = img.getRGB(x, y);
+                int r = (p >> 16 & 255) * color.getRed() / 255;
+                int v = (p >> 8 & 255) * color.getGreen() / 255;
+                int a = (p & 255) * color.getBlue() / 255;
+                tenido.setRGB(x, y, p & 0xFF000000 | r << 16 | v << 8 | a);
+            }
+        }
+        Object antes = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        int lado = (int) Math.round(tam);
+        g2.drawImage(tenido, (int) Math.round(cx - tam / 2), (int) Math.round(cy - tam / 2), lado, lado, null);
+        if (antes != null) {
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, antes);
+        }
     }
 
     /**

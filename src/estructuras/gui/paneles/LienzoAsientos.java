@@ -507,7 +507,7 @@ public class LienzoAsientos extends LienzoAvion {
         int linea = y + 26 + 15;
         cuenta(g2, x, linea, ancho, "Tiquetes", null, ingresos, false);
         linea += ALTO_LINEA;
-        cuenta(g2, x, linea, ancho, "Operación", Dinero.decimal(r.horasDeVuelo()) + " h × "
+        cuenta(g2, x, linea, ancho, "Operación", Dinero.decimal(modelo.horasDeVuelo(r)) + " h × "
                 + Dinero.corto(modelo.costoHora()) + (r.esDirecta() ? "" : " + " + r.escalas()
                         + (r.escalas() == 1 ? " escala" : " escalas")), -operacion, false);
         linea += ALTO_LINEA;

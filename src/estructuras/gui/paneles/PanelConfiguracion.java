@@ -513,7 +513,8 @@ public class PanelConfiguracion extends Fondo {
                         + Sprites.CUADROS_POR_SEGUNDO + " por segundo (cuántos cuadros son sale del ancho de la tira). "
                         + "menu.png (cuadros de 300 × 200) es la pantalla de título al abrir el juego, que después queda "
                         + "oscurecida detrás de las casillas; asientos_1.png a asientos_" + Sprites.PORTADAS_ANIMADAS
-                        + ".png (200 × 200) son la portada de Asientos, una al azar. Cubren todo el espacio y lo que sobra "
+                        + ".png (200 × 200) son la portada de Asientos, una al azar; cada avión que se desbloquea puede "
+                        + "traer la suya, con su nombre (gulfstream_g650er.png), que sale solo si ya se puede usar. Cubren todo el espacio y lo que sobra "
                         + "se recorta. Para pasar un video a tira, se saca cada cuadro como imagen (con ffmpeg, por "
                         + "ejemplo) y se pegan a lo ancho.",
                 () -> cuantos("animaciones/") + " de " + enCatalogo("animaciones/"), () -> cuantos("animaciones/") > 0);

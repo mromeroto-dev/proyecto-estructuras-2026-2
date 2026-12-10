@@ -8,7 +8,9 @@ minijuego de esquivar obstáculos).
 
 El programa abre en el **juego**: un conocido millonario te pone a dirigir su aerolínea durante cinco
 ciclos (el primero es el tutorial), puesto por puesto, y lo que decides en migración define quién
-viaja. Tiene tres casillas de guardado. Desde su menú se pasa a la **consola**, donde cada módulo
+viaja. Cada ciclo trae un copiloto distinto, los encargos de un millonario apodado Atigrardo y las
+visitas de la DIAN; la partida termina en uno de siete finales, que desbloquean aviones (entre ellos un
+jet privado), y hay 53 logros. Tiene tres casillas de guardado. Desde su menú se pasa a la **consola**, donde cada módulo
 funciona por su cuenta con todos sus controles.
 En **Configuración** (en la consola) se ajusta la dificultad de cada parte (migración, los ciclos, las
 ventas, la pista y el vuelo) y se ve qué se puede personalizar sin programar: los diálogos, el tutorial,
