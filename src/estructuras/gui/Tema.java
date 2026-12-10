@@ -119,7 +119,7 @@ public final class Tema {
     public static final Color OBJETO = color("OBJETO", 0xF4F9FF);
     /** El borde del manual, de la bandeja y de los objetos. */
     public static final Color MANUAL_BORDE = color("MANUAL_BORDE", 0x5C86C4);
-    /** Migración: la gente que Máximo pide dejar pasar. */
+    /** Migración: la gente que Atigrardo pide dejar pasar. */
     public static final Color ESPECIAL_RECOMENDADO = color("ESPECIAL_RECOMENDADO", 0xC9A227);
     /** Migración: la DIAN. */
     public static final Color ESPECIAL_DIAN = color("ESPECIAL_DIAN", 0x1F3A5F);
@@ -187,7 +187,7 @@ public final class Tema {
     public static final Color PERSONAJE_PIEL = color("PERSONAJE_PIEL", 0xE3AE82);
     /** Los personajes sin sprite: el pelo. */
     public static final Color PERSONAJE_PELO = color("PERSONAJE_PELO", 0x37261B);
-    /** Los personajes sin sprite: el traje de Máximo. */
+    /** Los personajes sin sprite: el traje de Atigrardo. */
     public static final Color PERSONAJE_TRAJE = color("PERSONAJE_TRAJE", 0x2C2A4A);
     /** Los personajes sin sprite: el overol del técnico. */
     public static final Color PERSONAJE_OVEROL = color("PERSONAJE_OVEROL", 0xD9822B);

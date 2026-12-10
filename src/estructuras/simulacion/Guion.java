@@ -8,7 +8,7 @@ import estructuras.datos.Arreglo;
  *
  * <pre>
  * [personajes]
- * Máximo = millonario
+ * Atigrardo = millonario
  * [intro]
  * {@literal @}escena salon
  * Profe Jonatan: Y si el nodo queda desbalanceado, rotamos.
@@ -41,10 +41,10 @@ public final class Guion {
         "@efecto celular",
         "Narrador: Suena el celular.",
         "@escena pasillo",
-        "Máximo: ¡{jugador}! Compré una aerolínea y no sé manejarla. ¿La diriges por mí?",
+        "Atigrardo: ¡{jugador}! Compré una aerolínea y no sé manejarla. ¿La diriges por mí?",
     };
     private static final String[][] PERSONAJES_DE_RESPALDO = {{"Profe Jonatan", "profesor"}, {"{jugador}", "jugador"},
-        {"Máximo", "millonario"}, {"Técnico", "tecnico"}, {"DIAN", "dian"}, {"Estela Nodo", "presentadora"}};
+        {"Atigrardo", "millonario"}, {"Técnico", "tecnico"}, {"DIAN", "dian"}, {"Estela Nodo", "presentadora"}};
 
     /** Qué es un renglón de una escena. */
     public enum Tipo {
@@ -121,7 +121,7 @@ public final class Guion {
 
     /**
      * Devuelve una línea al azar de una sección (por ejemplo, lo que dice
-     * Máximo al ver el balance).
+     * Atigrardo al ver el balance).
      *
      * @param nombre     la sección
      * @param azar       de dónde sale la elección
@@ -135,9 +135,9 @@ public final class Guion {
 
     /**
      * Entiende un renglón suelto, que no está en el archivo del guion (por
-     * ejemplo, lo que dice Máximo al pedir un encargo).
+     * ejemplo, lo que dice Atigrardo al pedir un encargo).
      *
-     * @param renglon    el renglón, por ejemplo "Máximo (contento): ¡Plata!"
+     * @param renglon    el renglón, por ejemplo "Atigrardo (contento): ¡Plata!"
      * @param reemplazos los comodines y sus valores, de a pares
      * @return el renglón, listo para mostrarlo
      */

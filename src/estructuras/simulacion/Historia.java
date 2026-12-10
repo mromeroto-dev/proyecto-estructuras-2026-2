@@ -51,8 +51,8 @@ import java.util.Random;
  * avión, los precios ni el combustible. La aerolínea empieza con un capital
  * (Economia.CAPITAL_INICIAL) y cada ciclo le suma lo que se ganó. El final
  * depende de los aciertos en migración, de lo que quede en los libros (la caja
- * sin la plata de Máximo que no se ha declarado) y de los encargos: la gente
- * que Máximo pide dejar pasar y las visitas de la DIAN, que se mezclan en la
+ * sin la plata de Atigrardo que no se ha declarado) y de los encargos: la gente
+ * que Atigrardo pide dejar pasar y las visitas de la DIAN, que se mezclan en la
  * fila de migración (ver Encargos). Solo hay encargos si se ponen con
  * setEncargos (los pone la partida). Cada ciclo empieza con el noticiero, que
  * dice a quiénes se les pide visa (ver Noticiero, que también pone la partida).
@@ -141,8 +141,8 @@ public class Historia {
         /** Los libros terminaron en rojo. */
         QUIEBRA(-1, "Quiebra", "Los libros de " + Simulador.AEROLINEA
                 + " cerraron en rojo: se venden las sillas, los aviones y hasta la cafetera."),
-        /** Le hizo a Máximo los favores que hacían falta, sin que la DIAN lo descubriera. */
-        SOCIO(-1, "Socio de Máximo", "Máximo te deja media " + Simulador.AEROLINEA
+        /** Le hizo a Atigrardo los favores que hacían falta, sin que la DIAN lo descubriera. */
+        SOCIO(-1, "Socio de Atigrardo", "Atigrardo te deja media " + Simulador.AEROLINEA
                 + " a tu nombre. Media. Los papeles los firmas tú."),
         /** La sospecha de la DIAN llegó al tope. */
         DIAN(-1, "La DIAN cierra", "La DIAN sella las oficinas de " + Simulador.AEROLINEA
@@ -226,7 +226,7 @@ public class Historia {
     private Etapa etapa;                               // null si no está activa
     private Jornada jornada;                           // la del ciclo actual, o null si todavía no se confirma su avión
     private Arreglo<ResumenCiclo> resumenes = new Arreglo<>(); // los ciclos terminados, en orden (el actual, desde el balance)
-    private Encargos encargos;                         // los de Máximo y la DIAN, o null si no hay
+    private Encargos encargos;                         // los de Atigrardo y la DIAN, o null si no hay
     private Noticiero noticiero;                       // el de cada ciclo, o null si no hay
     private Noticiero.Emision emision;                 // la del ciclo actual, o null
     private boolean conSemilla;                        // si el azar de cada ciclo sale de la semilla (en una partida)
@@ -323,7 +323,7 @@ public class Historia {
     }
 
     /**
-     * Pone los encargos de Máximo y las visitas de la DIAN (desde el próximo ciclo que empiece).
+     * Pone los encargos de Atigrardo y las visitas de la DIAN (desde el próximo ciclo que empiece).
      *
      * @param encargos los encargos, o null para jugar sin ellos
      */
@@ -332,7 +332,7 @@ public class Historia {
     }
 
     /**
-     * Devuelve los encargos de Máximo y las visitas de la DIAN.
+     * Devuelve los encargos de Atigrardo y las visitas de la DIAN.
      *
      * @return los encargos, o null si se juega sin ellos
      */
@@ -857,7 +857,7 @@ public class Historia {
     }
 
     /**
-     * Devuelve lo que hay en los libros: la caja sin la plata de Máximo que no
+     * Devuelve lo que hay en los libros: la caja sin la plata de Atigrardo que no
      * se ha declarado (ver Encargos). Es la que cuenta para el final.
      *
      * @return lo que hay en los libros, en pesos (negativo si están en rojo)
@@ -966,7 +966,7 @@ public class Historia {
     }
 
     /**
-     * Devuelve cuántos favores se le han hecho a Máximo en toda la partida,
+     * Devuelve cuántos favores se le han hecho a Atigrardo en toda la partida,
      * contando los del ciclo en curso (ver Encargos).
      *
      * @return los recomendados que pasaron con todo
@@ -1004,7 +1004,7 @@ public class Historia {
      * @param aciertos   cuántas decisiones de migración fueron correctas
      * @param decisiones cuántas se tomaron
      * @param libros     lo que quedó en los libros, en pesos
-     * @param favores    cuántos favores se le hicieron a Máximo
+     * @param favores    cuántos favores se le hicieron a Atigrardo
      * @param sospecha   cuánto sospecha la DIAN
      * @param paraSocio  cuántos favores hacen falta para el final del socio
      * @return el final
@@ -1135,7 +1135,7 @@ public class Historia {
             return;
         }
         if (encargos.getDescuentos() > 0) {
-            lista.agregar(new Negativo(Etapa.MIGRACION, "Máximo te descontó por rechazar a su gente", encargos.getDescuentos(),
+            lista.agregar(new Negativo(Etapa.MIGRACION, "Atigrardo te descontó por rechazar a su gente", encargos.getDescuentos(),
                     encargos.getRechazados()));
         }
         if (encargos.getPagosDian() > 0) {

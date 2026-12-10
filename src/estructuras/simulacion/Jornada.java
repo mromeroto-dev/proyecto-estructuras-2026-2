@@ -151,7 +151,7 @@ public class Jornada {
     private int nivelesCobrados;
     private long costoIndice;
 
-    // Los encargos de Máximo y la DIAN (0 si no hubo)
+    // Los encargos de Atigrardo y la DIAN (0 si no hubo)
     private long ingresosEncargos;
     private long descuentosEncargos;
     private long pagosDian;
@@ -488,7 +488,7 @@ public class Jornada {
         confianza = factor;
     }
 
-    /** Anota lo que pagó y lo que descontó Máximo por sus encargos, y lo que se le pagó a la DIAN. */
+    /** Anota lo que pagó y lo que descontó Atigrardo por sus encargos, y lo que se le pagó a la DIAN. */
     void anotarEncargos(long ingresos, long descuentos, long dian) {
         ingresosEncargos = ingresos;
         descuentosEncargos = descuentos;
@@ -1046,14 +1046,14 @@ public class Jornada {
     /**
      * Devuelve cuántos llegan a migración sin ser de la muestra.
      *
-     * @return los recomendados de Máximo y la DIAN
+     * @return los recomendados de Atigrardo y la DIAN
      */
     public int getEspeciales() {
         return especiales;
     }
 
     /**
-     * Devuelve lo que pagó Máximo por sus encargos.
+     * Devuelve lo que pagó Atigrardo por sus encargos.
      *
      * @return en pesos
      */
@@ -1062,7 +1062,7 @@ public class Jornada {
     }
 
     /**
-     * Devuelve lo que descontó Máximo por rechazar a su gente.
+     * Devuelve lo que descontó Atigrardo por rechazar a su gente.
      *
      * @return en pesos
      */

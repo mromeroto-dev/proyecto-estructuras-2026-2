@@ -17,7 +17,7 @@
 tecnico
 
 [inicio]
-centro: Quiubo, yo soy el técnico. Don Máximo me pidió que hoy te explicara todo. Un ciclo es un vuelo completo, de principio a fin.
+centro: Quiubo, yo soy el técnico. Don Atigrardo me pidió que hoy te explicara todo. Un ciclo es un vuelo completo, de principio a fin.
 barra: Aquí abajo están los puestos. El de color es el que toca ahora; los grises están bloqueados y los que vayas terminando quedan en verde.
 negativos: Aquí se despliega todo lo malo que vaya pasando, puesto por puesto: lo de este ciclo y lo de toda la partida.
 pausa: Y con este botón (o con Esc) pones pausa. La partida se guarda sola al empezar cada ciclo.

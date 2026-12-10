@@ -10,13 +10,13 @@ import java.time.LocalDate;
 import java.util.Random;
 
 /**
- * Lo turbio de la historia: la gente que Máximo pide dejar pasar en migración
+ * Lo turbio de la historia: la gente que Atigrardo pide dejar pasar en migración
  * (ver Encargo) y las visitas de la DIAN (ver Interrogatorio). Se mezclan en
  * la fila con la muestra del vuelo, pero no cuentan como aciertos ni errores.
  *
- * - Si un recomendado pasa con todo lo que lleva, Máximo paga, cuenta como un
+ * - Si un recomendado pasa con todo lo que lleva, Atigrardo paga, cuenta como un
  *   favor y la DIAN sospecha más. Si pasa, pero se le decomisó algo, no hay
- *   plata ni favor, y la sospecha sube la mitad. Si se rechaza, Máximo
+ *   plata ni favor, y la sospecha sube la mitad. Si se rechaza, Atigrardo
  *   descuenta una parte de lo que iba a pagar y la sospecha baja.
  * - A la DIAN se le responde: cada respuesta puede subir o bajar la sospecha y
  *   costar plata. Declarar deja limpia la plata de los encargos.
@@ -47,13 +47,13 @@ public final class Encargos {
     }
 
     /**
-     * Cómo reaccionó Máximo.
+     * Cómo reaccionó Atigrardo.
      *
      * @param encargo   de quién se trata
      * @param resultado qué se hizo
      * @param plata     lo que pagó (o, si es negativo, lo que descontó)
      * @param sospecha  cuánto cambió la sospecha
-     * @param dice      lo que dice, como en el guion («Máximo (contento): texto»), o ""
+     * @param dice      lo que dice, como en el guion («Atigrardo (contento): texto»), o ""
      */
     public record Reaccion(Encargo encargo, Resultado resultado, long plata, int sospecha, String dice) {
     }
@@ -62,7 +62,7 @@ public final class Encargos {
     private final Secciones dian;
     private final int paraSocio;
     private final int bajaPorRechazar;
-    private final int descuento;     // qué porcentaje de la paga descuenta Máximo si se rechaza a su gente
+    private final int descuento;     // qué porcentaje de la paga descuenta Atigrardo si se rechaza a su gente
 
     // El ciclo actual
     private int ciclo;
@@ -265,7 +265,7 @@ public final class Encargos {
     }
 
     /**
-     * Devuelve lo que descuenta Máximo si se rechaza a un recomendado.
+     * Devuelve lo que descuenta Atigrardo si se rechaza a un recomendado.
      *
      * @param encargo de quién se trata
      * @return en pesos
@@ -284,7 +284,7 @@ public final class Encargos {
     }
 
     /**
-     * Devuelve cómo reaccionó Máximo a lo último que se decidió sobre su gente.
+     * Devuelve cómo reaccionó Atigrardo a lo último que se decidió sobre su gente.
      *
      * @return la reacción, o null si todavía no hay ninguna en el ciclo
      */
@@ -293,7 +293,7 @@ public final class Encargos {
     }
 
     /**
-     * Devuelve cómo reaccionó Máximo a cada uno de su gente en este ciclo, en
+     * Devuelve cómo reaccionó Atigrardo a cada uno de su gente en este ciclo, en
      * el orden en que se decidió. Lo que dice se muestra al aterrizar: es
      * cuando él se entera de cómo les fue.
      *
@@ -313,7 +313,7 @@ public final class Encargos {
     }
 
     /**
-     * Devuelve cuántos favores se le han hecho a Máximo en este ciclo.
+     * Devuelve cuántos favores se le han hecho a Atigrardo en este ciclo.
      *
      * @return los recomendados que pasaron con todo
      */
@@ -349,7 +349,7 @@ public final class Encargos {
     }
 
     /**
-     * Devuelve lo que ha pagado Máximo en este ciclo.
+     * Devuelve lo que ha pagado Atigrardo en este ciclo.
      *
      * @return en pesos
      */
@@ -358,7 +358,7 @@ public final class Encargos {
     }
 
     /**
-     * Devuelve lo que ha descontado Máximo en este ciclo, por rechazar a su gente.
+     * Devuelve lo que ha descontado Atigrardo en este ciclo, por rechazar a su gente.
      *
      * @return en pesos
      */

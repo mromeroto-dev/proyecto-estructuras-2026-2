@@ -552,6 +552,18 @@ final class VisorSprites extends JFrame {
                     estado = Estado.AVISO;
                 }
             }
+            case PAISAJE -> {
+                if (cuadrito > 1) {
+                    notas.agregar("Está exportado a ×" + cuadrito + ": se reduce solo a " + (w + cuadrito - 1) / cuadrito
+                            + " × " + (h + cuadrito - 1) / cuadrito + ".");
+                }
+                notas.agregar("Se agranda al alto que le toca sin deformarse y se repite a lo ancho: la copia del medio va"
+                        + " tal cual y las de los lados, una sí y otra no al espejo, así que los bordes no tienen que empatar.");
+                if (!opaco(img)) {
+                    notas.agregar("Tiene partes transparentes: por ahí se ve el degradado que el programa pinta detrás.");
+                    estado = Estado.AVISO;
+                }
+            }
             case IMAGEN -> {
                 double propia = w / (double) h;
                 double sugerida = e.ancho() / (double) e.alto();
@@ -594,6 +606,21 @@ final class VisorSprites extends JFrame {
         for (int y = 0; y < img.getHeight(); y++) {
             for (int x = 0; x < img.getWidth(); x++) {
                 if (img.getRGB(x, y) >>> 24 != 0) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Indica si no tiene ni un píxel transparente ni a medias. */
+    private static boolean opaco(BufferedImage img) {
+        if (!img.getColorModel().hasAlpha()) {
+            return true;
+        }
+        for (int y = 0; y < img.getHeight(); y++) {
+            for (int x = 0; x < img.getWidth(); x++) {
+                if (img.getRGB(x, y) >>> 24 != 255) {
                     return false;
                 }
             }
@@ -849,6 +876,7 @@ final class VisorSprites extends JFrame {
                     case MOSAICO -> mosaicos(g2, img, x, y, util);
                     case FONDO -> fondos(g2, Sprites.aTamanoReal(img), x, y, util);
                     case ANIMACION -> animaciones(g2, img, x, y, util);
+                    case PAISAJE -> paisajes(g2, Sprites.aTamanoReal(img), x, y, util);
                     default -> imagenes(g2, img, x, y, util);
                 };
             }
@@ -928,6 +956,23 @@ final class VisorSprites extends JFrame {
             }
             return parrafo(g2, "Centrada; si sobra a lo alto, se recorta igual arriba y abajo (en el menú, solo abajo).",
                     Tema.PEQUENA, Tema.TEXTO_SUAVE, x, abajo + 4, util);
+        }
+
+        /** El paisaje repetido a lo ancho, a dos altos, como en el vuelo. */
+        private int paisajes(Graphics2D g2, BufferedImage real, int x, int y, int util) {
+            for (int alto : new int[] {110, 190}) {
+                ajedrez(g2, x, y, util, alto);
+                Shape antes = g2.getClip();
+                g2.clipRect(x, y, util, alto);
+                Sprites.paisaje(g2, real, x, y, util, alto, 0, 0);
+                g2.setClip(antes);
+                g2.setColor(Tema.BORDE);
+                g2.drawRect(x, y, util - 1, alto - 1);
+                y += alto + 8;
+            }
+            return parrafo(g2, "A dos altos: la copia del medio va tal cual y las de los lados, una sí y otra no al espejo."
+                    + " En el vuelo, el cielo llega hasta el horizonte y la tierra va con su borde de abajo al pie de la"
+                    + " ventana (lo que sube del horizonte se recorta).", Tema.PEQUENA, Tema.TEXTO_SUAVE, x, y, util);
         }
 
         private int ventana(Graphics2D g2, BufferedImage real, int x, int y, int ancho, int alto, String rotulo) {

@@ -47,7 +47,7 @@ import javax.swing.SwingUtilities;
  * tiene su respaldo), así que la aplicación funciona con todo, con parte o
  * con nada del arte.
  *
- * Hay tres maneras de usar un sprite:
+ * Hay varias maneras de usar un sprite:
  *
  * - Imagen: se estira al rectángulo que le toca (un ave, un asiento, un
  *   ícono), sin suavizar, para que se vea nítido.
@@ -62,6 +62,9 @@ import javax.swing.SwingUtilities;
  * - Animación: una tira de cuadros del mismo tamaño, uno al lado del otro,
  *   que se pasan en bucle a CUADROS_POR_SEGUNDO y cubren el rectángulo (ver
  *   animacion).
+ * - Paisaje: se ve sin deformarse, con el alto que le toca, y se repite a lo
+ *   ancho, una copia sí y otra no al espejo (ver paisaje). Es el cielo y la
+ *   tierra del vuelo.
  *
  * Los marcos y los mosaicos se ven a Tema.ESCALA_PIXEL (cada píxel del PNG
  * ocupa esa cantidad de píxeles en pantalla). Los fondos se miden por el
@@ -88,7 +91,9 @@ public final class Sprites {
         /** Un fondo: pequeño, se repite; grande, es una escena que lo cubre todo (ver fondo). */
         FONDO("mosaico o escena"),
         /** Una tira de cuadros, uno al lado del otro, que se pasan en bucle y cubren el espacio (ver animacion). */
-        ANIMACION("animación");
+        ANIMACION("animación"),
+        /** Sin deformarse, con el alto que le toca, y repetido a lo ancho, una copia sí y otra no al espejo (ver paisaje). */
+        PAISAJE("paisaje a lo ancho");
 
         private final String nombre;
 
@@ -152,6 +157,9 @@ public final class Sprites {
     private static final String DE_ANIMACION = " Los cuadros van uno al lado del otro, todos del mismo tamaño y con la"
             + " proporción sugerida (cuántos son sale del ancho de la tira), y se pasan en bucle a " + CUADROS_POR_SEGUNDO
             + " por segundo. Se agranda hasta cubrir todo el espacio y lo que sobra se recorta.";
+    /** Lo que dice el catálogo de cada paisaje, después de su descripción. */
+    private static final String DE_PAISAJE = " No se deforma: se agranda al alto que le toca y se repite a lo ancho, una"
+            + " copia sí y otra no al espejo (así las uniones no se notan, aunque los bordes no empaten).";
     /** Hasta qué tamaño de cuadrito se busca, al ver si un fondo se exportó agrandado. */
     private static final int MAXIMO_AGRANDADO = 16;
     private static final Arreglo<Ranura> RANURAS = new Arreglo<>();
@@ -200,7 +208,7 @@ public final class Sprites {
         ranura("comun/persona", Tipo.IMAGEN, 16, 16, "La silueta blanca de los pasajeros sin retrato (va sobre el círculo de su color).");
 
         // El juego: los personajes (de busto o de cuerpo entero; el jugador no se ve), los fondos y la interfaz
-        String[][] personajes = {{"millonario", "Máximo, el millonario", "200", "200"},
+        String[][] personajes = {{"millonario", "Atigrardo, el millonario", "200", "200"},
             {"tecnico", "el técnico (explica el tutorial y arregla el índice)", "200", "200"},
             {"profesor", "el profe Jonatan, el que da la clase (aparte de su retrato de copiloto)", "200", "200"},
             {"dian", "quien viene de la DIAN", "200", "200"},
@@ -315,9 +323,13 @@ public final class Sprites {
         ranura("migracion/sello_rechazado", Tipo.IMAGEN, 32, 16, "Migración: el sello de rechazado.");
 
         // Vuelo
-        ranura("vuelo/cielo", Tipo.IMAGEN, 160, 60, "Vuelo: el cielo (se estira hasta el horizonte). También es el cielo de la portada de Asientos.");
-        ranura("vuelo/suelo", Tipo.IMAGEN, 160, 60, "Vuelo: la tierra (se estira del horizonte para abajo).");
-        ranura("vuelo/nube", Tipo.IMAGEN, 48, 16, "Vuelo: una nube. También las nubes de la portada de Asientos, a su tamaño.");
+        ranura("vuelo/cielo", Tipo.PAISAJE, 250, 170, "Vuelo: el cielo, del horizonte (abajo) hasta arriba de la ventana."
+                + DE_PAISAJE + " Por encima se estira su fila de arriba. También es el cielo de la portada de Asientos"
+                + " (si no hay animaciones), estirado.");
+        ranura("vuelo/suelo", Tipo.PAISAJE, 250, 170, "Vuelo: la tierra, del horizonte (arriba) hasta abajo de la ventana."
+                + DE_PAISAJE + " Por debajo se estira su fila de abajo.");
+        ranura("vuelo/nube", Tipo.IMAGEN, 48, 16, "Vuelo: una nube (se ve tres veces más ancha que alta). También las nubes"
+                + " de la portada de Asientos (si no hay animaciones), a su tamaño.");
         ranura("vuelo/cabina", Tipo.IMAGEN, 320, 180, "Vuelo: el marco de la cabina, encima de todo (con el centro transparente).");
         ranura("vuelo/tablero", Tipo.FONDO, 32, 32, "Vuelo: el fondo del tablero de abajo." + DE_FONDO);
         ranura("vuelo/flecha", Tipo.MARCO, 12, 12, "Vuelo: una flecha de maniobra apagada.");
@@ -366,19 +378,19 @@ public final class Sprites {
             ranura(Aviones.de(m.nombre()) + "_fuselaje", Tipo.MARCO, 48, 48, "El " + m.nombre() + " desde arriba: el marco"
                     + " alrededor de los asientos. Sin él se usa asientos/fuselaje.");
         }
-        // La gente de Máximo y la DIAN (recursos/textos/encargos.txt y dian.txt), y lo que llevan
+        // La gente de Atigrardo y la DIAN (recursos/textos/encargos.txt y dian.txt), y lo que llevan
         Encargos encargos = new Encargos();
         for (int k = 0; k < encargos.getTodos().longitud(); k++) {
             Encargo e = encargos.getTodos().obtener(k);
             if (buscar("especiales/" + e.getEspecial().dibujo()) == null) {
                 ranura("especiales/" + e.getEspecial().dibujo(), Tipo.IMAGEN, 32, 32, "Migración: «" + e.getEspecial().nombre()
-                        + "», de parte de Máximo (ciclo " + e.getCiclo() + ").");
+                        + "», de parte de Atigrardo (ciclo " + e.getCiclo() + ").");
             }
             for (int i = 0; i < e.getIlegales().longitud(); i++) {
                 String objeto = e.getIlegales().obtener(i);
                 if (buscar(deObjeto(objeto)) == null) {
                     ranura(deObjeto(objeto), Tipo.IMAGEN, 32, 32, "Migración: «" + objeto + "», en la maleta de alguien de parte de"
-                            + " Máximo.");
+                            + " Atigrardo.");
                 }
             }
         }
@@ -1060,6 +1072,83 @@ public final class Sprites {
             }
         }
         return hay;
+    }
+
+    // --- Paisajes ---
+
+    /**
+     * Dibuja un paisaje (ver Tipo.PAISAJE): el sprite a su tamaño real,
+     * agrandado al alto dado sin deformarse y repetido a lo ancho hasta cubrir
+     * de x a x + ancho. La copia del medio queda tal cual y centrada; a cada
+     * lado van una sí y otra no al espejo, para que las uniones no se noten
+     * aunque los bordes izquierdo y derecho no empaten. Por encima y por
+     * debajo se puede cubrir más estirando la primera o la última fila (en el
+     * vuelo, para que al ladear no se vea lo de atrás).
+     *
+     * @param g2     el lápiz
+     * @param nombre el paisaje (por ejemplo "vuelo/cielo")
+     * @param x      x de la izquierda de lo que hay que cubrir
+     * @param y      y de arriba del dibujo
+     * @param ancho  ancho de lo que hay que cubrir
+     * @param alto   alto del dibujo (el ancho de cada copia sale de su proporción)
+     * @param arriba cuánto más se cubre por encima, con la primera fila estirada
+     * @param abajo  cuánto más se cubre por debajo, con la última fila estirada
+     * @return true si había sprite y se dibujó
+     */
+    public static boolean paisaje(Graphics2D g2, String nombre, double x, double y, double ancho, double alto,
+            double arriba, double abajo) {
+        BufferedImage img = real(nombre);
+        if (img == null) {
+            return false;
+        }
+        paisaje(g2, img, x, y, ancho, alto, arriba, abajo);
+        return true;
+    }
+
+    /**
+     * Dibuja una imagen ya leída como paisaje (ver paisaje con el nombre),
+     * por ejemplo para revisarla aunque la apariencia no la use; tiene que
+     * estar a su tamaño real (ver aTamanoReal).
+     *
+     * @param g2     el lápiz
+     * @param img    la imagen, a su tamaño real
+     * @param x      x de la izquierda de lo que hay que cubrir
+     * @param y      y de arriba del dibujo
+     * @param ancho  ancho de lo que hay que cubrir
+     * @param alto   alto del dibujo
+     * @param arriba cuánto más se cubre por encima, con la primera fila estirada
+     * @param abajo  cuánto más se cubre por debajo, con la última fila estirada
+     */
+    public static void paisaje(Graphics2D g2, BufferedImage img, double x, double y, double ancho, double alto,
+            double arriba, double abajo) {
+        if (ancho <= 0 || alto <= 0) {
+            return;
+        }
+        int iw = img.getWidth();
+        int ih = img.getHeight();
+        double copia = iw * alto / ih;
+        double centro = x + ancho / 2;
+        int lados = (int) Math.ceil(ancho / (2 * copia) - 0.5);
+        int y1 = (int) Math.round(y);
+        int y2 = (int) Math.round(y + alto);
+        int encima = (int) Math.round(y - arriba);
+        int debajo = (int) Math.round(y + alto + abajo);
+        Object antes = nitido(g2);
+        for (int k = -lados; k <= lados; k++) {
+            int x1 = (int) Math.round(centro + (k - 0.5) * copia);
+            int x2 = (int) Math.round(centro + (k + 0.5) * copia);
+            // Al espejo, la imagen se lee de derecha a izquierda
+            int sx1 = k % 2 == 0 ? 0 : iw;
+            int sx2 = iw - sx1;
+            g2.drawImage(img, x1, y1, x2, y2, sx1, 0, sx2, ih, null);
+            if (encima < y1) {
+                g2.drawImage(img, x1, encima, x2, y1, sx1, 0, sx2, 1, null);
+            }
+            if (debajo > y2) {
+                g2.drawImage(img, x1, y2, x2, debajo, sx1, ih - 1, sx2, ih, null);
+            }
+        }
+        restaurar(g2, antes);
     }
 
     /**

@@ -24,9 +24,9 @@
 # Lo que dice la pantalla del estudio, detrás de la presentadora (si el fondo no tiene sprite): el nombre del
 # noticiero, lo de debajo y el letrero rojo (vacío, no sale).
 [pantalla]
-titulo = NOTICIAS
-lema = las que son y las que no
-vivo = EN VIVO
+titulo = PARACOL
+lema = los primeros en saber el chisme
+vivo = EN VIVO DESDE LA LOCALIDAD DE KENNEDY
 
 [ciclo 1]
 visa = Ecuador

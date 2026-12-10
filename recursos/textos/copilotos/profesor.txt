@@ -2,25 +2,24 @@
 
 # Lo que dice en la pantalla de su contratación: un renglón por cada clic, en orden
 [presentacion]
-Buenas. Sí, el profe de Estructuras. ¿Que qué hago de copiloto? Pues el radar es una cola circular, y alguien tiene que revisar que la usen bien.
+Buenas. Sí, el profe de Estructuras. ¿Que qué hago de copiloto? Pues yo lo veo todo y lo sé todo, y usted no se salva de la tabla.
 Hoy el vuelo se califica. Haga las cosas bien para que estén bien, y listo, ahí quedan.
 
 [saludo]
 Conque llamada de spam, ¿no? Siéntese bien, que este vuelo a {destino} se califica.
 Buenas. Como no pasó al tablero, yo vine al avión. Rumbo a {destino}. ¿Alguna duda?
-Próxima parada: {parada}. Hoy no hay recuperación: es este vuelo o el habilitado.
+Próxima parada: {parada}. Hoy no hay recuperación: es este vuelo o nos vemos el otro semestre.
 
 [al azar]
 ¿Alguna duda? ...¿No? Entonces todo el mundo entendió.
 Haga las cosas bien para que estén bien, y listo, ahí quedan.
-El radar es una cola circular. ¿Dónde entra el siguiente? Eso sale en el parcial.
+El radar es una cola circular. ¿Dónde entra el siguiente? Rápido que es quiz.
 Mínimo de la derecha o máximo de la izquierda. No se me olvide mientras vuela.
-Los pasajeros también están que se duermen. Como en mi clase.
 Todavía me debe un árbol equilibrado en el tablero.
 ¿Y cuánto cuesta esto en el peor caso? Piénselo.
 
 [aviso]
-Ojo: {obstaculo} {lado}. Primer punto del parcial.
+Ojo: {obstaculo} {lado}. Esto lo vimos en clase.
 Viene {obstaculo} {lado}. ¿Qué hace? Justifique.
 {obstaculo} {lado}. Si se queda mirando, le doy tabla.
 
@@ -28,7 +27,6 @@ Viene {obstaculo} {lado}. ¿Qué hace? Justifique.
 Bien. Está bien para que esté bien.
 Correcto. Y en O(1).
 Eso. ¿Ve que sí estudió?
-Se lo valgo completo.
 
 [interviene tarde]
 ¿Se me durmió otra vez? Esquivé yo. Le bajo {cobro}.
@@ -57,7 +55,7 @@ No alcanza. Le faltó hacer el análisis antes de programar.
 Escala en {escala}, con {litros} L. Cinco minutos de descanso y seguimos con {parada}.
 
 [aterrizaje de emergencia]
-Se quedó sin combustible a {km} km de {destino}. Eso es un 2,9. Nos vemos en el habilitado.
+Se quedó sin combustible a {km} km de {destino}. Eso es un 2,9. Nos vemos el otro semestre.
 
 [lo deja volar]
 ¿Que lo haga yo? Eso se llama fraude, pero bueno. Cada maniobra se cobra.
@@ -73,7 +71,7 @@ Y {litros} L en maniobras que nadie pidió. Eso no se lo valgo.
 
 # Cuando se activa su habilidad ({habilidad} es su nombre y {segundos}, lo que dura)
 [habilidad]
-Hoy no hay recuperación... Bueno, solo por hoy: {segundos} segundos. Lo que falle vuelve al final de la cola.
+Solo por hoy, para que vea que lo puedo todo: por {segundos} segundos, lo que falle vuelve al final de la cola.
 Le doy una segunda oportunidad: lo que falle en estos {segundos} segundos lo encolo otra vez.
 
 # Cuando falla con la recuperación: el obstáculo vuelve al final del radar, sin cobrar

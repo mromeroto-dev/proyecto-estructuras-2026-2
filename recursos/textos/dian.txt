@@ -12,11 +12,11 @@
 # Lo que pasa, separado con comas (puede no ir):
 #   sospecha +10, sospecha -20     sube o baja la sospecha (de 0 a 100)
 #   paga 8.000.000                 cuesta eso
-#   declara 30                     paga ese porcentaje de la plata de Máximo que no has declarado, y queda limpia
+#   declara 30                     paga ese porcentaje de la plata de Atigrardo que no has declarado, y queda limpia
 #   soborno                        cuenta como intento de soborno
 # Con [<50] o [>=50] al principio, la respuesta solo sale si la sospecha es menor, o igual o mayor, que eso.
-# Con [sucia] o [limpia], solo si hay o no plata de Máximo sin declarar. Se pueden poner varias: [sucia] [<50]
-# Comodines: {jugador}, {aerolinea}, {sospecha} (en porcentaje) y {sucia} (la plata de Máximo sin declarar).
+# Con [sucia] o [limpia], solo si hay o no plata de Atigrardo sin declarar. Se pueden poner varias: [sucia] [<50]
+# Comodines: {jugador}, {aerolinea}, {sospecha} (en porcentaje) y {sucia} (la plata de Atigrardo sin declarar).
 
 [ciclo 3]
 quien = Inspectora Rubiela
@@ -35,7 +35,7 @@ empieza = Buenas tardes, inspección de la DIAN. Es que tengo aquí una aerolín
 >> [<50] ¿Y si le invito un tintico? | Con dos de azúcar... y lo demás en un sobre. Yo aquí no estuve. | soborno, paga 18.000.000, sospecha -25
 >> [>=50] ¿Y si le invito un tintico? | ¿Me está sobornando con la sospecha en {sospecha}? Anote: multa, y con recargo. | soborno, paga 35.000.000, sospecha +10
 > Eso es de un amigo. | ¿Y el amigo cómo se llama?
->> Máximo. | Máximo cuánto. Máximo común divisor, me imagino. Ya lo tengo anotado. | sospecha +10
+>> Atigrardo. | ¿Atigrardo? Eso es un apodo, no un nombre. Los de apodo nunca declaran renta. Ya lo tengo anotado. | sospecha +10
 >> No me acuerdo, se lo juro. | Qué memoria tan volátil. Como la RAM. | sospecha +15
 >> null. | Muy chistoso. NullPointerException: le apunto la multa a usted. | sospecha +5, paga 6.000.000
 
@@ -45,7 +45,7 @@ dibujo = dian
 frase = Otra vez yo. Y hoy traje el sello.
 empieza = Volví. Hoy vengo con orden de revisar todo: la sospecha va en {sospecha}. Tiene una oportunidad de contarme la verdad.
 > [limpia] La verdad es que aquí no hay nada raro. | Déjeme ver... Pues sí. Todo está bien para que esté bien. Le debo una disculpa. | sospecha -30
-> [sucia] La verdad: hay {sucia} de Máximo sin declarar. | Mire, por fin alguien que hace las cosas bien para que estén bien.
+> [sucia] La verdad: hay {sucia} de Atigrardo sin declarar. | Mire, por fin alguien que hace las cosas bien para que estén bien.
 >> Cóbreme lo que sea. | Treinta y cinco por ciento, y duerme tranquilo. ¿Duerme en clase también? | declara 35, sospecha -60
 >> ¿Me hace descuento por ser de la Nacional? | Por ser de la Nacional le hago el descuento del 20. Y no le diga a nadie. | declara 28, sospecha -50
 > Todo lo maneja el técnico del SENA. | Ya hablé con él. Dice que usted le debe tres arreglos del índice.

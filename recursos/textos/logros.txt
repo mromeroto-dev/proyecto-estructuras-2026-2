@@ -104,12 +104,12 @@ texto = Le vaciaste la maleta a quien empacó con su gato. El gato no estaba. ¿
 [lavadora]
 titulo = Lavadora de 20 kilos
 pista = Con suavizante y todo.
-texto = Dejaste pasar a toda la gente de Máximo. Quedó blanquita.
+texto = Dejaste pasar a toda la gente de Atigrardo. Quedó blanquita.
 
 [contraloria]
 titulo = La Contraloría te quiere
-pista = A Máximo, ni agua.
-texto = No le hiciste ni un favor a Máximo en toda la partida.
+pista = A Atigrardo, ni agua.
+texto = No le hiciste ni un favor a Atigrardo en toda la partida.
 
 [tinto]
 titulo = Para el tinto
@@ -249,7 +249,7 @@ texto = Te despidieron. Puedes pedir reingreso.
 [testaferro]
 titulo = Testaferro certificado
 pista = Firme aquí, aquí y aquí.
-texto = Máximo te hizo socio. La aerolínea ahora está a tu nombre (y las deudas también).
+texto = Atigrardo te hizo socio. La aerolínea ahora está a tu nombre (y las deudas también).
 
 [casa_por_carcel]
 titulo = Casa por cárcel

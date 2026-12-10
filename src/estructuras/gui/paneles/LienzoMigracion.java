@@ -550,7 +550,7 @@ public class LienzoMigracion extends PanelLienzo {
         if (e.getEspecial() != null) {
             // Al lado del globo, de parte de quién viene
             boolean dian = e.getEspecial().tipo() == Especial.Tipo.DIAN;
-            String letrero = dian ? "VISITA DE LA DIAN" : "DE PARTE DE MÁXIMO";
+            String letrero = dian ? "VISITA DE LA DIAN" : "DE PARTE DE ATIGRARDO";
             g2.setFont(Tema.PEQUENA_NEGRITA);
             int xl = x + TAM_VENTANILLA + 6 + anchoGlobo + 12;
             int w = Math.min(g2.getFontMetrics().stringWidth(letrero) + 24, anchoEscena() - MARGEN - xl);
@@ -1181,7 +1181,7 @@ public class LienzoMigracion extends PanelLienzo {
     private static String descripcion(Expediente e) {
         if (e.getEspecial() != null) {
             return e.getEspecial().nombre() + (e.getEspecial().tipo() == Especial.Tipo.DIAN ? " · de la DIAN"
-                    : " · de parte de Máximo");
+                    : " · de parte de Atigrardo");
         }
         Grupo grupo = Grupo.de(e.getPasajero());
         return e.getPasajero().getNombre() + " · " + grupo + " (prioridad " + grupo.prioridad() + ")";

@@ -18,7 +18,7 @@ import javax.swing.JComponent;
 import javax.swing.KeyStroke;
 
 /**
- * Alguien habla encima del puesto y se le responde: la llamada de Máximo con
+ * Alguien habla encima del puesto y se le responde: la llamada de Atigrardo con
  * sus encargos y las preguntas de la DIAN. Muestra a quien habla de cuerpo
  * entero, lo que dice (se escribe solo) y un botón por cada respuesta posible.
  * Mientras se ve, el puesto va en pausa.

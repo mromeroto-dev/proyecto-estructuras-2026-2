@@ -15,7 +15,7 @@ import java.awt.Color;
 
 /**
  * Las decisiones de la historia, en un árbol n-ario: de la raíz cuelgan los
- * ciclos; de cada uno, su noticiero, los encargos de Máximo y la visita de la
+ * ciclos; de cada uno, su noticiero, los encargos de Atigrardo y la visita de la
  * DIAN, y de cada cosa, lo que se puede hacer y lo que pasa. Se arma con los
  * mismos archivos que usa el juego (encargos.txt, dian.txt y noticiero.txt),
  * así que si cambian, cambia el árbol.
@@ -160,13 +160,13 @@ final class MapaHistoria {
     }
 
     private void encargo(Nodo raiz, Encargo e) {
-        Nodo quien = colgar(raiz, new Nodo("Encargo: " + e.getEspecial().nombre(), "Máximo pide dejar pasar a esta persona con todo"
+        Nodo quien = colgar(raiz, new Nodo("Encargo: " + e.getEspecial().nombre(), "Atigrardo pide dejar pasar a esta persona con todo"
                 + (e.getProblema().isEmpty() ? "." : "; trae " + e.getProblema() + "."), Tema.ESPECIAL_RECOMENDADO));
-        colgar(quien, new Nodo("Pasa con todo", "", Tema.ESPECIAL_RECOMENDADO).con("+" + Dinero.corto(e.getPaga()) + " de Máximo",
+        colgar(quien, new Nodo("Pasa con todo", "", Tema.ESPECIAL_RECOMENDADO).con("+" + Dinero.corto(e.getPaga()) + " de Atigrardo",
                 Tema.ADVERTENCIA).con("+1 favor", Tema.PUESTO_INDICE).con(puntos(e.getSospecha()), color(e.getSospecha())));
-        colgar(quien, new Nodo("Pasa, pero le decomisas algo", "Máximo no paga.", Tema.ESPECIAL_RECOMENDADO)
+        colgar(quien, new Nodo("Pasa, pero le decomisas algo", "Atigrardo no paga.", Tema.ESPECIAL_RECOMENDADO)
                 .con(puntos(e.getSospecha() / 2), color(e.getSospecha())));
-        colgar(quien, new Nodo("No pasa", "Máximo descuenta una parte.", Tema.ESPECIAL_RECOMENDADO)
+        colgar(quien, new Nodo("No pasa", "Atigrardo descuenta una parte.", Tema.ESPECIAL_RECOMENDADO)
                 .con(Dinero.corto(-encargos.descuentoPor(e)), Tema.PELIGRO)
                 .con(puntos(-encargos.getBajaPorRechazar()), color(-encargos.getBajaPorRechazar())));
     }
@@ -186,7 +186,7 @@ final class MapaHistoria {
                 switch (p.getEfectos().obtener(j).tipo()) {
                     case SOSPECHA -> n.con(puntos(valor), color(valor));
                     case PAGA -> n.con(Dinero.corto(-valor), Tema.PELIGRO);
-                    case DECLARA -> n.con("pagas el " + valor + " % de lo de Máximo y queda limpio", Tema.PRIMARIO);
+                    case DECLARA -> n.con("pagas el " + valor + " % de lo de Atigrardo y queda limpio", Tema.PRIMARIO);
                     case SOBORNO -> n.con("soborno", Tema.TORMENTA);
                 }
             }

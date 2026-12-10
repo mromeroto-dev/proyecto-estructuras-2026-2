@@ -10,7 +10,7 @@
 # Lo del Narrador (o un renglón sin personaje) sale sin nombre.
 #
 # Comodines: {jugador} (el nombre que escribe al crear la partida), {aerolinea}, {ciclo}, {caja},
-# {libros} (la caja sin la plata de Máximo que no se ha declarado: es la que cuenta para el final),
+# {libros} (la caja sin la plata de Atigrardo que no se ha declarado: es la que cuenta para el final),
 # {capital} (con cuánta plata se empezó), {aciertos} (en porcentaje) y, en los finales, {final} (lo
 # que decide la aerolínea).
 #
@@ -21,7 +21,7 @@
 # Quién es quién: «nombre = dibujo». El dibujo es el principio de sus sprites en sprites/personajes/.
 Profe Jonatan = profesor
 {jugador} = jugador
-Máximo = millonario
+Atigrardo = millonario
 Técnico = tecnico
 Inspectora Rubiela = dian
 Estela Nodo = presentadora
@@ -44,100 +44,100 @@ Narrador: Bzzz. Bzzz. Bzzz.
 {jugador}: ¿Otra vez llamadas de spam?
 Profe Jonatan: Apenas pa darle tabla, cuando regrese pasa al tablero a equilibrar ese arbol
 {jugador}: Uy no profe, cual es esa
-Narrador: En la pantalla dice «Máximo (el de la plata)».
+Narrador: En la pantalla dice «Atigrardo (el de la plata)».
 @escena pasillo
-Máximo (telefono): ¡{jugador}! ¿Qué más pues? ¿Interrumpo?
-{jugador}: ....Máximo?
-Máximo (telefono): Tengo una platica que legalizar y pues...compré una aerolínea
+Atigrardo (telefono): ¡{jugador}! ¿Qué más pues? ¿Interrumpo?
+{jugador}: ....Atigrardo?
+Atigrardo (telefono): Tengo una platica que legalizar y pues...compré una aerolínea
 {jugador}: ¿Una aerolínea? ¿Entera?
-Máximo (telefono): Se llama {aerolinea}. Letras chinas que nadie se tomará la delicadeza de traducir
-Máximo (telefono): El problema es que no tengo ni idea de cómo se maneja. Y ando buscando alg-
+Atigrardo (telefono): Se llama {aerolinea}. Letras chinas que nadie se tomará la delicadeza de traducir
+Atigrardo (telefono): El problema es que no tengo ni idea de cómo se maneja. Y ando buscando alg-
 {jugador}: No, ni a palo en negocios turbios, bye bye.
 @efecto colgar
-Narrador: Pero Máximo insiste
+Narrador: Pero Atigrardo insiste
 @efecto celular
-Máximo (telefono): Le pongo todas sus citas de inscripción con los PAES y PEAMA
+Atigrardo (telefono): Le pongo todas sus citas de inscripción con los PAES y PEAMA
 {jugador}: Dónde hay que firmar
 @escena aeropuerto
 Narrador: Y así, omitiendo la tabla de Jonatan, {jugador} cogió un transmi al Dorado.
-Máximo (contento): Este es el técnico del SENA, él sabe mas que yo
-Técnico: Quiubo. Yo arreglo lo que se dañe. Hoy te explico puesto por puesto, por cuenta de Don Máximo.
+Atigrardo (contento): Este es el técnico del SENA, él sabe mas que yo
+Técnico: Quiubo. Yo arreglo lo que se dañe. Hoy te explico puesto por puesto, por cuenta de Don Atigrardo.
 Técnico (contento): De mañana en adelante, si me llamas, cobro.
 
 [ciclo 2]
 @escena oficina
-Máximo: Primer vuelo despachado. De aquí en adelante ya nadie te explica nada, pero te miro feo si sale mal.
+Atigrardo: Primer vuelo despachado. De aquí en adelante ya nadie te explica nada, pero te miro feo si sale mal.
 {jugador}: Qué motivador.
-Máximo: Ah, y la gerencia mira los libros: empezaste con {capital}. Si al final hay más, se acuerdan de ti. Si están en rojo, también.
+Atigrardo: Ah, y la gerencia mira los libros: empezaste con {capital}. Si al final hay más, se acuerdan de ti. Si están en rojo, también.
 Técnico (contento): Ah, y anoche reinstalaron el sistema otra vez. El índice quedó hecho un desastre. Ya sabes mi número.
 
 [ciclo 3]
 @escena oficina
-Máximo: Vamos por la mitad. Hoy cerraron más rutas y, según dicen, el índice viene con curvas.
+Atigrardo: Vamos por la mitad. Hoy cerraron más rutas y, según dicen, el índice viene con curvas.
 {jugador}: ¿Zigzag? Eso es doble rotación.
-Máximo: No sé qué dijiste, pero suena a que estuviste en clase.
-Máximo: Por cierto: lo que yo giro por mis favores no sale en los libros. Para la gerencia, esa plata no existe.
+Atigrardo: No sé qué dijiste, pero suena a que estuviste en clase.
+Atigrardo: Por cierto: lo que yo giro por mis favores no sale en los libros. Para la gerencia, esa plata no existe.
 {jugador}: ¿Y si la declaro?
-Máximo (enojado): No uses esa palabra en mi oficina.
+Atigrardo (enojado): No uses esa palabra en mi oficina.
 
 [ciclo 4]
 @escena oficina
-Máximo: La pista está a reventar y en migración andan más pilas que nunca.
-Máximo: Van con {caja} en caja. Yo solo digo.
+Atigrardo: La pista está a reventar y en migración andan más pilas que nunca.
+Atigrardo: Van con {caja} en caja. Yo solo digo.
 
 [ciclo 5]
 @escena oficina
-Máximo: Último ciclo. Lo más difícil de todo, todo junto.
+Atigrardo: Último ciclo. Lo más difícil de todo, todo junto.
 {jugador}: ¿Y después?
-Máximo (contento): Después la gerencia mira cómo te fue en migración y cuánto hay en los libros, y decide. Suerte, {jugador}.
+Atigrardo (contento): Después la gerencia mira cómo te fue en migración y cuánto hay en los libros, y decide. Suerte, {jugador}.
 
 [ganancia]
-Máximo (contento): ¡Plata! Sabía que ese curso servía para algo.
-Máximo (contento): Con esto pago el yate. Bueno, medio yate.
-Máximo (contento): Así sí da gusto tener una aerolínea.
+Atigrardo (contento): ¡Plata! Sabía que ese curso servía para algo.
+Atigrardo (contento): Con esto pago el yate. Bueno, medio yate.
+Atigrardo (contento): Así sí da gusto tener una aerolínea.
 
 [perdida]
-Máximo (enojado): Perdimos plata. ¿Seguro que no te dormiste otra vez?
-Máximo (enojado): Esto en números rojos no se ve tan elegante.
-Máximo: Tranqui, que plata hay. Pero no abuses.
+Atigrardo (enojado): Perdimos plata. ¿Seguro que no te dormiste otra vez?
+Atigrardo (enojado): Esto en números rojos no se ve tan elegante.
+Atigrardo: Tranqui, que plata hay. Pero no abuses.
 
 [emergencia]
-Máximo (enojado): ¿Aterrizaje de emergencia? ¡Salimos en las noticias! Y no por el buen servicio.
-Máximo (enojado): Mañana nadie va a querer comprar. La próxima, échale gasolina.
+Atigrardo (enojado): ¿Aterrizaje de emergencia? ¡Salimos en las noticias! Y no por el buen servicio.
+Atigrardo (enojado): Mañana nadie va a querer comprar. La próxima, échale gasolina.
 
 # Cuando en los libros no queda plata (en vez de [ganancia] o [perdida])
 [balance en rojo]
-Máximo (enojado): Los libros están en {libros}. Hasta el signo me mira mal.
-Máximo (enojado): ¿Esos números rojos son del diseño? Dime que son del diseño.
-Máximo (enojado): En tu universidad a esto le dicen «en riesgo académico». Aquí le decimos quiebra.
+Atigrardo (enojado): Los libros están en {libros}. Hasta el signo me mira mal.
+Atigrardo (enojado): ¿Esos números rojos son del diseño? Dime que son del diseño.
+Atigrardo (enojado): En tu universidad a esto le dicen «en riesgo académico». Aquí le decimos quiebra.
 
 # La primera vez que los libros quedan en rojo (y cada vez que vuelven a caer), antes del ciclo siguiente
 [quedar en rojo]
 @escena oficina
 @efecto celular
-Máximo (telefono): ¡{jugador}! Estoy viendo los libros y están rojos. Yo los mandé a hacer con tinta negra.
+Atigrardo (telefono): ¡{jugador}! Estoy viendo los libros y están rojos. Yo los mandé a hacer con tinta negra.
 {jugador}: Es que las multas, el combustible, el técnico...
 Técnico: A mí no me metas. Yo cobro lo que dice el árbol.
-Máximo (telefono): Hay {libros}. O sea, no hay: faltan.
-Máximo (telefono): Arréglalo antes del último ciclo. Si los libros cierran así, se acaba la aerolínea. Y tus citas de inscripción.
+Atigrardo (telefono): Hay {libros}. O sea, no hay: faltan.
+Atigrardo (telefono): Arréglalo antes del último ciclo. Si los libros cierran así, se acaba la aerolínea. Y tus citas de inscripción.
 @efecto colgar
 {jugador}: ...Las citas no.
 
 # Cuando los libros salen del rojo, antes del ciclo siguiente
 [salir del rojo]
 @escena oficina
-Máximo (contento): ¡Números negros! Hay {libros} en los libros. Retiro lo que dije de ti.
+Atigrardo (contento): ¡Números negros! Hay {libros} en los libros. Retiro lo que dije de ti.
 {jugador}: ¿Y qué dijo de mí?
-Máximo: Nada que haya quedado escrito.
+Atigrardo: Nada que haya quedado escrito.
 
 # El mejor final: los aciertos del ascenso y más plata en los libros que al empezar
 [final gerencia]
 @escena oficina
 Narrador: {final}
-Máximo (contento): {aciertos} de aciertos y {libros} en los libros. En los de verdad. Los conté dos veces porque no me lo creía.
+Atigrardo (contento): {aciertos} de aciertos y {libros} en los libros. En los de verdad. Los conté dos veces porque no me lo creía.
 Técnico (contento): Felicitaciones, gerente. De mañana en adelante, si me llamas, cobro el doble.
 {jugador}: ¿Y mi oficina?
-Máximo: La misma. Pero ahora con puerta.
+Atigrardo: La misma. Pero ahora con puerta.
 @escena salon
 Profe Jonatan: ¿Y ese traje?
 {jugador}: Es que ahora soy gerente de una aerolínea, profe.
@@ -150,9 +150,9 @@ Profe Jonatan: Claro. Y yo puedo ponerle cero.
 @escena oficina
 @efecto temblor
 Narrador: {final}
-Máximo (enojado): {libros}. Y ese menos no es una rayita decorativa.
+Atigrardo (enojado): {libros}. Y ese menos no es una rayita decorativa.
 Técnico: Yo me llevo los computadores. Me quedaron debiendo unas rotaciones.
-Máximo (telefono): ¿Aló? ¿Compran aerolíneas usadas? Un solo dueño, poco kilometraje, letras chinas originales.
+Atigrardo (telefono): ¿Aló? ¿Compran aerolíneas usadas? Un solo dueño, poco kilometraje, letras chinas originales.
 @efecto colgar
 @escena salon
 Profe Jonatan: Miren este grafo dirigido: del vértice Caja salen todas las aristas y no entra ninguna. ¿Cómo se llama?
@@ -162,7 +162,7 @@ Profe Jonatan: Se llama fuente. Pero se la valgo.
 [final ascenso]
 @escena oficina
 Narrador: {final}
-Máximo (contento): {aciertos} de aciertos en migración y {caja} en caja. ¡Leyenda!
+Atigrardo (contento): {aciertos} de aciertos en migración y {caja} en caja. ¡Leyenda!
 @escena salon
 Profe Jonatan: ...y con eso terminamos el paso treinta y siete. ¿Alguna duda?
 {jugador}: Ninguna, profe. Ninguna.
@@ -170,7 +170,7 @@ Profe Jonatan: ...y con eso terminamos el paso treinta y siete. ¿Alguna duda?
 [final sigues]
 @escena oficina
 Narrador: {final}
-Máximo: {aciertos} de aciertos. Ni tan bien ni tan mal. Me recuerda a tu promedio.
+Atigrardo: {aciertos} de aciertos. Ni tan bien ni tan mal. Me recuerda a tu promedio.
 @escena salon
 Profe Jonatan: ...paso treinta y siete. ¿Alguna duda?
 {jugador}: Sí, profe: ¿podemos repasar las colas con prioridad?
@@ -178,20 +178,20 @@ Profe Jonatan: ...paso treinta y siete. ¿Alguna duda?
 [final despido]
 @escena oficina
 Narrador: {final}
-Máximo (enojado): {aciertos} de aciertos. Decimos que era un trabajo de la universidad y ya.
+Atigrardo (enojado): {aciertos} de aciertos. Decimos que era un trabajo de la universidad y ya.
 @escena salon
 @efecto zzz
 {jugador} (dormido): zzzzz... ¿o será que todo fue un sueño?
 Profe Jonatan: Paso tres de treinta y siete.
 
-# Los dos finales de los encargos (ver encargos.txt y dian.txt): el del socio, si se le hicieron a Máximo los favores
+# Los dos finales de los encargos (ver encargos.txt y dian.txt): el del socio, si se le hicieron a Atigrardo los favores
 # que hacían falta, y el de la DIAN, si la sospecha llegó al 100 %.
 [final socio]
 @escena oficina
 Narrador: {final}
-Máximo (contento): Socio, firme aquí, aquí y aquí. No lea la letra chiquita, que está en chino.
+Atigrardo (contento): Socio, firme aquí, aquí y aquí. No lea la letra chiquita, que está en chino.
 {jugador}: ¿Y las citas de inscripción?
-Máximo (telefono): Todas a las siete de la mañana y con los PAES. Yo cumplo.
+Atigrardo (telefono): Todas a las siete de la mañana y con los PAES. Yo cumplo.
 @escena salon
 Profe Jonatan: ¿Y esa camioneta que está parqueada encima del pasto es suya?
 {jugador}: Es de un amigo, profe.
@@ -201,7 +201,7 @@ Profe Jonatan: ¿Y esa camioneta que está parqueada encima del pasto es suya?
 @efecto temblor
 Inspectora Rubiela: Buenas. Vengo con el sello, con la policía y con hambre.
 Narrador: {final}
-Máximo (telefono): ¿Aló? No, no conozco a ningún {jugador}. Número equivocado.
+Atigrardo (telefono): ¿Aló? No, no conozco a ningún {jugador}. Número equivocado.
 @efecto colgar
 Inspectora Rubiela: Firme aquí. Tiene derecho a una llamada.
 @escena salon

@@ -12,7 +12,7 @@ import java.time.LocalDate;
 import java.util.Random;
 
 /**
- * Alguien a quien Máximo pide dejar pasar, como está en una sección de
+ * Alguien a quien Atigrardo pide dejar pasar, como está en una sección de
  * recursos/textos/encargos.txt (ahí se explica cada dato).
  */
 public final class Encargo {
@@ -41,7 +41,7 @@ public final class Encargo {
     Encargo(String nombre, Arreglo<String> renglones) {
         ciclo = (int) numero(valor(renglones, "ciclo", "0"));
         especial = new Especial(Especial.Tipo.RECOMENDADO, nombre, valor(renglones, "dibujo", "recomendado"),
-                valor(renglones, "frase", "Vengo de parte de Máximo."));
+                valor(renglones, "frase", "Vengo de parte de Atigrardo."));
         nacionalidad = valor(renglones, "nacionalidad", "Colombia");
         clase = valor(renglones, "clase", "lujo").toLowerCase().startsWith("eco") ? Clase.ECONOMICA : Clase.PRIMERA;
         papeles = valor(renglones, "papeles", "bien").toLowerCase();
@@ -157,8 +157,8 @@ public final class Encargo {
     }
 
     /**
-     * Devuelve lo que dice Máximo para pedir el favor, un renglón por cosa que
-     * dice (como en el guion: «Máximo (telefono): texto»).
+     * Devuelve lo que dice Atigrardo para pedir el favor, un renglón por cosa que
+     * dice (como en el guion: «Atigrardo (telefono): texto»).
      *
      * @return los renglones
      */
@@ -167,7 +167,7 @@ public final class Encargo {
     }
 
     /**
-     * Devuelve lo que paga Máximo si pasa con todo lo que lleva.
+     * Devuelve lo que paga Atigrardo si pasa con todo lo que lleva.
      *
      * @return en pesos
      */
@@ -184,17 +184,17 @@ public final class Encargo {
         return sospecha;
     }
 
-    /** Lo que dice Máximo si pasó con todo. */
+    /** Lo que dice Atigrardo si pasó con todo. */
     String getSiPasa() {
         return siPasa;
     }
 
-    /** Lo que dice Máximo si pasó, pero le decomisaron algo. */
+    /** Lo que dice Atigrardo si pasó, pero le decomisaron algo. */
     String getSiFalta() {
         return siFalta;
     }
 
-    /** Lo que dice Máximo si se rechazó. */
+    /** Lo que dice Atigrardo si se rechazó. */
     String getSiNoPasa() {
         return siNoPasa;
     }

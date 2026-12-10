@@ -1,4 +1,4 @@
-# Los encargos de Máximo: gente que llega a migración y que él pide dejar pasar, con todo lo que lleva.
+# Los encargos de Atigrardo: gente que llega a migración y que él pide dejar pasar, con todo lo que lleva.
 # Se puede cambiar, quitar o agregar sin tocar el código (en UTF-8; se lee al entrar a una partida).
 #
 # Cada sección es una persona: entre corchetes va cómo le dicen, y adentro, un dato por renglón:
@@ -10,20 +10,20 @@
 #   pasaporte a nombre de   el otro nombre, si los papeles son «nombre»
 #   maleta      los objetos, de abajo hacia arriba y separados con comas. Con * al final, es ilegal
 #   frase       lo que dice en la ventanilla
-#   pide        lo que dice Máximo por teléfono (se puede repetir: un renglón por cada cosa que dice)
-#   paga        lo que paga Máximo si pasa con todo
+#   pide        lo que dice Atigrardo por teléfono (se puede repetir: un renglón por cada cosa que dice)
+#   paga        lo que paga Atigrardo si pasa con todo
 #   sospecha    cuánto sube la sospecha de la DIAN (que va de 0 a 100) si pasa
-#   si pasa, si le falta algo, si no pasa       lo que dice Máximo después, por mensaje, cuando aterriza el vuelo
+#   si pasa, si le falta algo, si no pasa       lo que dice Atigrardo después, por mensaje, cuando aterriza el vuelo
 #
-# Comodines: {jugador}, {aerolinea}, {paga} y, en lo que dice Máximo después, {plata} (lo que pagó o descontó).
-# Estas personas no cuentan en los aciertos de migración. Si pasan pero les decomisas algo, Máximo no paga.
+# Comodines: {jugador}, {aerolinea}, {paga} y, en lo que dice Atigrardo después, {plata} (lo que pagó o descontó).
+# Estas personas no cuentan en los aciertos de migración. Si pasan pero les decomisas algo, Atigrardo no paga.
 
 [reglas]
 # Cuántos favores hacen falta para el final del socio
 favores para ser socio = 4
 # Cuánto baja la sospecha al rechazar a alguno
 baja por rechazar = 10
-# Qué porcentaje de lo que iba a pagar descuenta Máximo si lo rechazas
+# Qué porcentaje de lo que iba a pagar descuenta Atigrardo si lo rechazas
 descuento por rechazar = 10
 
 [El primo Wílmer]
@@ -34,14 +34,14 @@ clase = lujo
 papeles = vencido
 maleta = ropa, zapatos, fajo de billetes*, sombrero vueltiao, fajo de billetes*, ropa
 frase = Todo bien, jefe. Yo soy el primo. ¿Le avisaron, o qué?
-pide = Máximo (telefono): ¡{jugador}! Un favorcito chiquito: hoy viaja mi primo Wílmer.
-pide = Máximo (telefono): El pasaporte lo tiene un poquito vencido y lleva los ahorros de la abuela. En efectivo. Tú lo dejas pasar y yo te giro {paga}.
-pide = Máximo (telefono): Tranqui, que eso no cuenta para tu promedio de migración. Solo que no se entere la DIAN.
+pide = Atigrardo (telefono): ¡{jugador}! Un favorcito chiquito: hoy viaja mi primo Wílmer.
+pide = Atigrardo (telefono): El pasaporte lo tiene un poquito vencido y lleva los ahorros de la abuela. En efectivo. Tú lo dejas pasar y yo te giro {paga}.
+pide = Atigrardo (telefono): Tranqui, que eso no cuenta para tu promedio de migración. Solo que no se entere la DIAN.
 paga = 40.000.000
 sospecha = 20
-si pasa = Máximo (contento): Wílmer ya aterrizó y dice que el maní del avión estaba buenísimo. Te giré {plata}, mi llave.
-si le falta algo = Máximo: Wílmer llegó, pero la abuela pregunta por sus ahorros. De eso no te giro nada.
-si no pasa = Máximo (enojado): ¿Devolviste a mi primo? La abuela está llorando. Te descuento {plata}.
+si pasa = Atigrardo (contento): Wílmer ya aterrizó y dice que el maní del avión estaba buenísimo. Te giré {plata}, mi llave.
+si le falta algo = Atigrardo: Wílmer llegó, pero la abuela pregunta por sus ahorros. De eso no te giro nada.
+si no pasa = Atigrardo (enojado): ¿Devolviste a mi primo? La abuela está llorando. Te descuento {plata}.
 
 [Doña Esmeralda]
 ciclo = 3
@@ -52,13 +52,13 @@ papeles = nombre
 pasaporte a nombre de = Rubí Coscuez
 maleta = libro, piedras verdes sin factura*, gafas de sol, piedras verdes sin factura*, ropa
 frase = Son piedritas de recuerdo, mijo. Del río. Brillan porque están limpias.
-pide = Máximo (telefono): Hoy pasa doña Esmeralda. Colecciona piedras. Verdes.
-pide = Máximo (telefono): En el pasaporte sale como Rubí, pero es la misma señora. Cosas de la notaría. Son {paga}.
+pide = Atigrardo (telefono): Hoy pasa doña Esmeralda. Colecciona piedras. Verdes.
+pide = Atigrardo (telefono): En el pasaporte sale como Rubí, pero es la misma señora. Cosas de la notaría. Son {paga}.
 paga = 55.000.000
 sospecha = 20
-si pasa = Máximo (contento): Doña Esmeralda te manda saludes y una piedrita. Y yo, {plata}.
-si le falta algo = Máximo: Doña Esmeralda pasó, pero sin las piedras. ¿Y entonces para qué viajó?
-si no pasa = Máximo (enojado): ¿Sabes cuánto vale esa señora? Yo tampoco, pero te descuento {plata}.
+si pasa = Atigrardo (contento): Doña Esmeralda te manda saludes y una piedrita. Y yo, {plata}.
+si le falta algo = Atigrardo: Doña Esmeralda pasó, pero sin las piedras. ¿Y entonces para qué viajó?
+si no pasa = Atigrardo (enojado): ¿Sabes cuánto vale esa señora? Yo tampoco, pero te descuento {plata}.
 
 [El que vende parciales]
 ciclo = 4
@@ -66,15 +66,15 @@ dibujo = parciales
 tiquete a nombre de = Brayan Monsalve
 clase = economica
 papeles = bien
-maleta = portátil, parcial de estructuras resuelto*, cargador, diploma en blanco*, parcial de estructuras resuelto*, libro
-frase = Parce, usted me suena. ¿No me compró el de Cálculo Integral?
-pide = Máximo (telefono): El de hoy es un emprendedor: vende material de estudio. Con las respuestas puestas.
-pide = Máximo (telefono): Los papeles los trae en regla (los hace él mismo). Déjalo pasar y van {paga}. Y ni se te ocurra mirar los parciales.
+maleta = portátil, proyecto de estructuras resuelto*, cargador, diploma en blanco*, proyecto de estructuras resuelto*, libro
+frase = Parce, usted me suena. ¿No me compró el de Álgebra Lineal?
+pide = Atigrardo (telefono): El de hoy es un emprendedor: vende material de estudio. Con las respuestas puestas.
+pide = Atigrardo (telefono): Los papeles los trae en regla (los hace él mismo). Déjalo pasar y van {paga}. Y ni se te ocurra mirar los parciales.
 paga = 60.000.000
 sospecha = 25
-si pasa = Máximo (contento): Pasó. Dice que el punto 3 es un AVL. Te giré {plata}.
-si le falta algo = Máximo: Le quitaste los parciales. No me digas que los vas a estudiar. Sin plata.
-si no pasa = Máximo (enojado): Era el único de mis amigos con diploma. Con varios. Te descuento {plata}.
+si pasa = Atigrardo (contento): Pasó. Dice que el quiz es un AVL. Te giré {plata}.
+si le falta algo = Atigrardo: Le quitaste los proyectos. No me digas que los vas a estudiar. Sin plata.
+si no pasa = Atigrardo (enojado): Era el único de mis amigos con diploma. Con varios. Te descuento {plata}.
 
 [El contador]
 ciclo = 5
@@ -84,13 +84,13 @@ clase = lujo
 papeles = bien
 maleta = ropa, libro de contabilidad A*, cargador, libro de contabilidad B*, gafas de sol
 frase = Llevo dos contabilidades: una para adelante y otra para atrás. Como una lista doble.
-pide = Máximo (telefono): Hoy se va mi contador. De vacaciones. Muy largas.
-pide = Máximo (telefono): Si la DIAN ve esos dos libros juntos, nos toca a todos pagar. Déjalo pasar: {paga}.
+pide = Atigrardo (telefono): Hoy se va mi contador. De vacaciones. Muy largas.
+pide = Atigrardo (telefono): Si la DIAN ve esos dos libros juntos, nos toca a todos pagar. Déjalo pasar: {paga}.
 paga = 80.000.000
 sospecha = 25
-si pasa = Máximo (contento): El contador ya se fue. Con él se fue media DIAN detrás. Ahí van {plata}.
-si le falta algo = Máximo: ¿Le quitaste UN libro? Ahora las cuentas no cuadran por ningún lado. Sin plata.
-si no pasa = Máximo (enojado): El contador está sentado en mi sala, llorando. Te descuento {plata}.
+si pasa = Atigrardo (contento): El contador ya se fue. Con él se fue media DIAN detrás. Ahí van {plata}.
+si le falta algo = Atigrardo: ¿Le quitaste UN libro? Ahora las cuentas no cuadran por ningún lado. Sin plata.
+si no pasa = Atigrardo (enojado): El contador está sentado en mi sala, llorando. Te descuento {plata}.
 
 [El Honorable]
 ciclo = 5
@@ -100,10 +100,10 @@ clase = lujo
 papeles = vencido
 maleta = ropa, maletín del presupuesto*, libro, lingote de oro*, zapatos
 frase = ¿Usted no sabe quién soy yo? Yo tampoco respondo preguntas.
-pide = Máximo (telefono): Y una cosita más: va un honorable. No preguntes de qué. Él tampoco sabe.
-pide = Máximo (telefono): Se lleva un maletín del presupuesto para que le dé el sol. {paga} y quedamos a paz y salvo.
+pide = Atigrardo (telefono): Y una cosita más: va un honorable. No preguntes de qué. Él tampoco sabe.
+pide = Atigrardo (telefono): Se lleva un maletín del presupuesto para que le dé el sol. {paga} y quedamos a paz y salvo.
 paga = 100.000.000
 sospecha = 30
-si pasa = Máximo (contento): El Honorable dice que te va a nombrar en algo. Ahí van {plata}.
-si le falta algo = Máximo: El Honorable llegó sin maletín. Dice que va a hacer un debate de control. Sin plata.
-si no pasa = Máximo (enojado): Le dijiste que no a alguien que nunca lo había oído. Te descuento {plata}.
+si pasa = Atigrardo (contento): El Honorable dice que te va a nombrar en algo. Ahí van {plata}.
+si le falta algo = Atigrardo: El Honorable llegó sin maletín. Dice que va a hacer un debate de control. Sin plata.
+si no pasa = Atigrardo (enojado): Le dijiste que no a alguien que nunca lo había oído. Te descuento {plata}.

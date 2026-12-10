@@ -223,7 +223,7 @@ public class PanelConfiguracion extends Fondo {
         agregarSelector(v -> cicloHistoria = v + 1, ciclos());
 
         agregarGrupo("Muestra de migración", "Qué parte de los que compraron pasa por la ventanilla, y cuántos como mucho "
-                + "(sin contar a los de Máximo ni a la DIAN). Lo que se decide con ella se extiende a todo el vuelo.");
+                + "(sin contar a los de Atigrardo ni a la DIAN). Lo que se decide con ella se extiende a todo el vuelo.");
         agregarDeslizador("Pasa por migración", 1, ConfiguracionHistoria.MUESTRA_MAXIMA, " %",
                 () -> historia.getMuestra(cicloHistoria), v -> historia.cambiarMuestra(cicloHistoria, v));
         agregarDeslizador("Como mucho", ConfiguracionHistoria.TOPE_MINIMO, ConfiguracionHistoria.TOPE_MAXIMO, " pasajeros",
@@ -413,7 +413,7 @@ public class PanelConfiguracion extends Fondo {
         DialogosCopiloto copiloto = simulador.getModuloVuelo().getDialogos();
         agregarRecurso("Los diálogos de la historia", "textos/historia.txt",
                 "Una sección por escena ([intro], [ciclo 2], [final ascenso]...) y adentro un renglón por cosa que se dice: "
-                        + "«Máximo (contento): texto». También cambia el fondo (@escena) y hace efectos (@efecto). Se vuelve "
+                        + "«Atigrardo (contento): texto». También cambia el fondo (@escena) y hace efectos (@efecto). Se vuelve "
                         + "a leer al entrar a una partida.",
                 () -> new Secciones(Guion.ARCHIVO).isLeido() ? "leído" : "no está: solo queda una introducción corta",
                 () -> new Secciones(Guion.ARCHIVO).isLeido());
@@ -429,13 +429,13 @@ public class PanelConfiguracion extends Fondo {
                 () -> (Recursos.existe("textos/tutorial.txt") ? "tutorial leído" : "sin tutorial") + " y "
                         + (Recursos.existe("textos/creditos.txt") ? "créditos leídos" : "sin créditos"),
                 () -> Recursos.existe("textos/tutorial.txt") && Recursos.existe("textos/creditos.txt"));
-        agregarRecurso("Los encargos de Máximo y la DIAN", "textos/encargos.txt|textos/dian.txt|sprites/especiales/",
-                "encargos.txt: la gente que Máximo pide dejar pasar en migración, una sección por persona (en qué ciclo llega, qué "
+        agregarRecurso("Los encargos de Atigrardo y la DIAN", "textos/encargos.txt|textos/dian.txt|sprites/especiales/",
+                "encargos.txt: la gente que Atigrardo pide dejar pasar en migración, una sección por persona (en qué ciclo llega, qué "
                         + "lleva, cuánto paga y cuánto sube la sospecha). dian.txt: las visitas de la DIAN, como un árbol de "
                         + "preguntas y respuestas. La carpeta: el dibujo de cada uno, de 32 × 32. Se vuelven a leer al entrar a una "
                         + "partida.",
                 () -> new Secciones(Encargos.ARCHIVO).isLeido() ? "leído: " + new Encargos().getTodos().longitud() + " encargos"
-                        : "no está: nadie llega de parte de Máximo",
+                        : "no está: nadie llega de parte de Atigrardo",
                 () -> new Secciones(Encargos.ARCHIVO).isLeido());
         agregarRecurso("Los logros", "textos/logros.txt|sprites/logros/",
                 "El título, la pista y lo que se hizo de cada uno. La carpeta: el dibujo de cada logro, con el nombre de su sección "
@@ -450,7 +450,7 @@ public class PanelConfiguracion extends Fondo {
                 () -> cuantos("aviones/") + " de " + 3 * ModuloAsientos.MODELOS.length, () -> cuantos("aviones/") > 0);
         agregarRecurso("Los personajes y los escenarios", "sprites/personajes/|sprites/escenas/",
                 "Personajes: millonario, tecnico, profesor, jugador, dian y presentadora, cada uno con _normal y sus gestos (millonario_contento.png...), de "
-                        + "cuerpo entero y con los pies abajo. Pueden tener cualquier proporción (Máximo, bien alto): no se "
+                        + "cuerpo entero y con los pies abajo. Pueden tener cualquier proporción (Atigrardo, bien alto): no se "
                         + "deforman, y en una escena todos se agrandan igual. Escenas: salon, pasillo, oficina, aeropuerto, noticiero y "
                         + "menu (320 × 180). Mientras falten, se dibujan solos.",
                 () -> cuantos("personajes/") + " de " + enCatalogo("personajes/") + " y " + cuantos("escenas/") + " de "
